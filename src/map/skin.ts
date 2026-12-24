@@ -34,7 +34,7 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   'h-mirae': { ...strip, wall: '#f1f1ee', band: '#f8f8f5', glass: '#7fb3ae', roof: '#8fb596', surface: 'plain', spandrel: '#f3f3f0', bay: 5.1, wide: .68, sill: 1.35, tall: 1.7, deep: .3, floor: 3.4 },
   miraebrick: { ...strip, wall: '#5c4540', band: '#f1f1ed', glass: '#6f9c9a', roof: '#c9c6bb', surface: 'brick', bay: 5.1, wide: .7, sill: 1.4, tall: 1.72, deep: .3, pier: .5, floor: 3.35 },
   miraetop: { ...punch, wall: '#6f7579', band: '#7f8589', glass: '#39464d', roof: '#92979a', surface: 'rib', bay: 1.75, wide: .5, sill: 2.1, tall: 2.3, deep: .2, split: [1, 1], floor: 6.4 },
-  'h-intl': { ...strip, wall: '#f1f1ee', band: '#f8f8f6', glass: '#8ea6ae', roof: '#dfe1e0', surface: 'tile', spandrel: '#eeeeeb', bay: 3.4, pier: .42, sill: 1, tall: 1.45, deep: .16, split: [4, 1], floor: 3.05 },
+  'h-intl': { ...strip, wall: '#f1f1ee', band: '#f8f8f6', glass: '#8ea6ae', roof: '#dfe1e0', surface: 'plain', spandrel: '#f6f6f3', bay: 4.2, pier: 1.2, sill: .92, tall: 1.62, deep: .24, split: [4, 1], floor: 3.05 },
   intltop: { ...punch, wall: '#c9cdcd', band: '#d6dad9', glass: '#5b6f78', roof: '#dfe1e0', surface: 'rib', bay: 1.7, wide: .56, sill: 1.1, tall: 1.75, deep: .16, split: [1, 1], floor: 3.55 },
   'h-admin': { ...strip, wall: '#cac6c5', band: '#cfcbca', glass: '#76a09d', roof: '#8fb596', surface: 'plain', spandrel: '#6d8196', bay: 4.5, wide: .84, sill: 1.35, tall: 1.8, deep: .4, pier: .74, slab: .3, split: [3, 2], floor: 3.65 },
   'h-dorm': { ...punch, wall: '#bb7a62', band: '#e9e4d9', glass: '#647a88', roof: '#d8d6cf', surface: 'brick', bay: 3.6, wide: .5, sill: .85, tall: 1.55, floor: 3.1 },

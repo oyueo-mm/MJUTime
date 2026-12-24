@@ -6,6 +6,7 @@ import { area, inRing, middle, type Ground, type MapData } from './geo'
 import { buildMcc } from './landmarks'
 import { buildLibrary, TERRACE } from './library'
 import { adminArcade, adminColumns, adminFront, adminHeights, adminHigh, adminLane, adminLow } from './admin'
+import { intlEast, intlLane } from './intl'
 import { LANE } from './mirae'
 import { buildNature } from './nature/buildings'
 import { plate } from './plate'
@@ -109,11 +110,10 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
         roof(rings, top, '#8fb596', '#f3f3f0', .6); wall([cap], h(55.3), h(61.7), 'miraetop'); b.volume(cap, h(55.2), h(55.35), '#5b6165'); roof([cap], h(61.7), '#969b9d', '#7f8589', .25)
         for (let i = 0; i < 9; i++) b.box(.08, .05, 20.6, -455 + i * 3.4, h(61.74), 292.2, '#7d8386', .085); b.box(10, 3, 12, -419.5, top + 1.5, 285, '#dfe3dd', .085); b.box(4.6, 1.6, 9, -409.8, top + .8, 289, '#b9c0bd', .085); solids.push({ ring: body, top: h(61.7) }); break }
       case 'h-intl': { // 서쪽 현관이 4층 높이, 동쪽은 그 아래로 두 층 더 있다. 층마다 3.05m
-        const T = foot(TERRACE) + 1.24, P = 3.05, attic = T + 17.35, blank = facing(0, 1), [, , se, sw] = rings[0], at = (s: number): Point => [sw[0] + (se[0] - sw[0]) * s, sw[1] + (se[1] - sw[1]) * s + .06], turn = -Math.atan2(se[1] - sw[1], se[0] - sw[0]), hole = (s: number, h: number, w: number, t: number, tone = '#5b7078') => { const [x, z] = at(s); b.box(w + .16, t + .16, .06, x, h, z, '#fafaf8', turn); b.box(w, t, .1, x, h, z + .02, tone, turn) }
-        base = T - 2 * P; top = T + 20.9; wall(rings, base, attic, 'h-intl', { only: i => !blank(i) }); wall(rings, base, attic, 'blank', { only: blank }); wall([scaled(rings[0], 1.004)], attic, top, 'intltop'); roof(rings, top, '#dfe1e0', '#8d959b', .3); lip(rings[0], attic - .1, .22, '#6f7679', .25)
+        const T = foot(TERRACE) + 1.24, P = 3.05, L = intlLane((x, z) => ground.at(x, z)), attic = T + 17.35, blank = facing(0, 1), [, , se, sw] = rings[0], at = (s: number): Point => [sw[0] + (se[0] - sw[0]) * s, sw[1] + (se[1] - sw[1]) * s + .06], turn = -Math.atan2(se[1] - sw[1], se[0] - sw[0]), hole = (s: number, h: number, w: number, t: number, tone = '#5b7078') => { const [x, z] = at(s); b.box(w + .16, t + .16, .06, x, h, z, '#fafaf8', turn); b.box(w, t, .1, x, h, z + .02, tone, turn) }
+        base = T - 2 * P; top = T + 20.9; wall(rings, base, attic, 'h-intl', { only: i => i === 3 }); wall(rings, T, attic, 'h-intl', { only: i => i === 1 }); wall(rings, L - 1, T, 'blank', { only: i => i === 1 }); wall(rings, Math.min(base, L - 1), attic, 'blank', { only: blank }); intlEast(b, L, T, attic); wall([scaled(rings[0], 1.004)], attic, top, 'intltop'); roof(rings, top, '#dfe1e0', '#8d959b', .3); lip(rings[0], attic - .1, .22, '#6f7679', .25)
         for (let k = 0; k < 6; k++) { const y = T + k * P; hole(.09, y + 1.75, .46, 1.5); hole(.965, y + 1.75, .46, 1.5); hole(.47, y + 1.95, 2.4, .62) } for (let i = 0; i < 6; i++) hole((i + .8) / 6.6, attic + 2, .9, 1.7); no(at(.86), attic - 1.5, se[1] - sw[1], se[0] - sw[0], '#4a74ad', 1.9)
-        // 남쪽 아랫단은 회색 타일, 옥상 계단실, 숲에서 바로 들어오는 뒷다리
-        { const [x, z] = at(.62); b.box(15.4, T - 1.2 - base + 3, .12, x, (T - 1.2 + base - 3) / 2, z - .01, '#a7adb0', turn); for (const s of [.5, .72]) { const [hx, hz] = at(s); b.box(1.9, .55, .1, hx, base + 2.1, hz + .1, '#48575d', turn) } const [ex, ez] = at(.955); b.box(.6, 2.4, .1, ex, base + 1.8, ez + .1, '#48575d', turn) }
+        for (const [e, tall] of [[1.9, 1.7], [5.2, .55], [8.6, .55]]) { const [x, z] = at(tall > 1 ? .955 : .5); b.box(tall > 1 ? .62 : 2.5, tall, .1, x, L + e + .6, z + .05, '#48575d', turn) }
         const core: Point[] = [[-249, 197.5], [-235.4, 197.5], [-235.2, 207.4], [-249, 207.6]], low = Math.min(foot([-249, 198]), foot([-249, 207])) - 1; wall([core], low, top + 1.5, 'blank'); roof([core], top + 1.4, '#7fb592', '#e4e6e4', .2); solids.push({ ring: rings[0], top }, { ring: core, top: top + 1.5 }); b.box(2.4, .5, 4.4, -237, top + .25, 221.4, '#8fb3b0')
         for (let k = 0; k < 6; k++) for (const z of [198.8, 206.2]) b.box(.1, 1.3, .8, -249.04, T + 3 + k * P, z, '#5b7078'); b.box(.12, 2.5, 2.3, -249.04, T + 1.5 + 1.25, 201, '#33464a'); b.box(1.5, .2, 3.4, -249.7, T + 1.5 + 2.85, 201, '#8d959a'); break }
       case 'h-admin': { // 길 쪽은 휜 기둥 줄 뒤로 1·2층이 물러나고, 맨 위는 하얀 틀만 선 테라스
