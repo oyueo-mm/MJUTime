@@ -103,7 +103,8 @@ export class Painter {
     // 보도, 연석, 아스팔트 순서로 겹친다
     for (const l of drive) if (l.side) { line(l.p, l.w + l.side * 2 + .5, '#a39f94'); line(l.p, l.w + l.side * 2, campus === 'nature' ? brick : stone); if (campus === 'human') { if (l.drawn) { if (l.w > 9) line(shift(l.p, -l.w / 2 - 1.4), 2.4, pink) } else line(l.p, l.w + 2.6, pink) } }
     for (const l of drive) { line(l.p, l.w + .9, '#8a877e'); line(l.p, l.w + .55, l.side || l.campus ? '#d2cfc6' : '#b8b5ab') }
-    for (const l of drive) line(l.p, l.w, l.side || l.campus ? '#74777a' : '#85878a')
+    const tar = campus === 'nature' ? '#96918a' : '#74777a' // 자연캠 길은 오래 바래 밝은 회색이다
+    for (const l of drive) line(l.p, l.w, l.side || l.campus ? tar : campus === 'nature' ? '#949390' : '#85878a')
     // 차선. 교차로 안은 지운다.
     c.lineCap = 'butt'; const yellow = '#d8a92c', white = '#eceae2'
     for (const l of drive) {
@@ -112,11 +113,11 @@ export class Painter {
       if (l.lanes > 2) { c.setLineDash([3, 5]); for (let k = 1; k < l.lanes; k++) { const s = -l.w / 2 + l.w * k / l.lanes; if (Math.abs(s) > .8 || !l.mid) line(shift(l.p, s), .14, white) } c.setLineDash([]) }
     }
     const joints = new Map<string, { p: Point; n: number; w: number }>(); for (const l of drive) l.p.forEach((q, i) => { const key = q.join(), have = joints.get(key) ?? { p: q, n: 0, w: 0 }; have.n += i && i < l.p.length - 1 ? 2 : 1; have.w = Math.max(have.w, l.w); joints.set(key, have) })
-    c.lineCap = 'round'; for (const l of drive) l.p.forEach((q, i) => { const j = joints.get(q.join())!; if (j.n < 3) return; const color = l.side || l.campus ? '#74777a' : '#85878a'; for (const n of [l.p[i - 1], l.p[i + 1]]) if (n) { const d = Math.hypot(n[0] - q[0], n[1] - q[1]) || 1, t = Math.min(1, (j.w / 2 + .6) / d); line([q, [q[0] + (n[0] - q[0]) * t, q[1] + (n[1] - q[1]) * t]], l.w - .02, color) } })
+    c.lineCap = 'round'; for (const l of drive) l.p.forEach((q, i) => { const j = joints.get(q.join())!; if (j.n < 3) return; const color = l.side || l.campus ? tar : campus === 'nature' ? '#949390' : '#85878a'; for (const n of [l.p[i - 1], l.p[i + 1]]) if (n) { const d = Math.hypot(n[0] - q[0], n[1] - q[1]) || 1, t = Math.min(1, (j.w / 2 + .6) / d); line([q, [q[0] + (n[0] - q[0]) * t, q[1] + (n[1] - q[1]) * t]], l.w - .02, color) } })
     const open = data.areas.filter(a => a.k === 'pitch' && seen(a.p) && !(campus === 'nature' && a.s === 'volleyball') && !this.skip.some(ring => inRing(...middle(a.p), ring)))
     const bowl = open.filter(a => !a.s && a.p.length > 6); for (const a of bowl) fill(a.p, '#a79f8b') // 트랙을 품은 운동장 터
     c.lineCap = 'round'
-    for (const { ring, look } of YARDS[campus].floors) if (seen(ring)) { if (look !== 'asphalt' && look !== 'lot') line(ring, .3, look === 'grass' ? '#d2cfc6' : look === 'shade' ? '#7e8653' : '#a9a498', true); fill(ring, look === 'grass' ? p.grass : look === 'asphalt' ? '#74777a' : look === 'lot' ? '#969893' : fine ? pattern(look) : FLAT[look]) }
+    for (const { ring, look } of YARDS[campus].floors) if (seen(ring)) { if (look !== 'asphalt' && look !== 'lot') line(ring, .3, look === 'grass' ? '#d2cfc6' : look === 'shade' ? '#7e8653' : '#a9a498', true); fill(ring, look === 'grass' ? p.grass : look === 'asphalt' ? tar : look === 'lot' ? campus === 'nature' ? '#a29f99' : '#969893' : fine ? pattern(look) : FLAT[look]) }
     if (campus === 'human' && fine) for (const [x, z, kind] of YARDS.human.trees) if (kind === 8) { const ring = grate([x, z]); if (ring && seen(ring)) { line(ring, .16, '#8f918e', true); fill(ring, '#55585a') } }
     c.lineCap = 'butt'
     for (const { x, z, u, w, depth, hump, drawn } of street.crossings) {
