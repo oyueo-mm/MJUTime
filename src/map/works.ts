@@ -104,11 +104,11 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
   if (campus === 'nature') relevel(ground)
   for (const pad of PADS[campus]) if ('spots' in pad) {
     const { ring, from, spots, soft = 3, plane } = pad, zero = ground.at(...from)
-    for (let k = 0; k < ground.cols * ground.cols; k++) { const p = ground.point(k % ground.cols, Math.floor(k / ground.cols)), far = inRing(...p, ring) ? 0 : edgeDistance(...p, ring); if (far > soft) continue; const high = plane ? tilt(spots, p) : blend(spots, p), t = soft ? far / soft : 0; ground.heights[k] += (zero + high - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) }
+    ground.around(ring, soft, (k, p) => { const far = inRing(...p, ring) ? 0 : edgeDistance(...p, ring); if (far > soft) return; const high = plane ? tilt(spots, p) : blend(spots, p), t = soft ? far / soft : 0; ground.heights[k] += (zero + high - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) })
   } else {
     const { ring, at: [a, c], drop = 0, sharp } = pad
     const dx = c[0] - a[0], dz = c[1] - a[1], ya = ground.at(...a), slope = ((drop ? ya - drop : ground.at(...c)) - ya) / (dx * dx + dz * dz)
-    for (let j = 0; j < ground.cols; j++) for (let i = 0; i < ground.cols; i++) { const p = ground.point(i, j), inside = inRing(...p, ring), far = inside ? 0 : edgeDistance(...p, ring); if (far > (sharp ? .01 : 5)) continue; const k = j * ground.cols + i, t = far / 5, want = ya + ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) * slope; ground.heights[k] += (want - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) }
+    ground.around(ring, 5, (k, p) => { const far = inRing(...p, ring) ? 0 : edgeDistance(...p, ring); if (far > (sharp ? .01 : 5)) return; const t = far / 5, want = ya + ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) * slope; ground.heights[k] += (want - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) })
   }
   const plans = WALLS[campus].flatMap(wall => {
     const off = (l: Point[], at: Point) => l.reduce((best, p, i) => { const d = Math.hypot(p[0] - at[0], p[1] - at[1]); return d < best[0] ? [d, i] : best }, [1e9, 0])
@@ -121,12 +121,12 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
     return [{ wall, side, foot, back, tops }]
   })
   // 벽 뒤 땅: 벽 윗면보다 낮으면 돋운다. 멀어지면 원래 땅으로 돌아간다.
-  for (const { foot, back, tops } of plans) for (let j = 0; j < ground.cols; j++) for (let i = 0; i < ground.cols; i++) {
-    const p = ground.point(i, j); let best = 9, k = 0; back.forEach((q, n) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < best) { best = d; k = n } })
-    if (best >= 9) continue
-    const nx = back[k][0] - foot[k][0], nz = back[k][1] - foot[k][1], deep = ((p[0] - foot[k][0]) * nx + (p[1] - foot[k][1]) * nz) / Math.hypot(nx, nz); if (deep < 2) continue
-    const at = j * ground.cols + i, want = tops[k] - .08 - Math.max(0, deep - 3) * .5; ground.heights[at] = Math.max(ground.heights[at], want)
-  }
+  for (const { foot, back, tops } of plans) ground.around(back, 9, (at, p) => {
+    let best = 9, k = 0; back.forEach((q, n) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < best) { best = d; k = n } })
+    if (best >= 9) return
+    const nx = back[k][0] - foot[k][0], nz = back[k][1] - foot[k][1], deep = ((p[0] - foot[k][0]) * nx + (p[1] - foot[k][1]) * nz) / Math.hypot(nx, nz); if (deep < 2) return
+    const want = tops[k] - .08 - Math.max(0, deep - 3) * .5; ground.heights[at] = Math.max(ground.heights[at], want)
+  })
   for (const { wall, side, foot, back, tops } of plans) for (let i = 1; i < foot.length; i++) {
     const a = foot[i - 1], c = foot[i], mid: Point = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]; if (!free(mid) || !free(back[i]) || onLane(mid) || onLane(back[i]) || onLane(back[i - 1])) continue
     const low = Math.min(ground.at(...a), ground.at(...c)) - .8, top = (tops[i - 1] + tops[i]) / 2, d = Math.hypot(c[0] - a[0], c[1] - a[1]), turn = -Math.atan2(c[1] - a[1], c[0] - a[0]), [body, cap] = LOOK[wall.look]
