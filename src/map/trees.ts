@@ -48,7 +48,7 @@ export class Trees {
   }
   setSeason(season: Season) {
     this.season = season; this.list.forEach((_, i) => this.paint(this.home[i], i, this.index[i])); this.far.forEach(mesh => { if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true })
-    for (const mesh of [...this.far, ...this.full]) (mesh.material as THREE.Material).userData.thin.value = season === 'winter' ? .62 : 0
+    for (const mesh of [...this.far, ...this.full]) (mesh.material as THREE.Material).userData.thin.value = season === 'winter' ? this.full.includes(mesh) ? 1.01 : .62 : 0
     const at = this.last; this.last = null; if (at) this.focus(...at)
   }
   private last: Point | null = null
@@ -127,7 +127,7 @@ function shape(kind: Kind, detail: boolean, rough = false): THREE.BufferGeometry
   const trunk = (r: number, h: number) => mark(new THREE.CylinderGeometry(r * .6, r, h, detail ? 8 : 4, 1, true).translate(0, h / 2, 0), 0, 1), limb = (x: number, y: number, z: number, len: number, lean: number, turn: number) => mark(new THREE.CylinderGeometry(.02, .09, len, 5, 1, true).translate(0, len / 2, 0).rotateZ(lean).rotateY(turn).translate(x, y, z), 0, .9)
   /** 두 번 굽은 줄기. 갈라지는 가지가 잎 사이로 보인다 */
   const bent = (w: number, h: number, bend: number, tone = 1) => { const g = new THREE.CylinderGeometry(w * .55, w, h, 7, 4, true).translate(0, h / 2, 0), p = g.getAttribute('position'); for (let i = 0; i < p.count; i++) { const f = p.getY(i) / h; p.setX(i, p.getX(i) + Math.sin(f * 2.6) * bend); p.setZ(i, p.getZ(i) + Math.sin(f * 4.4) * bend * .5) } return mark(g, 0, tone) }
-  const fork = (y: number, len: number, angle: number, w: number, n: number) => Array.from({ length: n }, (_, i) => mark(new THREE.CylinderGeometry(w * .35, w, len, 5, 1, true).translate(0, len / 2, 0).rotateZ(angle * (.8 + (i % 3) * .2)).rotateY(i * 6.283 / n + .5).translate(0, y + (i % 2) * .25, 0), 0, 1))
+  const fork = (y: number, len: number, angle: number, w: number, n: number) => Array.from({ length: n }, (_, i) => i).flatMap(i => { const place = (g: THREE.BufferGeometry) => mark(g.rotateZ(angle * (.8 + (i % 3) * .2)).rotateY(i * 6.283 / n + .5).translate(0, y + (i % 2) * .25, 0), 0, 1); return [place(new THREE.CylinderGeometry(w * .3, w, len, 5, 1, true).translate(0, len / 2, 0)), ...[[.38, .55, 0], [.55, -.6, 2], [.75, .5, 4]].map(([at, tilt, turn]) => place(new THREE.CylinderGeometry(w * .08, w * .42, len * .55, 3, 1, true).translate(0, len * .275, 0).rotateZ(tilt).rotateY(turn + i).translate(0, len * at, 0)))] })
   const twigs = detail ? [0, 1, 2, 3, 4].map(i => limb(0, 2.5 + i * .3, 0, 1.7, .6, i * 1.26)) : []
   if (rough) return kind === 3 ? mergeGeometries([blob(2.1, .1, 6.6, 0, .95, 1)]) : mergeGeometries([blob(2.7, .3, 4.6, 0, .95, 1.05)])
   if (kind === 4) return join(detail ? [blob(.95, 0, .75, 0, 1, .95), blob(.6, .5, .6, .4, .92), blob(.6, -.5, .55, -.35, .9)] : [blob(1, 0, .75, 0, 1)])
@@ -164,10 +164,10 @@ function leaves(detail: boolean) {
     shader.uniforms.thin = thin
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 leaf;varying vec2 vLeaf;varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLeaf=leaf;vP=position+vec3(instanceMatrix[3].xz*.37,0.);').replace('#include <color_vertex>', '#include <color_vertex>\nvColor=mix(leaf.y>1.5?vec3(.34,.235,.175):vec3(.235,.205,.175),vColor*leaf.y,min(leaf.x,1.));')
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nuniform float thin;varying vec2 vLeaf;varying vec3 vP;${hash}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\nif(vLeaf.x>.5){${detail ? 'float n=tn(vP*1.3);if(vLeaf.x>1.5&&fract(vLeaf.y*91.7)<thin||vLeaf.x<1.5&&thin>.1)discard;diffuseColor.rgb*=.78+n*.44;' : 'float n=tn(vP*1.7);if(n<thin*.85)discard;float m=tn(vP*5.);diffuseColor.rgb*=vec3(.95,1.,.84)*(.23+n*.27+m*.28);'}}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\nif(vLeaf.x>.5){float bare=thin*(1.-step(max(vColor.r,vColor.b)*1.1,vColor.g));${detail ? 'float n=tn(vP*1.3);if(vLeaf.x>1.5&&fract(vLeaf.y*91.7)<bare||vLeaf.x<1.5&&bare>.1)discard;diffuseColor.rgb*=.78+n*.44;' : 'float n=tn(vP*1.7);if(n<bare*.85)discard;float m=tn(vP*5.);diffuseColor.rgb*=mix(vec3(1.),vec3(.95,1.,.84),step(max(vColor.r,vColor.b)*1.1,vColor.g))*(.23+n*.27+m*.28);'}}`)
   }
   // 잎은 빛이 비쳐 그늘 쪽도 노란 초록으로 밝다
-  { const compile = material.onBeforeCompile; material.onBeforeCompile = (shader, renderer) => { compile.call(material, shader, renderer); shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nif(vLeaf.x>.5){reflectedLight.indirectDiffuse*=${detail ? 'vec3(1.7,1.95,1.1)' : 'vec3(1.45,1.65,1.)'};reflectedLight.directDiffuse*=vec3(1.02,1.08,.88);}`) } }
+  { const compile = material.onBeforeCompile; material.onBeforeCompile = (shader, renderer) => { compile.call(material, shader, renderer); shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nif(vLeaf.x>.5){float green=smoothstep(1.,1.25,vColor.g/max(vColor.r,vColor.b));reflectedLight.indirectDiffuse*=mix(1.05+vColor*1.5,${detail ? 'vec3(1.7,1.95,1.1)' : 'vec3(1.45,1.65,1.)'},green);reflectedLight.directDiffuse*=mix(vec3(1.),vec3(1.02,1.08,.88),green);}`) } }
   if (detail) { const compile = material.onBeforeCompile; material.onBeforeCompile = (shader, renderer) => { compile.call(material, shader, renderer); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <alphatest_fragment>', 'if(diffuseColor.a<mix(.42,.2,clamp(log2(max(fwidth(vMapUv.x),fwidth(vMapUv.y))*256.)/4.,0.,1.)))discard;') } }
   material.customProgramCacheKey = () => `leaf${detail}`; return material
 }
