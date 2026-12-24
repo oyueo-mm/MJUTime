@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import type { SkinId } from './campus'
 
 export const FLOOR = 3.6
-export type Surface = 'plain' | 'brick' | 'tile' | 'slate' | 'rib' | 'panel'
-const SURFACES: Surface[] = ['plain', 'brick', 'tile', 'slate', 'rib', 'panel']
+export type Surface = 'plain' | 'brick' | 'tile' | 'slate' | 'rib' | 'panel' | 'louver'
+const SURFACES: Surface[] = ['plain', 'brick', 'tile', 'slate', 'rib', 'panel', 'louver']
 interface Look {
   wall: string; band: string; glass: string; roof: string; surface: Surface
   /** 창 한 칸: 칸 너비, 창이 차지하는 비율(0이면 창 없음), 창턱 높이, 창 높이(m) */
@@ -76,6 +76,11 @@ export const SKINS: Record<SkinId | 'around', Look> = {
   gymband: { ...strip, wall: '#c9c3ac', band: '#b9b7aa', glass: '#7fa39d', roof: '#a9a798', surface: 'plain', bay: 1.75, wide: .9, sill: .12, tall: 1.9, deep: .15, split: [1, 1], frame: '#3f4648', floor: 2.3 },
   gymband2: { ...strip, wall: '#c9c3ac', band: '#b9b7aa', glass: '#7fa39d', roof: '#a9a798', surface: 'plain', bay: 1.75, wide: .92, sill: .1, tall: 1, deep: .12, split: [1, 1], frame: '#4f5a5b', floor: 1.4 },
   scigrid: { ...strip, wall: '#c3cbcc', band: '#b4bdbf', glass: '#93aeb2', roof: '#d5d9d8', surface: 'panel', bay: 2.05, wide: .93, sill: .12, tall: 2.72, deep: .12, split: [2, 3], floor: 3.05, frame: '#e8edec' },
+  slateblank: { ...punch, wall: '#747b82', band: '#7d848a', glass: sky, roof: '#c9cccb', surface: 'slate', wide: 0 },
+  darkpanel: { ...punch, wall: '#686e73', band: '#71777c', glass: sky, roof: '#c9cccb', surface: 'slate', wide: 0 },
+  louver: { ...punch, wall: '#646b70', band: '#6d7479', glass: sky, roof: '#8b9094', surface: 'louver', wide: 0 },
+  bluewall: { ...punch, wall: '#bcc5d6', band: '#dfe3ea', glass: sky, roof: '#d9dcdc', surface: 'plain', wide: 0 },
+  sandwall: { ...punch, wall: '#dccfba', band: '#e5dac8', glass: sky, roof: '#e6e3da', surface: 'plain', wide: 0 },
   around: { ...punch, wall: '#ffffff', band: '#f4f2ec', glass: '#6d7f8a', roof: '#ffffff', surface: 'brick', bay: 4, wide: .46, sill: 1, tall: 1.35, deep: .12 },
 }
 /** 창에 켜지는 불. 모든 벽이 함께 쓴다. */
@@ -114,6 +119,7 @@ vec3 kFace(vec3 c,vec2 p,float e){
   else if(kKind==2){vec2 b=p/vec2(.3,.15),f=fract(b);float m=min(min(f.x,1.-f.x)*.3,min(f.y,1.-f.y)*.15);c*=1.+(kh(floor(b))-.5)*.07*near;c*=1.-(1.-smoothstep(.003,.008,m))*near*.22;}
   else if(kKind==3||kKind==5){vec2 z=kKind==3?vec2(.6,.3):vec2(1.2,.6),b=p/z;if(kKind==3)b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);float m=min(min(f.x,1.-f.x)*z.x,min(f.y,1.-f.y)*z.y),n=1.-smoothstep(.03,.14,e);c*=1.+(kh(floor(b))-.5)*(kKind==3?.24:.08)*n;c*=1.-(1.-smoothstep(.005,.014,m))*n*.3;}
   else if(kKind==4)c*=1.-.16*smoothstep(.3,.5,abs(fract(p.x/.32)-.5))*(1.-smoothstep(.06,.2,e));
+  else if(kKind==6){float n=1.-smoothstep(.05,.16,e);c*=1.-.5*smoothstep(.28,.5,abs(fract(p.y/.24)-.5))*n-.12*(1.-n);}
   return c*(1.+(kn(p*17.)-.5)*.07*near);
 }`
 const BODY = `
