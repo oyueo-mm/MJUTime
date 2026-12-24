@@ -42,19 +42,29 @@ export function humanFront(k: Kit) {
     on(.93, .75, -4.5, -2.5, .7, '#3d4146', .1); on(.93, .5, -3, -2.8, .02, '#d6d9db', .47) }
 
   // MCC관 지하주차장 입구: 콘크리트 띠, 어두운 안쪽, 북쪽은 회색 벽돌
-  { const S: Point = [-246.4, 340.1], N: Point = [-245.1, 330.2], C: Point = [-244.7, 327.4], K: Point = [-249.8, 320.1], T: Point = [-258.4, 313.4], low = -2.95, floor = -2.3
-    k.b.volume([[-258.4, 340.1], S, N, C, K, T], h(low), h(floor), PALE); k.b.volume([[-258.4, 330.2], N, C, K, T], h(-9), h(low), '#7f8386'); k.b.volume([[-258.4, 340.1], S, [-246.3, 339.3], [-258.4, 339.3]], h(-9), h(low), PALE)
+  { const S: Point = [-246.4, 340.1], N: Point = [-245.1, 330.2], C: Point = [-244.7, 327.4], K: Point = [-253.4, 317.6], T: Point = [-257.7, 317.6], low = -2.95, floor = -2.23, soil = -1.66
+    k.b.volume([[-257, 339.7], [S[0], 339.7], N, C, K, T], h(low), h(soil), '#93805f'); k.b.volume([[-257.2, 330.2], N, C, K, T], h(-9), h(low), '#7f8386'); k.b.volume([[-257, 340.1], S, [-246.3, 339.3], [-257, 339.3]], h(-9), h(soil), PALE)
     const brick = new THREE.Mesh(walls([[[-258.3, 330.18], [N[0] + .03, 330.18], [C[0] + .03, C[1]], [K[0] + .02, K[1] - .03], [T[0], T[1] - .04]]], { base: h(-9), top: h(low), bay: SKINS.mccwall.bay, foot: p => k.y(...p) }), skin('mccwall')); k.out.push(brick)
     k.b.box(.2, 3.6, 9.3, -256.6, h(-4.7), 334.8, '#15171a'); k.b.box(11, .04, .3, -251.4, h(low - .03), 334.8, '#33373a'); for (const x of [-248.4, -252, -255.4]) k.b.box(.12, .05, 7, x, h(low - .06), 334.8, '#f1efe0'); k.b.box(.5, 3.4, .5, -250.6, h(-4.65), 334.6, '#54595c')
-    for (const [p, q] of [[S, N], [N, C], [C, K], [K, T]] as [Point, Point][]) { k.b.add(slab(p, q, .34, [h(low), h(low)], [h(-1.55), h(-1.55)]), PALE); k.blocks.push({ ring: strip(p, q, .5), top: h(-.5), bottom: h(p === S ? low : -9) }) }
-    k.b.add(slab([-258.4, 340.1], S, .34, [h(low), h(low)], [h(-1.55), h(-1.55)]), PALE)
-    bars([[-257.8, 340.1, -1.55], [...S, -1.55], [...N, -1.55], [...C, -1.55]], 1.15); bars([[...C, -1.55], [...K, -1.55], [...T, -1.55]], 1.15, '#eef1ee', .13)
-    k.b.volume([[-258.2, 329.6], [-246, 329.6], [-245.4, 327.6], [-250.2, 320.8], [-258.2, 314.6]], h(floor), h(floor + .16), '#7f9a55'); k.deck([[-258.4, 340.1], S, N, C, K, T], () => h(floor)); k.blocks.push({ ring: [[-258.4, 330.2], N, C, K, T], top: h(floor - .05), bottom: h(-9) }, { ring: [[-258.4, 340.3], [-246.4, 340.3], [-246.3, 339.3], [-258.4, 339.3]], top: h(-1.5), bottom: h(-9) }, { ring: [[-257, 330], [-256.4, 330], [-256.4, 339.6], [-257, 339.6]], top: h(low), bottom: h(-9) })
+    for (const [p, q] of [[S, N], [N, C], [C, K], [K, T], [T, [-257, 339.9]]] as [Point, Point][]) { k.b.add(slab(p, q, .34, [h(low), h(q === K ? low - 1.6 : p === K ? low - 1.6 : low)], [h(-1.55), h(-1.55)]), PALE); k.blocks.push({ ring: strip(p, q, .5), top: h(-.5), bottom: h(p === S ? low : p === T ? floor - .3 : -9) }) }
+    k.b.add(slab([-257, 340.1], S, .34, [h(low), h(low)], [h(-1.55), h(-1.55)]), PALE)
+    bars([[-257, 340.1, -1.55], [...S, -1.55], [...N, -1.55], [...C, -1.55]], 1.15); bars([[...C, -1.55], [...K, -1.55], [...T, -1.55], [-257, 339.6, -1.55]], 1.3, '#eef1ee', .13)
+    k.b.volume([[-256.6, 329], [-246.4, 329], [-245.6, 327.9], [-248, 324.6], [-256.8, 324]], h(soil), h(soil + .03), '#8b9a58'); k.deck([[-257, 339.7], [S[0], 339.7], N, C, K, T], () => h(soil))
+    // 벽 앞 길: 큰 계단 위 마당과 같은 높이
+    { const walk: Point[] = [[-263, 313.2], [-261, 313.2], [-259.6, 316], [-257.8, 317.5], [-257.1, 339.9], [-260.8, 339.9]]; k.b.volume(walk, h(-9), h(floor), '#b7b3aa'); k.deck(walk, () => h(floor)); for (let z = 319; z < 339; z += 1.8) k.b.box(4.6 - (z - 319) * .055, .012, .04, -260 + (z - 319) * .055, h(floor) + .006, z, '#97938a') }
+    // 화단 둘레 풀 다발, 가로등, 보도 끝 난간과 디딤돌 줄
+    const tuft = (x: number, z: number, y = k.y(x, z)) => { for (let i = 0; i < 11; i++) { const t = i * 2.4, r = .1 + i % 3 * .09, H = .6 + i * 7 % 5 * .11; k.b.add(new THREE.ConeGeometry(.045, H, 3).translate(0, H / 2, 0).rotateX(Math.sin(t) * .32).rotateZ(-Math.cos(t) * .32).translate(x + Math.cos(t) * r, y - .03, z + Math.sin(t) * r), ['#6f8f4c', '#87a35d', '#5f8044'][i % 3]) } }
+    for (let i = 0; i < 24; i++) { const f = i / 23; tuft(mix(-255.8, -246.2, f) + Math.sin(i * 9) * .35, mix(316.4, 325.4, f) + Math.cos(i * 7) * .35) } for (const [x, z] of [[-267.6, 303], [-266.9, 303.4], [-266.2, 304.8], [-264.4, 307.6], [-261.8, 311], [-261, 311.6]]) tuft(x, z)
+    { const x = -258, z = 318.4, y = h(floor); k.b.add(new THREE.CylinderGeometry(.05, .07, 4.7, 10).translate(x, y + 2.35, z), '#8a9092'); k.b.box(1.5, .06, .06, x, y + 4.65, z, '#8a9092', .5); for (const d of [-.8, .8]) k.b.box(.5, .07, .24, x + Math.cos(.5) * d, y + 4.7, z - Math.sin(.5) * d, '#5e6466', .5) }
+    { const a: Point = [-255.1, 314.1], c: Point = [-258, 317], y = (p: Point) => k.y(...p) - zero; bars([[...a, y(a)], [...c, floor]], 1.25, '#8b8f90', .14); k.b.add(slab(a, [-256, 315], .07, [h(y(a) + .75), h(y([-256, 315]) + .75)], [h(y(a) + 1.1), h(y([-256, 315]) + 1.1)]), '#8a7a66') }
+    for (let i = 0; i < 7; i++) { const f = i / 6, a: Point = [mix(-262.6, -255.4, f), mix(304.2, 313.2, f)], c: Point = [mix(-265.4, -258.6, f), mix(305.8, 315, f)]; k.b.add(slab(a, c, .3, [k.y(...a) - .1, k.y(...c) - .1], [k.y(...a) + .05, k.y(...c) + .05]), '#6f7070') }
+    { const x = -261.4, z = 313, y = k.y(x + 1.4, z); k.b.box(.34, .85, .06, x + .7, y + .4, z - .2, '#c9c2b4', 1.2); for (const [dx, dz, r] of [[.3, -.6, .3], [.9, .1, .36], [.1, -1.1, .26]]) k.b.add(new THREE.DodecahedronGeometry(r, 0).scale(1.3, .7, 1).translate(x + .5 + dx, y + r * .3, z + dz), '#a39a8c') }
+    k.blocks.push({ ring: [[-257, 330.2], N, C, K, T], top: h(soil - .05), bottom: h(-9) }, { ring: [[-257, 340.3], [-246.4, 340.3], [-246.3, 339.3], [-257, 339.3]], top: h(-1.5), bottom: h(-9) }, { ring: [[-257, 330], [-256.4, 330], [-256.4, 339.6], [-257, 339.6]], top: h(low), bottom: h(-9) })
     const yaw = Math.PI / 2 - .13; k.sign('MYONGJI CAMPUS COMPLEX', -245.52, 335.2, -2.2, .72, yaw, '#ffffff', undefined, zero); k.sign('MYONGJI CAMPUS COMPLEX', -245.6, 335.16, -2.25, .72, yaw, '#8d877b', undefined, zero)
     k.b.box(.04, .75, 3, -245.62, h(-3.1), 335.9, '#e9c95a', -.13); k.b.box(.04, .75, 2.9, -245.24, h(-3.1), 333, '#eef0f0', -.13); k.b.box(.05, .1, 5.9, -245.4, h(-2.76), 334.5, '#3a3d40', -.13); k.b.box(.05, .1, 5.9, -245.4, h(-3.44), 334.5, '#3a3d40', -.13)
     k.b.box(9.6, .06, .3, -246.05, k.y(-246, 334.8) + .02, 334.8, '#6f7476', Math.PI / 2 - .13)
     // 앞 화단: 낮은 돌, 안내판
-    for (const [x, z] of [[-241.9, 330.1], [-242.2, 328.8], [-242.7, 327.4], [-243.4, 326.2]]) k.box(x, z, 1.35, .75, .6, '#75787a', Math.PI / 2 - .35, 0, true)
+    for (const [x, z] of [[-241.9, 330.1], [-242.2, 328.8], [-242.7, 327.4], [-243.4, 326.2]]) k.box(x, z, 1.35, .75, .6, '#96958f', Math.PI / 2 - .35, 0, true)
     k.b.box(.05, .8, 1, -243.7, k.y(-243.7, 325.2) + 1.6, 325.2, '#eadcc8', .2); for (const z of [324.9, 325.5]) k.b.box(.05, 1.3, .05, -243.7, k.y(-243.7, z) + .65, z, '#b9bfc0') }
 
   // MCC관 큰 계단: 25단, 남쪽은 비스듬한 난간벽
