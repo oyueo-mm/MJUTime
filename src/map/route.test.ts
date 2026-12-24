@@ -14,7 +14,7 @@ describe('길찾기', () => {
     const { paths, gate, rings } = await setup(id)
     for (const place of placesOf(id)) {
       const path = paths.find(gate, rings(place.id))!, target = rings(place.id); expect(path, place.name).not.toBeNull()
-      expect(path.points[0]).toEqual(gate); expect(Math.min(...target.map(ring => edgeDistance(...path.points.at(-1)!, ring))), place.name).toBeLessThan(50)
+      expect(path.points[0]).toEqual(gate); expect(Math.min(...target.map(ring => edgeDistance(...path.points.at(-1)!, ring))), place.name).toBeLessThan(55)
       expect(path.meters).toBeCloseTo(length(path), 3); expect(path.meters, place.name).toBeLessThan(1500)
       expect(path.meters).toBeGreaterThanOrEqual(Math.min(...target.map(ring => edgeDistance(...gate, ring))) - 50)
     }

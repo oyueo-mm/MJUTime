@@ -16,7 +16,7 @@ interface Look {
   floor?: number
 }
 const punch = { bay: 3.6, wide: .56, sill: .95, tall: 1.75, deep: .22, split: [2, 1] as [number, number] }, strip = { bay: 3.2, wide: 1, sill: 1, tall: 1.7, deep: .28, split: [2, 1] as [number, number] }
-const sky = '#6f8ea1', dark = '#46565f'
+const sky = '#6f8ea1'
 /** 건물마다 다른 벽. 색과 창 비율은 공개 사진을 보고 어림. */
 export const SKINS: Record<SkinId | 'around', Look> = {
   'h-main': { ...strip, wall: '#d9cdb0', band: '#8b9bb3', glass: '#7fa3a4', roof: '#b9b8b0', surface: 'plain', bay: 3.7, wide: .86, tall: 1.8, deep: .75, pier: .62, slab: .2, spandrel: '#d5c8a6', split: [3, 1] },
@@ -46,7 +46,7 @@ export const SKINS: Record<SkinId | 'around', Look> = {
   white: { ...punch, wall: '#eeeeea', band: '#f8f8f5', glass: sky, roof: '#d0d2cf', surface: 'tile' },
   brick: { ...strip, wall: '#a4573f', band: '#c9b8a6', glass: '#5b7180', roof: '#b8aea2', surface: 'brick', wide: .9, bay: 3.8, pier: .5 },
   base: { ...strip, wall: '#ddd9ce', band: '#e9e6dd', glass: '#5b7180', roof: '#c9c7bf', surface: 'panel', bay: 4.2, wide: .72, sill: .5, tall: 2.5 },
-  stripes: { ...strip, wall: '#9ba0a2', band: '#dcdedb', glass: dark, roof: '#c3c5c2', surface: 'tile', slab: .42, spandrel: '#83898c' },
+  stripes: { ...punch, wall: '#bac3d6', band: '#e6e9ee', glass: '#66798a', roof: '#d9dcdc', surface: 'plain', bay: 3.5, wide: .66, sill: .95, tall: 1.6, deep: .16, slab: .24, split: [3, 1], frame: '#565c63' },
   tiles: { ...punch, wall: '#d3d6d6', band: '#dfe2e1', glass: '#5c7485', roof: '#d6d8d5', surface: 'tile', bay: 3.3, wide: .54, tall: 1.8 },
   slate: { ...punch, wall: '#7f868b', band: '#8d9498', glass: '#5c7485', roof: '#8d9295', surface: 'slate', bay: 3.3, wide: .54, tall: 1.8 },
   tall: { ...punch, wall: '#eceae4', band: '#f7f6f2', glass: '#566c7b', roof: '#cfd0cc', surface: 'tile', bay: 2.7, wide: .46, sill: .6, tall: 2.35, deep: .35, split: [1, 2] },
@@ -65,6 +65,16 @@ export const SKINS: Record<SkinId | 'around', Look> = {
   dorm: { ...punch, wall: '#e8dcc4', band: '#f0e8d7', glass: '#5f7886', roof: '#c9c2b2', surface: 'tile', bay: 3.3, wide: .52, tall: 1.6 },
   pinkbase: { ...punch, wall: '#cfa38f', band: '#dcb8a6', glass: '#5f7886', roof: '#c9b5a6', surface: 'tile', bay: 3.3, wide: .52, tall: 1.6 },
   hanok: { ...punch, wall: '#e9e2d2', band: '#7a4a35', glass: '#c9b48c', roof: '#4a4f52', surface: 'plain' },
+  beige: { ...strip, wall: '#d2c2a1', band: '#dccdae', glass: '#5f9c9a', roof: '#8f938c', surface: 'plain', bay: 3.5, wide: .74, sill: .95, tall: 1.55, deep: .3, split: [4, 1], frame: '#e4e2da', floor: 3.4 },
+  greycon: { ...punch, wall: '#b8b4a6', band: '#c3bfb2', glass: '#6f9a9a', roof: '#eceeea', surface: 'plain', bay: 7, wide: .26, sill: 1.7, tall: 1.7, deep: .2, split: [2, 1], frame: '#d9dad6', floor: 4.7 },
+  shopfront: { ...strip, wall: '#a9a496', band: '#c9bfa8', glass: '#33464b', roof: '#c9c6bb', surface: 'plain', bay: 3.6, wide: .84, sill: .5, tall: 2.3, deep: .5, pier: .4, split: [3, 1], frame: '#c9ccc9', floor: 3.4 },
+  cream2: { ...punch, wall: '#d9cbab', band: '#e2d6ba', glass: sky, roof: '#b9b5aa', surface: 'plain', wide: 0 },
+  welfare: { ...punch, wall: '#d3d0c8', band: '#dedbd4', glass: sky, roof: '#c9ccc4', surface: 'panel', wide: 0 },
+  greyslit: { ...punch, wall: '#a3a6a6', band: '#b3b6b5', glass: '#4a5a64', roof: '#cfd1cd', surface: 'panel', bay: 3, wide: .3, sill: .7, tall: 2, deep: .2, split: [1, 1], floor: 3.2 },
+  redblank: { ...punch, wall: '#a25c48', band: '#8b5140', glass: sky, roof: '#c9c6bb', surface: 'brick', bay: 7, wide: .4, sill: .8, tall: 2.2, deep: .3, split: [3, 1], floor: 4 },
+  gymcream: { ...punch, wall: '#d9cfb1', band: '#d9cfb1', glass: sky, roof: '#a9a798', surface: 'tile', wide: 0 },
+  gymband: { ...strip, wall: '#c9c3ac', band: '#b9b7aa', glass: '#7fa39d', roof: '#a9a798', surface: 'plain', bay: 1.75, wide: .9, sill: .12, tall: 1.9, deep: .15, split: [1, 1], frame: '#3f4648', floor: 2.3 },
+  gymband2: { ...strip, wall: '#c9c3ac', band: '#b9b7aa', glass: '#7fa39d', roof: '#a9a798', surface: 'plain', bay: 1.75, wide: .92, sill: .1, tall: 1, deep: .12, split: [1, 1], frame: '#4f5a5b', floor: 1.4 },
   around: { ...punch, wall: '#ffffff', band: '#f4f2ec', glass: '#6d7f8a', roof: '#ffffff', surface: 'brick', bay: 4, wide: .46, sill: 1, tall: 1.35, deep: .12 },
 }
 /** 창에 켜지는 불. 모든 벽이 함께 쓴다. */

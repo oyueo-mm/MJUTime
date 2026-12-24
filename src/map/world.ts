@@ -91,7 +91,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4
   const level = (x: number, z: number) => { let best = ground.at(x, z); for (const d of decks) if (within(x, z, d.box) && inRing(x, z, d.ring)) best = Math.max(best, d.at(x, z)); return best }
   const yard = furnishYards(campus, level, (ring, at) => { decks.push({ ring, at, box: boxOf(ring) }) }); scene.add(...yard.objects); for (const b of yard.blocks) blocks.push({ ...b, box: boxOf(b.ring) })
   const trees = new Trees(campus, data, street, ground, outlines, built, light, level), { bulbs, poles } = lampMeshes(lamps, ground)
-  scene.add(trees.group, bulbs, poles, ...parkCars(campus, data, ground, built), ...furnish(campus, data, street, ground, (x, z) => built(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))))
+  scene.add(trees.group, bulbs, poles, ...parkCars(campus, data, ground, built, (x, z) => campus === 'nature' && YARDS.nature.clear.some(ring => inRing(x, z, ring))), ...furnish(campus, data, street, ground, (x, z) => built(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))))
 
   const alive = (model?: Model) => !model || model.group.visible
   const floor = (x: number, z: number, from = Infinity) => {
@@ -156,15 +156,17 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4
   }
 }
 
+/** 거리뷰에서 본 높이와 벽 색: x, z, 높이, 색 */
+const LOW: [number, number, number, string][] = [[55, -279, 3.4, '#a8604a']]
 /** 주변 건물. 하나로 합쳐 그린다. 벽 색과 간판은 장식. */
 function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string>, roads: Point[][], each: (ring: Point[], top: number) => void) {
   const sides: THREE.BufferGeometry[] = [], roofs: THREE.BufferGeometry[] = [], tint = new THREE.Color(), b = new Builder(), foot = (p: Point) => ground.at(...p)
   const streetSide = (a: Point, c: Point) => { const x = (a[0] + c[0]) / 2, z = (a[1] + c[1]) / 2; if (Math.hypot(c[0] - a[0], c[1] - a[1]) < 3) return false; const nx = -(c[1] - a[1]), nz = c[0] - a[0]; return roads.some(line => line.some((p, i) => { if (!i) return false; const q = line[i - 1], dx = p[0] - q[0], dz = p[1] - q[1], t = Math.max(0, Math.min(1, ((x - q[0]) * dx + (z - q[1]) * dz) / (dx * dx + dz * dz || 1))), vx = q[0] + dx * t - x, vz = q[1] + dz * t - z; return Math.hypot(vx, vz) < 15 && vx * nx + vz * nz > 0 })) }
   const paint = (g: THREE.BufferGeometry, color: string) => { tint.set(color); const count = g.getAttribute('position').count, values = new Float32Array(count * 3); for (let i = 0; i < count; i++) values.set([tint.r, tint.g, tint.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(values, 3)); return g }
   data.buildings.forEach((building, i) => {
-    if (named.has(building.id) || campus === 'nature' && Math.hypot(building.p[0][0] - 51, building.p[0][1] + 352) < 9) return // 정문 안내소는 yards.ts
-    const levels = building.p.map(foot), base = levels.reduce((s, v) => s + v, 0) / levels.length, size = Math.abs(area(building.p)), close = inRing(...building.p[0], data.site) || edgeDistance(...building.p[0], data.site) < 150, height = building.h ?? (size < 40 ? 3.8 : 7.6 + i * 7 % 3 * 3.4), top = base + height, tall = height > 26
-    const wall = tall ? (campus === 'human' ? ['#e9dfcc', '#d9a273', '#e6e1d6', '#b98d74'] : ['#e8e6df', '#e3e4e2', '#e9e2d4', '#e8e6df'])[i % 4] : campus === 'human' ? ['#b88470', '#cdb99f', '#ab7a66', '#d8d2c4', '#c39b7f', '#c4c3bd', '#b38a76'][i * 5 % 7] : ['#d9d3c5', '#c8c7c1', '#c9b194', '#d5d6d3'][i % 4], roof = tall ? '#b9bab4' : campus === 'human' ? ['#6d9b7a', '#7aa585', '#a9aaa3', '#648f74', '#b4aea1'][i * 3 % 5] : ['#a9aaa3', '#7f9f8b', '#b8b2a6'][i % 3]
+    if (named.has(building.id) || campus === 'nature' && Math.hypot(building.p[0][0] - 55, building.p[0][1] + 358) < 9) return // 정문 안내소는 yards.ts
+    const levels = building.p.map(foot), base = levels.reduce((s, v) => s + v, 0) / levels.length, size = Math.abs(area(building.p)), close = inRing(...building.p[0], data.site) || edgeDistance(...building.p[0], data.site) < 150, low = campus === 'nature' ? LOW.find(([x, z]) => inRing(x, z, building.p)) : undefined, height = low?.[2] ?? building.h ?? (size < 40 ? 3.8 : 7.6 + i * 7 % 3 * 3.4), top = base + height, tall = height > 26
+    const wall = low ? low[3] : tall ? (campus === 'human' ? ['#e9dfcc', '#d9a273', '#e6e1d6', '#b98d74'] : ['#e8e6df', '#e3e4e2', '#e9e2d4', '#e8e6df'])[i % 4] : campus === 'human' ? ['#b88470', '#cdb99f', '#ab7a66', '#d8d2c4', '#c39b7f', '#c4c3bd', '#b38a76'][i * 5 % 7] : ['#d9d3c5', '#c8c7c1', '#c9b194', '#d5d6d3'][i % 4], roof = tall ? '#b9bab4' : campus === 'human' ? ['#6d9b7a', '#7aa585', '#a9aaa3', '#648f74', '#b4aea1'][i * 3 % 5] : ['#a9aaa3', '#7f9f8b', '#b8b2a6'][i % 3]
     sides.push(paint(walls([building.p], { base, top, bay: SKINS.around.bay, foot, down: true, id: i % 97, shop: height > 5 ? streetSide : undefined }), wall))
     const flat = new THREE.ShapeGeometry(toShape(building.p)).rotateX(-Math.PI / 2).translate(0, top - .35, 0).toNonIndexed(); flat.deleteAttribute('uv'); roofs.push(paint(flat, roof))
     if (!close && !tall) { each(building.p, top); return } // 캠퍼스에서 먼 집은 난간과 옥탑 없이

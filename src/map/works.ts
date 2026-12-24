@@ -2,6 +2,8 @@ import * as THREE from 'three'
 import type { CampusId, Point } from './campus'
 import { Builder } from './builder'
 import { edgeDistance, inRing, type Ground } from './geo'
+import { relevel } from './nature/heights'
+import { pads } from './nature/pads'
 import { shift, type Street } from './street'
 
 const LOOK = { stone: ['#8f8a80', '#a29c90'], block: ['#cbb893', '#d8c8a6'], plain: ['#b9b6ac', '#c9c6bc'], brick: ['#85584a', '#8a8a86'], rock: ['#666a6c', '#7f9a58'] } as const
@@ -17,14 +19,13 @@ const WALLS: Record<CampusId, Wall[]> = {
     { span: [[-168, -145], [-140, -110]], up: [-190, -90], h: 2.6, look: 'plain' }, // 창업보육센터 가는 길
     { span: [[-42, -74], [-44, -14]], up: [-75, -40], h: 3.6, look: 'rock' }, // 2공학관 위 자연석 벽. 바위 세 단
     { span: [[-128, -111], [-62, -110]], up: [-90, -60], h: 1.7, look: 'stone' },
-    { span: [[150, -114], [178, -72]], up: [130, -60], h: 3, look: 'brick', rail: true }, // 명진당 정류장 뒤
   ],
 }
 /** 거리뷰에서 평평해 보이는 마당과 길. 두 점의 높이를 잇는 면으로 고른다 */
 /** sharp: 옆 땅은 그대로 두고 판다. drop: 두 번째 점을 그만큼 낮춘다 */
-type Pad = { ring: Point[]; at: [Point, Point]; drop?: number; sharp?: boolean }
+export type Pad = { ring: Point[]; at: [Point, Point]; drop?: number; sharp?: boolean }
 /** 거리뷰 여러 자리에서 잰 높이. from의 땅을 0으로 놓고 [x, z, 높이]를 잇는다. soft는 바깥 땅과 섞는 폭, plane은 비탈(둘레 점들로 기운 면을 맞춘다) */
-type Survey = { ring: Point[]; from: Point; spots: [number, number, number][]; soft?: number; plane?: boolean }
+export type Survey = { ring: Point[]; from: Point; spots: [number, number, number][]; soft?: number; plane?: boolean }
 /** 학생회관 앞을 잴 때 0으로 놓은 자리 */
 export const PLAZA: Point = [-252.2, 293.8]
 const PADS: Record<CampusId, (Pad | Survey)[]> = {
@@ -54,14 +55,7 @@ const PADS: Record<CampusId, (Pad | Survey)[]> = {
     { ring: [[-154.6, 258.8], [-141.8, 258.8], [-141.8, 270.8], [-154.6, 270.8]], from: PLAZA, soft: 0, spots: [[-148, 264, -5.4]] },
     { ring: [[-230.4, 305], [-222.4, 305], [-222.4, 283.4], [-230.4, 283.4]], at: [[-226.4, 305], [-226.4, 287]], drop: 4, sharp: true },
   ],
-  nature: [
-    { ring: [[41, -240.5], [36, -232], [-12, -201.5], [-17, -209.5]], at: [[38, -236.5], [-14, -205.5]] }, // 학생회관 뒷길
-    { ring: [[14, -190], [34, -190], [49, -199], [58, -184], [41, -172], [17, -178]], at: [[50, -186], [16, -184]] }, // 학생회관 앞마당
-    { ring: [[244, -52], [270, -67.5], [262, -84], [226, -63]], at: [[235, -58], [266, -76]] }, // 체육관 앞
-    { ring: [[202, 50], [230, 32], [238, 38], [250, 49], [251, 59], [222, 71], [206, 60]], at: [[210, 53], [240, 58]], drop: .9 }, // 차세대과학관 앞마당
-    { ring: [[18, 52], [70, 23], [70, 29], [44, 43.4], [38.5, 47.6], [22, 58.6]], at: [[62, 25], [24, 46]] }, // 방목학술정보관 옆 주차장
-    { ring: [[86, 47], [104, 38], [158, 5], [163, 13.4], [110, 46.6], [93, 58]], at: [[106, 42], [158, 9]] }, // 함박관 앞 벽돌길
-  ],
+  nature: pads,
 }
 const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-233.6, 262.4], to: [-246.6, 263.2], w: 2.4 }, { from: [-279.6, 298], to: [-293.8, 298.2], w: 4.8 }], nature: [] }
 
@@ -90,6 +84,7 @@ export function slab(a: Point, c: Point, thick: number, low: [number, number], h
 export function groundwork(campus: CampusId, ground: Ground, street: Street, built: Point[][]): Works {
   const b = new Builder(), blocks: Works['blocks'] = [], decks: Works['decks'] = [], free = (p: Point) => !built.some(ring => inRing(...p, ring) || edgeDistance(...p, ring) < 1)
   const onLane = (p: Point) => street.lanes.some(l => l.w >= 5 && l.p.some((q, i) => { if (!i) return false; const o = l.p[i - 1], dx = q[0] - o[0], dz = q[1] - o[1], t = Math.max(0, Math.min(1, ((p[0] - o[0]) * dx + (p[1] - o[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p[0] - o[0] - dx * t, p[1] - o[1] - dz * t) < l.w / 2 + .3 }))
+  if (campus === 'nature') relevel(ground)
   for (const pad of PADS[campus]) if ('spots' in pad) {
     const { ring, from, spots, soft = 3, plane } = pad, zero = ground.at(...from)
     for (let k = 0; k < ground.cols * ground.cols; k++) { const p = ground.point(k % ground.cols, Math.floor(k / ground.cols)), far = inRing(...p, ring) ? 0 : edgeDistance(...p, ring); if (far > soft) continue; const high = plane ? tilt(spots, p) : blend(spots, p), t = soft ? far / soft : 0; ground.heights[k] += (zero + high - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) }

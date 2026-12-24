@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Builder } from './builder'
+import { CARS } from './nature/cars'
 import type { CampusId, Point } from './campus'
 import { edgeDistance, inRing, middle, type Ground, type MapData } from './geo'
-import { plate } from './plate'
 import { shift, type Street } from './street'
 
 type Hit = (x: number, z: number) => boolean
@@ -45,18 +45,10 @@ export function furnish(campus: CampusId, data: MapData, street: Street, ground:
   // 말뚝: 큰길 횡단보도 앞
   const posts = campus === 'human' ? street.crossings.filter(c => c.w > 8 && inRing(c.x, c.z, [[-330, 260], [-90, 260], [-90, 470], [-330, 470]])).flatMap(c => { const v: Point = [-c.u[1], c.u[0]]; return [-1, 1].flatMap(s => [-1.5, 0, 1.5].map(k => { const x = c.x + v[0] * s * (c.w / 2 + 1.5) + c.u[0] * k, z = c.z + v[1] * s * (c.w / 2 + 1.5) + c.u[1] * k; return { x, y: at(x, z), z } })) }) : []
   if (posts.length) out.push(scatter([[rod(.09, .8), '#c9ccca'], [rod(.095, .1, 0, .6), '#e3b52f']], posts))
-  if (campus === 'nature') gate(b, at, out)
   if (campus === 'nature') { stands(b, at); stage(b, at); hanok(b, at) }
   const meshes = b.finish(); meshes.forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); void data; return [...out, ...meshes]
 }
 type At = (x: number, z: number) => number
-/** 자연캠퍼스 정문: 글자 기둥과 낮고 둥근 안내소 */
-function gate(b: Builder, at: At, out: THREE.Object3D[]) {
-  const x = 61, z = -358.5, y = at(x, z); b.box(1.5, 9, 1.1, x, y + 4.5, z, '#c4c3bd'); for (const [d, yaw] of [[-.57, Math.PI], [.57, 0]]) { const sign = plate('MYONGJI', 1, '#33383c'); sign.position.set(x, y + 5.8, z + d); sign.rotation.set(0, yaw, -Math.PI / 2, 'YXZ'); out.push(sign) }
-  const cx = 51, cz = -352, base = at(cx, cz), drum = (r: number, h: number, up: number, color: string) => b.add(new THREE.CylinderGeometry(r, r, h, 28).translate(cx, base + up + h / 2, cz), color)
-  drum(5.2, 1.6, -.6, '#dedcd4'); drum(4.9, 1.5, .9, '#4b6b70'); drum(6.2, 1, 2.4, '#e9e7e0'); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; b.box(.25, 1.5, .25, cx + Math.sin(a) * 4.95, base + 1.65, cz + Math.cos(a) * 4.95, '#dedcd4', a) }
-  for (const [px, pz, a] of [[112, -186, .6], [71, -186, 1]]) { const py = at(px, pz); b.box(1.3, 3, .3, px, py + 1.5, pz, '#2b6ba8', a); b.box(1.3, .5, .32, px, py + 2.8, pz, '#1c4b80', a) }
-}
 /** 운동장 서쪽 관중석. 단 수는 항공사진을 보고 어림. */
 function stands(b: Builder, at: At) {
   const a: Point = [277, -246], c: Point = [346, -141], d = Math.hypot(c[0] - a[0], c[1] - a[1]), u: Point = [(c[0] - a[0]) / d, (c[1] - a[1]) / d], out: Point = [-u[1], u[0]], angle = -Math.atan2(u[1], u[0]), y = at(333, -215), parts = 9
@@ -91,15 +83,15 @@ export function lampMeshes(spots: Point[], ground: Ground) {
   spots.forEach(([x, z], i) => bulbs.setMatrixAt(i, matrix.makeTranslation(x, ground.at(x, z), z))); return { bulbs, poles }
 }
 /** 주차장에 세운 차. 장식. */
-export function parkCars(campus: CampusId, data: MapData, ground: Ground, busy: Hit) {
+export function parkCars(campus: CampusId, data: MapData, ground: Ground, busy: Hit, drawn: Hit = () => false) {
   const spots: { x: number; y: number; z: number; yaw: number }[] = []; let seed = 31; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }, add = (x: number, z: number, yaw: number) => { if (!busy(x, z) && !(campus === 'nature' && Math.hypot(x - 257, z + 82) < 15)) spots.push({ x, y: ground.at(x, z), z, yaw }) }
   for (const a of data.areas) if (a.k === 'parking') {
     let best = 0, angle = 0; a.p.forEach((p, i) => { const q = a.p[(i + 1) % a.p.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d > best) { best = d; angle = Math.atan2(q[1] - p[1], q[0] - p[0]) } })
     const c = Math.cos(angle), s = Math.sin(angle), us = a.p.map(p => p[0] * c + p[1] * s), vs = a.p.map(p => -p[0] * s + p[1] * c), mu = (Math.min(...us) + Math.max(...us)) / 2, mv = (Math.min(...vs) + Math.max(...vs)) / 2, w = Math.max(...us) - Math.min(...us), h = Math.max(...vs) - Math.min(...vs)
-    for (let z = -h / 2; z < h / 2; z += 16) for (const row of [z + 2.5, z + 13.5]) for (let x = -w / 2 + 1.25; x < w / 2; x += 2.5) { const u = mu + x, v = mv + row, px = u * c - v * s, pz = u * s + v * c; if (random() < .55 && inRing(px, pz, a.p) && edgeDistance(px, pz, a.p) > 1.6) add(px, pz, -angle + (random() < .3 ? Math.PI : 0)) }
+    for (let z = -h / 2; z < h / 2; z += 16) for (const row of [z + 2.5, z + 13.5]) for (let x = -w / 2 + 1.25; x < w / 2; x += 2.5) { const u = mu + x, v = mv + row, px = u * c - v * s, pz = u * s + v * c; if (random() < .55 && !drawn(px, pz) && inRing(px, pz, a.p) && edgeDistance(px, pz, a.p) > 1.6) add(px, pz, -angle + (random() < .3 ? Math.PI : 0)) }
   }
   // 길가에 세운 차
-  if (campus === 'nature') for (const [ax, az, bx, bz, n, along = n > 7 ? 1 : 0] of [[152, -28.4, 170, -39, 4, 1], [166, -83, 175, -70, 5], [280, -178, 296, -152, 6], [289, -146, 304, -124, 9], [25.6, 49.8, 47, 38.4, 8, 0], [57.4, 32.4, 60, 31, 1], [22, -181, 40, -177, 7], [12, -218.4, -8, -205.6, 4], [222, 57.6, 232, 63, 4], [62, 0, 84, -14, 8], [90, 6, 116, -8, 10]]) for (let i = 0; i < n; i++) if (random() < .8) add(ax + (bx - ax) * i / n, az + (bz - az) * i / n, -Math.atan2(bz - az, bx - ax) + (along ? 0 : Math.PI / 2))
+  if (campus === 'nature') for (const [ax, az, bx, bz, n, along] of CARS) for (let i = 0; i < n; i++) if (random() < .8) add(ax + (bx - ax) * i / n, az + (bz - az) * i / n, -Math.atan2(bz - az, bx - ax) + (along ? 0 : Math.PI / 2))
   if (!spots.length) return []
   const side = new THREE.Shape(); side.moveTo(-2.15, .32); side.lineTo(2.15, .32); side.lineTo(2.2, .72); side.quadraticCurveTo(2.1, .92, 1.25, .98); side.lineTo(.55, 1.42); side.quadraticCurveTo(-.3, 1.52, -1.25, 1.4); side.lineTo(-1.95, 1); side.lineTo(-2.2, .9); side.closePath()
   const body = new THREE.ExtrudeGeometry(side, { depth: 1.66, bevelEnabled: true, bevelSize: .06, bevelThickness: .08, bevelSegments: 1, curveSegments: 3 }).translate(0, 0, -.83).rotateY(Math.PI / 2), matrix = new THREE.Matrix4(), color = new THREE.Color(), paints = ['#f1f2f2', '#e6e8e9', '#25282c', '#7f868b', '#c3c8cb', '#2f3e58', '#7d2a28', '#17191c', '#f4f4f2']
