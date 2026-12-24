@@ -15,9 +15,9 @@ const N = 30, ROWS = 12
 const walk = (line: Point[], f: number): Point => { const d = line.slice(1).map((p, i) => Math.hypot(p[0] - line[i][0], p[1] - line[i][1])); let s = f * d.reduce((a, b) => a + b, 0), i = 0; while (i < d.length - 1 && s > d[i]) s -= d[i++]; const t = Math.min(1, s / d[i]); return [line[i][0] + (line[i + 1][0] - line[i][0]) * t, line[i][1] + (line[i + 1][1] - line[i][1]) * t] }
 const spot = (i: number, t: number): Point => { const a = walk(LOW, i / N), c = walk(HIGH, i / N); return [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t] }
 /** 자리 색: 양 끝은 맨 콘크리트 */
-const tone = (i: number) => i < 7 || i > 23 ? null : i < 10 || i > 20 ? '#5f93b5' : '#6f9f86'
+const tone = (i: number) => i < 8 || i > 23 ? null : i < 11 || i > 20 ? '#5f93b5' : '#6f9f86'
 export const stadium: Partial<Yard> = {
-  trees: [...row([264.4, -210.6], [318.6, -132], 11, 7, .78), ...row([268, -181], [285, -154], 6, 8, .85), ...row([345.4, -287.4], [400.6, -213], 20, 7, 1.05), ...row([296, -290], [330, -296], 6, 0, 1)],
+  trees: [...row([264.4, -210.6], [318.6, -132], 11, 7, .78), ...row([268, -181], [285, -154], 6, 8, .85), ...row([353.4, -283], [404.4, -205.6], 20, 7, 1.05), ...row([296, -290], [330, -296], 6, 0, 1)],
   floors: [{ ring: CROSS, look: 'asphalt' }, { ring: [...OUT.slice(3, 6), [291.7, -148.4], [283, -162], [274, -178]], look: 'asphalt' }, { ring: FORK, look: 'asphalt' }, { ring: [...PATH, ...[...OUT].reverse()], look: 'stone' }, { ring: [[348.4, -105.2], [364, -105], [364, -97.6], [354.6, -88.6], [349.4, -96], [347, -103.2]], look: 'grass' }, { ring: [[206, -167.6], [238, -188], [247, -193.6], [253, -195], [258.4, -192.8], [263.6, -187], [261, -185], [256.6, -190], [252.6, -192], [247.6, -190.8], [239, -185.2], [207.4, -165]], look: 'stone' }, { ring: [[288, -146.6], [291.7, -148.4], [316, -110], [310.6, -105]], look: 'turf' }, { ring: [[284, -150], [287.4, -147.4], [309.6, -105], [306.6, -103.4]], look: 'stone' }],
   lines: [kerb([238, -198.8], ...CROSS.slice(2, 5)), kerb([205, -168.4], [238, -188.4], [247, -194], [253, -195.4], [259, -193], [264, -187.4]), kerb(...OUT), ...hump([232.6, -194.4], [237.6, -188.8], [3.2, -2], 7), ...hump([260.6, -189.6], [270, -196], [2.4, 3.6], 8)],
   clear: [[...CROSS.slice(0, 2), [234, -206], [238, -218], ...CROSS.slice(5, 15), [262, -184], [257, -188], [250, -188], [240, -182], [208, -163]], FORK, [...PATH.slice(5), [380, -104], [345, -104]], [...LOW, ...[...HIGH].reverse()], [[256, -214], [268, -213], [275, -202], [303, -162], [332, -126], [322, -117], [294, -148], [276, -176], [262, -196]], [[262, -190], [272, -178], [282, -160], [295, -152], [322, -110], [306, -101], [284, -140], [276, -156]]],
@@ -32,11 +32,11 @@ export const stadium: Partial<Yard> = {
       k.deck(ring, (x, z) => h(Math.max(0, Math.min(ROWS - 1, Math.floor(((x - a[0]) * (c[0] - a[0]) + (z - a[1]) * (c[1] - a[1])) / d / d * ROWS)))))
     }
     // 가운데 본부석: 베이지 방과 파란 지붕
-    { const p = spot(14, .66), q = spot(16, .66), y = field + 4.6, top = y + 4.2; k.b.add(slab(p, q, 6, [field, field], [top - .4, top - .4]), '#ded7c4'); const e = spot(14, .5), f = spot(16, .5); k.b.add(slab(e, f, 11, [top, top], [top + .35, top + .35]), '#3f82b8'); const g = spot(14.2, .45), m = spot(15.8, .45); k.b.add(slab(g, m, .12, [y + 1, y + 1], [top - .7, top - .7]), '#5f868c'); for (const o of [14.1, 15, 15.9]) { const [x, z] = spot(o, .12); k.b.box(.22, top - field, .22, x, (top + field) / 2, z, '#d5d8d6') } }
-    k.fence(Array.from({ length: 16 }, (_, i) => spot(i * 2, 1.05)), 1.6, '#dfe3e2', 2.4)
-    // 높이뛰기 매트를 덮은 파란 덮개
-    k.box(343, -143, 9, 1.1, 5, '#2f7fb5', -.6)
+    { const part = (r0: number, r1: number, y0: number, y1: number, tone: string, e0 = 14, e1 = 16) => { const a = spot(e0, (r0 + r1) / 2), c = spot(e1, (r0 + r1) / 2), u = spot(15, r0), v = spot(15, r1); k.b.add(slab(a, c, Math.hypot(v[0] - u[0], v[1] - u[1]), [field + y0, field + y0], [field + y1, field + y1]), tone) }
+      part(.56, .96, 0, 8.4, '#ded7c4'); part(.55, .97, 8.4, 8.7, '#efe8cf'); part(.555, .56, 5.4, 7.6, '#5f868c', 14.2, 15.8); for (let r = 0; r < 4; r++) part(.32 + r * .06, .38 + r * .06, 0, 3.4 + r * .4, r % 2 ? '#a9704a' : '#b98258'); part(.02, .36, 7.2, 7.5, '#3f82b8'); for (const o of [14.1, 15, 15.9]) for (const t of [.06, .33]) { const [x, z] = spot(o, t); k.b.box(.2, 7.2, .2, x, field + 3.6, z, '#d5d8d6') } }
+    k.fence(Array.from({ length: 16 }, (_, i) => spot(i * 2, 1.05)), 2.2, '#c3c9c8', 2.6)
+    k.fence([[284, -279.6], [298, -286], [312, -290.6], [326, -292], [341, -289.4], [355, -281.4], [366.4, -268], [382, -242.6], [395.6, -221.4], [410, -197.6], [417, -184]], 2.2, '#c3c9c8', 3.2)
     // 축구 골대
-    for (const [x, z, yaw] of [[318, -254, .955], [374, -170, .955]]) { for (const s of [-1, 1]) k.b.box(.12, 2.44, .12, x + Math.sin(yaw) * 3.66 * s, field + 1.22, z - Math.cos(yaw) * 3.66 * s, '#f2f3f1'); k.b.box(7.4, .12, .12, x, field + 2.44, z, '#f2f3f1', Math.PI / 2 - yaw) }
+    for (const [x, z, yaw] of [[317.9, -256, .955], [379.6, -169.6, .955]]) { for (const s of [-1, 1]) k.b.box(.12, 2.44, .12, x + Math.sin(yaw) * 3.66 * s, field + 1.22, z - Math.cos(yaw) * 3.66 * s, '#f2f3f1'); k.b.box(7.4, .12, .12, x, field + 2.44, z, '#f2f3f1', Math.PI / 2 - yaw) }
   },
 }
