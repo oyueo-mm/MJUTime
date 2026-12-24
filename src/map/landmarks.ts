@@ -96,7 +96,7 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   // 난간: 남쪽과 동쪽 끝
   edge(east, field, .25, .35, pale, m => m[1] > 325 && m[0] < -262 && m[0] > X1 + 1); { const p: Point = [X1, 379], q: Point = [X1, 404.5]; b.add(slab(p, q, .3, [field - .5, field - .5], [field + .5, field + .5]), pale); bars([[...p, field + .5], [...q, field + .5]], .6); solids.push({ ring: rect(X1 - .2, 379, X1 + .2, 404.5), top: field + 2, bottom: field - .4 }) } east.forEach((p, i) => { const q = east[(i + 1) % east.length], m: Point = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (m[1] < 325 || d < 1 || m[0] < X1 + 2 || m[0] > -300) return; const a = -Math.atan2(q[1] - p[1], q[0] - p[0]); b.box(d, .07, .07, m[0], field + 1.25, m[1], '#c9cfcd', a); for (let s = 0; s < d; s += 1.6) b.box(.05, 1.2, .05, p[0] + (q[0] - p[0]) * s / d, field + .62, p[1] + (q[1] - p[1]) * s / d, '#c9cfcd') })
   // 북쪽: 풀 섞인 긴 돌계단으로 종합관 앞길까지 오른다
-  const slope = rect(-361.4, 304.6, -284, 318), lift = (x: number) => Math.max(0, ground.at(x, 302) - field), part = (z: number) => Math.max(0, Math.min(1, (318 - z) / 13)); decks.push({ ring: slope, at: (x, z) => field + lift(x) * part(z) })
+  const slope = rect(-361.4, 303.9, -284, 318), lift = (x: number) => Math.max(0, ground.at(x, 302) - field), part = (z: number) => Math.max(0, Math.min(1, (318 - z) / 13)); decks.push({ ring: slope, at: (x, z) => field + lift(x) * part(z) })
   for (let x = -361.4; x < -284; x += 5) {
     const strip = clip(clip(slope, 0, x, true), 0, x + 5, false), h = lift(x + 2.5), n = Math.max(1, Math.round(h / .42)); if (h < .1) continue
     for (let i = 0; i < n; i++) { const step = clip(clip(strip, 1, 318 - (i + 1) * 13 / n, true), 1, 318 - i * 13 / n, false); if (step.length > 2) b.volume(step, field - .2, field + h * (i + 1) / n, i % 2 ? '#a9b588' : stone) }
@@ -104,7 +104,7 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   }
 
   // 가운데 길: 거리 → 큰 계단 → 1층 위 마당 → 큰 계단 → 운동장 높이의 줄무늬 길 → 계단 → 캠퍼스 길. 자리는 항공사진, 높이는 위에서 내려다본 거리뷰로 확인
-  const P1 = -365.9, W1 = -367.6, E1 = -361.4, steps: [number, number, number, number, number, number][] = [[418.6, 405.4, street, L1, -362.6, -343.4], [405.4, 393.4, L1, L1, X0, X1], [393.4, 379, L1, field, P1, X1], [379, 317.4, field, field, P1, X1], [317.4, 306.6, field, campus, W1, E1], [306.6, 304.6, campus, campus, X0, E1]]
+  const P1 = -365.9, W1 = -367.6, E1 = -361.4, steps: [number, number, number, number, number, number][] = [[418.6, 405.4, street, L1, -362.6, -343.4], [405.4, 393.4, L1, L1, X0, X1], [393.4, 379, L1, field, P1, X1], [379, 317.4, field, field, P1, X1], [317.4, 306.6, field, campus, W1, E1], [306.6, 303.9, campus, campus, -378.6, E1]]
   const level = (_: number, z: number) => { if (z >= 418.6) return street; for (const [a, d, y0, y1] of steps) if (z <= a && z >= d) return y0 + (y1 - y0) * (a - z) / (a - d); return campus }
   // 아랫단은 동쪽이 비스듬하다
   const slant = (z: number) => Math.max(-352, Math.min(-343.4, -343.4 - (z - 406.6) * .72))
