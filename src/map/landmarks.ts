@@ -1,33 +1,7 @@
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { Builder } from './builder'
 import { clip, type Ground } from './geo'
 import type { Point } from './campus'
-
-/** 색상별로 모아 한 번에 그리는 조립기. */
-export class Builder {
-  private parts = new Map<string, THREE.BufferGeometry[]>()
-  add(geometry: THREE.BufferGeometry, color: string) {
-    const flat = geometry.index ? geometry.toNonIndexed() : geometry
-    if (flat !== geometry) geometry.dispose()
-    flat.deleteAttribute('uv')
-    this.parts.set(color, [...this.parts.get(color) ?? [], flat])
-  }
-  box(w: number, h: number, d: number, x: number, y: number, z: number, color: string, angle = 0) {
-    this.add(new THREE.BoxGeometry(w, h, d).rotateY(angle).translate(x, y, z), color)
-  }
-  volume(shape: Point[] | THREE.Shape, bottom: number, top: number, color: string) {
-    if (Array.isArray(shape) && shape.length < 3) return
-    this.add(new THREE.ExtrudeGeometry(Array.isArray(shape) ? toShape(shape) : shape, { depth: top - bottom, bevelEnabled: false, curveSegments: 5 }).rotateX(-Math.PI / 2).translate(0, bottom, 0), color)
-  }
-  finish() {
-    const meshes = [...this.parts].map(([color, parts]) => {
-      const mesh = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({ color, roughness: .8 }))
-      parts.forEach(part => part.dispose()); return mesh
-    })
-    this.parts.clear(); return meshes
-  }
-}
-export const toShape = (ring: Point[]) => new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)))
 
 function rounded(ring: Point[]) {
   const shape = new THREE.Shape()

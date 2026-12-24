@@ -8,9 +8,11 @@
 | 하려는 일 | 볼 곳 |
 | --- | --- |
 | 건물 이름·층수·시설·코스 | `src/map/campus.ts` |
-| 건물·땅·나무 모양 | `src/map/world.ts`, 방목·MCC는 `landmarks.ts` |
+| 건물 모양 | `src/map/buildings.ts`, 방목·MCC는 `landmarks.ts`, 벽 무늬는 `facade.ts` |
+| 땅 그림·나무·하늘 | `src/map/paint.ts`, `world.ts`, `sky.ts` |
+| 길찾기 | `src/map/route.ts` |
 | 카메라·걷기·이름표 | `src/map/engine.ts` |
-| 화면 | `src/App.tsx`, `src/styles.css` |
+| 화면 | `src/App.tsx`, `src/ui/`, `src/styles.css` |
 | 지형 계산 | `src/map/geo.ts` |
 | 왜 이렇게 했나 | `docs/DECISIONS.md` |
 | 예전 기능 | `src/history/`, `experiments/geography/` (요청이 있을 때만) |

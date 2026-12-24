@@ -39,6 +39,26 @@ test('안내 코스를 끝까지 넘긴다', async ({ page }) => {
 test('지도의 건물을 눌러 정보를 연다', async ({ page }) => {
   await open(page, '#human/h-main'); await expect.poll(async () => (await state(page)).flying).toBe(false)
   await page.getByRole('button', { name: '닫기' }).click()
-  const box = (await page.locator('canvas').boundingBox())!; await page.mouse.click(box.width / 2, box.height / 2)
+  const box = (await page.locator('.stage canvas').boundingBox())!; await page.mouse.click(box.width / 2, box.height / 2)
   await expect(page.getByRole('complementary')).toBeVisible()
+})
+test('길을 찾고 미리 걷는다. 링크로도 열린다', async ({ page }) => {
+  await open(page); await mode(page, '길찾기'); const sheet = page.getByRole('region', { name: '길찾기' })
+  await sheet.getByLabel('도착', { exact: true }).selectOption('h-main'); await expect(sheet.getByText(/^\d+분$/)).toBeVisible(); await expect(page).toHaveURL(/#human\/gate(>|%3E)h-main/)
+  await page.goto('about:blank'); await open(page, '#human/gate%3Eh-main'); await expect(sheet.getByText(/^\d+분$/)).toBeVisible(); expect((await state(page)).route).toBe(true)
+  await sheet.getByRole('button', { name: '미리 걷기' }).click(); await expect.poll(async () => (await state(page)).touring).toBe(true)
+  const before = (await state(page)).camera; await expect.poll(async () => { const now = (await state(page)).camera; return Math.hypot(now[0] - before[0], now[2] - before[2]) }).toBeGreaterThan(5)
+  await page.getByRole('button', { name: '걷기 끝내기' }).click(); await expect(sheet.getByText(/^\d+분$/)).toBeVisible()
+})
+test('작은 지도와 바닥을 눌러 움직인다', async ({ page }) => {
+  await open(page); await mode(page, '걷기'); await expect.poll(async () => (await state(page)).walking).toBe(true)
+  const away = async (from: number[]) => { const now = (await state(page)).camera; return Math.hypot(now[0] - from[0], now[2] - from[2]) }
+  const start = (await state(page)).camera; await page.getByRole('img', { name: '작은 지도' }).click({ position: { x: 90, y: 40 } }); await expect.poll(() => away(start)).toBeGreaterThan(5)
+  expect((await state(page)).blocked).toBe(false)
+  const next = (await state(page)).camera, box = (await page.locator('.stage canvas').boundingBox())!; await page.mouse.click(box.width * .55, box.height * .72); await expect.poll(() => away(next)).toBeGreaterThan(1)
+})
+test('모아 보기와 밤 화면', async ({ page }) => {
+  await open(page, '#nature'); await page.getByRole('button', { name: '카페' }).click(); await expect(page.locator('.map-label.is-mark')).toHaveCount(6); await expect(page.locator('.map-label', { hasText: '파리바게뜨 4층' })).toBeVisible()
+  for (const name of [/^낮/, /^노을/]) await page.getByRole('button', { name }).click(); expect((await state(page)).time).toBe('night')
+  await page.reload(); await expect(page.locator('main')).toHaveAttribute('data-status', 'ready', { timeout: 40_000 }); expect((await state(page)).time).toBe('night')
 })

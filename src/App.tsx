@@ -1,34 +1,53 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
-import { Building2, ChevronLeft, ChevronRight, Compass, Footprints, History, Home, Layers, Map as MapIcon, Minus, Pause, Play, Plus, Route, Search, X } from 'lucide-react'
-import { byId, campuses, openedYear, placesOf, search, stateAt, type CampusId } from './map/campus'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { BookOpen, Building2, ChevronLeft, ChevronRight, Coffee, Compass, Footprints, History, Home, Landmark, Layers, Map as MapIcon, Minus, Moon, Navigation, Pause, Play, Plus, Printer, BedDouble, Route, Search, Store, Sun, Sunset, Utensils, X } from 'lucide-react'
+import { byId, campuses, collect, kinds, openedYear, placesOf, search, stateAt, type CampusId } from './map/campus'
 import { Engine } from './map/engine'
+import type { Path } from './map/route'
+import type { Time } from './map/sky'
 import { events as historyEvents } from './history/data/history'
+import { Card } from './ui/Card'
+import { MiniMap, type Pose } from './ui/MiniMap'
+import { RouteSheet, type Trip } from './ui/RouteSheet'
+import { Stick } from './ui/Stick'
 
-type Mode = 'map' | 'walk' | 'course' | 'time'
-const MODES = [['map', '지도', MapIcon], ['walk', '걷기', Footprints], ['course', '코스', Route], ['time', '시간여행', History]] as const
-const FIRST = 1971, NOW = new Date().getFullYear()
+type Mode = 'map' | 'route' | 'walk' | 'course' | 'time'
+const MODES = [['map', '지도', MapIcon], ['route', '길찾기', Navigation], ['walk', '걷기', Footprints], ['course', '코스', Route], ['time', '시간여행', History]] as const
+const TIMES: [Time, string, typeof Sun][] = [['day', '낮', Sun], ['dusk', '노을', Sunset], ['night', '밤', Moon]]
+const ICONS: Record<string, typeof Sun> = { food: Utensils, cafe: Coffee, store: Store, read: BookOpen, bank: Landmark, copy: Printer, dorm: BedDouble }
+const FIRST = 1971, NOW = new Date().getFullYear(), touch = matchMedia('(pointer: coarse)').matches
 declare global { interface Window { __MAP__?: () => ReturnType<Engine['debug']> } }
 
-function readHash(): { campus: CampusId; place: string | null } {
-  const [campus, place] = location.hash.slice(1).split('/')
-  const found = place ? byId.get(place) : undefined
-  return { campus: found?.campus ?? (campus === 'nature' ? 'nature' : 'human'), place: found?.id ?? null }
+const saved = (key: string) => { try { return localStorage.getItem(key) } catch { return null } }
+const save = (key: string, value: string) => { try { localStorage.setItem(key, value) } catch { /* 저장이 막힌 브라우저 */ } }
+/** #nature/n-gym 건물, #nature/gate>n-gym 길 */
+function readHash(): { campus: CampusId; place: string | null; trip: Trip | null } {
+  const [name, rest = ''] = decodeURIComponent(location.hash.slice(1)).split('/'), [a, b] = rest.split('>'), place = byId.get(a), end = b ? byId.get(b) : undefined
+  const campus = (b ? end ?? place : place)?.campus ?? (name === 'nature' ? 'nature' : 'human'), fits = (id: string) => id === 'gate' || byId.get(id)?.campus === campus
+  return { campus, place: b ? null : place?.id ?? null, trip: b && fits(a) && fits(b) ? { from: a, to: b } : null }
 }
-const opened = (value?: string) => value ? `${value.slice(0, 4)}년 ${Number(value.slice(5))}월` : '모름'
+const nameOf = (id: string) => id === 'gate' ? '정문' : byId.get(id)!.name
 
 export default function App() {
   const start = useMemo(readHash, [])
-  const host = useRef<HTMLDivElement>(null), layer = useRef<HTMLDivElement>(null), engine = useRef<Engine | null>(null), needle = useRef<HTMLSpanElement>(null)
-  const [campus, setCampus] = useState(start.campus), [selected, setSelected] = useState(start.place), [mode, setMode] = useState<Mode>('map')
+  const host = useRef<HTMLDivElement>(null), layer = useRef<HTMLDivElement>(null), engine = useRef<Engine | null>(null), needle = useRef<HTMLSpanElement>(null), field = useRef<HTMLInputElement>(null)
+  const [campus, setCampus] = useState(start.campus), [selected, setSelected] = useState(start.place), [mode, setMode] = useState<Mode>(start.trip ? 'route' : 'map')
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading'), [near, setNear] = useState<string | null>(null)
-  const [query, setQuery] = useState(''), [listing, setListing] = useState(false), [flat, setFlat] = useState(false)
-  const [stop, setStop] = useState(0), [year, setYear] = useState(NOW), [playing, setPlaying] = useState(false)
+  const [query, setQuery] = useState(''), [listing, setListing] = useState(false), [flat, setFlat] = useState(false), [kind, setKind] = useState<string | null>(null)
+  const [stop, setStop] = useState(0), [year, setYear] = useState(NOW), [playing, setPlaying] = useState(false), [touring, setTouring] = useState<number | null>(null)
+  const [time, setTime] = useState<Time>(() => TIMES.find(item => item[0] === saved('mju-time'))?.[0] ?? 'day'), [guide, setGuide] = useState(() => !saved('mju-guide')), [toast, setToast] = useState('')
+  const [trip, setTrip] = useState<Trip>(start.trip ?? { from: 'gate', to: '' }), [path, setPath] = useState<Path | null>(null), [tourPath, setTourPath] = useState<Path | null>(null)
   const info = campuses[campus], place = selected ? byId.get(selected) ?? null : null, results = useMemo(() => search(query, campus), [query, campus])
-  const walkFrom = useRef<string | undefined>(undefined), pending = useRef<string | null>(start.place)
+  const walkFrom = useRef<string | undefined>(undefined), walkPath = useRef<Path | null>(null), pending = useRef<string | null>(start.place), modeNow = useRef(mode), drawMini = useRef<((pose: Pose) => void) | null>(null)
+  modeNow.current = mode
+  const listen = useCallback((draw: ((pose: Pose) => void) | null) => { drawMini.current = draw }, [])
 
   useEffect(() => {
     try {
-      const created = engine.current = new Engine(host.current!, layer.current!, { onSelect: id => setSelected(id), onNear: setNear, onHeading: degrees => { if (needle.current) needle.current.style.transform = `rotate(${-degrees}deg)` } })
+      const created = engine.current = new Engine(host.current!, layer.current!, {
+        onSelect: id => { if (modeNow.current === 'route') { if (id) setTrip(value => ({ ...value, to: id })) } else if (modeNow.current !== 'walk') setSelected(id) },
+        onNear: setNear, onHeading: degrees => { if (needle.current) needle.current.style.transform = `rotate(${-degrees}deg)` },
+        onPose: (x, z, yaw) => drawMini.current?.({ x, z, yaw }), onTour: left => setTouring(left === null ? null : Math.ceil(left / 10) * 10), onTouch: () => { setGuide(false); save('mju-guide', '1') },
+      })
       window.__MAP__ = () => created.debug()
       return () => { created.dispose(); engine.current = null; delete window.__MAP__ }
     } catch { setStatus('failed') }
@@ -42,36 +61,64 @@ export default function App() {
     }).catch(() => live && setStatus('failed'))
     return () => { live = false }
   }, [campus])
-  useEffect(() => { history.replaceState(null, '', `#${campus}${selected ? `/${selected}` : ''}`) }, [campus, selected])
+  const spot = mode === 'route' && trip.to ? `/${trip.from}>${trip.to}` : selected ? `/${selected}` : ''
+  useEffect(() => { history.replaceState(null, '', `#${campus}${spot}`) }, [campus, spot])
+  useEffect(() => { engine.current?.setTime(time); save('mju-time', time) }, [time])
   useEffect(() => { if (status === 'ready' && mode !== 'course') engine.current?.select(selected, true) }, [selected, status, mode])
   useEffect(() => { if (status === 'ready' && mode === 'course') engine.current?.select(info.course.stops[stop].place, true, true) }, [mode, stop, status, info])
   useEffect(() => { if (status === 'ready') engine.current?.setYear(mode === 'time' ? year : null) }, [mode, year, status])
-  useEffect(() => { if (status === 'ready') { engine.current?.walk(mode === 'walk', walkFrom.current); walkFrom.current = undefined } }, [mode, status])
+  useEffect(() => { if (status === 'ready') engine.current?.setMarks(kind && mode === 'map' ? collect(kind, campus) : null) }, [kind, mode, status, campus])
+  useEffect(() => { // 길찾기: 길 계산. 코스: 정류지를 모두 잇는 길.
+    const current = engine.current; if (status !== 'ready' || !current || mode === 'walk') return
+    if (mode === 'route') { const found = trip.to && trip.to !== trip.from ? current.route(trip.from, trip.to) : null; setPath(found); current.showRoute(found, [nameOf(trip.from), trip.to ? nameOf(trip.to) : '']) }
+    else if (mode === 'course') {
+      const stops = ['gate', ...info.course.stops.map(item => item.place)], legs = stops.slice(1).map((id, i) => current.route(stops[i], id)).filter((leg): leg is Path => Boolean(leg))
+      const whole: Path = { points: legs.flatMap(leg => leg.points), meters: legs.reduce((sum, leg) => sum + leg.meters, 0), climb: 0, minutes: legs.reduce((sum, leg) => sum + leg.minutes, 0), profile: [] }
+      setTourPath(whole); current.showRoute(whole, ['정문', ''], false)
+    } else current.showRoute(null)
+  }, [mode, trip, status, info])
+  useEffect(() => {
+    if (status !== 'ready') return
+    engine.current?.walk(mode === 'walk', walkFrom.current); walkFrom.current = undefined
+    if (mode === 'walk' && walkPath.current) engine.current?.follow(walkPath.current)
+  }, [mode, status])
   useEffect(() => {
     if (!playing) return
-    const timer = setInterval(() => setYear(value => { if (value >= NOW) { setPlaying(false); return value } return value + 1 }), 420)
+    const timer = mode === 'course' ? setInterval(() => setStop(value => { if (value >= info.course.stops.length - 1) { setPlaying(false); return value } return value + 1 }), 5200)
+      : setInterval(() => setYear(value => { if (value >= NOW) { setPlaying(false); return value } return value + 1 }), 420)
     return () => clearInterval(timer)
-  }, [playing])
+  }, [playing, mode, info])
+  useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 1800); return () => clearTimeout(timer) }, [toast])
   const panel = Boolean(place) && mode === 'map'
-  useEffect(() => { const narrow = innerWidth < 760; const sheet = mode === 'course' || mode === 'time'; engine.current?.setInset(panel && !narrow ? 330 : 0, sheet ? 170 : panel && narrow ? 220 : 0) }, [panel, mode])
+  useEffect(() => { const narrow = innerWidth < 760, sheet = mode === 'course' || mode === 'time' || mode === 'route'; engine.current?.setInset(panel && !narrow ? 330 : 0, sheet ? 200 : panel && narrow ? 260 : 0) }, [panel, mode])
 
-  const change = useCallback((next: Mode, from?: string) => { walkFrom.current = from; setMode(next); setListing(false); setPlaying(false); setFlat(false); setStop(0); if (next !== 'map') setSelected(null); if (next === 'time') setYear(NOW) }, [])
+  const change = useCallback((next: Mode, from?: string, along: Path | null = null) => { walkFrom.current = from; walkPath.current = along; setMode(next); setListing(false); setPlaying(false); setFlat(false); setStop(0); setTouring(null); if (next !== 'map') { setSelected(null); setKind(null) } if (next === 'time') setYear(NOW) }, [])
   const go = (id: string) => {
     const target = byId.get(id)!; setListing(false); setQuery('')
     if (mode !== 'map') change('map')
-    if (target.campus !== campus) { pending.current = id; setCampus(target.campus) }
+    if (target.campus !== campus) { pending.current = id; setCampus(target.campus); setTrip({ from: 'gate', to: '' }); setKind(null) }
     setSelected(id)
   }
-  const switchTo = (next: CampusId) => { if (next === campus) return; setCampus(next); setSelected(null); change('map') }
+  const switchTo = (next: CampusId) => { if (next === campus) return; setCampus(next); setSelected(null); setKind(null); setTrip({ from: 'gate', to: '' }); change('map') }
+  const share = async () => {
+    if (touch && navigator.share) { try { await navigator.share({ title: document.title, url: location.href }) } catch { /* 취소 */ } return }
+    try { await navigator.clipboard.writeText(location.href); setToast('링크 복사됨') } catch { setToast('주소창의 링크를 복사하세요') }
+  }
+  const back = useCallback(() => change(walkPath.current ? 'route' : 'map'), [change])
   useEffect(() => {
-    const escape = (event: KeyboardEvent) => { if (event.key !== 'Escape') return; if (listing) setListing(false); else if (mode !== 'map') change('map'); else setSelected(null) }
-    addEventListener('keydown', escape); return () => removeEventListener('keydown', escape)
-  }, [listing, mode, change])
+    const keys = (event: KeyboardEvent) => {
+      if (event.key === '/' && !(event.target instanceof HTMLInputElement) && field.current?.offsetParent) { event.preventDefault(); field.current.focus() }
+      if (event.key !== 'Escape') return
+      if (listing) { setListing(false); field.current?.blur() } else if (mode === 'walk') back(); else if (mode !== 'map') change('map'); else if (selected) setSelected(null); else setKind(null)
+    }
+    addEventListener('keydown', keys); return () => removeEventListener('keydown', keys)
+  }, [listing, mode, change, selected, back])
 
   const stops = info.course.stops, yearEvents = historyEvents.filter(event => event.year === year && (event.campus === 'all' || event.campus === (campus === 'human' ? 'humanities' : 'nature')))
   const built = placesOf(campus).filter(item => stateAt(item, year) === 'built'), fresh = built.filter(item => openedYear(item) === year)
+  const at = TIMES.findIndex(item => item[0] === time), [, timeName, TimeIcon] = TIMES[at], nearPlace = near ? byId.get(near)! : null
 
-  return <main className={`app mode-${mode}`} data-status={status}>
+  return <main className={`app mode-${mode} time-${time}${panel ? ' has-card' : ''}`} data-status={status}>
     <div className="stage" ref={host} aria-label={`${info.name} 3D 지도`} />
     <div className="labels" ref={layer} />
 
@@ -80,44 +127,44 @@ export default function App() {
       <div className="switch" role="group" aria-label="캠퍼스">{Object.values(campuses).map(item => <button key={item.id} aria-pressed={item.id === campus} onClick={() => switchTo(item.id)}>{item.name.slice(0, 2)}<span>{item.city}</span></button>)}</div>
       <div className="search">
         <Search size={17} aria-hidden />
-        <input value={query} placeholder="건물, 식당, 카페" aria-label="건물 찾기" onFocus={() => setListing(true)} onChange={event => { setQuery(event.target.value); setListing(true) }} onKeyDown={event => { if (event.key === 'Enter' && results[0]) { go(results[0].id); event.currentTarget.blur() } }} />
-        {listing && <button aria-label="목록 닫기" onClick={() => { setListing(false); setQuery('') }}><X size={16} /></button>}
+        <input ref={field} value={query} placeholder="건물, 식당, 카페" aria-label="건물 찾기" onFocus={() => setListing(true)} onChange={event => { setQuery(event.target.value); setListing(true) }} onKeyDown={event => { if (event.nativeEvent.isComposing) return; if (event.key === 'Enter' && results[0]) { go(results[0].id); event.currentTarget.blur() } if (event.key === 'ArrowDown') { event.preventDefault(); document.querySelector<HTMLButtonElement>('.list button')?.focus() } }} />
+        {listing ? <button aria-label="목록 닫기" onClick={() => { setListing(false); setQuery('') }}><X size={16} /></button> : <kbd aria-hidden>/</kbd>}
       </div>
     </header>
 
-    {listing && <nav className="list" aria-label="건물 목록">
+    {mode === 'map' && !listing && <div className="chips" role="group" aria-label="모아 보기">{kinds.map(item => { const count = collect(item.id, campus).size, Icon = ICONS[item.id]; return count ? <button key={item.id} aria-pressed={kind === item.id} onClick={() => { setSelected(null); setKind(kind === item.id ? null : item.id) }}><Icon size={15} aria-hidden />{item.name}</button> : null })}</div>}
+
+    {listing && <nav className="list" aria-label="건물 목록" onKeyDown={event => { const step = event.key === 'ArrowDown' ? 'nextElementSibling' : event.key === 'ArrowUp' ? 'previousElementSibling' : null; if (step) { event.preventDefault(); ((document.activeElement?.[step] as HTMLElement | null) ?? field.current)?.focus() } }}>
       {results.length ? results.map(item => <button key={item.id} onClick={() => go(item.id)}><i>{item.no ?? <Building2 size={13} />}</i><b>{item.name}</b><span>{(query && item.inside?.find(text => text.replace(/\s/g, '').includes(query.replace(/\s/g, '')))) || item.use}</span>{item.campus !== campus && <em>{campuses[item.campus].name.slice(0, 2)}</em>}</button>) : <p>찾는 건물이 없어요</p>}
     </nav>}
 
-    {panel && place && <aside className="card" aria-label={place.name}>
-      <button className="close" aria-label="닫기" onClick={() => setSelected(null)}><X size={18} /></button>
-      <p className="kind">{place.no && <i>{place.no}</i>}{place.use}</p>
-      <h2>{place.name}</h2>
-      {place.alias && <p className="alias">{place.alias.join(' · ')}</p>}
-      <dl><div><dt>층수</dt><dd>{place.guess?.startsWith('층수') ? '모름' : <>지상 {place.floors}{place.below ? ` · 지하 ${place.below}` : ''}</>}</dd></div><div><dt>문 연 때</dt><dd>{opened(place.opened)}</dd></div></dl>
-      {place.inside && <ul>{place.inside.map(item => <li key={item}>{item}</li>)}</ul>}
-      {place.guess && <p className="guess">{place.guess}</p>}
-      <button className="primary" onClick={() => change('walk', place.id)}><Footprints size={16} />여기서 걷기</button>
-    </aside>}
+    {panel && place && <Card place={place} onClose={() => setSelected(null)} onShare={share} onWalk={() => change('walk', place.id)} onRoute={() => { setTrip({ from: 'gate', to: place.id }); change('route') }} />}
 
-    {mode !== 'walk' && <div className="tools">
-      <button aria-label="확대" onClick={() => engine.current?.zoom(.7)}><Plus size={18} /></button>
-      <button aria-label="축소" onClick={() => engine.current?.zoom(1.4)}><Minus size={18} /></button>
-      <button aria-label="위에서 보기" aria-pressed={flat} onClick={() => { engine.current?.flat(!flat); setFlat(!flat) }}><Layers size={18} /></button>
-      <button aria-label="북쪽을 위로" onClick={() => engine.current?.north()}><span ref={needle} className="needle"><Compass size={18} /></span></button>
-      <button aria-label="처음 화면" onClick={() => { setFlat(false); setSelected(null); engine.current?.home() }}><Home size={17} /></button>
-    </div>}
+    <div className="tools">
+      {mode !== 'walk' && <>
+        <button aria-label="확대" onClick={() => engine.current?.zoom(.7)}><Plus size={18} /></button>
+        <button aria-label="축소" onClick={() => engine.current?.zoom(1.4)}><Minus size={18} /></button>
+        <button aria-label="위에서 보기" aria-pressed={flat} onClick={() => { engine.current?.flat(!flat); setFlat(!flat) }}><Layers size={18} /></button>
+        <button aria-label="북쪽을 위로" onClick={() => engine.current?.north()}><span ref={needle} className="needle"><Compass size={18} /></span></button>
+        <button aria-label="처음 화면" onClick={() => { setFlat(false); setSelected(null); setKind(null); engine.current?.home() }}><Home size={17} /></button>
+      </>}
+      <button aria-label={`${timeName}. 눌러서 바꾸기`} title={timeName} onClick={() => { const next = TIMES[(at + 1) % 3]; setTime(next[0]); setToast(next[1]) }}><TimeIcon size={18} /></button>
+    </div>
 
     {mode === 'walk' && <>
-      <p className="near">{near ? <><b>{byId.get(near)!.name}</b> 앞</> : info.name}</p>
-      <p className="hint">W A S D 이동 · 드래그로 둘러보기 · Shift 빠르게</p>
+      <div className="near">{touring !== null ? <b>도착까지 {touring}m</b> : nearPlace ? <><b>{nearPlace.name}</b> 앞{nearPlace.inside && <span>{nearPlace.inside.slice(0, 2).join(' · ')}</span>}</> : info.name}<button aria-label="걷기 끝내기" onClick={back}><X size={16} /></button></div>
+      {status === 'ready' && engine.current && <MiniMap engine={engine.current} path={walkPath.current} listen={listen} onJump={(x, z) => engine.current?.jump(x, z)} />}
+      <p className="hint">{touch ? '바닥을 눌러 이동 · 끌어서 둘러보기' : 'W A S D나 바닥 클릭으로 이동 · 끌어서 둘러보기 · Shift 빠르게'}</p>
       <Stick onMove={(x, y) => engine.current?.setStick(x, y)} />
     </>}
 
+    {mode === 'route' && <RouteSheet campus={campus} trip={trip} path={path} onChange={setTrip} onShare={share} onFollow={() => path && change('walk', undefined, path)} />}
+
     {mode === 'course' && <section className="sheet course" aria-label="안내 코스">
-      <button aria-label="이전" disabled={!stop} onClick={() => setStop(stop - 1)}><ChevronLeft /></button>
-      <div><p>{info.course.title} <span>{stop + 1}/{stops.length}</span></p><h2>{byId.get(stops[stop].place)!.name}</h2><p className="say">{stops[stop].text}</p></div>
-      <button aria-label="다음" disabled={stop === stops.length - 1} onClick={() => setStop(stop + 1)}><ChevronRight /></button>
+      <button aria-label="이전" disabled={!stop} onClick={() => { setPlaying(false); setStop(stop - 1) }}><ChevronLeft /></button>
+      <div><p>{info.course.title}{tourPath && ` · 걸어서 ${tourPath.minutes}분`}<button className="auto" aria-label={playing ? '멈춤' : '자동으로 넘기기'} onClick={() => { if (!playing && stop === stops.length - 1) setStop(0); setPlaying(!playing) }}>{playing ? <Pause size={13} /> : <Play size={13} />}</button></p><h2>{byId.get(stops[stop].place)!.name}</h2><p className="say">{stops[stop].text}</p>
+        <div className="dots">{stops.map((item, i) => <button key={item.place} aria-label={byId.get(item.place)!.name} aria-current={i === stop} onClick={() => { setPlaying(false); setStop(i) }} />)}</div></div>
+      <button aria-label="다음" disabled={stop === stops.length - 1} onClick={() => { setPlaying(false); setStop(stop + 1) }}><ChevronRight /></button>
     </section>}
 
     {mode === 'time' && <section className="sheet time" aria-label="시간여행">
@@ -128,20 +175,13 @@ export default function App() {
       <p className="more"><a href="./history.html">역사 타임머신</a><a href="./geography.html">남가좌동 변화 지도</a></p>
     </section>}
 
+    {guide && !kind && mode === 'map' && status === 'ready' && !panel && <p className="hint">{touch ? '한 손가락 이동 · 두 손가락 돌리기와 확대' : '끌어서 이동 · 오른쪽 버튼으로 돌리기 · 휠로 확대'}</p>}
+    <p className="toast" role="status" data-on={Boolean(toast)}>{toast}</p>
+
     <nav className="modes" aria-label="보기 방식">{MODES.map(([id, name, Icon]) => <button key={id} aria-pressed={mode === id} onClick={() => mode !== id && change(id)}><Icon size={18} aria-hidden />{name}</button>)}</nav>
     <footer>지도 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · 고도 <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer">Terrain Tiles</a> · 비공식</footer>
 
     {status === 'loading' && <p className="loading" role="status">{info.name} 불러오는 중</p>}
     {status === 'failed' && <section className="fallback"><h2>3D 화면을 열 수 없어요</h2><p>브라우저의 하드웨어 가속을 켜면 보일 수 있어요. 건물 정보는 아래에서 볼 수 있어요.</p>{placesOf(campus).map(item => <details key={item.id}><summary>{item.name}</summary><p>{[item.use, ...(item.inside ?? [])].join(' · ')}</p></details>)}</section>}
   </main>
-}
-
-function Stick({ onMove }: { onMove: (x: number, y: number) => void }) {
-  const [at, setAt] = useState<[number, number]>([0, 0])
-  const move = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect(), x = (event.clientX - rect.left) / rect.width * 2 - 1, y = (event.clientY - rect.top) / rect.height * 2 - 1, k = 1 / Math.max(1, Math.hypot(x, y))
-    setAt([x * k, y * k]); onMove(x * k, y * k)
-  }
-  const end = () => { setAt([0, 0]); onMove(0, 0) }
-  return <div className="stick" aria-hidden onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); move(event) }} onPointerMove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) move(event) }} onPointerUp={end} onPointerCancel={end}><i style={{ transform: `translate(${at[0] * 34}px,${at[1] * 34}px)` }} /></div>
 }
