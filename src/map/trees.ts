@@ -39,12 +39,12 @@ export class Trees {
   private put(mesh: THREE.InstancedMesh, i: number, at: number, on: number) { const t = this.list[i]; mesh.setMatrixAt(at, this.matrix.compose(new THREE.Vector3(t.x, t.y - .15, t.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(lean(t), t.turn, 0, 'XYZ')), new THREE.Vector3(t.s * on * (.86 + t.hue * .3), t.s * t.h * on, t.s * on * (1.14 - t.hue * .28)))) }
   private paint(mesh: THREE.InstancedMesh, i: number, at: number) {
     const t = this.list[i], c = new THREE.Color(), h = t.hue, season = this.season
-    if (t.kind === 4) c.setHSL(.25 + h * .05, .4, .25 + h * .09); else if (t.kind === 5) c.setHSL(.33 + h * .05, .3, .2 + h * .06); else if (t.kind === 3 || t.kind === 6) c.setHSL(.265 + h * .06, .3, .225 + h * .085); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
+    if (t.kind === 4) c.setHSL(.25 + h * .05, .4, .25 + h * .09); else if (t.kind === 5) c.setHSL(.33 + h * .05, .3, .2 + h * .06); else if (t.kind === 3 || t.kind === 6) c.setHSL(.285 + h * .06, .3, .185 + h * .075); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
     else if (season === 'spring') { if (t.kind === 1) c.setHSL(.95 + h * .02, .62, .84 + h * .06); else c.setHSL(.23 + h * .04, .42, .4 + h * .08) }
     else if (season === 'autumn') { if (t.kind === 2 || t.kind === 9) c.setHSL(.125 + h * .02, .8, .47 + h * .06); else if (t.kind === 1) c.setHSL(.02 + h * .05, .6, .36 + h * .08); else c.setHSL(.04 + h * .13, .52, .34 + h * .08) }
     else if (t.kind === 8) c.setHSL(.245 + h * .035, .46, .33 + h * .08)
     else if (t.kind === 9) c.setHSL(.248 + h * .035, .48, .32 + h * .09)
-    else c.setHSL((t.kind === 2 ? .245 : t.kind === 7 ? .262 : .25) + h * .055, t.kind === 7 ? .4 : .43, (t.kind === 2 ? .285 : .245) + h * .095)
+    else c.setHSL((t.kind === 2 ? .245 : t.kind === 7 ? .262 : .25) + h * .055, t.kind === 7 ? .36 : .43, (t.kind === 2 ? .285 : t.kind === 7 ? .205 : .245) + h * .095)
     mesh.setColorAt(at, c)
   }
   setSeason(season: Season) {
@@ -96,7 +96,7 @@ export class Trees {
       for (let z = Math.min(...zs); z < Math.max(...zs); z += step) for (let x = Math.min(...xs); x < Math.max(...xs); x += step) { const px = x + (random() - .5) * step * .9, pz = z + (random() - .5) * step * .9; if (!inRing(px, pz, ring) || !free(px, pz)) continue; const n = list.length, size = 1.35 + random() * .65; if (roofs.some(({ at: [x0, z0, x1, z1], ring: roof }) => px > x0 - 7 && px < x1 + 7 && pz > z0 - 7 && pz < z1 + 7 && edgeDistance(px, pz, roof) < size * 3.2 + .6)) continue; const rim = edgeDistance(px, pz, ring) < 9 || [[8, 0], [-8, 0], [0, 8], [0, -8]].some(([a, c]) => !free(px + a, pz + c)); add(px, pz, random() < pine ? 3 : 0, size); if (list.length > n && !rim) list[n].deep = true
         if (!this.light) for (let i = rim ? 3 : random() < .5 ? 1 : 0; i--;) { const bx = px + (random() - .5) * step, bz = pz + (random() - .5) * step; if (free(bx, bz) && free(bx + 3, bz) && free(bx - 3, bz) && free(bx, bz + 3) && free(bx, bz - 3)) add(bx, bz, 4, .8 + random() * .9) } }
     }
-    const limit = list.length + (this.light ? 3500 : campus === 'nature' ? 13000 : 14000)
+    const limit = list.length + (this.light ? 3500 : campus === 'nature' ? 12600 : 14000)
     for (let i = 0; i < tries && list.length < limit; i++) { const x = data.box[0] + random() * span, z = data.box[1] + random() * span, chance = mask[(Math.floor((z - data.box[1]) / 2) * size + Math.floor((x - data.box[0]) / 2)) * 4] / 255; if (random() < chance * .55 && !woods.some(w => inRing(x, z, w.ring))) add(x, z, random() < (chance > .8 ? .3 : .12) ? 3 : inRing(x, z, data.site) && random() < .25 ? 1 : 0, .75 + random() * .7 + (chance > .8 ? .25 : 0)) }
   }
 }
@@ -135,9 +135,9 @@ function shape(name: Kind, detail: boolean, rough = false): THREE.BufferGeometry
   if (rough) return kind === 3 ? mergeGeometries([blob(2.1, .1, 6.6, 0, .95, 1)]) : mergeGeometries([blob(2.7, .3, 4.6, 0, .95, 1.05)])
   if (kind === 4) return join(detail ? [blob(.95, 0, .75, 0, 1, .95), blob(.6, .5, .6, .4, .92), blob(.6, -.5, .55, -.35, .9)] : [blob(1, 0, .75, 0, 1)])
   if (kind === 5) return join([trunk(.12, .8), blob(.95, 0, 1.3, 0, .9, 1.1), blob(.8, 0, 2.4, 0, .97, 1.2), blob(.55, 0, 3.5, 0, 1.03, 1.35), blob(.28, 0, 4.4, 0, 1.08, 1.6)])
-  if (kind === 7) return join(detail
-    ? [bent(.15, 12, .05), ...[4.4, 5.1, 5.9, 6.8, 7.8, 8.8].flatMap((h, i) => [limb(0, h, 0, 1.7 - i * .18, 1.05, i * 2.4), limb(0, h + .3, 0, 1.6 - i * .17, 1, i * 2.4 + 2.7)]), blob(.9, .6, 5, .3, .86, .7), blob(.9, -.6, 5.5, -.4, .9, .75), blob(.95, .1, 6.5, .4, .94, .9), blob(.8, .4, 7.5, -.4, .97, .95), blob(.75, -.4, 8.4, .2, 1, 1), blob(.62, .15, 9.6, 0, 1.03, 1.2), blob(.45, 0, 10.9, 0, 1.08, 1.4), blob(.25, 0, 12, 0, 1.1, 1.8)]
-    : [mark(new THREE.CylinderGeometry(.08, .15, 7, 4, 1, true).translate(0, 3.5, 0), 0, 1), blob(1.35, 0, 5.9, 0, .88, 1.1), blob(1.05, .1, 7.9, 0, .97, 1.35), blob(.6, 0, 10.4, 0, 1.05, 2)])
+  if (kind === 7) return join(detail // 메타세쿼이아: 곧은 줄기에 아래가 넓은 뾰족한 원뿔
+    ? [bent(.17, 12, .03), ...[3.4, 4.2, 5.1, 6, 7, 8].flatMap((h, i) => [limb(0, h, 0, 1.9 - i * .22, 1.2, i * 2.4), limb(0, h + .3, 0, 1.8 - i * .22, 1.15, i * 2.4 + 2.7)]), ...[0, 1, 2].map(i => blob(.9, Math.cos(i * 2.1) * .95, 4 + i * .25, Math.sin(i * 2.1) * .95, .84, .8)), ...[0, 1, 2].map(i => blob(.8, Math.cos(i * 2.1 + 1) * .72, 5.6 + i * .25, Math.sin(i * 2.1 + 1) * .72, .9, .9)), ...[0, 1].map(i => blob(.74, Math.cos(i * 3.1) * .45, 7.2 + i * .35, Math.sin(i * 3.1) * .45, .96, 1)), blob(.72, 0, 8.6, 0, 1, 1.1), blob(.52, 0, 9.9, 0, 1.03, 1.3), blob(.32, 0, 11.1, 0, 1.07, 1.6), blob(.16, 0, 12.2, 0, 1.1, 2)]
+    : [mark(new THREE.CylinderGeometry(.08, .17, 6, 4, 1, true).translate(0, 3, 0), 0, 1), ...[[1.7, 4.2, 5.3, .66], [1.35, 4, 7.3, .74], [.85, 4.6, 10, .82]].map(([r, h, y, tone], i) => mark(new THREE.ConeGeometry(r, h, 7, 1, true).rotateY(i).translate(0, y, 0), 1, tone))])
   if (kind === 6) return join([trunk(.2, 3.2), ...(detail ? [limb(0, 1.7, 0, 2.6, 1.1, 0), limb(0, 1.9, 0, 2.5, 1, 2.1), limb(0, 2.1, 0, 2.4, 1, 4.2)] : []), blob(1.6, 0, 3.6, 0, 1, .42), blob(1.45, 2, 2.9, .3, .92, .36), blob(1.35, -1.2, 3, 1.7, .9, .38), blob(1.35, -1, 2.8, -1.8, .9, .38), blob(1, .9, 4.2, -.4, 1.05, .45)])
   if (kind === 3) { // 소나무: 붉은 줄기, 위쪽에 모인 잎
     if (detail) return join([bent(.15, 7.4, .35, 2), ...fork(5, 1.9, 1.05, .05, 5), blob(1.7, .3, 7.8, 0, 1.05, .45), blob(1.4, 1.6, 6.8, .6, .95, .38), blob(1.45, -1.4, 6.5, -.6, .92, .38), blob(1.2, .3, 5.7, -1.6, .85, .38), blob(1.05, -.5, 5.2, 1.6, .85, .36)])

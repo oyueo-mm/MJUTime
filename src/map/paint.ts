@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { CampusId, Point } from './campus'
 import { inRing, middle, type MapData } from './geo'
 import { shift, type Street } from './street'
+import { LANES, LETTERS, TURF } from './nature/track'
 import { HILLS, WOODS } from './nature/woods'
 import { grate } from './avenue'
 import { YARDS, type Floor } from './yards'
@@ -134,8 +135,10 @@ export class Painter {
     if (fine) this.wear(c, drive.map(l => l.p))
     if (street.median.length && seen(street.median)) { line(street.median, .9, '#c9c5bb', true); fill(street.median, fine ? pattern('brick') : FLAT.brick) }
     for (const a of data.areas) if (a.k === 'water' && seen(a.p)) { fill(a.p, '#5d7f7c'); line(a.p, 2.2, '#a39c82', true) }
-    for (const a of data.areas) if (a.k === 'track' && seen(a.p)) { fill(a.p, '#a9574c'); const m = middle(a.p); for (const k of [.985, .962, .939, .916, .893]) line(a.p.map(([x, z]): Point => [m[0] + (x - m[0]) * k, m[1] + (z - m[1]) * k]), .09 + cell * .5, '#f1ede4cc', true) }
+    for (const a of data.areas) if (a.k === 'track' && seen(a.p)) { fill(a.p, '#a9574c'); for (const lane of LANES) line(lane, .09 + cell * .4, '#f1ede4cc', true) }
+    if (campus === 'nature') for (const ring of TURF) fill(ring, '#4f8f46')
     for (const a of open) if (!bowl.includes(a)) court(c, a.p, a.s)
+    if (campus === 'nature' && seen([LETTERS.at])) { const { at, u, text } = LETTERS; c.save(); c.translate(...at); c.rotate(Math.atan2(u[1], u[0])); c.fillStyle = '#eef0ea'; c.font = '700 5.4px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 0, .2); c.restore() }
     // 건물 발치의 그늘
     for (const ring of this.buildings) if (seen(ring)) for (const [width, alpha] of [[4, .06], [2, .09], [.8, .14]]) line(ring, width, `rgba(35,38,36,${alpha})`, true)
   }
@@ -149,7 +152,7 @@ export class Painter {
 }
 
 type Paving = Exclude<Floor, 'grass' | 'asphalt' | 'lot'>
-const FLAT: Record<Paving, string> = { stone: '#c9c5b9', brick: '#c3a392', pink: '#c9a79c', sand: '#cdb896', wood: '#8a6a50', check: '#b98a55', clay: '#a5765a', turf: '#a3a486', soil: '#7d6853', tan: '#ada08c', shade: '#7e8653' }
+const FLAT: Record<Paving, string> = { stone: '#c9c5b9', brick: '#c3a392', pink: '#c9a79c', sand: '#cdb896', wood: '#8a6a50', check: '#c79c6c', clay: '#a5765a', turf: '#a3a486', soil: '#7d6853', tan: '#ada08c', shade: '#7e8653' }
 const made = new Map<Paving, HTMLCanvasElement>()
 /** 4m짜리 보도블록 무늬 */
 /** 금이 간 돌무늬 한 장(이어 붙여도 티가 안 난다). n은 한 변의 칸 수 */
@@ -169,7 +172,7 @@ export function paving(name: Paving) {
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256; const c = canvas.getContext('2d')!
   if (['sand', 'soil', 'shade'].includes(name)) { c.fillStyle = FLAT[name]; c.fillRect(0, 0, 256, 256); let s = 9; const r = () => { s = s * 16807 % 2147483647; return s / 2147483647 }; for (let i = 0; i < 2600; i++) { c.fillStyle = r() < .5 ? '#ffffff1c' : '#3a28181c'; const k = 1 + r() * 3; c.fillRect(r() * 256, r() * 256, k, k) } made.set(name, canvas); return canvas }
   if (name === 'turf') { c.fillStyle = '#b3b0a0'; c.fillRect(0, 0, 256, 256); for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { c.fillStyle = ['#8d9b63', '#97a26c', '#849259'][(i * 7 + j * 5) % 3]; c.fillRect(i * 16 + 3, j * 16 + 3, 10, 10) } made.set(name, canvas); return canvas }
-  if (name === 'check') { for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { c.fillStyle = (i + j) % 2 ? '#a5713f' : '#d3ae78'; c.fillRect(i * 64, j * 64, 64, 64); c.strokeStyle = '#6d4f3266'; for (let k = 0; k <= 4; k++) { c.beginPath(); c.moveTo(i * 64 + k * 16, j * 64); c.lineTo(i * 64 + k * 16, j * 64 + 64); c.moveTo(i * 64, j * 64 + k * 16); c.lineTo(i * 64 + 64, j * 64 + k * 16); c.stroke() } } made.set(name, canvas); return canvas }
+  if (name === 'check') { for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { c.fillStyle = (i + j) % 2 ? '#ad7341' : '#dfc39a'; c.fillRect(i * 128, j * 128, 128, 128); c.strokeStyle = '#6d4f3255'; for (let k = 0; k <= 4; k++) { c.beginPath(); c.moveTo(i * 128 + k * 32, j * 128); c.lineTo(i * 128 + k * 32, j * 128 + 128); c.moveTo(i * 128, j * 128 + k * 32); c.lineTo(i * 128 + 128, j * 128 + k * 32); c.stroke() } } made.set(name, canvas); return canvas }
   const colors = { stone: ['#cbc7bc', '#c3bfb4', '#d2cec4', '#bfbbb1'], brick: ['#b98f7c', '#ad8472', '#c49b88', '#a87d6b'], pink: ['#c9a196', '#bf968b', '#d1aba0', '#b98f85'], wood: ['#8a6a50', '#7d5f47', '#94745a', '#84654c'], tan: ['#b3a691', '#a89b87', '#bbae9a', '#a19480'] }[name as 'stone' | 'brick' | 'pink' | 'wood' | 'tan'], [w, h] = name === 'stone' ? [32, 32] : name === 'wood' ? [128, 16] : [32, 16]
   c.fillStyle = '#8f8a80'; c.fillRect(0, 0, 256, 256); let seed = name.length * 31; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }
   for (let j = 0; j < 256 / h; j++) for (let i = -1; i < 256 / w; i++) { c.fillStyle = colors[Math.floor(random() * 4)]; const x = i * w + (j % 2) * w / 2; c.fillRect(x + .8, j * h + .8, w - 1.6, h - 1.6); if (i < 0) c.fillRect(x + 256 + .8, j * h + .8, w - 1.6, h - 1.6) }
