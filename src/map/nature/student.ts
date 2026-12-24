@@ -12,6 +12,7 @@ const LOT: Point[] = [[30.2, -181], [22.8, -188.6], [26, -192.6], [29, -194], [5
 const round = (s: number, size = 1): Tree => [...at(s, 0), 4, size]
 export const student: Partial<Yard> = {
   floors: [
+    { ring: [[-10, -190], [-4, -188.6], [0, -185], [6, -176], [8, -167], [5, -165], [-9, -188]], look: 'stone' },
     { ring: [at(-20, -12), at(98, -12), at(98, -10), at(-20, -10)], look: 'shade' },
     { ring: [[29.6, -180.2], [40.2, -184.4], [54, -195.4], [67, -207], [80, -203], at(98, -10), at(44, -10), [36, -176]], look: 'shade' },
     { ring: band(-22, 42, -10.6, -7), look: 'tan' }, { ring: band(52, 102, -10.4, -7), look: 'tan' }, { ring: band(2, 43, 7, 10.2), look: 'tan' }, { ring: band(57, 101, 7, 9.6), look: 'tan' },
