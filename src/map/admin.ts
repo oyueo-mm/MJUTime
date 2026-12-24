@@ -12,7 +12,7 @@ export const adminLane = (y: (x: number, z: number) => number) => y(...PLAZA) - 
 const COLS: Point[] = [[-168.2, 285.4], [-172, 288.5], [-175.6, 291.6], [-179, 294.6], [-182.4, 297.7], [-185.6, 300.5], [-189.3, 303.4], [-193, 306], [-197, 307.5], [-200.9, 308], [-205, 308.5], [-209, 308.9], [-213, 309.2], [-216.6, 309.5], [-219.8, 309.7]]
 /** 바깥 윤곽. 0 북쪽, 1 모서리 민벽, 2 북동, 3 동쪽 민벽, 그 뒤로 남쪽, 마지막이 서쪽 */
 export const ADMIN: Point[] = [[-221.2, 286.6], [-202.9, 285.6], [-195.3, 279.2], [-181.8, 267.9], ...COLS]
-const WHITE = '#ecebe7', PANEL = '#8494a1', FRAME = '#4a5256', DARK = '#39474a', TEAL = '#00a896', STONE = '#8f8f8a', RAIL = '#2f3436'
+const WHITE = '#c6c2c1', PANEL = '#76879a', FRAME = '#4a5256', DARK = '#39474a', TEAL = '#00a896', STONE = '#8f8f8a', RAIL = '#2f3436'
 /** 1층과 2층 바닥, 옥상 테라스, 지붕, 테두리 (앞길에서 잰 높이) */
 const H = { beam: 3.4, second: 4.35, third: 7.6, terrace: 14.9, roof: 18.55, top: 19.15 }
 const DEEP = 2.4, BACK = 3.8
@@ -38,7 +38,7 @@ export function adminFront(b: Builder, L: number) {
   for (let i = 0; i < n - 1; i++) {
     seg(beam, i, .64, H.beam, H.second, WHITE)
     for (let k = 1; k < 8; k++) seg(soffit, i, .05, H.third - .29, H.third - .25, '#3f4a50', k / 8, k / 8 + .012) // 골 진 천장
-    for (let k = 0; k < 6; k++) { const at = (f: number) => H.third - .04 - .8 * Math.abs(2 * f - 1) ** 3, p = mix(beam[i], beam[i + 1], k / 6), q = mix(beam[i], beam[i + 1], (k + 1) / 6); b.add(slab(p, q, .5, [L + at(k / 6), L + at((k + 1) / 6)], [L + H.third + .02, L + H.third + .02]), WHITE) }
+    seg(beam, i, .64, H.third - .22, H.third + .02, WHITE)
     const m0 = .13, m1 = .87
     if (i === 9 || i === 10) { // 남쪽 현관: 유리문과 회색 쇠틀
       seg(inner, i, .12, .15, 3.05, DARK); for (const f of [0, .25, .5, .75, 1]) seg(glass, i, .12, .15, 3.07, '#a6adae', Math.max(0, f - .008), Math.min(1, f + .008)); for (const y of [2.2, 3.02]) seg(glass, i, .12, y - .05, y + .05, '#a6adae'); seg(out(COLS, -1.2), i, 1.3, .15, .17, '#5b6468', .1, .9)
@@ -48,10 +48,10 @@ export function adminFront(b: Builder, L: number) {
     }
     seg(inner, i, .1, 5.15, 6.6, '#435254', .12, .88); for (const f of [.12, .37, .63, .88]) seg(glass, i, .08, 5.15, 6.6, '#2c3335', f - .006, f + .006); for (const y of [5.15, 6.1, 6.6]) seg(glass, i, .08, y - .04, y + .04, '#2c3335', .12, .88)
     // 옥상 테라스: 하얀 틀과 유리 난간
-    seg(beam, i, .64, H.top - 1.35, H.top, WHITE); seg(beam, i, .06, H.terrace + .05, H.terrace + 1.05, '#9cc4bd'); seg(beam, i, .1, H.terrace + 1.05, H.terrace + 1.12, '#dfe4e2')
+    seg(beam, i, .64, H.top - 1.35, H.top, WHITE); if (i > 9) { seg(beam, i, .6, H.terrace - .1, H.top - 1.3, WHITE); seg(out(COLS, .02), i, .08, H.terrace + 1.3, H.terrace + 2.8, '#7fa0a6', .4, .84); for (const f of [.4, .55, .7, .84]) seg(out(COLS, .05), i, .08, H.terrace + 1.3, H.terrace + 2.8, '#2f393c', f - .008, f + .008); for (const y of [1.3, 1.85, 2.8]) seg(out(COLS, .05), i, .08, H.terrace + y - .04, H.terrace + y + .04, '#2f393c', .4, .84); const [p, q, r, s] = [COLS[i], COLS[i + 1], terrace[i + 1], terrace[i]]; b.volume([p, q, r, s], L + H.top - .5, L + H.top - .1, '#8fb596'); continue } seg(beam, i, .06, H.terrace + .05, H.terrace + 1.05, '#9cc4bd'); seg(beam, i, .1, H.terrace + 1.05, H.terrace + 1.12, '#dfe4e2')
   }
   COLS.forEach((_, i) => { // 기둥
-    const a = COLS[Math.max(0, i - 1)], c = COLS[Math.min(n - 1, i + 1)], yaw = turn(a, c), q = beam[i], at = out(COLS, -.56)[i]; b.box(.86, H.third + .3, 1.14, at[0], L + H.third / 2 - .15, at[1], WHITE, yaw); b.box(.86, H.top - H.third, .8, out(COLS, -.36)[i][0], L + (H.top + H.third) / 2, out(COLS, -.36)[i][1], WHITE, yaw)
+    const a = COLS[Math.max(0, i - 1)], c = COLS[Math.min(n - 1, i + 1)], yaw = turn(a, c), q = beam[i], at = out(COLS, -.56)[i]; { const low = i === 10 ? H.beam : -.3; b.box(.86, H.third - low, 1.14, at[0], L + (H.third + low) / 2, at[1], WHITE, yaw) } b.box(.86, H.top - H.third, .8, out(COLS, -.36)[i][0], L + (H.top + H.third) / 2, out(COLS, -.36)[i][1], WHITE, yaw)
     const w = terrace[i]; b.add(slab(q, w, .5, [L + H.top - .8, L + H.top - .8], [L + H.top - .02, L + H.top - .02]), WHITE)
   })
   b.volume(band(COLS, terrace), L + H.terrace - .3, L + H.terrace + .05, '#c6c4bc')
@@ -90,7 +90,7 @@ export function humanAdmin(k: Kit) {
   for (let i = 1; i < LOWER.length; i++) { const a = LOWER[i - 1], c = LOWER[i]; k.solid((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, span(a, c), .4, turn(a, c), Math.max(shelf(a), shelf(c)), L - 6) }
   // 담 위 난간과 흙단
   rail(UPPER.slice(1, 8).map((p): Point => p), p => crest(p) + .04, 1)
-  const inner = out(UPPER.slice(7), 2.7).map((p): Point => [p[0], p[1]]), bed = band(out(UPPER.slice(7), .2), inner); b.volume(bed, L - 1, P + .12, '#76804c'); k.deck(bed, () => P + .12); rail(out(UPPER.slice(7), .5), () => P + .12, 1.05)
+  const back: Point[] = [[-158.6, 285.55], ...UPPER.slice(8)], bed = band(out(back, .2), out(back, 2.7)); { const dirt: Point[] = [[-172.2, 296.9], [-165.8, 291.4], [-158.4, 285], [-159.2, 284.9], [-160.4, 286.9], [-165.4, 290.2], [-171.6, 295.4]]; b.volume(dirt, L - 1.2, L + .045, '#b09a74'); k.deck(dirt, () => L + .045) } b.volume(bed, L - 1, P + .12, '#76804c'); k.deck(bed, () => P + .12); rail(out(UPPER.slice(7), .5), () => P + .12, 1.05)
 
   // 앞길 끝의 낮은 네 단. 단 폭이 넓다
   const face = (z: number) => -168.35 - (285.5 - z) * .795

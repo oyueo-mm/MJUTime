@@ -100,7 +100,7 @@ export class Painter {
     for (const l of walk) { const dirt = ['path', 'track'].includes(l.k); line(l.p, l.w + .5, dirt ? '#b7a57d55' : '#a9a498'); line(l.p, l.w, dirt ? '#bfac84' : l.k === 'pedestrian' ? stone : stone) }
     for (const l of walk) if (l.k === 'steps') { c.lineCap = 'butt'; c.setLineDash([.32, .06]); line(l.p, l.w, '#c4bfb2'); c.setLineDash([.06, .32]); line(l.p, l.w, '#6d695f'); c.setLineDash([]); c.lineCap = 'round' }
     // 보도, 연석, 아스팔트 순서로 겹친다
-    for (const l of drive) if (l.side) { line(l.p, l.w + l.side * 2 + .5, '#a39f94'); line(l.p, l.w + l.side * 2, campus === 'nature' ? brick : stone); if (campus === 'human') { if (l.drawn) line(shift(l.p, -l.w / 2 - 1.4), 2.4, pink); else line(l.p, l.w + 2.6, pink) } }
+    for (const l of drive) if (l.side) { line(l.p, l.w + l.side * 2 + .5, '#a39f94'); line(l.p, l.w + l.side * 2, campus === 'nature' ? brick : stone); if (campus === 'human') { if (l.drawn) { if (l.w > 9) line(shift(l.p, -l.w / 2 - 1.4), 2.4, pink) } else line(l.p, l.w + 2.6, pink) } }
     for (const l of drive) { line(l.p, l.w + .9, '#8a877e'); line(l.p, l.w + .55, l.side || l.campus ? '#d2cfc6' : '#b8b5ab') }
     for (const l of drive) line(l.p, l.w, l.side || l.campus ? '#74777a' : '#85878a')
     // 차선. 교차로 안은 지운다.

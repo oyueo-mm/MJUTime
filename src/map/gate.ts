@@ -1,4 +1,4 @@
-import { avenue } from './avenue'
+import { AVENUE_RAIL, avenue } from './avenue'
 import * as THREE from 'three'
 import { walls } from './buildings'
 import type { Point } from './campus'
@@ -108,4 +108,6 @@ export function humanFront(k: Kit) {
 
   // 큰길 신호등 팔에 달린 비보호 좌회전 표지
   { const [x, z] = avenue(158.2, 2), [px, pz] = avenue(158.4, 4.1), y = k.y(px, pz) + 6.35, yaw = Math.atan2(-.76, .65), on = (a: number, up: number, w: number, t: number) => k.b.box(w, t, .03, x + a * Math.cos(yaw) - .76 * .05, y + up, z - a * Math.sin(yaw) + .65 * .05, '#ffffff', yaw); k.b.box(1, 1.15, .05, x, y, z, '#1f57b8', yaw); on(.12, .1, .1, .5); on(-.08, .32, .45, .1); on(-.3, .32, .06, .32); on(-.36, .32, .06, .16); k.sign('비보호', x - .76 * .06, z + .65 * .06, 0, .26, yaw, '#ffffff', undefined, y - .4) }
+  // 행정동 앞 보도 턱의 검은 난간
+  for (const [a, c] of AVENUE_RAIL) { const d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.round(d / 2), yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]), at = (i: number): Point => [mix(a[0], c[0], i / n), mix(a[1], c[1], i / n)]; for (let i = 0; i <= n; i++) { const p = at(i), y = k.y(...p); k.b.box(.07, .95, .07, p[0], y + .47, p[1], '#2c3032'); if (i < n) { const q = at(i + 1), z = k.y(...q); for (const u of [.35, .62, .9]) k.b.add(slab(p, q, .045, [y + u, z + u], [y + u + .05, z + u + .05]), '#2c3032') } } k.solid((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, d, .12, yaw, k.y(...c) + 1.2, k.y(...a) - 1) }
 }

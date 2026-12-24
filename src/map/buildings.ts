@@ -97,7 +97,7 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
         plant(rings, top); const s = f.at(0, 0)[0] < f.at(1, 0)[0] ? .74 : .26, [x, z] = f.at(s, south ? .94 : .06)
         const sign = plate('명지대학교', 4.2, '#1d3f86'); sign.position.set(x, top + 3.4, z + .3); sign.rotation.y = Math.abs(f.angle) > Math.PI / 2 ? f.angle + Math.PI : f.angle; group.add(sign)
         for (let i = 0; i <= 10; i++) put(s + (i - 5) * 2.4 / f.long, south ? .94 : .06, .14, 5.6, .14, top + 2.8, '#b9bfc2'); for (const h of [.9, 5.5]) put(s, south ? .94 : .06, 24, .14, .14, top + h, '#b9bfc2')
-        door(.2, south, 5); break
+        break
       }
       case 'h-student': { // 층 높이 3.42, 12칸. 가운데 네 칸은 아래 일곱 층이 흙빛
         const e: Point = [-253.8, 277.3], u: Point = [-.99717, .0752], at = (m: number, d = 0): Point => [e[0] + u[0] * m + .0752 * d, e[1] + u[1] * m + .99717 * d]; base = foot([-263, 283]) - 1.2; top = foot([-263, 283]) + 1.4 + 34.2

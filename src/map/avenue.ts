@@ -3,11 +3,11 @@ import type { Crossing } from './street'
 
 /** 거북골로(정문 앞 큰길). 원본 지도의 선은 실제보다 1~5m 어긋나 있어, 항공사진에서 읽은 자리로 다시 놓는다.
  *  s는 MCC관 남서쪽 끝에서 동쪽으로 간 거리, o는 기준선에서 벗어난 거리(+가 상가 쪽). */
-const A: Point = [-341.5, 457.3], U: Point = [.76006, -.64985], LONG = 227.7
+const A: Point = [-341.5, 457.3], U: Point = [.76006, -.64985], LONG = 283.6
 export const avenue = (s: number, o: number): Point => [A[0] + U[0] * s - U[1] * o, A[1] + U[1] * s + U[0] * o]
 const local = ([x, z]: Point): Point => [(x - A[0]) * U[0] + (z - A[1]) * U[1], -(x - A[0]) * U[1] + (z - A[1]) * U[0]]
 /** [s, 학교 쪽 턱, 상가 쪽 턱] */
-const CURB: [number, number, number][] = [[-14, -7, 7], [0, -7, 5.6], [8, -7, 4.2], [16, -7, 3.4], [164, -7, 3.4], [168, -6.4, 3.4], [172, -5.6, 3.4], [176, -5, 3.4], [LONG, -5, 3.4], [LONG + 12, -4.8, 4.6]]
+const CURB: [number, number, number][] = [[-14, -7, 7], [0, -7, 5.6], [8, -7, 4.2], [16, -7, 3.4], [164, -7, 3.4], [168, -6.4, 3.4], [172, -5.6, 3.4], [176, -5, 3.4], [LONG, -5, 3.4], [LONG + 12, -4.9, 4.5]]
 const curb = (s: number): [number, number] => { let i = 1; while (i < CURB.length - 1 && s > CURB[i][0]) i++; const [a, n, m] = CURB[i - 1], [b, p, q] = CURB[i], t = Math.max(0, Math.min(1, (s - a) / (b - a))); return [n + (p - n) * t, m + (q - m) * t] }
 const mid = (s: number): Point => { const [n, m] = curb(s); return avenue(s, (n + m) / 2) }
 
@@ -42,7 +42,7 @@ export const AVENUE_LINES: Mark[] = [
   // 가운데 노란 두 줄. 노란 횡단보도와 정문 앞 횡단보도에서 끊긴다
   ...[-.16, .16].flatMap(d => [run(2, 66, -2.2 + d, .13, YELLOW), run(72.4, 77, -2.4 + d, .13, YELLOW, -3.3 + d), run(77, 147.4, -3.3 + d, .13, YELLOW)]), run(185, 196, -3, .14, WHITE), run(196, LONG, -1.5, .13, YELLOW),
   // 턱 옆 노란 줄
-  run(18, 67, -6.6, .13, YELLOW), run(73, 146, -6.6, .13, YELLOW), run(188, LONG, -4.6, .13, YELLOW), run(20, 67, 3, .13, YELLOW), run(73, 110, 3, .13, YELLOW), run(119, 143, 3, .13, YELLOW), run(157, 178, 2.95, .2, '#b8463e'), run(185, LONG, 3, .13, YELLOW),
+  run(18, 67, -6.6, .13, YELLOW), run(73, 146, -6.6, .13, YELLOW), ...[188, 200, 212, 224, 236, 248, 260, 272].map(s => run(s, s + 5, -4.6, .15, YELLOW)), run(20, 67, 3, .13, YELLOW), run(73, 110, 3, .13, YELLOW), run(119, 143, 3, .13, YELLOW), run(157, 178, 2.95, .2, '#b8463e'), run(185, LONG, 3, .13, YELLOW),
   // 차로 점선
   ...dashes(77, 146, -.4), ...dashes(188, LONG, -1.5 + 1.9), ...dashes(4, 17, -6.4, 3, 2),
   // 정지선
@@ -50,10 +50,10 @@ export const AVENUE_LINES: Mark[] = [
   // 정문 앞 갈림길: 분홍 유도선과 짧은 점선
   run(156.6, 166, -5.1, .42, PINK, -4.5), run(166, 178, -4.5, .42, PINK, -3.1), ...dashes(157, 178, -1.1, .9, .9), ...dashes(158, 178, -3.4, .9, .9, -1.7),
   ...arrow(79.5, -1.7, 1), ...arrow(94, -1.7, 1, -1), ...arrow(115.6, -1.8, 1, -1), ...arrow(122.6, -1.7, 1), ...arrow(143, -2.1, 1, -1), ...arrow(143, 1.3, 1), ...arrow(56, -4.6, -1), ...arrow(59, .6, 1), ...arrow(193.6, 1.6, 1),
-  diamond(17, -4.4), diamond(87.4, 1.1),
+  diamond(17, -4.4), diamond(87.4, 1.1), diamond(244.3, -3.4), diamond(243.5, 1.5),
 ]
 /** 어린이 보호구역 제한 속도 */
-export const AVENUE_WORDS: { at: Point; u: Point; text: string }[] = [[87.4, -1.8, 1], [137.2, -2, 1], [144, -5.2, -1], [32, -4.5, -1], [195, -3, -1]].map(([s, o, way]) => ({ at: avenue(s, o), u: [U[0] * way, U[1] * way], text: '30' }))
+export const AVENUE_WORDS: { at: Point; u: Point; text: string }[] = [[87.4, -1.8, 1], [137.2, -2, 1], [144, -5.2, -1], [32, -4.5, -1], [195, -3, -1], [258.5, -3.4, -1]].map(([s, o, way]) => ({ at: avenue(s, o), u: [U[0] * way, U[1] * way], text: '30' }))
 /** 정문 모퉁이의 둥근 턱과 상가 쪽 보도 */
 export const AVENUE_FLOORS: { ring: Point[]; look: 'asphalt' | 'stone' }[] = [
   { ring: [[-231.4, 354.6], [-229.6, 352.6], [-228.7, 350.4], [-228.5, 348], [-229, 345.4], [-230.2, 343], [-224, 342], [-221, 349], [-226, 355]], look: 'asphalt' },
@@ -65,3 +65,5 @@ AVENUE_LINES.push({ p: [[-233.6, 355.2], [-231.4, 353.4], [-230.1, 350.6], [-229
 export function grate(p: Point): Point[] | null { const [s, o] = local(p); return s > 0 && s < LONG && o > -11.6 && o < -8.6 ? [[-.65, -.65], [.65, -.65], [.65, .65], [-.65, .65]].map(([a, b]) => avenue(s + a, o + b)) : null }
 /** 상가 쪽 골목 입구 횡단보도 */
 export const AVENUE_SIDE: [number, number, number, number, number, number][] = ([[147.2, 5, 4, 3], [115, 4.8, 5.6, 2.6]] as [number, number, number, number][]).map(([s, o, w, depth]) => [...avenue(s, o), -U[1], U[0], w, depth])
+/** 행정동 앞 보도 턱의 검은 난간. 정류장 앞은 비운다 */
+export const AVENUE_RAIL: Point[][] = [[avenue(189, -5.5), avenue(202, -5.5)], [avenue(214, -5.5), avenue(LONG, -5.5)]]
