@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Place, Point, SkinId } from './campus'
 import { Builder, toShape } from './builder'
 import { FLOOR, SKINS, skin } from './skin'
-import { area, inRing, middle, type Ground, type MapData } from './geo'
+import { clip, area, inRing, middle, type Ground, type MapData } from './geo'
 import { buildLibrary, buildMcc } from './landmarks'
 import { plate } from './plate'
 
@@ -88,7 +88,7 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
         block(rings, y, top); plant(rings, top); const s = f.at(0, 0)[0] < f.at(1, 0)[0] ? .74 : .26, [x, z] = f.at(s, south ? .94 : .06)
         const sign = plate('명지대학교', 4.2, '#1d3f86'); sign.position.set(x, top + 3.4, z + .3); sign.rotation.y = Math.abs(f.angle) > Math.PI / 2 ? f.angle + Math.PI : f.angle; group.add(sign)
         for (let i = 0; i <= 10; i++) put(s + (i - 5) * 2.4 / f.long, south ? .94 : .06, .14, 5.6, .14, top + 2.8, '#b9bfc2'); for (const h of [.9, 5.5]) put(s, south ? .94 : .06, 24, .14, .14, top + h, '#b9bfc2')
-        door(.5, south, 12, '#f5f2ea', 6); door(.2, south, 5); break
+        door(.2, south, 5); break
       }
       case 'h-student': block(rings, y, top); plant(rings, top); door(.4, south, 7, '#f6f5f0', 4); no(f.at(.92, south), top - 2.6, 0, 1); break
       case 'h-mirae': { block(rings, y, top); const w = f.at(0, 0)[0] < f.at(1, 0)[0] ? [0, .6] : [.4, 1], cap = f.part(w[0], w[1], .04, .96); wall([cap], top, top + F, 'shed'); roof([cap], top + F, '#c9cccb', '#d9dcdb'); solids.push({ ring: rings[0], top: top + F }); door(.6, south, 5); break }
@@ -126,15 +126,14 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
       }
       case 'n-culture': { block(rings, y, top); const hole: Point[] = [[322, -70], [331, -56], [322, -50], [313, -64]]; b.volume(hole, top + .05, top + .2, '#4d565a'); lip(hole, top, 1.2, '#ebe6da'); for (const p of [rings[0][0], rings[0][5], rings[0][8]]) { const m = middle(rings[0]), q: Point = [p[0] + (m[0] - p[0]) * .06, p[1] + (m[1] - p[1]) * .06]; b.box(5, top - y + 3.4, 5, q[0], (y + top) / 2 + 1.2, q[1], '#e3dccb', f.angle) } no(f.at(.5, south), top - 1.4, ...dirOf(f, south)); break }
       case 'n-science': { // 짙은 돌기둥 사이에 유리 격자
-        block(rings, y, top); for (const t of [0, 1]) for (let i = 0; i <= 5; i++) put(i / 5, t, 2.2, top - y + 1.6, 1.3, (y + top) / 2 + .8, '#4b5156')
+        block(rings, y, top); for (const t of [0, 1]) for (let i = 0; i <= 5; i++) put(i / 5, t, 2.2, top - y + 1.6, 1.3, (y + top) / 2 + .8, '#737b80')
         put(.5, .5, f.long * .5, 3, f.depth * .3, top + 1.5, '#8b9296'); for (const s of [.32, .44, .56, .68]) { const [x, z] = f.at(s, .34); b.add(new THREE.CylinderGeometry(1.5, 1.5, 3.4, 14).translate(x, top + 1.8, z), '#eceeed') } for (const t of [.72, .8]) put(.5, t, f.long * .7, .7, .7, top + 1.2, '#c9cfd0'); rail(f.part(.02, .98, .03, .97), top + .8)
         door(.5, east, 7); no(f.at(.06, east), top - 1.8, ...dirOf(f, east), '#f1f3f2'); break
       }
-      case 'n-bangmok': { // 계단처럼 물러난 밑단 위 배 모양 덩어리
-        const ring = area(rings[0]) > 0 ? [...rings[0]].reverse() : rings[0], waist = y + F * 1.7; wall([ring], y, y + F * .85, 'solid', { down: true }); roof([ring], y + F * .85, '#d9d3c4', '#ebe6da', .3); wall([scaled(ring, .84)], y + F * .85, waist, 'glass'); solids.push({ ring, top: top + 2 })
-        const small = scaled(ring, .8), wide = scaled(ring, 1.16); b.loft(small, wide, waist, top + 1.5, '#565c62'); b.volume(small, waist - .2, waist + .1, '#474c51'); b.volume(wide, top + 1.5, top + 2, '#757b80'); top += 2; roofAt = y + F * .85
-        ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]; for (const k of [0, .5]) { const x = p[0] + (q[0] - p[0]) * k, z = p[1] + (q[1] - p[1]) * k; b.box(.7, waist - y - F * .85, .7, x + (middle(ring)[0] - x) * .08, (waist + y + F * .85) / 2, z + (middle(ring)[1] - z) * .08, '#ebe6da') } })
-        const g = frame(wide); for (const s of [.2, .35, .5, .65, .8]) for (const t of [.02, .98]) { const [x, z] = g.at(s, t); b.box(3, 1.3, .5, x, top - 3, z, '#8cc0c4', g.angle) } break
+      case 'n-bangmok': { // 분홍 돌벽 위에 짙은 배 모양 덩어리가 걸쳐 있다
+        const ring = area(rings[0]) > 0 ? [...rings[0]].reverse() : rings[0], hall = foot([55, 35]) + 1.15, west = clip(ring, 0, 41, false), tail = scaled(ring, .8), hull = scaled(ring, 1.1)
+        top = hall + 9.6; wall([west], y, hall + 8.4, 'pinktile', { down: true }); roof([west], hall + 8.4, '#c9bdb2', '#d9c9bd', .3); wall([tail], y, hall + 4, 'glass', { down: true }); b.loft(scaled(ring, .98), hull, hall + 4, hall + 5.6, '#5d6469'); wall([hull], hall + 5.6, top, 'drum'); roof([hull], top, '#83898d', '#666d72', .3)
+        b.add(new THREE.CylinderGeometry(.75, .75, hall + 4 - y, 16).translate(53.4, (hall + 4 + y) / 2, 47), '#c3b5a8'); solids.push({ ring: west, top: hall + 8.4 }, { ring: tail, top: hall + 4 }, { ring: hull, top, bottom: hall + 4 }); roofAt = top; no([31, 53.2], hall + 6.6, -10, -24, '#3a4258', 2.4); break
       }
       case 'n-eng2': { // 위는 흰 타일, 아래 세 층은 짙은 돌
         wall(rings, y, y + 3 * F, 'slate', { down: true }); wall(rings, y + 3 * F, top, 'tiles'); roof(rings, top, '#e2e4e1', '#ffffff'); plant(rings, top, '#efefeb')

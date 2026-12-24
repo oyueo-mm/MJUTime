@@ -5,10 +5,12 @@ import { inRing, type Ground, type MapData } from './geo'
 import { trace } from './paint'
 import { walkAlong } from './props'
 import { shift, type Street } from './street'
+import { YARDS } from './yards'
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
-/** 나무 종류: 잎나무, 벚나무, 은행나무, 소나무 */
-type Kind = 0 | 1 | 2 | 3
+/** 나무 종류: 잎나무, 벚나무, 은행나무, 소나무, 낮은 덤불, 향나무, 옆으로 퍼진 소나무 */
+export type Kind = 0 | 1 | 2 | 3 | 4 | 5 | 6
+const KINDS: Kind[] = [0, 1, 2, 3, 4, 5, 6]
 interface Tree { x: number; y: number; z: number; s: number; h: number; turn: number; kind: Kind; hue: number }
 const REACH = 95, FULL = 320
 
@@ -22,16 +24,16 @@ export class Trees {
   private hidden: number[] = []
   private readonly matrix = new THREE.Matrix4()
   private season: Season = 'summer'
-  constructor(campus: CampusId, data: MapData, street: Street, private readonly ground: Ground, buildings: Point[][], private readonly blocked: (x: number, z: number) => boolean, private readonly light: boolean) {
+  constructor(campus: CampusId, data: MapData, street: Street, private readonly ground: Ground, buildings: Point[][], private readonly blocked: (x: number, z: number) => boolean, private readonly light: boolean, private readonly level: (x: number, z: number) => number) {
     this.plant(campus, data, street, buildings)
-    const count = [0, 0, 0, 0]; this.list.forEach((t, i) => { this.index[i] = count[t.kind]++ })
-    const make = (detail: boolean) => ([0, 1, 2, 3] as Kind[]).map(kind => { const mesh = new THREE.InstancedMesh(shape(kind, detail), leaves(detail), detail ? FULL : Math.max(1, count[kind])); mesh.castShadow = detail || !light; mesh.receiveShadow = true; mesh.count = detail ? 0 : count[kind]; mesh.frustumCulled = false; mesh.setColorAt(0, new THREE.Color()); this.group.add(mesh); return mesh })
+    const count = KINDS.map(() => 0); this.list.forEach((t, i) => { this.index[i] = count[t.kind]++ })
+    const make = (detail: boolean) => KINDS.map(kind => { const mesh = new THREE.InstancedMesh(shape(kind, detail), leaves(detail), detail ? FULL : Math.max(1, count[kind])); mesh.castShadow = detail || !light; mesh.receiveShadow = true; mesh.count = detail ? 0 : count[kind]; mesh.frustumCulled = false; mesh.setColorAt(0, new THREE.Color()); this.group.add(mesh); return mesh })
     this.far = make(false); this.full = make(true); this.list.forEach((_, i) => this.put(this.far, i, this.index[i], 1)); this.setSeason('summer')
   }
   private put(set: THREE.InstancedMesh[], i: number, at: number, on: number) { const t = this.list[i]; set[t.kind].setMatrixAt(at, this.matrix.compose(new THREE.Vector3(t.x, t.y - .15, t.z), new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, t.turn), new THREE.Vector3(t.s * on, t.s * t.h * on, t.s * on))) }
   private paint(set: THREE.InstancedMesh[], i: number, at: number) {
     const t = this.list[i], c = new THREE.Color(), h = t.hue, season = this.season
-    if (t.kind === 3) c.setHSL(.3 + h * .05, .28, .2 + h * .07); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
+    if (t.kind === 4) c.setHSL(.27 + h * .06, .38, .2 + h * .08); else if (t.kind === 5) c.setHSL(.33 + h * .05, .3, .2 + h * .06); else if (t.kind === 3 || t.kind === 6) c.setHSL(.3 + h * .05, .28, .2 + h * .07); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
     else if (season === 'spring') { if (t.kind === 1) c.setHSL(.95 + h * .02, .62, .84 + h * .06); else c.setHSL(.23 + h * .04, .42, .4 + h * .08) }
     else if (season === 'autumn') { if (t.kind === 2) c.setHSL(.125 + h * .02, .8, .47 + h * .06); else if (t.kind === 1) c.setHSL(.02 + h * .05, .6, .36 + h * .08); else c.setHSL(.04 + h * .13, .52, .34 + h * .08) }
     else c.setHSL((t.kind === 2 ? .235 : .255) + h * .05, .36, .25 + h * .11)
@@ -48,19 +50,21 @@ export class Trees {
     if (this.light && this.list.length > 4000 && !on) return
     if (this.last && on && Math.hypot(this.last[0] - x, this.last[1] - z) < 14) return
     const touched = new Set<Kind>(this.hidden.map(i => this.list[i].kind)); for (const i of this.hidden) this.put(this.far, i, this.index[i], 1); this.hidden = []; this.last = on ? [x, z] : null
-    const counts = [0, 0, 0, 0]
+    const counts = KINDS.map(() => 0)
     if (on) { const near = this.list.map((t, i): [number, number] => [i, Math.hypot(t.x - x, t.z - z)]).filter(p => p[1] < REACH).sort((a, b) => a[1] - b[1]).slice(0, this.light ? 90 : FULL); for (const [i] of near) { const { kind } = this.list[i]; this.put(this.far, i, this.index[i], 0); this.put(this.full, i, counts[kind], 1); this.paint(this.full, i, counts[kind]); counts[kind]++; this.hidden.push(i); touched.add(kind) } }
     for (const kind of touched) { this.far[kind].instanceMatrix.needsUpdate = true; const mesh = this.full[kind]; mesh.count = counts[kind]; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true }
   }
   /** 줄기에 부딪히는지 */
-  trunk(x: number, z: number, r: number): Point | null { for (const i of this.hidden) { const t = this.list[i], d = Math.hypot(x - t.x, z - t.z), m = r + .28 * t.s; if (d < m && d > .001) return [t.x + (x - t.x) / d * m, t.z + (z - t.z) / d * m] } return null }
+  trunk(x: number, z: number, r: number): Point | null { for (const i of this.hidden) { const t = this.list[i], d = Math.hypot(x - t.x, z - t.z), m = r + .28 * t.s; if (t.kind !== 4 && d < m && d > .001) return [t.x + (x - t.x) / d * m, t.z + (z - t.z) / d * m] } return null }
 
   private plant(campus: CampusId, data: MapData, street: Street, buildings: Point[][]) {
-    let seed = 7; const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }, { list, ground } = this
-    const gate = campuses[campus].gate.at, add = (x: number, z: number, kind: Kind, s = .8 + random() * .5) => { if (!this.blocked(x, z) && Math.hypot(x - gate[0], z - gate[1]) > 9) list.push({ x, y: ground.at(x, z), z, s, h: .9 + random() * .25, turn: random() * 6.3, kind, hue: random() }) }
+    let seed = 7; const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }, { list, ground } = this, yard = YARDS[campus], own = (x: number, z: number, kind: Kind, s: number) => list.push({ x, y: this.level(x, z), z, s, h: .95 + random() * .12, turn: random() * 6.3, kind, hue: random() })
+    for (const t of yard.trees) own(...t)
+    for (const h of yard.hedges) for (const p of walkAlong(h.line, h.gap ?? h.size * 1.15, .1)) own(p[0] + random() * .1, p[1] + random() * .1, 4, h.size * (.9 + random() * .25))
+    const gate = campuses[campus].gate.at, add = (x: number, z: number, kind: Kind, s = .8 + random() * .5) => { if (!this.blocked(x, z) && !yard.clear.some(ring => inRing(x, z, ring)) && Math.hypot(x - gate[0], z - gate[1]) > 9) list.push({ x, y: ground.at(x, z), z, s, h: .9 + random() * .25, turn: random() * 6.3, kind, hue: random() }) }
     // 길가 나무
     const row = (line: Point[], gap: number, kind: Kind, s: number) => { for (const p of walkAlong(line, gap, 4)) if (!street.crossings.some(c => Math.hypot(c.x - p[0], c.z - p[1]) < c.w / 2 + 4) && !street.lanes.some(l => l.w >= 5 && l.box[0] < p[0] && l.box[2] > p[0] && l.box[1] < p[1] && l.box[3] > p[1] && near(l.p, p) < l.w / 2 + .5)) add(...p, kind, s * (.9 + random() * .25)) }
-    for (const l of street.lanes) { if (campus === 'human' && l.k === 'tertiary') for (const s of [-1, 1]) row(shift(l.p, s * (l.w / 2 + 1.7)), 8.5, 2, .72); if (campus === 'nature' && l.campus && l.w >= 9) for (const s of [-1, 1]) row(shift(l.p, s * (l.w / 2 + l.side + .8)), 7.5, 1, .95) }
+    for (const l of street.lanes) { if (campus === 'human' && l.k === 'tertiary') for (const s of [-1, 1]) row(shift(l.p, s * (l.w / 2 + 1.7)), 8.5, 0, .62); if (campus === 'nature' && l.campus && l.w >= 9) for (const s of [-1, 1]) row(shift(l.p, s * (l.w / 2 + l.side + .8)), 7.5, 1, .95) }
     if (street.median.length) { const [a, , , d] = street.median; row([[a[0] + 1.5, a[1] + 2], [d[0] + 1.5, d[1] - 2]], 6.5, 0, .9) }
     if (campus === 'human') { for (const [x, z] of [[-232, 311], [-229, 315], [-225, 325], [-219, 328], [-228, 322], [-222, 331], [-209, 320], [-203, 317], [-234, 304]]) add(x, z, 3, 1.05); for (let x = -392; x < -304; x += 8.5) add(x, 294.5, 2, .85); for (const [x, z] of [[-342, 428], [-334, 425], [-318, 427], [-346, 440], [-336, 446], [-322, 443], [-264, 336], [-265, 346], [-265, 356], [-272, 374], [-284, 380]]) add(x, z, 0, .7) }
     else for (const [x, z] of [[122, -44], [130, -38], [138, -48], [146, -42], [88, -52], [92, -44], [84, -60], [98, -58], [30, -60], [38, -52], [18, -50], [26, -40], [54, -26], [44, -20], [150, -22], [156, -30], [160, -12], [92, -20]]) add(x, z, random() < .4 ? 3 : 1, .9)
@@ -90,6 +94,9 @@ function shape(kind: Kind, detail: boolean) {
   }
   const trunk = (r: number, h: number) => mark(new THREE.CylinderGeometry(r * .6, r, h, detail ? 8 : 4, 1, true).translate(0, h / 2, 0), 0, 1), limb = (x: number, y: number, z: number, len: number, lean: number, turn: number) => mark(new THREE.CylinderGeometry(.05, .1, len, 5, 1, true).translate(0, len / 2, 0).rotateZ(lean).rotateY(turn).translate(x, y, z), 0, .9)
   const twigs = detail ? [0, 1, 2, 3, 4].map(i => limb(0, 2.1 + i * .3, 0, 2.6, .75, i * 1.26)) : []
+  if (kind === 4) return mergeGeometries(detail ? [blob(.95, 0, .75, 0, 1, .95), blob(.6, .5, .6, .4, .92), blob(.6, -.5, .55, -.35, .9)] : [blob(1, 0, .75, 0, 1)])
+  if (kind === 5) return mergeGeometries([trunk(.12, .8), blob(.95, 0, 1.3, 0, .9, 1.1), blob(.8, 0, 2.4, 0, .97, 1.2), blob(.55, 0, 3.5, 0, 1.03, 1.35), blob(.28, 0, 4.4, 0, 1.08, 1.6)])
+  if (kind === 6) return mergeGeometries([trunk(.2, 3.2), ...(detail ? [limb(0, 1.7, 0, 2.6, 1.1, 0), limb(0, 1.9, 0, 2.5, 1, 2.1), limb(0, 2.1, 0, 2.4, 1, 4.2)] : []), blob(1.6, 0, 3.6, 0, 1, .42), blob(1.45, 2, 2.9, .3, .92, .36), blob(1.35, -1.2, 3, 1.7, .9, .38), blob(1.35, -1, 2.8, -1.8, .9, .38), blob(1, .9, 4.2, -.4, 1.05, .45)])
   if (kind === 3) { // 소나무: 붉은 줄기, 위쪽에 모인 잎
     if (detail) return mergeGeometries([trunk(.2, 7.2), blob(1.9, .2, 7.6, 0, 1, .5), blob(1.5, 1.4, 6.6, .5, .9, .45), blob(1.5, -1.3, 6.2, -.5, .85, .45), blob(1.2, .3, 5.5, -1.4, .8, .45), blob(1, -.4, 5, 1.3, .78, .45)])
     return mergeGeometries([trunk(.24, 5), blob(2.1, .2, 7.2, 0, 1, .6), blob(1.7, -.4, 5.5, .3, .85, .5)])

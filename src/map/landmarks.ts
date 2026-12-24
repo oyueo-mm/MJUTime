@@ -62,7 +62,7 @@ const F = 3.8
 export function buildMcc(ring: Point[], ground: Ground): Built {
   const street = ground.at(-360, 424), field = street + 2 * F, campus = Math.max(field + 1.5, ground.at(-358, 304)), b = new Builder(), stone = '#d6d2c6', pale = '#e6e3d9', deckTone = '#c8a98c'
   const cut = (x0: number, x1: number, z0: number, z1: number) => clip(clip(clip(clip(ring, 0, x0, true), 0, x1, false), 1, z0, true), 1, z1, false)
-  const X0 = -369.5, X1 = -356, west = cut(-460, X0, 200, 500), high = clip(west, 1, 362, false), front = clip(west, 1, 362, true), east = cut(X1, -200, 200, 500), meshes: THREE.Object3D[] = [], decks: Deck[] = [], solids: Solid[] = []
+  const X0 = -369.5, X1 = -356, west = cut(-460, X0, 200, 500), high = clip(west, 1, 362, false), front = clip(west, 1, 362, true), east = cut(X1, -200, 200, 500).flatMap((p): Point[] => p[0] > -243 && p[1] > 350 ? [[-250, 361.6], [-263, 350]] : p[0] > -243 && p[1] < 325 ? [[-263, 330.5], [-246, 322]] : p[0] > -243 ? [] : [p]), meshes: THREE.Object3D[] = [], decks: Deck[] = [], solids: Solid[] = []
   const wall = (part: Point[], from: number, to: number, name: SkinId) => meshes.push(new THREE.Mesh(walls([part], { base: from, top: to, bay: SKINS[name].bay, foot: p => Math.min(from, ground.at(...p)), down: true, id: 10 }), skin(name)))
   const edge = (part: Point[], y: number, h: number, w: number, tone: string, keep: (m: Point) => boolean = () => true) => part.forEach((p, i) => { const q = part[(i + 1) % part.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]), m: Point = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (d > .2 && keep(m)) b.box(d + w, h, w, m[0], y + h / 2, m[1], tone, -Math.atan2(q[1] - p[1], q[0] - p[0])) })
   const flat = (part: Point[], y: number, tone: string) => b.volume(part, y - .5, y, tone)
@@ -70,14 +70,14 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
 
   // 서쪽: 북쪽이 한 층 더 높다
   const roofW = street + 4 * F, roofF = street + 3 * F
-  wall(high, street, roofW, 'glass'); flat(high, roofW, '#c9c6bb'); edge(high, roofW - .3, 1.3, .5, pale); wall(front, street, roofF, 'glass'); flat(front, roofF, deckTone); edge(front, roofF - .3, 1.3, .5, pale)
-  for (const k of [1, 2]) { edge(west, street + k * F - .25, .55, .7, pale); edge(east, street + k * F - .3, .6, .8, pale, m => m[1] > 330 || k === 2) } edge(high, street + 3 * F - .25, .55, .7, pale)
+  wall(high, street, roofW, 'mccbrick'); flat(high, roofW, '#c9c6bb'); edge(high, roofW - .3, 1.3, .5, pale); wall(front, street, roofF, 'mccbrick'); flat(front, roofF, deckTone); edge(front, roofF - .3, 1.3, .5, pale)
+  for (const k of [1, 2]) { edge(west, street + k * F - .5, 1.2, 1.7, pale); edge(east, street + k * F - .5, 1.25, 1.7, pale, m => m[1] > 330 || k === 2) } edge(high, street + 3 * F - .5, 1.2, 1.7, pale)
   for (let i = 0; i < 6; i++) { b.box(10, .9, 2, -386, roofF + .5, 368 + i * 4, '#e6e9e7'); b.box(9.4, .1, 1.6, -386, roofF + 1, 368 + i * 4, '#5f868c') } for (let i = 0; i < 4; i++) { b.box(10, .9, 2, -388, roofW + .5, 328 + i * 4, '#e6e9e7'); b.box(9.4, .1, 1.6, -388, roofW + 1, 328 + i * 4, '#5f868c') }
   for (const z of [317, 354]) { b.box(18, 2.2, 8, -385, roofW + 1.1, z, '#8d9497'); for (let i = 0; i < 9; i++) b.box(18.2, .12, .5, -385, roofW + 2.3, z - 3.6 + i * .9, '#a9b0b2') }
   solids.push({ ring: high, top: roofW }, { ring: front, top: roofF })
 
   // 동쪽: 가게 두 층 위에 운동장
-  wall(east, street, field, 'glass'); flat(east, field, '#bdb8ac'); solids.push({ ring: east, top: field - .05 }); decks.push({ ring: east, at: () => field })
+  wall(east, street, field, 'mccbrick'); flat(east, field, '#bdb8ac'); solids.push({ ring: east, top: field - .05 }); decks.push({ ring: east, at: () => field })
   const pitch: Point[] = [[-346.5, 321.5], [-269.5, 319.5], [-267.5, 366], [-343.5, 368.5]], courts = [rect(-341.5, 371.5, -321, 389), rect(-318.5, 371.5, -298, 389)]
   const paper = document.createElement('canvas'), k = 12; paper.width = 80 * k; paper.height = 72 * k; const c = paper.getContext('2d')!; c.setTransform(k, 0, 0, k, 347 * k, -319 * k); court(c, pitch, 'soccer'); for (const r of courts) court(c, r, 'basketball')
   const map = new THREE.CanvasTexture(paper); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 12
@@ -104,8 +104,6 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   const north = stair.filter(p => p[1] < 306); if (north.length) b.box(W, campus - street + 2, Math.max(.2, 306 - Math.min(...north.map(p => p[1]))), mid, (campus + street - 2) / 2, (306 + Math.min(...north.map(p => p[1]))) / 2, '#cfcbbf')
   // 계단 옆 비스듬한 풀밭
   const wedge: Point[] = [[X1 + .3, 398], [X1 + .3, 416], [-343, 416]]; b.loft(wedge, wedge.map((p, i): Point => i ? p : p), street, street + .1, '#7c9f58'); const green = new THREE.BufferGeometry(); green.setAttribute('position', new THREE.Float32BufferAttribute([X1 + .3, street + F, 398, X1 + .3, street + .2, 419, -343, street + .2, 419], 3)); green.computeVertexNormals(); b.add(green, '#7c9f58')
-  // 광장 이름판
-  const sign = plate('명지대학교', 1.7, '#f4f5f3'); sign.position.set(-331, street + 1.55, 436); meshes.push(sign); b.box(9.6, .7, 1.3, -331, street + .3, 435.6, '#8f8c83'); b.box(9.2, 1.8, .12, -331, street + 1.5, 435.8, '#33424f')
 
   return { meshes: [...meshes, ...b.finish()], base: street, top: roofW + 2.2, roof: field, decks, solids }
 }

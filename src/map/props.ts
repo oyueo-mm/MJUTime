@@ -61,7 +61,6 @@ function gate(b: Builder, at: At, out: THREE.Object3D[]) {
 function humanGate(b: Builder, at: At, out: THREE.Object3D[]) {
   const x = -213, z = 330, y = at(x, z), sign = plate('명지대학교', 1.1, '#ffffff'); b.box(1.4, 6.6, 1.4, x, y + 3.3, z, '#8d9296', .7); sign.position.set(x + Math.sin(.7) * .73, y + 3.6, z + Math.cos(.7) * .73); sign.rotation.set(0, .7, -Math.PI / 2, 'YXZ'); out.push(sign)
   const px = -240, pz = 331, py = at(px + 5, pz); b.box(.6, 3, 7, px, py + 1.5, pz - 4, '#c9c6bc'); b.box(.6, 3, .6, px, py + 1.5, pz + 4, '#c9c6bc'); b.box(1.2, .9, 9.4, px, py + 3.3, pz, '#dedbd1'); b.box(.3, 2.8, 7.6, px - .3, py + 1.4, pz, '#23282b')
-  for (const [bx, bz] of [[-224, 318], [-219, 322]]) { const h = at(bx, bz); b.box(1.7, 2.5, 1.7, bx, h + 1.25, bz, '#dfe3e2', .7); b.box(1.75, 1, 1.75, bx, h + 1.5, bz, '#5f868c', .7); b.box(2.2, .2, 2.2, bx, h + 2.6, bz, '#f1f3f1', .7) }
 }
 /** 운동장 서쪽 관중석. 단 수는 항공사진을 보고 어림. */
 function stands(b: Builder, at: At) {
@@ -105,7 +104,7 @@ export function parkCars(campus: CampusId, data: MapData, ground: Ground, busy: 
     for (let z = -h / 2; z < h / 2; z += 16) for (const row of [z + 2.5, z + 13.5]) for (let x = -w / 2 + 1.25; x < w / 2; x += 2.5) { const u = mu + x, v = mv + row, px = u * c - v * s, pz = u * s + v * c; if (random() < .55 && inRing(px, pz, a.p) && edgeDistance(px, pz, a.p) > 1.6) add(px, pz, -angle + (random() < .3 ? Math.PI : 0)) }
   }
   // 길가에 세운 차
-  if (campus === 'nature') for (const [ax, az, bx, bz, n] of [[166, -83, 175, -70, 5], [186, -42, 196, -28, 3], [280, -178, 296, -152, 6], [289, -146, 304, -124, 9], [62, 0, 84, -14, 8], [90, 6, 116, -8, 10]]) for (let i = 0; i < n; i++) if (random() < .8) add(ax + (bx - ax) * i / n, az + (bz - az) * i / n, -Math.atan2(bz - az, bx - ax) + (n > 7 ? 0 : Math.PI / 2))
+  if (campus === 'nature') for (const [ax, az, bx, bz, n] of [[166, -83, 175, -70, 5], [186, -42, 196, -28, 3], [280, -178, 296, -152, 6], [289, -146, 304, -124, 9], [27, 50.5, 46, 41, 7], [226, 52, 240, 44, 6], [62, 0, 84, -14, 8], [90, 6, 116, -8, 10]]) for (let i = 0; i < n; i++) if (random() < .8) add(ax + (bx - ax) * i / n, az + (bz - az) * i / n, -Math.atan2(bz - az, bx - ax) + (n > 7 ? 0 : Math.PI / 2))
   if (!spots.length) return []
   const side = new THREE.Shape(); side.moveTo(-2.15, .32); side.lineTo(2.15, .32); side.lineTo(2.2, .72); side.quadraticCurveTo(2.1, .92, 1.25, .98); side.lineTo(.55, 1.42); side.quadraticCurveTo(-.3, 1.52, -1.25, 1.4); side.lineTo(-1.95, 1); side.lineTo(-2.2, .9); side.closePath()
   const body = new THREE.ExtrudeGeometry(side, { depth: 1.66, bevelEnabled: true, bevelSize: .06, bevelThickness: .08, bevelSegments: 1, curveSegments: 3 }).translate(0, 0, -.83).rotateY(Math.PI / 2), matrix = new THREE.Matrix4(), color = new THREE.Color(), paints = ['#f1f2f2', '#e6e8e9', '#25282c', '#7f868b', '#c3c8cb', '#2f3e58', '#7d2a28', '#17191c', '#f4f4f2']

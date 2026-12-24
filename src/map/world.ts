@@ -11,6 +11,7 @@ import { lamp, skin, SKINS } from './skin'
 import { readStreet } from './street'
 import { Trees, type Season } from './trees'
 import { groundwork } from './works'
+import { furnishYards, YARDS } from './yards'
 
 export type { Model }
 export interface World {
@@ -68,7 +69,7 @@ export function buildWorld(campus: CampusId, data: MapData, light: boolean): Wor
     if (i < n - 1 && j < n - 1) { if (ground.fine(i, j)) index.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); else if (!(i % 2 || j % 2)) index.push(k, k + 2 * n, k + 2, k + 2, k + 2 * n, k + 2 * n + 2) }
   }
   const landGeometry = new THREE.BufferGeometry(); landGeometry.setAttribute('position', new THREE.BufferAttribute(position, 3)); landGeometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); landGeometry.setIndex(index); landGeometry.computeVertexNormals()
-  const lamps = lampSpots(data, street, (x, z) => built(x, z) || onRoad(x, z)), dugRings = decks.map(d => d.ring), painter = new Painter(campus, data, street, dugRings, outlines, lamps, light ? 3072 : 4096, light ? 2048 : 4096)
+  const lamps = lampSpots(data, street, (x, z) => built(x, z) || onRoad(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))), dugRings = decks.map(d => d.ring), painter = new Painter(campus, data, street, dugRings, outlines, lamps, light ? 3072 : 4096, light ? 2048 : 4096)
   const grass = { value: new THREE.Vector4(1, 1, 1, 0) }
   const landMaterial = new THREE.MeshStandardMaterial({ map: painter.map, emissiveMap: painter.glow, emissive: '#ffb95e', emissiveIntensity: 0, roughness: 1 })
   landMaterial.onBeforeCompile = shader => { // 보는 곳은 촘촘한 그림으로 바꾸고, 가까이서도 밋밋하지 않게 잔 얼룩을 넣는다
@@ -87,8 +88,10 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4
     const water = new THREE.Mesh(new THREE.ShapeGeometry(toShape(a.p)).rotateX(-Math.PI / 2).translate(0, y, 0), new THREE.MeshStandardMaterial({ color: '#4f8ea6', roughness: .12, metalness: .55 })); water.receiveShadow = true; scene.add(water)
   }
 
-  const trees = new Trees(campus, data, street, ground, outlines, built, light), { bulbs, poles } = lampMeshes(lamps, ground)
-  scene.add(trees.group, bulbs, poles, ...parkCars(campus, data, ground, built), ...furnish(campus, data, street, ground, built))
+  const level = (x: number, z: number) => { let best = ground.at(x, z); for (const d of decks) if (within(x, z, d.box) && inRing(x, z, d.ring)) best = Math.max(best, d.at(x, z)); return best }
+  const yard = furnishYards(campus, level, (ring, at) => { decks.push({ ring, at, box: boxOf(ring) }) }); scene.add(...yard.objects); for (const b of yard.blocks) blocks.push({ ...b, box: boxOf(b.ring) })
+  const trees = new Trees(campus, data, street, ground, outlines, built, light, level), { bulbs, poles } = lampMeshes(lamps, ground)
+  scene.add(trees.group, bulbs, poles, ...parkCars(campus, data, ground, built), ...furnish(campus, data, street, ground, (x, z) => built(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))))
 
   const alive = (model?: Model) => !model || model.group.visible
   const floor = (x: number, z: number, from = Infinity) => {

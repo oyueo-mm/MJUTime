@@ -4,7 +4,7 @@ import { Builder } from './builder'
 import { edgeDistance, inRing, type Ground } from './geo'
 import { shift, type Street } from './street'
 
-const LOOK = { stone: ['#8f8a80', '#a29c90'], block: ['#cbb893', '#d8c8a6'], plain: ['#b9b6ac', '#c9c6bc'], brick: ['#a5634c', '#8a8a86'] } as const
+const LOOK = { stone: ['#8f8a80', '#a29c90'], block: ['#cbb893', '#d8c8a6'], plain: ['#b9b6ac', '#c9c6bc'], brick: ['#85584a', '#8a8a86'], rock: ['#666a6c', '#7f9a58'] } as const
 /** 길 옆 축대. 길 위 두 점 사이에서 up이 있는 쪽이 높다. 거리뷰를 보고 놓았고 높이는 어림. */
 interface Wall { span: [Point, Point]; up: Point; h: number; look: keyof typeof LOOK; rail?: boolean }
 /** 바깥 계단. from이 아래, to가 위 */
@@ -18,14 +18,17 @@ const WALLS: Record<CampusId, Wall[]> = {
   nature: [
     { span: [[-300, -163], [-190, -170]], up: [-250, -120], h: 2.9, look: 'plain' }, // 생활관 뒷길
     { span: [[-168, -145], [-140, -110]], up: [-190, -90], h: 2.6, look: 'plain' }, // 창업보육센터 가는 길
+    { span: [[-42, -74], [-44, -14]], up: [-75, -40], h: 3.6, look: 'rock' }, // 2공학관 위 자연석 벽. 바위 세 단
     { span: [[-128, -111], [-62, -110]], up: [-90, -60], h: 1.7, look: 'stone' },
     { span: [[150, -114], [178, -72]], up: [130, -60], h: 3, look: 'brick', rail: true }, // 명진당 정류장 뒤
   ],
 }
-const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-271.5, 298.6], to: [-288, 299.6], w: 6.5 }], nature: [] }
+const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-277.5, 298.7], to: [-291, 299.6], w: 7.6 }], nature: [] }
 
 export interface Works { blocks: { ring: Point[]; top: number; bottom: number }[]; decks: { ring: Point[]; at: (x: number, z: number) => number }[]; build: () => ReturnType<Builder['finish']> }
 
+/** 벽에 직각인 방향 */
+const e0 = (a: Point, c: Point, k: 0 | 1) => { const d = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return k ? (c[0] - a[0]) / d : -(c[1] - a[1]) / d }
 const walk = (line: Point[], gap: number) => { const out: Point[] = [line[0]]; for (let i = 1; i < line.length; i++) { const [a, b] = [line[i - 1], line[i]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / gap)); for (let k = 1; k <= n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]) } return out }
 
 /** 양 끝 높이가 다른 벽 한 칸 */
@@ -61,7 +64,8 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
     const low = Math.min(ground.at(...a), ground.at(...c)) - .8, top = (tops[i - 1] + tops[i]) / 2, d = Math.hypot(c[0] - a[0], c[1] - a[1]), turn = -Math.atan2(c[1] - a[1], c[0] - a[0]), [body, cap] = LOOK[wall.look]
     const ya = tops[i - 1], yc = tops[i], ga = ground.at(...a), gc = ground.at(...c)
     b.add(slab(a, c, .5, [low, low], [ya, yc]), body); b.add(slab(a, c, .62, [ya, yc], [ya + .14, yc + .14]), cap)
-    if (wall.look !== 'plain') for (let h = .45; h < Math.max(ya - ga, yc - gc) - .1; h += .45) { const y0 = Math.min(ga + h, ya - .06), y1 = Math.min(gc + h, yc - .06); b.add(slab(a, c, .53, [y0, y1], [y0 + .04, y1 + .04]), '#7a766d') } // 돌 줄눈
+    if (wall.look === 'rock') for (let k = 0; k < 6; k++) { const row = k % 3, f = ((k >> 1) * .5 + (row === 1 ? .25 : 0) + .15) % 1, r = 1.12 + Math.abs(Math.sin(i * 7.1 + k * 3.3)) * .3, y = ga + (gc - ga) * f + .35 + row * 1.15; if (y > ya + (yc - ya) * f + .4) continue; const n = [e0(a, c, 0), e0(a, c, 1)]; b.add(new THREE.DodecahedronGeometry(r, 0).scale(1.05, .72, .6).rotateY(turn + Math.sin(i * 3 + k) * .4).translate(a[0] + (c[0] - a[0]) * f - n[0] * side * .15, y, a[1] + (c[1] - a[1]) * f - n[1] * side * .15), ['#6f7376', '#7d8183', '#8a8c8a'][(i + k) % 3]) }
+    else if (wall.look !== 'plain') for (let h = .45; h < Math.max(ya - ga, yc - gc) - .1; h += .45) { const y0 = Math.min(ga + h, ya - .06), y1 = Math.min(gc + h, yc - .06); b.add(slab(a, c, .53, [y0, y1], [y0 + .04, y1 + .04]), '#7a766d') } // 돌 줄눈
     if (wall.rail) { b.box(d, .06, .06, mid[0], top + 1.05, mid[1], '#5b6264', turn); b.box(.06, 1, .06, a[0], top + .55, a[1], '#5b6264') }
     const ring: Point[] = [a, c, back[i], back[i - 1]]; const e = back[i - 1], f = back[i], lift = (p: Point, y: number) => [p[0], y, p[1]], bed = new THREE.BufferGeometry(), quad = side > 0 ? [lift(a, ya), lift(e, ya), lift(c, yc), lift(c, yc), lift(e, ya), lift(f, yc)] : [lift(a, ya), lift(c, yc), lift(e, ya), lift(c, yc), lift(f, yc), lift(e, ya)]; bed.setAttribute('position', new THREE.Float32BufferAttribute(quad.flat(), 3)); bed.computeVertexNormals(); b.add(bed, '#86a35c')
      blocks.push({ ring, top, bottom: low })
