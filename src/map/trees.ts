@@ -59,7 +59,8 @@ export class Trees {
     if (this.last && on && Math.hypot(this.last[0] - x, this.last[1] - z) < 14) return
     const touched = new Set(this.hidden.map(i => this.home[i])); for (const i of this.hidden) this.put(this.home[i], i, this.index[i], 1); this.hidden = []; this.last = on ? [x, z] : null
     const counts = KINDS.map(() => 0)
-    if (on) { const near = this.list.map((t, i): [number, number] => [i, Math.hypot(t.x - x, t.z - z)]).filter(p => p[1] < REACH).sort((a, b) => a[1] - b[1]).slice(0, this.light ? 90 : FULL); for (const [i] of near) { const { kind } = this.list[i]; this.put(this.home[i], i, this.index[i], 0); this.put(this.full[kind], i, counts[kind], 1); this.paint(this.full[kind], i, counts[kind]); counts[kind]++; this.hidden.push(i); touched.add(this.home[i]) } }
+    // 낮은 풀은 순서를 뒤로 미뤄 나무가 먼저 자세해지게
+    if (on) { const near = this.list.map((t, i): [number, number] => [i, Math.hypot(t.x - x, t.z - z) * (t.kind === 4 && t.s < .4 ? 2.5 : 1)]).filter(p => p[1] < REACH).sort((a, b) => a[1] - b[1]).slice(0, this.light ? 90 : FULL); for (const [i] of near) { const { kind } = this.list[i]; this.put(this.home[i], i, this.index[i], 0); this.put(this.full[kind], i, counts[kind], 1); this.paint(this.full[kind], i, counts[kind]); counts[kind]++; this.hidden.push(i); touched.add(this.home[i]) } }
     for (const mesh of touched) mesh.instanceMatrix.needsUpdate = true
     for (const kind of KINDS) { const mesh = this.full[kind]; if (!mesh.count && !counts[kind]) continue; mesh.count = counts[kind]; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true }
   }

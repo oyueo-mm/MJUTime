@@ -25,6 +25,7 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   studentgrey: { ...punch, wall: '#aca69b', band: '#b7b2a7', glass: '#6fa5a2', roof: '#7fa886', surface: 'plain', bay: 2.55, wide: .53, sill: 1.08, tall: 1.5, deep: .28, pier: .3, slab: .3, floor: 3.42, frame: '#8d8a84' },
   studentgreyblank: { ...punch, wall: '#aca69b', band: '#b7b2a7', glass: '#aca69b', roof: '#7fa886', surface: 'plain', bay: 2.55, wide: .012, sill: 1.08, tall: .01, deep: .28, pier: .3, slab: .3, floor: 3.42, frame: '#8d8a84' },
   clayface: { ...punch, wall: '#b9aa98', band: '#c2b4a2', glass: '#6fa5a2', roof: '#b9aa98', surface: 'plain', bay: 2.55, wide: .53, sill: 1.08, tall: 1.5, deep: .28, pier: .3, slab: .3, floor: 3.42, frame: '#8d8a84' },
+  mainend: { ...punch, wall: '#cdc8bc', band: '#d6d1c6', glass: sky, roof: '#d9dad8', surface: 'panel', wide: 0 },
   mainwhite: { ...strip, wall: '#e9e7e2', band: '#e9e7e2', glass: '#9aa8a4', roof: '#b9b8b0', surface: 'plain', bay: 5.33, wide: .67, sill: 1, tall: 1.76, deep: .25, split: [4, 2], floor: 3.3 },
   mccbrick: { ...strip, wall: '#2f3438', band: '#666d72', glass: '#6d8f9c', roof: '#c9c6bb', surface: 'lace', bay: 2.9, wide: .46, sill: .12, tall: 3.4, deep: .22, pier: .16, split: [1, 3], frame: '#5b6368', floor: 4.05 },
   mccslit: { ...strip, wall: '#73767a', band: '#d9d6cb', glass: '#5a7f84', roof: '#c9c6bb', surface: 'brick', bay: 1.9, wide: .34, sill: .3, tall: 2.6, deep: .3, split: [1, 1] },
@@ -66,7 +67,7 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   slits: { ...punch, wall: '#f3f3f0', band: '#fbfbf9', glass: '#7890a1', roof: '#dfe1de', surface: 'panel', bay: 2, wide: .56, sill: .75, tall: 1.95, deep: .35, split: [1, 1] },
   glass: { ...strip, wall: '#e8ecea', band: '#f1f4f2', glass: '#6f979c', roof: '#d3d8d5', surface: 'plain', bay: 2.4, wide: .97, sill: .15, tall: 3.05, deep: .1, split: [2, 2], frame: '#dfe5e3' },
   grid: { ...strip, wall: '#8b9398', band: '#99a1a5', glass: '#9dbcbf', roof: '#a5aaac', surface: 'slate', bay: 4.3, wide: .74, sill: .25, tall: 3.05, deep: .5, pier: .7, split: [3, 2], frame: '#eef2f2' },
-  solid: { ...punch, wall: '#d5d6d2', band: '#e2e3df', glass: sky, roof: '#cfd1cd', surface: 'panel', wide: 0 },
+  solid: { ...punch, wall: '#c9c8c1', band: '#d5d4cd', glass: sky, roof: '#cfd1cd', surface: 'panel', wide: 0 },
   shed: { ...strip, wall: '#c2c9ca', band: '#d6dbda', glass: '#7d929b', roof: '#9fabae', surface: 'rib', bay: 5, wide: .6, sill: 1.6, tall: 1 },
   dorm: { ...punch, wall: '#e8dcc4', band: '#f0e8d7', glass: '#5f7886', roof: '#c9c2b2', surface: 'tile', bay: 3.3, wide: .52, tall: 1.6 },
   pinkbase: { ...punch, wall: '#cfa38f', band: '#dcb8a6', glass: '#5f7886', roof: '#c9b5a6', surface: 'tile', bay: 3.3, wide: .52, tall: 1.6 },
@@ -90,10 +91,10 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   greypanel: { ...punch, wall: '#a4adb1', band: '#a4adb1', glass: sky, roof: '#e4e8e8', surface: 'panel', wide: 0 },
   cement: { ...punch, wall: '#b3aea6', band: '#b3aea6', glass: sky, roof: '#c3c4bf', surface: 'plain', wide: 0 },
   cementdark: { ...punch, wall: '#918e88', band: '#918e88', glass: sky, roof: '#c3c4bf', surface: 'plain', wide: 0 },
-  podium: { ...punch, wall: '#dcdedd', band: '#dcdedd', glass: sky, roof: '#d5d7d5', surface: 'panel', wide: 0 },
-  darkbrick: { ...punch, wall: '#84504a', band: '#84504a', glass: sky, roof: '#c9ccc9', surface: 'brick', wide: 0 },
+  podium: { ...punch, wall: '#c9c9c5', band: '#c9c9c5', glass: sky, roof: '#d5d7d5', surface: 'panel', wide: 0 },
+  darkbrick: { ...punch, wall: '#744a45', band: '#744a45', glass: sky, roof: '#c9ccc9', surface: 'brick', wide: 0 },
   dormcream: { ...punch, wall: '#ddd0b0', band: '#ddd0b0', glass: sky, roof: '#cfcabb', surface: 'plain', wide: 0 },
-  dormpeach: { ...punch, wall: '#d3a184', band: '#d3a184', glass: sky, roof: '#c3b5a2', surface: 'plain', wide: 0 },
+  dormpeach: { ...punch, wall: '#c79f7c', band: '#c79f7c', glass: sky, roof: '#c3b5a2', surface: 'plain', wide: 0 },
   orangebrick: { ...punch, wall: '#b98a70', band: '#b98a70', glass: sky, roof: '#c3b5a2', surface: 'brick', wide: 0 },
   steelboard: { ...punch, wall: '#8b949b', band: '#8b949b', glass: sky, roof: '#8e979d', surface: 'board', wide: 0 },
   glasswall: { ...punch, wall: '#6f9594', band: '#6f9594', glass: sky, roof: '#c9d3d3', surface: 'plain', wide: 0 },
@@ -107,7 +108,7 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   louver: { ...punch, wall: '#646b70', band: '#6d7479', glass: sky, roof: '#8b9094', surface: 'louver', wide: 0 },
   bluewall: { ...punch, wall: '#a7b6c8', band: '#dfe3ea', glass: sky, roof: '#d9dcdc', surface: 'plain', wide: 0 },
   mintbox: { ...punch, wall: '#a9cdbf', band: '#e9ece6', glass: sky, roof: '#c9ccc6', surface: 'plain', wide: 0 },
-  sandwall: { ...punch, wall: '#c4bbab', band: '#c4bbab', glass: sky, roof: '#eceae5', surface: 'plain', wide: 0 },
+  sandwall: { ...punch, wall: '#cbbb9f', band: '#cbbb9f', glass: sky, roof: '#eceae5', surface: 'plain', wide: 0 },
   darkglass: { ...strip, wall: '#4a5257', band: '#565f64', glass: '#4f656d', roof: '#cfd1cd', surface: 'plain', bay: 1.6, wide: .95, sill: .12, tall: 3.3, deep: .1, split: [1, 1], frame: '#8f999d' },
   columns: { ...strip, wall: '#cfc4ab', band: '#d3c9b1', glass: '#5f7f86', roof: '#cfc8b8', surface: 'plain', bay: 4.3, wide: .84, sill: .8, tall: 2.3, deep: .5, pier: .7, slab: .5, split: [3, 1], frame: '#aeb6b5', floor: 3.5 },
   creampanel: { ...punch, wall: '#d2c8b0', band: '#d2c8b0', glass: sky, roof: '#cfc8b8', surface: 'panel', wide: 0 },
@@ -170,7 +171,7 @@ float kRough=.9,kMetal=0.;vec3 kGlow=vec3(0.);
 tint*=vColor;
 #endif
 vec3 wall=kFace(kWall,p,e);
-  if(kKind==9){float n=floor(p.x/max(W,.5)),g=kh(vec2(floor(n/2.)*3.7+1.,id*1.9)),x=W>.5?abs(fract(p.x/W)-.5):.5;vec3 s=g<.24?vec3(.115,.082,.085):g<.46?vec3(.27,.28,.31):vec3(.78,.79,.8);if(g>=.46&&mod(n,2.)<.5)s=mix(vec3(.2,.19,.21),s,smoothstep(-e,e,x-.24));s=mix(vec3(.66,.56,.46),s,step(11.2,p.y));wall*=s;}float low=smoothstep(0.,1.6,p.y-vFoot);
+  if(kKind==9){float n=floor(p.x/max(W,.5)),g=kh(vec2(floor(n/2.)*3.7+1.,id*1.9)),x=W>.5?abs(fract(p.x/W)-.5):.5;vec3 s=g<.2?vec3(.27,.095,.062):g<.42?vec3(.42,.37,.31):vec3(.8,.77,.7);if(g>=.42&&mod(n,2.)<.5)s=mix(vec3(.26,.15,.12),s,smoothstep(-e,e,x-.24));s=mix(vec3(.66,.56,.46),s,step(11.2,p.y));wall*=s;}float low=smoothstep(0.,1.6,p.y-vFoot);
   vec3 c=wall;float cover=0.;
   float row=floor(p.y/kFloor);bool store=shop>.5&&row<.5;
   if(W>.5&&(kWin.x>.01||store)){

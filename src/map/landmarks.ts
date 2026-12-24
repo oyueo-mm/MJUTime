@@ -8,6 +8,7 @@ import { court } from './paint'
 import { plate } from './plate'
 import { SKINS, skin } from './skin'
 import { slab } from './works'
+import { buildExit } from './exit'
 import { buildTerrace } from './terrace'
 import { walls } from './buildings'
 
@@ -23,7 +24,7 @@ function mccEast(b: Builder, field: number, porch: number, bars: (line: [number,
   const K: Point = [-267.2, 304.6]; band(N, K, [-4.4, -4.4], [.47, .5]); band(K, C, [-.95, -.85], [.5, .57]); band(C, S, [-.85, -.35], [.57, 1.2]); band([-271.4, 301.8], N, [-4.4, -4.4], [.47, .47])
   bars([[-271.3, 301.9, field + .47], [N[0], N[1], field + .47], [C[0], C[1], field + .57], [S[0], S[1], field + 1.2], [-258.35, 366.4, field + 1.2], [-300.4, 404.6, field + 1.2]], 1.15, '#d3dad8')
   // 지붕 가장자리 마른 풀밭
-  b.volume([[-270.9, 302.6], [-269.4, 302.6], [-261.8, 313], [-259.9, 339.6], [-268.8, 339.6], [-270.4, 316]], field - .04, field + .04, '#a09672')
+  b.volume([[-270.9, 302.6], [-269.4, 302.6], [-261.8, 313], [-259.9, 339.6], [-268.8, 339.6], [-270.4, 316]], field - .04, field + .04, '#8a9a55')
   // 벽을 따라 놓기: s는 벽 시작에서 잰 거리
   const along = (a: Point, c: Point) => { const d = Math.hypot(c[0] - a[0], c[1] - a[1]), u = [(c[0] - a[0]) / d, (c[1] - a[1]) / d], yaw = -Math.atan2(u[1], u[0]); return (s0: number, s1: number, y0: number, y1: number, out: number, t: number, color: string) => { const m = (s0 + s1) / 2; b.box(s1 - s0, y1 - y0, t, a[0] + u[0] * m + u[1] * out, (y0 + y1) / 2, a[1] + u[1] * m - u[0] * out, color, yaw) } }
   const shutter = (put: ReturnType<typeof along>, s0: number, s1: number, y0: number, y1: number, posts: number[]) => { put(s0, s1, y0, y1, .02, .08, '#8f8d89'); for (let y = y0 + .1; y < y1; y += .14) put(s0, s1, y, y + .045, .065, .03, '#6d6b68'); for (const s of [s0, ...posts, s1]) put(s - .05, s + .05, y0, y1 + .06, .07, .07, '#b9bab8'); put(s0, s1, y1, y1 + .08, .07, .07, '#b9bab8') }
@@ -72,7 +73,7 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   for (const y of [L1, field, roofF, roofW]) { ledge(high, y, m => m[1] < 361, y === roofF ? .3 : 1.5, false) }
   // 북서쪽 모서리: 창 없는 잿빛 돌벽
   for (const [z0, z1] of [[312.4, 319.2], [320.4, 322.6], [325.4, 333]]) b.box(.3, roofW - field, z1 - z0, -411.2 + (z0 - 312.6) * .028, (roofW + field) / 2 - .8, (z0 + z1) / 2, '#858a89', .028); b.box(3.4, roofW - field, .3, -409.6, (roofW + field) / 2 - .8, 312.4, '#858a89', .055)
-  edge(east, field - .5, 1.25, 1.7, pale, m => m[1] < 330 && m[0] < -271.6); bars([[X0 + 1.35, 393.2, L1 + .05], [X0 + 1.35, 376, L1 + .05]]); bars([[X0 + 1.35, 371.8, L1 + .05], [X0 + 1.35, 362, L1 + .05]])
+  bars([[X0 + 1.35, 393.2, L1 + .05], [X0 + 1.35, 376, L1 + .05]]); bars([[X0 + 1.35, 371.8, L1 + .05], [X0 + 1.35, 362, L1 + .05]])
   // 운동장 남쪽 풀밭 띠
   for (const [x, z, w, d] of [[-324.6, 397.4, 41, 8.6], [-350.8, 397.4, 6, 9.6]]) { b.box(w, .3, d, x, field + .1, z, '#8f9a68'); b.box(w + .3, .24, d + .3, x, field + .09, z, '#c9c5ba') }
   // 지붕 텃밭: 하얀 긴 의자 줄과 천창
@@ -104,15 +105,16 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   const paper = document.createElement('canvas'), k = 12; paper.width = 80 * k; paper.height = 72 * k; const c = paper.getContext('2d')!; c.setTransform(k, 0, 0, k, 347 * k, -319 * k); court(c, pitch, 'soccer'); for (const r of courts) court(c, r, 'basketball')
   const map = new THREE.CanvasTexture(paper); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 12
   for (const part of [pitch, ...courts]) { const g = new THREE.ShapeGeometry(new THREE.Shape(part.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, field + .04, 0), p = g.getAttribute('position'), uv = g.getAttribute('uv'); for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + 347) / 80, 1 - (p.getZ(i) - 319) / 72); meshes.push(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: .95 }))) }
-  const mesh = new THREE.MeshStandardMaterial({ color: '#2f3835', transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false, roughness: 1 })
-  const fence = (points: Point[], h: number) => { for (let i = 0; i < points.length - 1; i++) { const p = points[i], q = points[i + 1], d = Math.hypot(q[0] - p[0], q[1] - p[1]), a = -Math.atan2(q[1] - p[1], q[0] - p[0]), n = Math.ceil(d / 4); for (let s = 0; s <= n; s++) b.box(.1, h, .1, p[0] + (q[0] - p[0]) * s / n, field + h / 2, p[1] + (q[1] - p[1]) * s / n, '#333b38'); for (let y = .1; y <= h; y += h / 3) b.box(d, .045, .045, (p[0] + q[0]) / 2, field + y, (p[1] + q[1]) / 2, '#3c4542', a); const net = new THREE.Mesh(new THREE.PlaneGeometry(d, h), mesh); net.position.set((p[0] + q[0]) / 2, field + h / 2, (p[1] + q[1]) / 2); net.rotation.y = a; net.userData.net = true; meshes.push(net) } }
+  const wire = document.createElement('canvas'), w2 = wire.getContext('2d')!; wire.width = wire.height = 128; w2.fillStyle = '#000'; w2.fillRect(0, 0, 128, 128); w2.fillStyle = '#fff'; for (let i = 0; i < 8; i++) w2.fillRect(i * 16, 0, 2.4, 128); for (let i = 0; i < 2; i++) w2.fillRect(0, i * 64, 128, 3) // 철망: 5cm 살, 20cm 가로줄
+  const thin = new THREE.CanvasTexture(wire); thin.wrapS = thin.wrapT = THREE.RepeatWrapping; thin.anisotropy = 12; const mesh = new THREE.MeshStandardMaterial({ color: '#232b29', transparent: true, alphaMap: thin, side: THREE.DoubleSide, depthWrite: false, roughness: 1 })
+  const fence = (points: Point[], h: number) => { for (let i = 0; i < points.length - 1; i++) { const p = points[i], q = points[i + 1], d = Math.hypot(q[0] - p[0], q[1] - p[1]), a = -Math.atan2(q[1] - p[1], q[0] - p[0]), n = Math.ceil(d / 4); for (let s = 0; s <= n; s++) b.box(.1, h, .1, p[0] + (q[0] - p[0]) * s / n, field + h / 2, p[1] + (q[1] - p[1]) * s / n, '#333b38'); for (let y = .1; y <= h; y += h / 3) b.box(d, .045, .045, (p[0] + q[0]) / 2, field + y, (p[1] + q[1]) / 2, '#3c4542', a); const net = new THREE.Mesh(new THREE.PlaneGeometry(d, h), mesh), grid = net.geometry.getAttribute('uv'); for (let k = 0; k < grid.count; k++) grid.setXY(k, grid.getX(k) * d / .4, grid.getY(k) * h / .4); net.position.set((p[0] + q[0]) / 2, field + h / 2, (p[1] + q[1]) / 2); net.rotation.y = a; net.userData.net = true; meshes.push(net) } }
   fence([[-342.6, 374], [-271.4, 370.2], [-274.8, 318]], 5); fence([[-346.6, 322], [-343.2, 374]], 4.4); fence([[-346.6, 322], [-280.6, 318.3]], 4.4); fence([[-278.2, 318.2], [-274.8, 318]], 4.4); fence([[-343, 390.5], [-295.6, 390], [-295.6, 372]], 4)
   for (const [x, z, s] of [[-344.6, 348, 1], [-273.4, 344, -1]]) { b.box(.12, 2.4, .12, x + s * 1.2, field + 1.2, z - 3.6, '#f3f4f2'); b.box(.12, 2.4, .12, x + s * 1.2, field + 1.2, z + 3.6, '#f3f4f2'); b.box(.12, .12, 7.3, x + s * 1.2, field + 2.4, z, '#f3f4f2') }
   for (const [x, z] of [[-342, 382], [-322.6, 382], [-316.4, 382], [-297, 382]]) { b.box(.16, 3.2, .16, x, field + 1.6, z, '#4a5558'); b.box(.08, 1.05, 1.8, x, field + 3.3, z, '#f3f4f2') }
   // 난간: 남쪽과 동쪽 끝
   edge(east, field, .25, .35, pale, m => m[1] > 325 && m[0] < -262 && m[0] > X1 + 1); { const p: Point = [X1, 379], q: Point = [X1, 404.5]; b.add(slab(p, q, .3, [field - .5, field - .5], [field + .5, field + .5]), pale); bars([[...p, field + .5], [...q, field + .5]], .6); solids.push({ ring: rect(X1 - .2, 379, X1 + .2, 404.5), top: field + 2, bottom: field - .4 }) } east.forEach((p, i) => { const q = east[(i + 1) % east.length], m: Point = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (m[1] < 325 || d < 1 || m[0] < X1 + 2 || m[0] > -300) return; const a = -Math.atan2(q[1] - p[1], q[0] - p[0]); b.box(d, .07, .07, m[0], field + 1.25, m[1], '#c9cfcd', a); for (let s = 0; s < d; s += 1.6) b.box(.05, 1.2, .05, p[0] + (q[0] - p[0]) * s / d, field + .62, p[1] + (q[1] - p[1]) * s / d, '#c9cfcd') })
   // 북쪽: 풀을 심은 단으로 종합관 앞길까지 오른다
-  buildTerrace(b, field, x => ground.at(x, 302), decks, solids)
+  buildTerrace(b, field, x => ground.at(x, 302), decks, solids); meshes.push(...buildExit(b, field, (x, z) => ground.at(x, z), bars, decks, solids))
 
   // 가운데 길: 거리 → 큰 계단 → 1층 위 마당 → 큰 계단 → 운동장 높이의 줄무늬 길 → 계단 → 캠퍼스 길. 자리는 항공사진, 높이는 위에서 내려다본 거리뷰로 확인
   const P1 = -365.9, W1 = -367.6, E1 = -361.4, steps: [number, number, number, number, number, number][] = [[418.6, 405.4, street, L1, -362.6, -343.4], [405.4, 393.4, L1, L1, X0, X1], [393.4, 379, L1, field, P1, X1], [379, 317.4, field, field, P1, X1], [317.4, 306.6, field, campus, W1, E1], [306.6, 303.9, campus, campus, -378.6, E1]]
