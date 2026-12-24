@@ -71,8 +71,6 @@ export function humanWest(k: Kit) {
   for (let i = 0; i < 6; i++) { const x = -447 + i * 1.3, z = 348.2 - i * .62; k.strip([[x, z], [x - .4, z - 3]], .7, '#d8a92c') }
   { const x = -446.4, z = 322.4, y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.15, .2, 11, 10).translate(x, y + 5.5, z), '#8d8a83'); for (let i = 0; i < 5; i++) k.b.add(new THREE.CylinderGeometry(.205, .205, .16, 10).translate(x, y + .7 + i * .3, z), i % 2 ? '#d9b02c' : '#26282a'); k.b.box(.5, .8, .4, x, y + 6.4, z + .3, '#7d8180'); k.b.box(1.9, .1, .1, x, y + 9.6, z, '#7d8180'); k.solid(x, z, .4, .4, 0, y + 9, y - 1) }
   { const x = -447.6, z = 319.4, y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.04, .04, 2.9, 8).translate(x, y + 1.45, z), '#8f9799'); k.sign('미등록 차량\n진입불가', x - .06, z, y + 2.4, .22, -Math.PI / 2 - .3, '#c33a34', '#f3f3ef', 0) }
-  // 맞은편 아파트 정문의 하얀 문틀
-  { const y = Math.max(k.y(-447, 370), k.y(-439.6, 381)); k.b.add(slab([-447.6, 369.6], [-439.4, 381.4], 2.2, [y + 4.6, y + 4.6], [y + 5.3, y + 5.3]), '#dddad0'); for (const [x, z] of [[-447.4, 369.9], [-439.6, 381.1]]) { k.b.box(1.6, 5.6, .8, x, y + 2, z, '#c9c4b8', -.95); k.solid(x, z, 1.6, .8, -.95, y + 4.6, y - 2) } }
   // MCC 서쪽 아래로 꺼진 마당을 두른 낮은 담
   for (const [a, c] of [[[-419.6, 353.6], [-418.2, 366]], [[-418.2, 366], [-416.6, 376]], [[-416.6, 376], [-409.4, 390]]] as [Point, Point][]) k.lean(a, c, .3, k.y(...a) + .95, k.y(...c) + .95, '#cfcbc0', undefined, { cap: '#dcd8cd' })
 }

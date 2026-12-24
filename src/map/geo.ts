@@ -1,3 +1,4 @@
+import { refit } from './park'
 import type { CampusId, Point } from './campus'
 
 export interface MapData {
@@ -11,7 +12,7 @@ export interface MapData {
 }
 export async function loadMap(campus: CampusId): Promise<MapData> {
   const file = campus === 'human' ? await import('./data/human.json') : await import('./data/nature.json')
-  const data = file.default as unknown as MapData; return campus === 'nature' ? moved(data, [4.6, -5.5]) : data
+  const data = file.default as unknown as MapData; return campus === 'nature' ? moved(data, [4.6, -5.5]) : { ...data, buildings: refit(data.buildings) }
 }
 /** 원본 지도의 자연캠퍼스 건물과 운동장은 항공사진·거리뷰보다 남서쪽으로 7m쯤 밀려 있다. 길은 맞다. */
 function moved(data: MapData, [dx, dz]: Point): MapData {

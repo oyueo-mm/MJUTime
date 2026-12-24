@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import type { SkinId } from './campus'
 
 export const FLOOR = 3.6
-export type Surface = 'plain' | 'brick' | 'tile' | 'slate' | 'rib' | 'panel' | 'louver' | 'stack' | 'board'
-const SURFACES: Surface[] = ['plain', 'brick', 'tile', 'slate', 'rib', 'panel', 'louver', 'stack', 'board']
+export type Surface = 'plain' | 'brick' | 'tile' | 'slate' | 'rib' | 'panel' | 'louver' | 'stack' | 'board' | 'tower'
+const SURFACES: Surface[] = ['plain', 'brick', 'tile', 'slate', 'rib', 'panel', 'louver', 'stack', 'board', 'tower']
 interface Look {
   wall: string; band: string; glass: string; roof: string; surface: Surface
   /** 창 한 칸: 칸 너비, 창이 차지하는 비율(0이면 창 없음), 창턱 높이, 창 높이(m) */
@@ -18,7 +18,7 @@ interface Look {
 const punch = { bay: 3.6, wide: .56, sill: .95, tall: 1.75, deep: .22, split: [2, 1] as [number, number] }, strip = { bay: 3.2, wide: 1, sill: 1, tall: 1.7, deep: .28, split: [2, 1] as [number, number] }
 const sky = '#6f8ea1'
 /** 건물마다 다른 벽. 색과 창 비율은 공개 사진을 보고 어림. */
-export const SKINS: Record<SkinId | 'around', Look> = {
+export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   'h-main': { ...strip, wall: '#d9cdb0', band: '#8b9bb3', glass: '#7fa3a4', roof: '#b9b8b0', surface: 'plain', bay: 3.7, wide: .86, tall: 1.8, deep: .75, pier: .62, slab: .2, spandrel: '#d5c8a6', split: [3, 1] },
   'h-student': { ...punch, wall: '#efeee8', band: '#f6f5f0', glass: '#6fa5a2', roof: '#7fa886', surface: 'plain', bay: 2.55, wide: .8, sill: .7, tall: 2.1, deep: .7, pier: .3, slab: .3, floor: 3.42 },
   clayface: { ...punch, wall: '#b9aa98', band: '#c2b4a2', glass: '#6fa5a2', roof: '#b9aa98', surface: 'plain', bay: 2.55, wide: .8, sill: .7, tall: 2.1, deep: .7, pier: .3, slab: .3, floor: 3.42 },
@@ -85,6 +85,8 @@ export const SKINS: Record<SkinId | 'around', Look> = {
   bluewall: { ...punch, wall: '#bcc5d6', band: '#dfe3ea', glass: sky, roof: '#d9dcdc', surface: 'plain', wide: 0 },
   sandwall: { ...punch, wall: '#dccfba', band: '#e5dac8', glass: sky, roof: '#e6e3da', surface: 'plain', wide: 0 },
   mjgrid: { ...punch, wall: '#eceeea', band: '#f7f8f4', glass: '#7d8f98', roof: '#d5d7d3', surface: 'plain', bay: 2.35, wide: .6, sill: .95, tall: 1.75, deep: .7, pier: .42, slab: .5, split: [2, 1], frame: '#dfe2df', floor: 3.7 },
+  /** 길 건너 아파트: 흰 벽에 갈색·회색 세로줄, 아래 네 층은 베이지 돌 */
+  tower: { ...punch, wall: '#ffffff', band: '#ffffff', glass: '#6f9496', roof: '#ffffff', surface: 'tower', bay: 3.7, wide: .42, sill: 1, tall: 1.3, deep: .12 },
   around: { ...punch, wall: '#ffffff', band: '#f4f2ec', glass: '#6d7f8a', roof: '#ffffff', surface: 'brick', bay: 4, wide: .46, sill: 1, tall: 1.35, deep: .12 },
 }
 /** 창에 켜지는 불. 모든 벽이 함께 쓴다. */
@@ -96,8 +98,8 @@ const color = (hex: string) => ({ value: new THREE.Color(hex) })
  * 꼭짓점 값 skin = 벽을 따라간 거리, 바닥에서 높이, 창 한 칸 너비(0이면 창 없음), 벽 꼭대기 높이
  * 꼭짓점 값 along = 벽 방향(x, z), 가게 여부, 건물 번호. foot = 그 자리 땅 높이
  */
-export function skin(id: SkinId | 'around') {
-  const s = SKINS[id], material = new THREE.MeshStandardMaterial({ vertexColors: id === 'around', roughness: 1, metalness: 0 })
+export function skin(id: SkinId | 'around' | 'tower') {
+  const s = SKINS[id], material = new THREE.MeshStandardMaterial({ vertexColors: id === 'around' || id === 'tower', roughness: 1, metalness: 0 })
   const uniforms = {
     kWall: color(s.wall), kBand: color(s.band), kGlass: color(s.glass), kUnder: color(s.spandrel ?? s.wall), kFrame: color(s.frame ?? '#e9ebe9'), kLamp: lamp,
     kWin: { value: new THREE.Vector4(s.wide, s.sill, s.tall, s.deep) }, kGrid: { value: new THREE.Vector4(s.pier ?? 0, s.slab ?? 0, s.split?.[0] ?? 2, s.split?.[1] ?? 1) }, kKind: { value: SURFACES.indexOf(s.surface) }, kFloor: { value: s.floor ?? FLOOR },
@@ -126,6 +128,7 @@ vec3 kFace(vec3 c,vec2 p,float e){
   else if(kKind==6){float n=1.-smoothstep(.05,.16,e);c*=1.-.5*smoothstep(.28,.5,abs(fract(p.y/.24)-.5))*n-.12*(1.-n);}
   else if(kKind==7){vec2 b=p/vec2(.21,.4),f=fract(b);float m=min(min(f.x,1.-f.x)*.21,min(f.y,1.-f.y)*.4),n=1.-smoothstep(.03,.12,e);c*=1.+(kh(floor(b))-.5)*.08*n;c*=1.-(1.-smoothstep(.008,.022,m))*n*.42-.08*(1.-n);}
   else if(kKind==8){float n=1.-smoothstep(.05,.16,e);c*=1.-(1.-smoothstep(.02,.05,fract(p.y/.32)*.32))*n*.22;}
+  else if(kKind==9){float n=1.-smoothstep(.05,.2,e);c*=1.-(1.-smoothstep(.02,.05,fract(p.y/.75)*.75))*n*.14;}
   return c*(1.+(kn(p*17.)-.5)*.07*near);
 }`
 const BODY = `
@@ -136,7 +139,8 @@ float kRough=.9,kMetal=0.;vec3 kGlow=vec3(0.);
 #ifdef USE_COLOR
 tint*=vColor;
 #endif
-vec3 wall=kFace(kWall,p,e);float low=smoothstep(0.,1.6,p.y-vFoot);
+vec3 wall=kFace(kWall,p,e);
+  if(kKind==9){float n=floor(p.x/max(W,.5)),g=kh(vec2(floor(n/2.)*3.7+1.,id*1.9)),x=W>.5?abs(fract(p.x/W)-.5):.5;vec3 s=g<.24?vec3(.115,.082,.085):g<.46?vec3(.27,.28,.31):vec3(.78,.79,.8);if(g>=.46&&mod(n,2.)<.5)s=mix(vec3(.2,.19,.21),s,smoothstep(-e,e,x-.24));s=mix(vec3(.66,.56,.46),s,step(11.2,p.y));wall*=s;}float low=smoothstep(0.,1.6,p.y-vFoot);
   vec3 c=wall;float cover=0.;
   float row=floor(p.y/kFloor);bool store=shop>.5&&row<.5;
   if(W>.5&&(kWin.x>.01||store)){
