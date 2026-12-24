@@ -160,8 +160,8 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4
   }
 }
 
-/** 거리뷰에서 본 높이와 벽 색: x, z, 높이, 색 */
-const LOW: [number, number, number, string][] = [[55, -279, 3.4, '#a8604a']]
+/** 거리뷰에서 본 높이와 벽 색: x, z, 높이, 색. 지붕은 낮은 모임지붕 */
+const LOW: [number, number, number, string][] = [[55, -279, 3.2, '#8a5343']]
 /** 주변 건물. 하나로 합쳐 그린다. 벽 색과 간판은 장식. */
 function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string>, roads: Point[][], each: (ring: Point[], top: number) => void) {
   const towers: THREE.BufferGeometry[] = [], sides: THREE.BufferGeometry[] = [], roofs: THREE.BufferGeometry[] = [], tint = new THREE.Color(), b = new Builder(), foot = (p: Point) => ground.at(...p)
@@ -175,6 +175,11 @@ function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string
     if (park) towers.push(paint(walls([building.p], { base, top, bay: SKINS.tower.bay, foot, down: true, id: i % 97 }), '#ffffff'))
     else sides.push(paint(walls([building.p], { base, top, bay: SKINS.around.bay, foot, down: true, id: i % 97, shop: height > 5 ? streetSide : undefined }), wall))
     const flat = new THREE.ShapeGeometry(toShape(building.p)).rotateX(-Math.PI / 2).translate(0, top - .35, 0).toNonIndexed(); flat.deleteAttribute('uv'); roofs.push(paint(flat, roof))
+    if (low) { // 처마를 내민 모임지붕
+      const c = middle(building.p), at = (p: Point, f: number, y: number) => [c[0] + (p[0] - c[0]) * f, y, c[1] + (p[1] - c[1]) * f], v: number[] = []
+      building.p.forEach((p, k) => { const q = building.p[(k + 1) % building.p.length], e = [at(p, 1.08, top - .2), at(q, 1.08, top - .2), at(q, .3, top + 1.5), at(p, .3, top + 1.5)], up = (q[0] - p[0]) * (c[1] - p[1]) - (q[1] - p[1]) * (c[0] - p[0]) < 0; for (const n of up ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) v.push(...e[n]) })
+      const hip = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(v, 3)), cap = flat.clone(); cap.deleteAttribute('color'); cap.translate(-c[0], 0, -c[1]).scale(.3, 1, .3).translate(c[0], 1.84, c[1]); hip.computeVertexNormals(); roofs.push(paint(hip, '#84868a'), paint(cap, '#84868a')); each(building.p, top); return
+    }
     if (!close && !tall) { each(building.p, top); return } // 캠퍼스에서 먼 집은 난간과 옥탑 없이
     building.p.forEach((p, k) => { const q = building.p[(k + 1) % building.p.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d > 1) b.box(d + .2, .7, .22, (p[0] + q[0]) / 2, top - .1, (p[1] + q[1]) / 2, tall ? '#dcdad3' : wall, -Math.atan2(q[1] - p[1], q[0] - p[0])) })
     const m = middle(building.p); if (size > 75 && inRing(...m, building.p)) { const a = -Math.atan2(building.p[1][1] - building.p[0][1], building.p[1][0] - building.p[0][0]), k = tall ? 1.7 : 1; b.box(3.4 * k, 2.5 * k, 3 * k, m[0], top + 1.1 * k, m[1], park ? '#dfe1e2' : wall, a); if (!tall && i % 2) b.add(new THREE.CylinderGeometry(.75, .8, 1.3, 9).translate(m[0] + 2.6, top + .4, m[1] + 1), ['#e0c14c', '#5d8fc0'][i % 4 >> 1]) }
