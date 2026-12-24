@@ -101,7 +101,7 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   slateblank: { ...punch, wall: '#747b82', band: '#7d848a', glass: sky, roof: '#c9cccb', surface: 'slate', wide: 0 },
   darkpanel: { ...punch, wall: '#686e73', band: '#71777c', glass: sky, roof: '#c9cccb', surface: 'slate', wide: 0 },
   louver: { ...punch, wall: '#646b70', band: '#6d7479', glass: sky, roof: '#8b9094', surface: 'louver', wide: 0 },
-  bluewall: { ...punch, wall: '#bcc5d6', band: '#dfe3ea', glass: sky, roof: '#d9dcdc', surface: 'plain', wide: 0 },
+  bluewall: { ...punch, wall: '#a7b6c8', band: '#dfe3ea', glass: sky, roof: '#d9dcdc', surface: 'plain', wide: 0 },
   mintbox: { ...punch, wall: '#a9cdbf', band: '#e9ece6', glass: sky, roof: '#c9ccc6', surface: 'plain', wide: 0 },
   sandwall: { ...punch, wall: '#c4bbab', band: '#c4bbab', glass: sky, roof: '#eceae5', surface: 'plain', wide: 0 },
   darkglass: { ...strip, wall: '#4a5257', band: '#565f64', glass: '#4f656d', roof: '#cfd1cd', surface: 'plain', bay: 1.6, wide: .95, sill: .12, tall: 3.3, deep: .1, split: [1, 1], frame: '#8f999d' },
