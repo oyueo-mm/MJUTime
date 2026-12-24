@@ -1,3 +1,4 @@
+import { refit } from './park'
 import type { CampusId, Point } from './campus'
 
 export interface MapData {
@@ -11,7 +12,7 @@ export interface MapData {
 }
 export async function loadMap(campus: CampusId): Promise<MapData> {
   const file = campus === 'human' ? await import('./data/human.json') : await import('./data/nature.json')
-  const data = file.default as unknown as MapData; return campus === 'nature' ? moved(data, [4.6, -5.5]) : data
+  const data = file.default as unknown as MapData; return campus === 'nature' ? moved(data, [4.6, -5.5]) : { ...data, buildings: refit(data.buildings) }
 }
 /** 원본 지도의 자연캠퍼스 건물과 운동장은 항공사진·거리뷰보다 남서쪽으로 7m쯤 밀려 있다. 길은 맞다. */
 function moved(data: MapData, [dx, dz]: Point): MapData {
@@ -66,10 +67,15 @@ export class Ground {
     }
   }
   at(x: number, z: number) { return sample(this.heights, this.cols, (x - this.min[0]) / this.step, (z - this.min[1]) / this.step) }
+  /** 점들에서 room 안에 들 수 있는 칸만 훑는다. 칸 전체를 돌면 여는 데 몇 초가 더 걸린다. */
+  around(points: Point[], room: number, visit: (k: number, p: Point) => void) {
+    const span = (axis: 0 | 1) => { const all = points.map(p => (p[axis] - this.min[axis]) / this.step), more = room / this.step + 1; return [Math.max(0, Math.floor(Math.min(...all) - more)), Math.min(this.cols - 1, Math.ceil(Math.max(...all) + more))] }
+    const [i0, i1] = span(0), [j0, j1] = span(1)
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) visit(j * this.cols + i, this.point(i, j))
+  }
   /** MCC처럼 땅을 파고 앉은 건물: 윤곽 안쪽 땅만 낮춘다. */
   lower(ring: Point[], y: number) {
-    for (let j = 0; j < this.cols; j++) for (let i = 0; i < this.cols; i++)
-      if (inRing(this.min[0] + i * this.step, this.min[1] + j * this.step, ring)) this.heights[j * this.cols + i] = y
+    this.around(ring, 0, (k, p) => { if (inRing(...p, ring)) this.heights[k] = y })
   }
   /** 2m로 촘촘히 그릴 칸인지 */
   fine(i: number, j: number) { const [x0, z0, x1, z1] = this.detail; return i >= x0 && i < x1 && j >= z0 && j < z1 }
