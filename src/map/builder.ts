@@ -4,7 +4,7 @@ import type { Point } from './campus'
 
 export const toShape = (ring: Point[]) => new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)))
 /** 유리로 다루는 색. 낮엔 하늘을 비추고 밤엔 안에서 불이 켜진다. */
-const GLASS = new Set(['#7fb2b4', '#5f868c', '#3d6167', '#7fb4d0', '#8cc0c4'])
+const GLASS = new Set(['#7fb2b4', '#5f868c', '#3d6167', '#7fb4d0', '#8cc0c4', '#8fb4c4'])
 export const glow = '#ffcf8a'
 
 /** 색을 꼭짓점에 담아 건물마다 한두 번만 그리는 조립기. */
