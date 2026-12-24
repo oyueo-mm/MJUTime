@@ -2,8 +2,8 @@ import type { CampusId, Point } from './campus'
 
 export interface MapData {
   origin: number[]; box: number[]; site: Point[]
-  /** 4m 격자. 5cm 단위로 앞 칸과의 차이만 담는다. */
-  terrain: { size: number; step: number; delta: number[] }
+  /** 2m 격자. 5cm 단위로 앞 칸과의 차이만 담는다. detail(칸 번호 x0,z0,x1,z1) 밖은 4m 격자와 같은 면이다. */
+  terrain: { size: number; step: number; detail: number[]; delta: number[] }
   marks: { cross: [number, number, number][]; signal: Point[]; bus: [number, number, string][] }
   buildings: { id: string; p: Point[]; h?: number }[]
   roads: { k: string; one?: 1; p: Point[] }[]
@@ -50,9 +50,15 @@ export class Ground {
   readonly cols: number
   readonly heights: Float32Array
   private readonly min: Point
+  private readonly detail: number[]
   constructor(data: MapData) {
-    const { size, step, delta } = data.terrain; let level = 0
+    const { size, step, delta, detail } = data.terrain; this.detail = detail; let level = 0
     this.min = [data.box[0], data.box[1]]; this.step = step; this.cols = size; this.heights = Float32Array.from(delta, d => (level += d) / 20)
+    const h = this.heights, n = size // 반올림 때문에 생기는 틈을 없앤다
+    for (let j = 0; j < n - 1; j += 2) for (let i = 0; i < n - 1; i += 2) if (!this.fine(i, j)) {
+      const k = j * n + i, a = h[k], b = h[k + 2], c = h[k + 2 * n], d = h[k + 2 * n + 2]
+      h[k + 1] = (a + b) / 2; h[k + n] = (a + c) / 2; h[k + n + 1] = (b + c) / 2; h[k + n + 2] = (b + d) / 2; h[k + 2 * n + 1] = (c + d) / 2
+    }
   }
   at(x: number, z: number) { return sample(this.heights, this.cols, (x - this.min[0]) / this.step, (z - this.min[1]) / this.step) }
   /** MCC처럼 땅을 파고 앉은 건물: 윤곽 안쪽 땅만 낮춘다. */
@@ -60,6 +66,8 @@ export class Ground {
     for (let j = 0; j < this.cols; j++) for (let i = 0; i < this.cols; i++)
       if (inRing(this.min[0] + i * this.step, this.min[1] + j * this.step, ring)) this.heights[j * this.cols + i] = y
   }
+  /** 2m로 촘촘히 그릴 칸인지 */
+  fine(i: number, j: number) { const [x0, z0, x1, z1] = this.detail; return i >= x0 && i < x1 && j >= z0 && j < z1 }
   point(i: number, j: number): Point { return [this.min[0] + i * this.step, this.min[1] + j * this.step] }
 }
 /** 지형 메시와 같은 삼각형으로 보간해 걷기 높이와 화면이 어긋나지 않게 한다. */

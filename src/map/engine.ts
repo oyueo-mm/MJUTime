@@ -47,6 +47,8 @@ export class Engine {
   private near: string | null = null
   private readonly keys = new Set<string>()
   private stick: Point = [0, 0]
+  /** 계속 뛰기(휴대폰 단추, 앞으로 두 번 누르기) */
+  private fast = false; private tapped = 0; private rush = 0
   private spin = false
   private inset = { left: 0, bottom: 0 }
   private readonly sky = new Sky()
@@ -195,7 +197,7 @@ export class Engine {
   walk(on: boolean, id?: string) {
     if (!on) {
       if (!this.walking) return
-      const { x, z, yaw } = this.walker; this.walking = false; this.drop = null; this.stop(); this.unlock(); this.keys.clear(); this.stick = [0, 0]; this.camera.fov = 42; this.camera.near = 1; this.camera.updateProjectionMatrix(); this.setNear(null)
+      const { x, z, yaw } = this.walker; this.walking = false; this.drop = null; this.stop(); this.unlock(); this.keys.clear(); this.stick = [0, 0]; this.fast = false; this.rush = 0; this.camera.fov = 42; this.camera.near = 1; this.camera.updateProjectionMatrix(); this.setNear(null)
       this.rig.enabled = true; this.fly({ x, z, distance: 40, heading: yaw, tilt: .5, lift: 2 }, true); this.fly({ x, z, distance: 260, heading: yaw, tilt: .72, lift: 6 }); return // 걷던 자리 위로 떠오른다
     }
     if (!this.world) return
@@ -207,7 +209,7 @@ export class Engine {
     this.walker.face(Math.atan2(-(look[0] - at[0]), -(look[1] - at[1])), model ? .1 : .02); this.put(at)
   }
   /** 세로 화면에서는 위아래로 더 넓게 본다 */
-  private setFov() { this.camera.fov = this.camera.aspect < 1 ? Math.min(82, this.wide + 12) : this.wide; this.camera.updateProjectionMatrix() }
+  private setFov() { this.camera.fov = this.camera.aspect < 1 ? Math.min(82, this.wide + 12) : this.wide; this.camera.fov *= 1 + this.rush * .1; this.camera.updateProjectionMatrix() }
   /** 찾은 길을 눈높이로 따라간다. 직접 움직이면 멈춘다. */
   follow(path: Path) {
     if (!this.world || path.points.length < 2) return
@@ -248,6 +250,8 @@ export class Engine {
   }
   private setNear(id: string | null) { if (id !== this.near) { this.near = id; this.events.onNear(id) } }
   setStick(x: number, y: number) { this.stick = [x, y] }
+  hop() { if (!this.walking || this.drop) return; if (this.tour || this.goal) this.stop(); this.walker.jump(); this.dirty = true }
+  setRun(on: boolean) { this.fast = on }
 
   /** 마우스를 시선에 묶는다. Esc로 푼다. */
   lock() { if (this.walking) try { void Promise.resolve(this.renderer.domElement.requestPointerLock()).catch(() => undefined) } catch { /* 막힌 브라우저 */ } }
@@ -269,13 +273,15 @@ export class Engine {
     canvas.addEventListener('wheel', event => { if (!this.walking) return; event.preventDefault(); this.wide = Math.max(28, Math.min(75, this.wide * Math.exp(event.deltaY * .0008))); this.setFov(); this.dirty = true }, { signal, passive: false })
     canvas.addEventListener('webglcontextrestored', () => this.shadows(), { signal })
     document.addEventListener('pointerlockchange', () => this.events.onLock(this.locked), { signal })
-    const typing = (event: KeyboardEvent) => event.target instanceof HTMLElement && Boolean(event.target.closest('input,select,textarea,.list')), clear = () => { this.keys.clear(); this.rig.keys.clear() }
+    const typing = (event: KeyboardEvent) => event.target instanceof HTMLElement && Boolean(event.target.closest('input,select,textarea,.list')), clear = () => { this.keys.clear(); this.rig.keys.clear(); this.fast = false }
     addEventListener('keydown', event => {
       if (typing(event) || event.ctrlKey || event.metaKey || event.altKey) return
+      if (event.code === 'Space' && this.walking) { event.preventDefault(); if (!event.repeat) { this.events.onTouch(); this.hop() } return }
+      if (this.walking && !event.repeat && /^(KeyW|ArrowUp)$/.test(event.code)) { this.fast = event.timeStamp - this.tapped < 280; this.tapped = event.timeStamp }
       const used = /^(Arrow|Key[WASDQERF]$|Shift|Page|Equal|Minus|Numpad(Add|Subtract))/.test(event.code); if (!used) return
       if (!event.repeat) this.events.onTouch(); (this.walking ? this.keys : this.rig.keys).add(event.code); this.spin = false; if (!event.code.startsWith('Shift')) event.preventDefault()
     }, { signal })
-    addEventListener('keyup', event => { this.keys.delete(event.code); this.rig.keys.delete(event.code) }, { signal }); addEventListener('blur', clear, { signal })
+    addEventListener('keyup', event => { if (event.code === 'Space' && this.walking && !typing(event)) event.preventDefault(); if (/^(KeyW|ArrowUp)$/.test(event.code)) this.fast = false; this.keys.delete(event.code); this.rig.keys.delete(event.code) }, { signal }); addEventListener('blur', clear, { signal })
   }
   private pick(event: PointerEvent) {
     if (!this.world) return
@@ -319,10 +325,11 @@ export class Engine {
     if (this.drop && (this.drop.at += dt) >= .95) { this.drop = null; this.seen() }
     const spin = has('KeyQ', 'ArrowLeft') - has('KeyE', 'ArrowRight'); if (spin) walker.look(spin * dt * 1.9, 0)
     const side = has('KeyD') - has('KeyA') + this.stick[0], ahead = has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown') - this.stick[1], push = Math.hypot(side, ahead); let moved: boolean
-    if (push > .08) { if (this.tour || this.goal) this.stop(); const speed = has('ShiftLeft', 'ShiftRight') || Math.hypot(...this.stick) > .97 ? RUN * (this.keys.size ? 1 : .72) : WALK; moved = walker.step(dt, side, ahead, speed, world) }
+    if (push > .08) { if (this.tour || this.goal) this.stop(); const speed = this.fast || has('ShiftLeft', 'ShiftRight') || Math.hypot(...this.stick) > .97 ? RUN * (this.keys.size ? 1 : .8) : WALK; moved = walker.step(dt, side, ahead, speed, world) }
     else if (this.tour) moved = this.ride(dt)
     else if (this.goal) moved = this.approach(dt)
     else moved = walker.step(dt, 0, 0, 0, world)
+    const rush = reduced() ? 0 : Math.max(0, Math.min(1, (walker.speed - 6) / 5)); if (Math.abs(rush - this.rush) > .004) { this.rush += (rush - this.rush) * Math.min(1, dt * 6); this.setFov(); this.dirty = true }
     if (moved || this.drop) this.seen()
   }
   private ride(dt: number) {

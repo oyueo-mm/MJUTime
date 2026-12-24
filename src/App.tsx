@@ -10,7 +10,7 @@ import { Card } from './ui/Card'
 import { Help } from './ui/Help'
 import { MiniMap, type Pose } from './ui/MiniMap'
 import { RouteSheet, type Trip } from './ui/RouteSheet'
-import { Stick } from './ui/Stick'
+import { Moves, Stick } from './ui/Stick'
 
 type Mode = 'map' | 'route' | 'walk' | 'course' | 'time'
 const MODES = [['map', '지도', MapIcon], ['route', '길찾기', Navigation], ['walk', '걷기', Footprints], ['course', '코스', Route], ['time', '시간여행', History]] as const
@@ -174,10 +174,11 @@ export default function App() {
       <div className="near">{touring !== null ? <b>도착까지 {touring}m</b> : nearPlace ? <><b>{nearPlace.name}</b> 앞{nearPlace.inside && <span>{nearPlace.inside.slice(0, 2).join(' · ')}</span>}</> : info.name}<button aria-label="걷기 끝내기" onClick={back}><X size={16} /></button></div>
       {status === 'ready' && engine.current && <MiniMap engine={engine.current} path={walkPath.current} listen={listen} onJump={(x, z) => engine.current?.jump(x, z)} />}
 {locked ? <><i className="cross" aria-hidden /><p className="hint">Esc로 마우스 풀기</p></> : <>
-        {!walked && <p className="hint">{touch ? '왼쪽 스틱으로 걷기 · 화면을 끌어 둘러보기' : 'W A S D 걷기 · 끌어서 둘러보기 · Shift 뛰기'}</p>}
+        {!walked && <p className="hint">{touch ? '왼쪽 스틱으로 걷기 · 화면을 끌어 둘러보기' : 'W A S D 걷기 · 끌어서 둘러보기 · Shift 뛰기 · Space 점프'}</p>}
         {!touch && <button className="look" onClick={() => engine.current?.lock()}><MousePointer2 size={15} />마우스로 둘러보기<kbd>F</kbd></button>}
       </>}
       <Stick onMove={(x, y) => engine.current?.setStick(x, y)} />
+      {touch && <Moves onJump={() => engine.current?.hop()} onRun={on => engine.current?.setRun(on)} />}
     </>}
 
     {mode === 'route' && <RouteSheet campus={campus} trip={trip} path={path} onChange={setTrip} onShare={share} onFollow={() => path && change('walk', undefined, path)} />}

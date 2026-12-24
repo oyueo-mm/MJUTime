@@ -17,7 +17,7 @@ export class Sky {
       uniforms: { top: color(), low: color(), glow: color(), sun: { value: new THREE.Vector3() }, stars: { value: 0 } },
       vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `varying vec3 d;uniform vec3 top,low,glow,sun;uniform float stars;
-float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(low,top,pow(y,.55));float s=max(dot(v,normalize(sun)),0.);
 c+=glow*(pow(s,8.)*.22+smoothstep(.9994,.9998,s)*(1.-stars*.4));

@@ -1,4 +1,5 @@
-import { useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { ChevronsUp, Footprints } from 'lucide-react'
 
 /** 왼쪽 아래 어디든 누르면 거기서 스틱이 나온다. */
 export function Stick({ onMove }: { onMove: (x: number, y: number) => void }) {
@@ -11,4 +12,14 @@ export function Stick({ onMove }: { onMove: (x: number, y: number) => void }) {
   }
   const end = () => { from.current = null; setAt(null); onMove(0, 0) }
   return <div className="stick" aria-hidden onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end}><span style={at ? { left: at.x, top: at.y, bottom: 'auto' } : undefined} data-on={Boolean(at)}><i style={{ transform: `translate(${(at?.dx ?? 0) * 34}px,${(at?.dy ?? 0) * 34}px)` }} /></span></div>
+}
+
+/** 오른쪽 아래 단추. 달리기는 켜고 끄고, 점프는 누를 때마다. */
+export function Moves({ onJump, onRun }: { onJump: () => void; onRun: (on: boolean) => void }) {
+  const [run, setRun] = useState(false), end = useRef(onRun); end.current = onRun
+  useEffect(() => () => end.current(false), [])
+  return <div className="moves">
+    <button aria-label="달리기" aria-pressed={run} onPointerDown={event => { event.preventDefault(); setRun(!run); onRun(!run) }}><Footprints size={20} /></button>
+    <button aria-label="점프" onPointerDown={event => { event.preventDefault(); onJump() }}><ChevronsUp size={27} /></button>
+  </div>
 }

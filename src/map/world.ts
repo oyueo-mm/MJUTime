@@ -10,6 +10,7 @@ import { Paths, type Path } from './route'
 import { lamp, skin, SKINS } from './skin'
 import { readStreet } from './street'
 import { Trees, type Season } from './trees'
+import { groundwork } from './works'
 
 export type { Model }
 export interface World {
@@ -38,7 +39,11 @@ const boxOf = (ring: Point[]) => [Math.min(...ring.map(p => p[0])), Math.min(...
 const within = (x: number, z: number, b: number[], m = 0) => x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m
 
 export function buildWorld(campus: CampusId, data: MapData, light: boolean): World {
-  const scene = new THREE.Group(), ground = new Ground(data), models = new Map<string, Model>(), named = new Set<string>(campus === 'nature' ? SPLIT : []), blocks: Block[] = [], decks: (Deck & { box: number[]; model: Model })[] = [], outlines: Point[][] = [], street = readStreet(campus, data)
+  const scene = new THREE.Group(), ground = new Ground(data), models = new Map<string, Model>(), named = new Set<string>(campus === 'nature' ? SPLIT : []), blocks: Block[] = [], decks: (Deck & { box: number[]; model?: Model })[] = [], outlines: Point[][] = [], street = readStreet(campus, data)
+  const works = groundwork(campus, ground, street, data.buildings.map(q => q.p)) // 축대와 바깥 계단. 땅을 먼저 고른다
+  for (const w of works.blocks) blocks.push({ ...w, box: boxOf(w.ring) })
+  for (const d of works.decks) decks.push({ ...d, box: boxOf(d.ring) })
+  scene.add(...works.build())
   for (const place of placesOf(campus)) {
     const model = buildPlace(place, data, ground); if (!model) continue
     models.set(place.id, model); scene.add(model.group); outlines.push(...model.rings); place.osm?.forEach(id => named.add(id))
@@ -60,7 +65,7 @@ export function buildWorld(campus: CampusId, data: MapData, light: boolean): Wor
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const k = j * n + i, [x, z] = ground.point(i, j)
     position.set([x, ground.heights[k], z], k * 3); uv.set([(x - data.box[0]) / span, (z - data.box[1]) / span], k * 2)
-    if (i < n - 1 && j < n - 1) index.push(k, k + n, k + 1, k + 1, k + n, k + n + 1)
+    if (i < n - 1 && j < n - 1) { if (ground.fine(i, j)) index.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); else if (!(i % 2 || j % 2)) index.push(k, k + 2 * n, k + 2, k + 2, k + 2 * n, k + 2 * n + 2) }
   }
   const landGeometry = new THREE.BufferGeometry(); landGeometry.setAttribute('position', new THREE.BufferAttribute(position, 3)); landGeometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); landGeometry.setIndex(index); landGeometry.computeVertexNormals()
   const lamps = lampSpots(data, street, (x, z) => built(x, z) || onRoad(x, z)), dugRings = decks.map(d => d.ring), painter = new Painter(campus, data, street, dugRings, outlines, lamps, light ? 3072 : 4096, light ? 2048 : 4096)
@@ -69,7 +74,7 @@ export function buildWorld(campus: CampusId, data: MapData, light: boolean): Wor
   landMaterial.onBeforeCompile = shader => { // 보는 곳은 촘촘한 그림으로 바꾸고, 가까이서도 밋밋하지 않게 잔 얼룩을 넣는다
     shader.uniforms.kNear = painter.near; shader.uniforms.kSpot = { value: painter.spot }; shader.uniforms.kGrass = grass
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSpot;varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot=position.xz;vUp=normal.y;')
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D kNear;uniform vec4 kSpot,kGrass;varying vec2 vSpot;varying float vUp;float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D kNear;uniform vec4 kSpot,kGrass;varying vec2 vSpot;varying float vUp;float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}')
       .replace('#include <map_fragment>', `#include <map_fragment>
 vec2 kq=(vSpot-kSpot.xy)*kSpot.z;vec4 kc=texture2D(kNear,kq);vec2 ke=min(kq,1.-kq);diffuseColor.rgb=mix(diffuseColor.rgb,kc.rgb,kSpot.w*smoothstep(0.,.06,min(ke.x,ke.y)));
 float green=smoothstep(.0,.12,diffuseColor.g-max(diffuseColor.r,diffuseColor.b)),near=smoothstep(60.,4.,vFogDepth);diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),kGrass.w)*kGrass.rgb,green);
@@ -89,6 +94,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4
   const floor = (x: number, z: number, from = Infinity) => {
     let best = ground.at(x, z)
     for (const d of decks) if (alive(d.model) && within(x, z, d.box) && inRing(x, z, d.ring)) { const y = d.at(x, z); if (y > best && y <= from + STEP) best = y }
+    if (from < 1e8) for (const b of blocks) if (b.top > best && b.top <= from + .35 && b.bottom < b.top && within(x, z, b.box) && alive(b.model) && inRing(x, z, b.ring)) best = b.top // 지붕에 내려앉기
     return best
   }
   const [bx0, bz0, bx1, bz1] = [data.box[0] + 6, data.box[1] + 6, data.box[2] - 6, data.box[3] - 6]
@@ -135,7 +141,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4
       }
       for (const mesh of around) { const past = year !== null, material = mesh.material as THREE.MeshStandardMaterial; if (material.transparent !== past) { material.transparent = past; material.opacity = past ? .3 : 1; material.needsUpdate = true } mesh.castShadow = !past }
       if (dug) {
-        const heights = decks[0].model.group.visible ? carved : natural; if (ground.heights.every((v, i) => v === heights[i])) return
+        const heights = alive(decks.find(d => d.model)?.model) ? carved : natural; if (ground.heights.every((v, i) => v === heights[i])) return
         ground.heights.set(heights); const p = landGeometry.getAttribute('position'); for (let i = 0; i < heights.length; i++) p.setY(i, heights[i]); p.needsUpdate = true; landGeometry.computeVertexNormals()
       }
     },
@@ -154,7 +160,7 @@ function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string
   data.buildings.forEach((building, i) => {
     if (named.has(building.id)) return
     const levels = building.p.map(foot), base = levels.reduce((s, v) => s + v, 0) / levels.length, size = Math.abs(area(building.p)), height = building.h ?? (size < 40 ? 3.8 : 7.6 + i * 7 % 3 * 3.4), top = base + height, tall = height > 26
-    const wall = tall ? ['#e8e6df', '#e3e4e2', '#e9e2d4'][i % 3] : campus === 'human' ? ['#b88470', '#cdb99f', '#ab7a66', '#d8d2c4', '#c39b7f', '#c4c3bd', '#b38a76'][i * 5 % 7] : ['#d9d3c5', '#c8c7c1', '#c9b194', '#d5d6d3'][i % 4], roof = tall ? '#b9bab4' : campus === 'human' ? ['#6d9b7a', '#7aa585', '#a9aaa3', '#648f74', '#b4aea1'][i * 3 % 5] : ['#a9aaa3', '#7f9f8b', '#b8b2a6'][i % 3]
+    const wall = tall ? (campus === 'human' ? ['#e9dfcc', '#d9a273', '#e6e1d6', '#b98d74'] : ['#e8e6df', '#e3e4e2', '#e9e2d4', '#e8e6df'])[i % 4] : campus === 'human' ? ['#b88470', '#cdb99f', '#ab7a66', '#d8d2c4', '#c39b7f', '#c4c3bd', '#b38a76'][i * 5 % 7] : ['#d9d3c5', '#c8c7c1', '#c9b194', '#d5d6d3'][i % 4], roof = tall ? '#b9bab4' : campus === 'human' ? ['#6d9b7a', '#7aa585', '#a9aaa3', '#648f74', '#b4aea1'][i * 3 % 5] : ['#a9aaa3', '#7f9f8b', '#b8b2a6'][i % 3]
     sides.push(paint(walls([building.p], { base, top, bay: SKINS.around.bay, foot, down: true, id: i % 97, shop: height > 5 ? streetSide : undefined }), wall))
     const flat = new THREE.ShapeGeometry(toShape(building.p)).rotateX(-Math.PI / 2).translate(0, top - .35, 0).toNonIndexed(); flat.deleteAttribute('uv'); roofs.push(paint(flat, roof))
     building.p.forEach((p, k) => { const q = building.p[(k + 1) % building.p.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d > 1) b.box(d + .2, .7, .22, (p[0] + q[0]) / 2, top - .1, (p[1] + q[1]) / 2, tall ? '#dcdad3' : wall, -Math.atan2(q[1] - p[1], q[0] - p[0])) })

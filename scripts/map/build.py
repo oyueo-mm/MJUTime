@@ -1,7 +1,7 @@
-"""OSM XML + 고도 두 벌(Terrarium, Copernicus GLO-30) -> src/map/data/{human,nature}.json
+"""OSM XML + 고도(측량 등고선·표고점, 없으면 Terrarium + Copernicus GLO-30) -> src/map/data/{human,nature}.json
 pip install pillow numpy opencv-python && python scripts/map/build.py
 좌표: 원점 기준 미터. +x 동쪽, +z 남쪽."""
-import json, math
+import os, json, math
 from pathlib import Path
 from xml.etree import ElementTree as ET
 import cv2
@@ -28,15 +28,38 @@ def copernicus(lon, lat):
     if e not in glo: glo[e] = cv2.imread(f'.preview/dem/Copernicus_DSM_COG_10_N37_00_E{e}_00_DEM.tif', cv2.IMREAD_UNCHANGED)
     return float(cv2.getRectSubPix(glo[e], (1, 1), ((lon - e) * 3600 - .5, (38 - lat) * 3600 - .5))[0, 0])
 
-STEP = 4; DEBUG = '--shade' in __import__('sys').argv
+STEP = 2; DEBUG = '--shade' in __import__('sys').argv
 WIDTH = dict(trunk=16, trunk_link=8, primary=15, secondary=12, tertiary=10, residential=6, unclassified=6, service=5.5, pedestrian=5, living_street=5, footway=2.4, steps=2.4, path=1.6, track=2.6, cycleway=2.4)
 def ease(t): t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
 def fill(ring, box, n):
     """윤곽까지의 거리(안쪽은 0 이하), 미터"""
     m = np.zeros((n, n), np.uint8); cv2.fillPoly(m, [np.round((np.array(ring) - box[:2]) / STEP * 16).astype(np.int32)], 1, shift=4)
     return cv2.distanceTransform(1 - m, cv2.DIST_L2, 5) * STEP - m * .01
-def terrain(box, back, buildings, roads, areas, skip):
-    """높이 자료에는 건물과 나무 높이가 섞여 있다. 건물 자리는 둘레 값으로 메우고, 길은 옆으로 평평하게, 터는 고르게 다듬는다."""
+def surface(topo, box, n, rough, skip):
+    """등고선과 표고점을 지나는 가장 매끄러운 면. 켤레기울기법으로 푼다."""
+    m = n; fine = STEP; total = np.zeros((m, m)); weight = np.zeros((m, m))
+    def put(x, z, h, w):
+        fx, fz = (x - box[0]) / fine, (z - box[1]) / fine; i, j = round(fx), round(fz)
+        if 0 <= i < m and 0 <= j < m: total[j, i] += h * w; weight[j, i] += w
+    for h, line in topo['lines']:
+        for a, b in zip(line, line[1:]):
+            q = max(1, math.ceil(math.dist(a, b) / fine))
+            for t in range(q): put(a[0] + (b[0] - a[0]) * t / q, a[1] + (b[1] - a[1]) * t / q, h, 1)
+    for h, (x, z) in topo['spots']: put(x, z, h, 12)
+    if skip is not None: old = fill(skip, box, m) < 14; weight[old] = total[old] = 0  # 새 건물 둘레의 공사 전 등고선은 뺀다
+    W = np.minimum(weight, 12); D = np.where(weight > 0, total / np.maximum(weight, 1e-9), 0)
+    def lap(a): p = np.pad(a, 1, mode='edge'); return p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:] - 4 * a
+    def apply(a): u = lap(a); return W * a + .05 * lap(u) - .004 * u
+    x = cv2.resize(rough, (m, m), interpolation=cv2.INTER_CUBIC).astype(np.float64); known = W > 0; x += (D[known] - x[known]).mean()
+    r = W * D - apply(x); pre = 1 / (W + 1.1); z = r * pre; p = z.copy(); rz = (r * z).sum()
+    for k in range(6000):
+        q = apply(p); a = rz / (p * q).sum(); x += a * p; r -= a * q
+        if np.abs(r).max() < 2e-4: break
+        z = r * pre; new = (r * z).sum(); p = z + new / rz * p; rz = new
+    print('  면 맞춤', k, '번, 오차', round(float(np.abs(x[known] - D[known]).mean()), 2), 'm'); return x.astype(np.float32)
+def terrain(box, back, buildings, roads, areas, skip, topo):
+    """측량 등고선이 있으면 그것으로, 없으면 위성 고도로. 위성 고도에는 건물과 나무 높이가 섞여 있어 건물 자리는 둘레 값으로 메운다.
+    길은 옆으로 평평하게, 터는 고르게 다듬는다."""
     span = box[2] - box[0]; c = round(span / 10) + 1; n = round(span / STEP) + 1
     raw = np.array([[(lambda p: elevation(*p) * .55 + copernicus(*p) * .45)(back(box[0] + i * 10, box[1] + j * 10)) for i in range(c)] for j in range(c)], np.float32)
     trust = np.ones((c, c), np.float32)
@@ -48,7 +71,8 @@ def terrain(box, back, buildings, roads, areas, skip):
     low = raw - np.clip(1 - trust, 0, 1) * 1.5  # 건물 위에서 잰 값은 조금 높다
     smooth = blur(low * trust, 1.1) / blur(trust, 1.1)
     g = np.arange(n, dtype=np.float32) * STEP / 10; H = cv2.remap(smooth, *np.meshgrid(g, g), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    H = blur(H, 1.2)
+    H = surface(topo, box, n, H, skip) if topo else blur(H, 4.8 / STEP)
+    pin = .3 if topo else .02  # 측량 값이면 길을 덜 뭉갠다
     at = lambda p: float(H[min(n - 1, max(0, round((p[1] - box[1]) / STEP))), min(n - 1, max(0, round((p[0] - box[0]) / STEP)))])
     tracks = [np.array(a['p'], np.float32) for a in areas if a['k'] == 'track']; pads = []
     for a in areas:
@@ -68,8 +92,8 @@ def terrain(box, back, buildings, roads, areas, skip):
     ids, pts, near, half, hold = {}, [], [], [], []
     def node(p, w):
         key = (round(p[0], 1), round(p[1], 1))
-        if key not in ids: ids[key] = len(pts); pts.append(p); near.append(set()); half.append(w / 2); hold.append(.12)
-        i = ids[key]; half[i] = max(half[i], w / 2); hold[i] = min(hold[i], .02 if w >= 5 else .12); return i
+        if key not in ids: ids[key] = len(pts); pts.append(p); near.append(set()); half.append(w / 2); hold.append(max(pin, .12))
+        i = ids[key]; half[i] = max(half[i], w / 2); hold[i] = min(hold[i], pin if w >= 5 else max(pin, .12)); return i
     for r in roads:
         if r['k'] in ('path', 'track'): continue  # 산길은 땅을 따라간다
         w = WIDTH.get(r['k'], 3); last = node(r['p'][0], w)
@@ -87,10 +111,15 @@ def terrain(box, back, buildings, roads, areas, skip):
         reach = w + 11; i0, i1 = [int(np.clip((p[0] + s * reach - box[0]) / STEP, 0, n - 1)) for s in (-1, 1)]; j0, j1 = [int(np.clip((p[1] + s * reach - box[1]) / STEP, 0, n - 1)) for s in (-1, 1)]
         J, I = np.mgrid[j0:j1 + 1, i0:i1 + 1]; d = np.hypot(I * STEP + box[0] - p[0], J * STEP + box[1] - p[1]); k = np.exp(-(d / 3.2) ** 2) + 1e-6 * (d < reach); s = np.s_[j0:j1 + 1, i0:i1 + 1]
         edge[s] = np.minimum(edge[s], d - w); total[s] += k * v; weight[s] += k
-    t = ease(1 - (edge - 2) / 7); H = H + (np.where(weight > 0, total / np.maximum(weight, 1e-12), H) - H) * t
+    t = ease(1 - (edge - 1) / 3.5) if topo else ease(1 - (edge - 2) / 7); H = H + (np.where(weight > 0, total / np.maximum(weight, 1e-12), H) - H) * t
     for inside, plane in pads: H = np.where(inside & (edge > 1.5), plane, H)
     if DEBUG: cv2.imwrite(f'.preview/dem/{round(box[0])}.png', np.clip(127 + 90 * (np.roll(H, 1, 1) - H + np.roll(H, 1, 0) - H) / 2, 0, 255).astype(np.uint8).repeat(3, 0).repeat(3, 1))
     return H
+def coarse(H, box, site):
+    """캠퍼스와 그 둘레 60m만 2m 격자로 남기고 나머지는 4m 격자와 같은 면이 되게 한다. 화면 쪽은 geo.ts의 fine()과 짝."""
+    s = np.array(site); b = np.r_[s.min(0) - 60, s.max(0) + 60]; lo = np.clip(np.floor((b[:2] - box[:2]) / 4) * 2, 0, len(H) - 1).astype(int); hi = np.clip(np.ceil((b[2:] - box[:2]) / 4) * 2, 0, len(H) - 1).astype(int)
+    G = H.copy(); G[::2, 1::2] = (H[::2, :-1:2] + H[::2, 2::2]) / 2; G[1::2, ::2] = (H[:-1:2, ::2] + H[2::2, ::2]) / 2; G[1::2, 1::2] = (H[:-1:2, 2::2] + H[2::2, :-1:2]) / 2
+    inner = np.s_[lo[1] + 1:hi[1], lo[0] + 1:hi[0]]; G[inner] = H[inner]; return G, [int(v) for v in (*lo, *hi)]
 def tags(e): return {t.get('k'): t.get('v') for t in e.findall('tag')}
 def number(v):
     try: return float(v.replace('m', '').strip())
@@ -153,9 +182,10 @@ for key, c in CAMPUS.items():
             if any(abs(b[0][0] - mid[0]) < 160 and abs(b[0][1] - mid[1]) < 160 and (any(hit(b, q) for q in p + [mid]) or any(hit(mine, q) for q in b)) for b in known): continue
             buildings.append({'id': f'e{n}', 'p': p})
     back = lambda x, z: (x / k + lon0, -z / 111320 + lat0); mcc = next((b['p'] for b in buildings if b['id'] == '1127358152'), None)
-    H = terrain(box, back, buildings, roads, areas, mcc); grid = np.round(H * 20).astype(int); size = len(grid)
+    topo = RAW / f'topo-{key}.json'; topo = json.loads(topo.read_text()) if os.environ.get('TOPO') and topo.exists() else None  # 측량 등고선. 해외 공개가 되는지 확인 전이라 켤 때만 쓰고 커밋하지 않는다
+    H = terrain(box, back, buildings, roads, areas, mcc, topo); H, detail = coarse(H, box, site); grid = np.round(H * 20).astype(int); size = len(grid)
     heights = np.diff(grid.ravel(), prepend=0).tolist()  # 5cm 단위, 앞 칸과의 차이
-    data = {'origin': c['origin'], 'box': [round(v, 1) for v in box], 'site': site, 'terrain': {'size': size, 'step': STEP, 'delta': heights}, 'marks': marks, 'buildings': buildings, 'roads': roads, 'areas': areas}
+    data = {'origin': c['origin'], 'box': [round(v, 1) for v in box], 'site': site, 'terrain': {'size': size, 'step': STEP, 'detail': detail, 'delta': heights}, 'marks': marks, 'buildings': buildings, 'roads': roads, 'areas': areas}
     OUT.mkdir(parents=True, exist_ok=True); target = OUT / f'{key}.json'
     target.write_text(json.dumps(data, separators=(',', ':')), encoding='utf8')
     from collections import Counter
