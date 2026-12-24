@@ -66,7 +66,7 @@ export function humanWest(k: Kit) {
 
   // 거북골로 보도: 짙은 난간, 노란 턱, 말뚝, 전봇대
   const post = '#3d4245', guard = (line: Point[]) => { for (let i = 1; i < line.length; i++) { const a = line[i - 1], c = line[i], d = Math.hypot(c[0] - a[0], c[1] - a[1]), m = Math.round(d / 2); for (let j = 0; j < m; j++) { const e = (f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f], p = e(j / m), q = e((j + .92) / m), yp = k.y(...p), yq = k.y(...q); k.b.box(.11, .95, .11, p[0], yp + .47, p[1], post); for (const v of [.35, .6, .86]) k.b.add(slab(p, q, .05, [yp + v, yq + v], [yp + v + .06, yq + v + .06]), post); k.solid((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, d / m, .1, -Math.atan2(c[1] - a[1], c[0] - a[0]), yp + .9, yp - 1) } } }
-  guard([[-448.8, 325.4], [-443.2, 339.4], [-438.4, 349.6], [-436, 354.6]]); guard([[-459.4, 326], [-453.4, 339], [-449.6, 347.6]]); guard([[-420.6, 384.6], [-414, 394], [-407.4, 403]])
+  guard([[-448.8, 325.4], [-443.2, 339.4], [-438.4, 349.6], [-436, 354.6]]); guard([[-459.4, 326], [-453.4, 339], [-449.6, 347.6]])
   for (const [x, z] of [[-450, 322.4], [-448.6, 324], [-433.4, 361.4], [-432, 364]]) k.box(x, z, .16, .95, .16, post)
   for (let i = 0; i < 6; i++) { const x = -447 + i * 1.3, z = 348.2 - i * .62; k.strip([[x, z], [x - .4, z - 3]], .7, '#d8a92c') }
   { const x = -446.4, z = 322.4, y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.15, .2, 11, 10).translate(x, y + 5.5, z), '#8d8a83'); for (let i = 0; i < 5; i++) k.b.add(new THREE.CylinderGeometry(.205, .205, .16, 10).translate(x, y + .7 + i * .3, z), i % 2 ? '#d9b02c' : '#26282a'); k.b.box(.5, .8, .4, x, y + 6.4, z + .3, '#7d8180'); k.b.box(1.9, .1, .1, x, y + 9.6, z, '#7d8180'); k.solid(x, z, .4, .4, 0, y + 9, y - 1) }
