@@ -1,4 +1,3 @@
-import * as THREE from 'three'
 import type { Point } from './campus'
 import { Sheets } from './library'
 import { masonry } from './masonry'
@@ -39,6 +38,8 @@ export const BOOK_CLEAR: Point[][] = [[[-215, 173], [-170, 168], [-131, 168], [-
 /** 산울타리는 잎 덩이를 두 줄로 겹쳐 네모나게 보이게 한다 */
 export const BOOK_HEDGES: { line: Point[]; size: number; gap?: number }[] = [{ line: [[-171.6, 174.3], [-213.4, 179.5]], size: .92, gap: .62 }, { line: [[-172, 175.1], [-213.4, 180.2]], size: .92, gap: .7 }]
 export const BOOK_TREES: [number, number, Kind, number, number?][] = [
+  // 도서관 북쪽 기둥 앞: 고깔로 깎은 나무와 둥근 덤불
+  [-160.4, 187.6, 5, .62, .95], [-167.4, 188.2, 5, .62, .95], [-162.6, 187.9, 4, .72], [-163.8, 188, 4, .74], [-165.4, 188.1, 4, .66], [-172.4, 188.6, 4, .7],
   // 돌담 사이 소나무와 낮은 나무
   [-136.3, 250.6, 3, 1.15, 1.35], [-137.6, 252.8, 3, 1.05, 1.4], [-136.9, 254.8, 3, 1.1, 1.3], [-136.6, 247.4, 3, 1, 1.35], [-136.1, 241.8, 6, .55], [-136.4, 233.4, 3, 1.05, 1.45], [-137.6, 231, 3, .95, 1.4], [-141.6, 235, 0, .55], [-141.6, 232.4, 5, .6],
   // 계단 북쪽
@@ -84,7 +85,7 @@ export function humanBookside(k: Kit) {
   // 주차 안내소: 하늘색 띠 지붕
   { const x = -181.6, z = 184.4, y = walk(x, z); k.b.box(2.3, 2.3, 1.7, x, y + 1.15, z, '#e9ebea'); k.b.box(2.34, 1, 1.5, x, y + 1.5, z, '#33434a'); k.b.box(1.8, 1, 1.74, x, y + 1.5, z, '#33434a'); k.b.box(3, .5, 2.3, x, y + 2.55, z, '#2f6fb3'); k.b.box(2.8, .06, 2.1, x, y + 2.83, z, '#e6e8e6'); k.solid(x, z, 2.4, 1.8, 0, y + 2.8, y - 1) }
   // 건물 앞 둥근 향나무
-  for (const [x, z] of [[-163.6, 189.2], [-166.6, 189.6], [-169.6, 189.8]]) { const y = walk(x, z); k.b.add(cone(x, y, z), '#4f6f3a') }
+  for (const [x, z] of [[-160.4, 187.6], [-167.4, 188.2]]) { const y = walk(x, z); k.solid(x, z, 1, 1, 0, y + 2.6, y - 1) }
+  for (const [x, z] of [[-149.6, 185.6], [-154, 185.4], [-158.4, 185.6], [-162.8, 185.8]]) { const y = walk(x, z); for (let i = 0; i < 5; i++) k.b.box(.13, .16, .13, x, y + .08 + i * .16, z, i % 2 ? '#e9e6e0' : '#d8452f') }
   k.out.push(...s.finish())
 }
-const cone = (x: number, y: number, z: number) => new THREE.ConeGeometry(.62, 1.7, 10).translate(x, y + .95, z)

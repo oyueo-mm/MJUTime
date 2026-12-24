@@ -15,12 +15,16 @@ export const terrace = (y: (x: number, z: number) => number) => y(...TERRACE) + 
 
 export type Look = 'front' | 'granite' | 'channel' | 'curtain' | 'slats' | 'louvre' | 'rubble' | 'ashlar'
 /** 벽지 한 장이 덮는 너비와 높이(m) */
-const SIZE: Record<Look, [number, number]> = { front: [5.2, 6.8], granite: [3.2, 1.6], channel: [2.4, 4.4], curtain: [2.6, 3.6], slats: [1.6, 3], louvre: [2, .9], rubble: [2.4, 2.4], ashlar: [3, 3] }
+const SIZE: Record<Look, [number, number]> = { front: [5.2, 6.8], granite: [6, 3], channel: [2.4, 4.4], curtain: [2.6, 3.6], slats: [1.6, 3], louvre: [2, .9], rubble: [2.4, 2.4], ashlar: [3, 3] }
 const papers = new Map<Look, THREE.MeshStandardMaterial>()
 function paper(look: Look) {
   const known = papers.get(look); if (known) return known
   const c = document.createElement('canvas'), n = c.width = c.height = 256, p = c.getContext('2d')!; let seed = 11; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }, box = (x: number, y: number, w: number, h: number, tone: string) => { p.fillStyle = tone; p.fillRect(x, y, w, h) }
-  if (look === 'granite') { box(0, 0, n, n, '#4f4f4b'); for (let j = 0; j < 4; j++) { const h = n / 4, shift = j % 2 * n / 8; for (let i = -1; i < 4; i++) { const x = i * n / 4 + shift + r() * 8, w = n / 4 - 3; for (const q of [0, n]) box(x + q * (i < 0 ? 1 : 0), j * h + 2, w, h - 4, `hsl(${40 + r() * 30} ${3 + r() * 5}% ${40 + r() * 17}%)`) } } for (let i = 0; i < 900; i++) box(r() * n, r() * n, 2, 2, r() > .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.09)') }
+  if (look === 'granite') { // 크기가 제각각인 큰 돌, 여섯 줄
+    c.width = c.height = 512; const N = 512, rows = [.52, .62, .44, .56, .48, .38], widths = [[1.3, .8, 1.5, 1, 1.4], [.9, 1.6, 1.1, 1.4, 1], [1.5, .7, 1.2, 1.7, .9], [1, 1.4, .8, 1.3, 1.5], [1.7, .9, 1.3, .7, 1.4], [1.1, 1.5, 1.2, 1.2, 1]]; box(0, 0, N, N, '#3b3835'); let y = 0
+    rows.forEach((h, j) => { let x = (j * .37 % 1 - 1) * 1.2; const H = h / 3 * N; for (let i = 0; i < 5; i++) { const w = widths[j][i], q = r(), tone = q < .2 ? `hsl(${20 + r() * 10} ${7 + r() * 4}% ${47 + r() * 9}%)` : q < .42 ? `hsl(${32 + r() * 8} ${9 + r() * 5}% ${58 + r() * 7}%)` : `hsl(${25 + r() * 25} ${2 + r() * 4}% ${46 + r() * 11}%)`
+      for (const shift of [0, 6]) { const X = (x + shift) / 6 * N, W = w / 6 * N; box(X + 1.5, y + 2, W - 3, H - 4, tone); box(X + 1.5, y + 2, W - 3, 3, 'rgba(255,250,240,.2)'); box(X + 1.5, y + H - 6, W - 3, 4, 'rgba(0,0,0,.22)') } x += w } y += H })
+    for (let i = 0; i < 2600; i++) box(r() * N, r() * N, 2 + r() * 9, 1 + r() * 2, r() > .5 ? 'rgba(255,250,240,.09)' : 'rgba(20,16,12,.12)') }
   else if (look === 'channel') { box(0, 0, n, n, '#a9cdbd'); for (let i = 0; i < 9; i++) { const x = i * n / 9; box(x, 0, n / 9, n, `hsl(${150 + r() * 10} ${22 + r() * 8}% ${72 + r() * 8}%)`); box(x, 0, 3, n, '#7fa898'); box(x + 5, 0, 3, n, '#dcefe5') } box(0, 0, n, 7, '#e3ece6'); box(0, 7, n, 3, '#7d9f92') }
   else if (look === 'curtain') { const g = p.createLinearGradient(0, 0, 0, n); g.addColorStop(0, '#8fb3ad'); g.addColorStop(.6, '#638a87'); g.addColorStop(1, '#4b6d6c'); p.fillStyle = g; p.fillRect(0, 0, n, n); box(n / 2, 0, n / 2, n, 'rgba(210,232,224,.12)'); for (const x of [0, n / 2]) box(x, 0, 7, n, '#d4dbd6'); for (const y of [0, n * .3]) box(0, y, n, 6, '#d4dbd6') }
   else if (look === 'front') { // 아래부터 맑은 유리 한 층, 가는 띠, 불투명한 연두 판과 커튼 비치는 윗단
@@ -58,22 +62,39 @@ const curve = (points: Point[], n: number, closed = true): Point[] => { const c 
 const inset = (ring: Point[], d: number): Point[] => ring.map((p, i) => { const a = ring[(i + ring.length - 1) % ring.length], c = ring[(i + 1) % ring.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, n: Point = [-(c[1] - a[1]) / l, (c[0] - a[0]) / l], q: Point = [p[0] + n[0] * d, p[1] + n[1] * d]; return inRing(...q, ring) ? q : [p[0] - n[0] * d, p[1] - n[1] * d] })
 const rect = (x0: number, z0: number, x1: number, z1: number): Point[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
 
+/** 북쪽 1층 물러난 벽. 깊이는 2025년 산책 영상에서 어림 */
+const BACK: Point[] = [[-203.4, 196.4], [-194, 194.6], [-187.5, 196.4], [-171, 196.2], [-161, 195], [-157.4, 196.8], [-153.6, 202], [-149.4, 203.4]]
 /** 방목학술정보관: 연두색 유리 띠를 두른 몸통, 풀 심은 지붕, 가운데 큰 천창 */
 export function buildLibrary(_: Point[], ground: Ground) {
   const ring = curve(EDGE, 150), D = terrace((x, z) => ground.at(x, z)), R = D + 10.4, low = Math.min(...EDGE.map(p => ground.at(...p))), L = adminLane((x, z) => ground.at(x, z)) + .63, b = new Builder(), s = new Sheets(), core = inset(ring, 1.1)
-  const inner = (p: Point) => p[0] < -194.8 && p[1] > 223.6 && p[1] < 256.6, north = (p: Point) => !inner(p) && (p[1] < 200 && p[0] < -156 || p[0] < -205)
+  const inner = (p: Point) => p[0] < -194.8 && p[1] > 223.6 && p[1] < 256.6, north = (p: Point) => !inner(p) && (p[1] < 200 || p[0] < -205)
   const run = (keep: (p: Point) => boolean, from = ring) => { const out: Point[][] = []; let line: Point[] = []; const start = Math.max(0, from.findIndex((p, i) => !keep(p) && keep(from[(i + 1) % from.length]))); for (let i = 1; i <= from.length; i++) { const p = from[(start + i) % from.length]; if (keep(p)) line.push(p); else { if (line.length) out.push([...line, p]); line = [] } } if (line.length) out.push(line); return out }
   // 몸통. 유리 뒤에 어두운 속을 둔다
-  const south = (p: Point): Point => p[0] > -193 && p[1] > 251.6 ? [p[0], 251.6] : p, belly = core.map((p): Point => { const q = south(p); return q === p ? p : [q[0], 251.2] })
+  const posts: Solid[] = []
+  const south = (p: Point): Point => p[0] > -193 && p[1] > 251.6 ? [p[0], 251.6] : p
+  // 북쪽 1층은 벽이 다섯 걸음쯤 물러나 있다
+  const under = (p: Point) => p[0] > -181 && p[1] < 203 || p[0] > -203.4 && p[1] < 194
+  const deep = (p: Point): Point => { let best: Point = BACK[0], far = 1e9; for (let i = 1; i < BACK.length; i++) { const a = BACK[i - 1], c = BACK[i], u = [c[0] - a[0], c[1] - a[1]], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]) / (u[0] * u[0] + u[1] * u[1]))), q: Point = [a[0] + u[0] * t, a[1] + u[1] * t], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < far) { far = d; best = q } } return best }
+  const belly = core.map((p): Point => { if (under(p)) { const q = deep(p), l = Math.hypot(q[0] + 180, q[1] - 222); return [q[0] - (q[0] + 180) / l * .25, q[1] - (q[1] - 222) / l * .25] } const q = south(p); return q === p ? p : [q[0], 251.2] })
   b.volume(belly, low - 1, D - 1.6, '#3c5250'); b.volume(core, D - 1.7, R - .2, '#3c5250'); b.volume(inset(ring, .35), D - 1.78, D - 1.6, '#8d9692')
   for (const x of [-187, -178.6, -170.2, -161.8, -154.4]) { const z = x > -156 ? 254.4 : 255.6, y = ground.at(x, z) - .6; b.add(new THREE.CylinderGeometry(.46, .46, D - 1.7 - y, 22).translate(x, (D - 1.7 + y) / 2, z), '#e2e1db') }
   for (const line of run(p => !inner(p) && !north(p))) { s.band(line, D - 1.6, D + 11, 'channel'); for (const y of [D - 1.6, D + 2.8, D + 7.2]) line.forEach((p, i) => { if (i) b.add(slab(line[i - 1], p, .3, [y - .09, y - .09], [y + .09, y + .09]), '#dfe8e2') }) }
   const street = (p: Point) => p[0] > -156 && p[1] > 203 && p[1] < 252 // 큰길 쪽 아래층은 나무 살 벽
-  for (const line of run(p => !inner(p) && !north(p) && !street(p), inset(ring, .7))) { s.band(line.map(south), low - 1, L + .02, 'curtain'); s.band(line.map(south), L, D - 1.6, 'front') }
+  for (const line of run(p => !inner(p) && !north(p) && !street(p) && !under(p), inset(ring, .7))) { s.band(line.map(south), low - 1, L + .02, 'curtain'); s.band(line.map(south), L, D - 1.6, 'front') }
   for (const line of run(street, inset(ring, .7))) s.band(line.map(south), low - 1, D - 1.6, 'slats')
   s.band([[-193, 251.6], [-193, 256.8]], low - 1, D - 1.6, 'curtain')
   for (const line of run(north)) { for (const [y0, y1] of [[D + 7.6, D + 11], [D + 2.2, D + 5.2], [D - 3, D - .2]]) s.band(line, y0, y1, 'channel'); for (const y of [D + 7.6, D + 5.2, D + 2.2, D - .2, D - 3]) line.forEach((p, i) => { if (i) b.add(slab(line[i - 1], p, .34, [y - .08, y - .08], [y + .08, y + .08]), '#dfe8e2') }) }
-  for (const line of run(north, inset(ring, .8))) { for (const [y0, y1] of [[D + 5.2, D + 7.6], [D - .2, D + 2.2]]) { s.band(line, y0, y1, 'slats'); for (let i = 2; i < line.length - 2; i += 3) { const a = line[i], c = line[i + 1], d = Math.hypot(c[0] - a[0], c[1] - a[1]); b.add(slab(a, c, .24, [y0 + .5, y0 + .5], [y1 - .3, y1 - .3]), i % 2 ? '#86a6a6' : '#5f7f80'); if (d < .1) continue } } const open = (p: Point) => p[0] > -181, shut = line.filter(p => !open(p)); { const back = line.filter(open).map((p): Point => [p[0], p[1] + .18]); if (back.length > 1) { s.band(back, low - 1, D - 3, 'slats'); for (let i = 3; i < back.length - 1; i += 5) { const [p, q] = [back[i], back[i + 1]], f = .9 / (Math.hypot(q[0] - p[0], q[1] - p[1]) || 1), e: Point = [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; b.add(slab(p, e, .16, [D - 5.6, D - 5.6], [D - 3.5, D - 3.5]), '#93a3a0') } } } if (shut.length > 1) s.band(shut, low - 1, D - 3, 'curtain'); let gone = 9; line.forEach((p, i) => { if (!i || !open(p)) return; gone += Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]); if (gone < 5) return; gone = 0; const y = ground.at(...p) - .6; b.add(new THREE.CylinderGeometry(.34, .34, D - 3 - y, 16).translate(p[0], (D - 3 + y) / 2, p[1]), '#d9d8d2') }) } // 북쪽 1층은 기둥만 있는 그늘
+  for (const line of run(north, inset(ring, .8))) { for (const [y0, y1] of [[D + 5.2, D + 7.6], [D - .2, D + 2.2]]) { s.band(line, y0, y1, 'slats'); for (let i = 2; i < line.length - 2; i += 3) { const a = line[i], c = line[i + 1], d = Math.hypot(c[0] - a[0], c[1] - a[1]); b.add(slab(a, c, .24, [y0 + .5, y0 + .5], [y1 - .3, y1 - .3]), i % 2 ? '#86a6a6' : '#5f7f80'); if (d < .1) continue } } const shut = line.filter(p => !under(p)); if (shut.length > 1) s.band(shut, low - 1, D - 3, 'curtain') }
+  { // 기둥 뒤 갈색 벽과 좁은 창 두 짝씩, 격자 천장, 네모 돌기둥
+    s.band(BACK, low - 1, D - 3, 'slats'); const lip = run(under, inset(ring, .3)).flat(); b.volume([...lip, ...[...BACK].reverse()], D - 3.06, D - 1.7, '#35312f')
+    const pace = (line: Point[], every: number, from: number, act: (p: Point, yaw: number) => void) => { let past = 0, next = from; for (let i = 1; i < line.length; i++) { const a = line[i - 1], c = line[i], d = Math.hypot(c[0] - a[0], c[1] - a[1]); for (; d > .01 && next <= past + d; next += every) { const t = (next - past) / d; act([a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t], -Math.atan2(c[1] - a[1], c[0] - a[0])) } past += d } }
+    pace(BACK, 5.4, 2.6, (p, yaw) => { for (const e of [-.75, .75]) { const x = p[0] + Math.cos(yaw) * e, z = p[1] - Math.sin(yaw) * e, y = ground.at(...p); b.box(.62, 2.9, .16, x, y + 2, z, '#b9bdb9', yaw); for (const [m, h] of [[1.05, .75], [2.35, 1.5]]) b.box(.46, h, .2, x, y + m, z, '#33464a', yaw) } })
+    for (let x = -202; x < -155; x += 1.5) b.box(.07, .05, 3.8, x, D - 3.08, 193.2, '#8b8783'); for (const z of [192.2, 193.7]) b.box(47, .05, .07, -178.5, D - 3.08, z, '#8b8783')
+    pace(lip, 5.8, 1.2, (p, yaw) => { const q = deep(p), l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, x = p[0] + (q[0] - p[0]) / l * .7, z = p[1] + (q[1] - p[1]) / l * .7, y = ground.at(x, z) - .6; b.box(.68, D - 3 - y, .68, x, (D - 3 + y) / 2, z, '#c9beb2', yaw); posts.push({ ring: rect(x - .34, z - .34, x + .34, z + .34), top: D - 3, bottom: y }) })
+    // 지하주차장 들머리 옆 돌벽과 흡기창
+    const side = lip.filter(p => p[0] < -181).map((p): Point => [p[0], p[1] - .1])
+    for (let i = 1; i < side.length; i++) { const a = side[i - 1], c = side[i], g = [ground.at(...a), ground.at(...c)], top = D - 3.95, foot = Math.min(...g) - .5; b.add(slab(a, c, .3, [foot, foot], [top, top]), '#c6c1b6'); b.add(slab(a, c, .4, [top, top], [top + .1, top + .1]), '#dedad0'); posts.push({ ring: [a, c, [c[0], c[1] + .4], [a[0], a[1] + .4]], top, bottom: foot }); const y = Math.max(...g) + .4; if (i % 5 && c[0] < -184 && top - .35 - y > .5) { b.add(slab(a, c, .34, [y, y], [top - .35, top - .35]), '#6d6b66'); for (let h = y + .06; h < top - .4; h += .13) b.add(slab(a, c, .42, [h, h], [h + .06, h + .06]), '#cfcbc2') } }
+  }
   for (const line of run(inner)) { s.band(line, low - 1, L + .02, 'curtain'); s.band(line, L, D - .9, 'front'); s.band(line, D - .9, D + 8, 'curtain', .4); s.band(line, D + 8, D + 11, 'channel') }
   // 동쪽 찻길 쪽 유리 온실과 갈색 벽
   { const y = D - 3.3; s.band([[-143.2, 239], [-139, 239], [-139, 257], [-150, 257]], y - 5, y, 'curtain'); s.band([[-147, 240.4], [-143.2, 239]], y - 5, y, 'slats'); b.volume([[-143.5, 238.7], [-138.7, 238.7], [-138.7, 257.3], [-150, 257.3], [-147.2, 247]], y, y + .35, '#c9c2b2') }
@@ -86,7 +107,7 @@ export function buildLibrary(_: Point[], ground: Ground) {
   lay(-167, 191.6, -153, 206, '#8f8a80'); for (let z = 193; z < 198; z += 2) for (let x = -172; x < -154; x += 2.4) b.box(2, 1.3, .9, x, R + .7, z, '#d7dad8'); for (let x = -159; x < -151.4; x += 2) for (let z = 200; z < 212; z += 2.2) if (x > -156.6 || z < 206) b.box(.9, 1.3, 1.8, x, R + .7, z, '#d7dad8')
   const sky: Point[] = [[-192.6, 221.4], [-190.6, 220.4], [-175, 220.4], [-172.4, 224], [-173.2, 228.4], [-172, 231.4], [-173.6, 237.6], [-190.4, 238], [-193, 228]]; b.volume(sky, R, R + 1, '#dedbd0'); b.volume(inset(sky, .6), R + 1, R + 1.5, '#8fb8b8'); for (let x = -190; x < -174; x += 2.1) b.box(.1, .1, 16, x, R + 1.55, 229.2, '#d9e3e0'); for (let z = 222; z < 238; z += 2.1) b.box(18, .1, .1, -182.4, R + 1.55, z, '#d9e3e0')
   for (const [x, z, r] of [[-195, 224, 1.2], [-195.4, 230, 1], [-194.6, 236, 1.3], [-170, 226, 1.1], [-170.2, 234, 1]]) b.add(new THREE.IcosahedronGeometry(r, 1).scale(1, .7, 1.3).translate(x, R + .5, z), '#5f7a45')
-  const solid = curve(EDGE, 60), solids: Solid[] = [{ ring: solid.map(south), top: D - 1.7 }, { ring: solid, top: R + .6, bottom: D - 1.7 }, { ring: rect(-148, 239, -139, 257), top: D - 2.9 }]
+  const solid = curve(EDGE, 60), solids: Solid[] = [...posts, { ring: solid.map(p => under(p) ? deep(p) : south(p)), top: D - 1.7 }, { ring: solid, top: R + .6, bottom: D - 1.7 }, { ring: rect(-148, 239, -139, 257), top: D - 2.9 }]
   return { meshes: [...b.finish(), ...s.finish()] as THREE.Object3D[], base: ground.at(-198, 256), top: D + 13, roof: R, decks: [] as Deck[], solids, ring: solid }
 }
 
