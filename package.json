@@ -1,7 +1,7 @@
 {
   "name": "mjutime",
   "private": true,
-  "version": "0.2.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
@@ -13,7 +13,11 @@
     "restore:build": "node experiments/geography/restoration/run.mjs build",
     "restore:test": "node --test experiments/geography/restoration/core.test.mjs && python experiments/geography/restoration/test_extract.py && python experiments/geography/restoration/test_cli.py",
     "dev:geo": "vite --config experiments/geography/vite.config.ts",
-    "build:geo": "tsc --project experiments/geography/tsconfig.json && vite build --config experiments/geography/vite.config.ts"
+    "build:geo": "tsc --project experiments/geography/tsconfig.json && vite build --config experiments/geography/vite.config.ts",
+    "check": "node scripts/check.mjs",
+    "shot": "node scripts/shot.mjs",
+    "map:fetch": "node scripts/map/fetch.mjs",
+    "map:build": "python scripts/map/build.py"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.6",

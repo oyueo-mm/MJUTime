@@ -1,8 +1,8 @@
 import { test, expect, type Page } from '@playwright/test'
-import { buildings, CURRENT_YEAR } from '../src/data/history'
+import { buildings, CURRENT_YEAR } from '../../src/history/data/history'
 
 async function ready(page: Page) {
-  await page.goto('./')
+  await page.goto('./history.html')
   await expect(page.locator('canvas[data-webgl="ready"]')).toBeVisible()
   await expect.poll(() => page.evaluate(() => window.__MJUTIME_DEBUG__?.().frame ?? 0)).toBeGreaterThan(2)
 }
@@ -137,7 +137,7 @@ test('playback, resizing, labels, and keyboard navigation', async ({ page }) => 
 
 test('WebGL unavailable still supports text-based exploration', async ({ page }) => {
   await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext })
-  await page.goto('./')
+  await page.goto('./history.html')
   await expect(page.getByText('텍스트로 떠나는 시간 여행')).toBeVisible()
   await expect(page.locator('canvas')).toHaveCount(0)
   await page.getByRole('button', { name: /2006.*인문캠퍼스 생활관 개관/ }).click()

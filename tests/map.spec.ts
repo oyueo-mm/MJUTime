@@ -1,0 +1,44 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const state = (page: Page) => page.evaluate(() => window.__MAP__!())
+const mode = (page: Page, name: string) => page.getByRole('navigation', { name: '보기 방식' }).getByRole('button', { name }).click()
+async function open(page: Page, hash = '') { await page.goto(`./${hash}`); await expect(page.locator('main')).toHaveAttribute('data-status', 'ready', { timeout: 40_000 }) }
+let errors: string[] = []
+test.beforeEach(({ page }) => { errors = []; page.on('pageerror', error => errors.push(error.message)) })
+test.afterEach(() => expect(errors).toEqual([]))
+
+test('첫 화면은 인문캠퍼스, 자연캠퍼스로 바꿀 수 있다', async ({ page }) => {
+  await open(page); expect(await state(page)).toMatchObject({ campus: 'human', missing: [] }); expect((await state(page)).models).toHaveLength(8)
+  await page.getByRole('group', { name: '캠퍼스' }).getByRole('button', { name: /자연/ }).click()
+  await expect.poll(async () => (await state(page)).campus, { timeout: 30_000 }).toBe('nature')
+  expect(await state(page)).toMatchObject({ missing: [] }); await expect(page).toHaveURL(/#nature/)
+})
+test('찾기로 다른 캠퍼스 건물까지 열고 그 앞에서 걷는다', async ({ page }) => {
+  await open(page); await page.getByLabel('건물 찾기').fill('파리바게뜨'); await page.getByRole('navigation', { name: '건물 목록' }).getByRole('button').first().click()
+  await expect(page.getByRole('complementary', { name: '창조예술관' })).toBeVisible(); await expect(page).toHaveURL(/#nature\/n-create/)
+  await expect(page.locator('main')).toHaveAttribute('data-status', 'ready', { timeout: 40_000 })
+  await page.getByRole('button', { name: '여기서 걷기' }).click()
+  await expect.poll(async () => (await state(page)).walking).toBe(true); expect(await state(page)).toMatchObject({ blocked: false })
+  const before = (await state(page)).camera
+  await page.keyboard.down('KeyS'); await expect.poll(async () => { const now = (await state(page)).camera; return Math.hypot(now[0] - before[0], now[2] - before[2]) }).toBeGreaterThan(1.5); await page.keyboard.up('KeyS')
+  expect((await state(page)).blocked).toBe(false)
+  await page.keyboard.press('Escape'); await expect.poll(async () => (await state(page)).walking).toBe(false)
+})
+test('시간여행: 연도에 맞는 건물만 보이고 예전 화면으로 갈 수 있다', async ({ page }) => {
+  await open(page); await mode(page, '시간여행'); await page.getByLabel('연도').fill('1983')
+  await expect.poll(async () => (await state(page)).models.sort()).toEqual(['h-intl', 'h-main', 'h-mirae', 'h-student'])
+  await mode(page, '지도'); await expect.poll(async () => (await state(page)).models.length).toBe(8)
+  await mode(page, '시간여행')
+  for (const name of ['역사 타임머신', '남가좌동 변화 지도']) expect((await page.request.get(new URL((await page.getByRole('link', { name }).getAttribute('href'))!, page.url()).href)).status()).toBe(200)
+})
+test('안내 코스를 끝까지 넘긴다', async ({ page }) => {
+  await open(page); await mode(page, '코스'); const course = page.getByRole('region', { name: '안내 코스' })
+  for (let i = 1; i < 6; i++) await course.getByRole('button', { name: '다음' }).click()
+  await expect(course.getByRole('heading')).toHaveText('MCC관'); await expect(course.getByRole('button', { name: '다음' })).toBeDisabled()
+})
+test('지도의 건물을 눌러 정보를 연다', async ({ page }) => {
+  await open(page, '#human/h-main'); await expect.poll(async () => (await state(page)).flying).toBe(false)
+  await page.getByRole('button', { name: '닫기' }).click()
+  const box = (await page.locator('canvas').boundingBox())!; await page.mouse.click(box.width / 2, box.height / 2)
+  await expect(page.getByRole('complementary')).toBeVisible()
+})

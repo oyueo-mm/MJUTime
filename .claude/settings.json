@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(/dist/**)",
+      "Read(/src/map/data/**)",
+      "Read(/experiments/geography/data/current-map.json)",
+      "Read(/package-lock.json)"
+    ],
+    "ask": [
+      "Bash(git push * main)",
+      "Bash(git push * main *)",
+      "Bash(git push *:main*)",
+      "Bash(git push *--force*)",
+      "PowerShell(git push * main*)",
+      "PowerShell(git push *:main*)",
+      "PowerShell(git push *--force*)"
+    ]
+  }
+}

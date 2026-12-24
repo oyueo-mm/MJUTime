@@ -1,10 +1,10 @@
 import { test,expect } from '@playwright/test'
 import { writeFile } from 'node:fs/promises'
-import { buildings,CURRENT_YEAR } from '../src/data/history'
+import { buildings,CURRENT_YEAR } from '../../src/history/data/history'
 
 test('v0.2 placements, building inspection, confidence and unlabeled silhouettes',async({page},testInfo)=>{
   const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message))
-  await page.goto('./')
+  await page.goto('./history.html')
   await expect(page.locator('canvas[data-webgl="ready"]')).toBeVisible()
   await expect.poll(()=>page.evaluate(()=>window.__MJUTIME_DEBUG__?.().frame??0)).toBeGreaterThan(5)
   const prefix=`test-results/v02-${testInfo.project.name}`
@@ -42,7 +42,7 @@ test('v0.2 placements, building inspection, confidence and unlabeled silhouettes
 })
 
 test('v0.2 measured rendering telemetry',async({page},testInfo)=>{
-  await page.goto('./')
+  await page.goto('./history.html')
   await expect(page.locator('canvas[data-webgl="ready"]')).toBeVisible()
   const results=[]
   for(const campus of ['humanities','nature']){

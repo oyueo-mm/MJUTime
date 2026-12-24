@@ -1,0 +1,44 @@
+# MJUTime — 명지대 3D 지도
+
+설명·보고는 한국어. 목표: 명지대 캠퍼스 3D 지도와 온라인 탐방. 역사는 추가 기능.
+
+## 시작할 때
+`docs/HANDOFF.md`만 읽고 시작. 나머지는 필요할 때 해당 부분만.
+
+| 하려는 일 | 볼 곳 |
+| --- | --- |
+| 건물 이름·층수·시설·코스 | `src/map/campus.ts` |
+| 건물·땅·나무 모양 | `src/map/world.ts`, 방목·MCC는 `landmarks.ts` |
+| 카메라·걷기·이름표 | `src/map/engine.ts` |
+| 화면 | `src/App.tsx`, `src/styles.css` |
+| 지형 계산 | `src/map/geo.ts` |
+| 왜 이렇게 했나 | `docs/DECISIONS.md` |
+| 예전 기능 | `src/history/`, `experiments/geography/` (요청이 있을 때만) |
+
+읽지 않기: `src/map/data/*.json`, `experiments/geography/data/`, `**/generated/`, `package-lock.json`, `dist/`. 필요하면 스크립트로 요약해서 본다.
+
+## 확인: 바꾼 크기만큼
+| 바꾼 것 | 확인 |
+| --- | --- |
+| 문서, 문구 | 없음 또는 타입만 |
+| 건물 정보, 스타일 | `npm run check` + 바뀐 화면 캡처 1장 |
+| 3D, 카메라, 화면 동작 | `npm run check -- --e2e` + 데스크톱·모바일 캡처 |
+| 의존성, 빌드, 예전 기능, main에 올리기 전 | `npm run check -- --full` |
+
+- 화면 캡처: dev 서버를 켜고 `node scripts/shot.mjs <이름> '#nature/n-gym' 걷기 [--mobile]`. 여러 장은 한 장으로 붙여서 본다.
+- `check`는 통과하면 줄 하나, 실패하면 원인 줄만 나온다. 전체 로그를 읽지 않는다.
+- 서로 독립인 명령은 한 번에 같이 돌린다. 기다리면서 반복 조회하지 않는다.
+
+## 지킬 것
+- 화면 글: 짧은 말. 문장보다 단어. 설명조·홍보조 금지.
+- 모르는 값은 지어내지 않는다. 추정은 `guess`에 적으면 화면에 보인다.
+- 학교 홈페이지 사진·안내도 이미지, `.preview/`의 원본은 커밋 금지. 재사용 허락 없음.
+- OpenStreetMap 출처 표시를 지우지 않는다.
+- `main`에 올리면 바로 공개 배포된다. 사용자 승인 뒤에만.
+- 커밋은 파일을 지정해서. `experiments/geography/restoration/generated/`의 8개 파일은 줄바꿈만 달라 수정됨으로 보인다. 커밋하지도 되돌리지도 않는다.
+
+## 끝낼 때
+`docs/HANDOFF.md`를 고쳐 쓴다(덧붙이지 않기, 40줄 이내). 되돌리기 어려운 선택만 `docs/DECISIONS.md`에 한 줄.
+
+## Compact Instructions
+남길 것: 목표, 지금 브랜치, 끝난 일과 다음 일, 승인 대기, 아직 확인 못 한 것.

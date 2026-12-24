@@ -6,5 +6,5 @@ export default defineConfig({
   base: '/MJUTime/',
   plugins: [react(), tailwindcss()],
   test: { include: ['src/**/*.test.ts'] },
-  build: { rollupOptions: { output: { manualChunks: { three: ['three'], scene: ['@react-three/fiber', '@react-three/drei'] } } } },
+  build: { chunkSizeWarningLimit: 1200, rollupOptions: { input: ['index.html', 'history.html', 'geography.html'], output: { manualChunks: { three: ['three'], scene: ['@react-three/fiber', '@react-three/drei'] } } } },
 })
