@@ -1,0 +1,23 @@
+import type { Point } from './campus'
+import type { Look, Sheets } from './library'
+import { slab } from './works'
+import type { Kit } from './yards'
+
+type Rise = (p: Point) => number
+export const mix = (a: Point, c: Point, f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f]
+
+/** 돌담과 그 뒤 흙 */
+export function masonry(k: Kit, s: Sheets) {
+  const walk = k.y
+  /** 돌담 한 줄: 무늬 벽, 갓돌, 부딪힘 */
+  const stone = (line: Point[], top: Rise, low: Rise = p => walk(...p) - .8, t = .5, look: Look = 'granite') => {
+    s.band(line, low, top, look)
+    for (let i = 1; i < line.length; i++) { const a = line[i - 1], c = line[i], d = Math.hypot(c[0] - a[0], c[1] - a[1]); k.b.add(slab(a, c, t, [top(a) - .03, top(c) - .03], [top(a) + .05, top(c) + .05]), '#a3a29c'); k.solid((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, d, t, -Math.atan2(c[1] - a[1], c[0] - a[0]), Math.max(top(a), top(c)), Math.min(low(a), low(c))) }
+  }
+  /** 두 선 사이를 흙으로 잇는다 */
+  const soil = (a: Point[], c: Point[], ya: Rise, yc: Rise, n: number, tone = '#8c8354') => {
+    const along = (line: Point[], f: number) => { const l = line.slice(1).map((p, i) => Math.hypot(p[0] - line[i][0], p[1] - line[i][1])); let d = f * l.reduce((x, y) => x + y, 0); for (let i = 0; i < l.length; i++) { if (d <= l[i] + 1e-6) return mix(line[i], line[i + 1], d / l[i]); d -= l[i] } return line[line.length - 1] }
+    for (let i = 0; i < n; i++) { const p = along(a, i / n), q = along(a, (i + 1) / n), r = along(c, (i + 1) / n), t = along(c, i / n), y = [ya(p), ya(q), yc(r), yc(t)]; k.face([[p[0], y[0], p[1]], [q[0], y[1], q[1]], [r[0], y[2], r[1]], [t[0], y[3], t[1]]], i % 2 ? tone : '#87804f'); k.deck([p, q, r, t], () => (y[0] + y[1] + y[2] + y[3]) / 4) }
+  }
+  return { stone, soil }
+}
