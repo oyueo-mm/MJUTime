@@ -5,6 +5,7 @@ import { FLOOR, SKINS, skin } from './skin'
 import { area, inRing, middle, type Ground, type MapData } from './geo'
 import { buildMcc } from './landmarks'
 import { buildLibrary, TERRACE } from './library'
+import { adminArcade, adminColumns, adminFront, adminHeights, adminHigh, adminLane, adminLow } from './admin'
 import { LANE } from './mirae'
 import { plate } from './plate'
 
@@ -112,10 +113,16 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
         // 남쪽 아랫단은 회색 타일, 옥상 계단실, 숲에서 바로 들어오는 뒷다리
         { const [x, z] = at(.62); b.box(15.4, T - 1.2 - base + 3, .12, x, (T - 1.2 + base - 3) / 2, z - .01, '#a7adb0', turn); for (const s of [.5, .72]) { const [hx, hz] = at(s); b.box(1.9, .55, .1, hx, base + 2.1, hz + .1, '#48575d', turn) } const [ex, ez] = at(.955); b.box(.6, 2.4, .1, ex, base + 1.8, ez + .1, '#48575d', turn) }
         const mid = f.at(.3, .5); b.box(12, 1.1, 9.6, mid[0], top + .55, mid[1], '#7fb592'); break }
-      case 'h-admin': { // 서쪽 끝은 회색 민벽에 좁은 창 한 줄
-        const west = facing(-1, 0), pane = (z: number, h: number, w: number, t: number, tone: string, out: number) => b.box(.1, t, w, -221.2 + (z - 286.6) * .0606 - out, h, z, tone, -.0606); const low = foot([-224, 312]) - .6; base = low - 2.7; top = low + 22.7
-        wall(rings, base, top - 2, 'h-admin', { only: i => !west(i) }); wall(rings, top - 2, top, 'greywall', { only: i => !west(i) }); wall(rings, base, top, 'greywall', { only: west }); roof(rings, top); for (let i = 0; i < 5; i++) { pane(298, low + 2.7 + i * 3.9, 1.9, 3.3, '#3c464c', 0); pane(298, low + 3.35 + i * 3.9, 1.7, 1.7, '#7d959b', .03); pane(298, low + 1.7 + i * 3.9, 1.7, 1, '#566b7a', .03) }
-        pane(308.6, low + 6.1, 1.5, 3.6, '#8b9094', 0); pane(308.4, low + 1.5, 1.4, 3, '#9a9ea1', 0) } plant(rings, top); door(.5, south, 6, '#f5f6f3', 3.4); no([-218.8, 309.85], top - 5.3, .05, 1, '#7d9cc0', 2.1); break
+      case 'h-admin': { // 길 쪽은 휜 기둥 줄 뒤로 1·2층이 물러나고, 맨 위는 하얀 틀만 선 테라스
+        const L = adminLane((x, z) => ground.at(x, z)), h = adminHeights, first = L + .3, high = L + h.top, last = rings[0].length - 1, front = (i: number) => i > 3 && i < last, plain = (i: number) => i === 1 || i === 3, tower: Point[] = [[-178.4, 273.4], [-174.6, 270.6], [-168.3, 278.6], [-171.6, 281.4]], core: Point[] = [[-202.9, 285.6], [-195.6, 279.5], [-190, 286.6], [-198, 294], [-203, 295]]
+        base = L; top = high; b.volume(adminLow, L - 5, first, '#8494a1')
+         wall([adminLow], first, L + h.third, 'greywall', { only: front })
+        wall([adminHigh], first, high, 'h-admin', { only: i => !front(i) && !plain(i) && i !== last }); wall([adminHigh], L + h.terrace, high, 'h-admin', { only: front }); wall(rings, first, high, 'greywall', { only: plain }); wall(rings, L - 5, high, 'greywall', { only: i => i === last }); wall(rings, L + h.third, L + h.terrace, 'h-admin', { only: front })
+        roof([adminHigh], L + h.roof, '#8fb596', '#f3f3f0', .6); for (const ring of [tower, core]) { wall([ring], ring === tower ? L : L + h.roof, L + 20.3, 'greywall'); roof([ring], L + 20.2, '#8fb596', '#f3f3f0', .35) }
+        const pane = (z: number, y: number, w: number, t: number, tone: string, out: number) => b.box(.1, t, w, -221.2 + (z - 286.6) * .0606 - out, y, z, tone, -.0606); for (let i = 0; i < 5; i++) { const y = L + 2 + i * 3.65; pane(298, y, 1.9, 2.9, '#3c464c', 0); pane(298, y + .5, 1.7, 1.6, '#7d959b', .03); pane(298, y - .9, 1.7, .9, '#566b7a', .03) }
+        for (let k = 0; k < 4; k++) for (const f of [.24, .74]) { const x = -202.9 + 7.6 * f, z = 285.6 - 6.4 * f, y = L + 1.9 + k * 3.65; b.box(1.3, k ? 1.2 : 1.1, .1, x - .02, y, z - .02, '#4f5f63', .7); b.box(.06, 1.2, .14, x - .02, y, z - .02, '#dfe3e2', .7) }
+        group.add(...adminFront(b, L)); for (let i = 0; i < 2; i++) for (let j = 0; j < 9; j++) b.box(1.5, .9, .9, -196.4 + j * 1.5 + i * 1.1, L + h.roof + .5, 299 - j * 1.22 + i * 1.3, '#c9cecd', .69)
+        no([-218.8, 309.85], high - 5.3, .05, 1, '#7d9cc0', 2.1); solids.push({ ring: adminLow, top: high }, { ring: rings[0], top: high, bottom: L + 7.2 }, { ring: tower, top: L + 20.3 }, ...adminColumns().map(ring => ({ ring, top: high }))); decks.push({ ring: adminArcade, at: () => L + .15 }); roofAt = high; break }
       case 'h-dorm': { // 앞마당 높이의 하얀 아래층, 벽돌 여섯 층, 하얀 꼭대기와 내민 처마
         const T = foot([-284.4, 230]) + 3.7, low = T + 3.7, high = low + 6 * 3.1; base = T; top = high + 5.4; wall(rings, base, low, 'dormwhite'); wall(rings, low, high, 'h-dorm'); wall(rings, high, top, 'dormwhite'); lip(rings[0], low - .15, .4, '#efece4', .3); lip(rings[0], high - .1, .25, '#efece4', .2)
         roof(rings, top, '#d8d6cf', '#cfdccb'); b.volume(scaled(rings[0], 1.012), top - .3, top + .1, '#dcd9cf'); plant(rings, top, '#e9e4d9')

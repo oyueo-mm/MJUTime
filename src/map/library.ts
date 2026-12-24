@@ -12,14 +12,15 @@ import type { Kit } from './yards'
 export const TERRACE: Point = [-250, 254]
 export const terrace = (y: (x: number, z: number) => number) => y(...TERRACE) + .04
 
-type Look = 'channel' | 'curtain' | 'slats' | 'louvre' | 'rubble' | 'ashlar'
+export type Look = 'granite' | 'channel' | 'curtain' | 'slats' | 'louvre' | 'rubble' | 'ashlar'
 /** 벽지 한 장이 덮는 너비와 높이(m) */
-const SIZE: Record<Look, [number, number]> = { channel: [2.4, 4.4], curtain: [2.6, 3.6], slats: [1.6, 3], louvre: [2, .9], rubble: [2.4, 2.4], ashlar: [3, 3] }
+const SIZE: Record<Look, [number, number]> = { granite: [3.2, 1.6], channel: [2.4, 4.4], curtain: [2.6, 3.6], slats: [1.6, 3], louvre: [2, .9], rubble: [2.4, 2.4], ashlar: [3, 3] }
 const papers = new Map<Look, THREE.MeshStandardMaterial>()
 function paper(look: Look) {
   const known = papers.get(look); if (known) return known
   const c = document.createElement('canvas'), n = c.width = c.height = 256, p = c.getContext('2d')!; let seed = 11; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }, box = (x: number, y: number, w: number, h: number, tone: string) => { p.fillStyle = tone; p.fillRect(x, y, w, h) }
-  if (look === 'channel') { box(0, 0, n, n, '#a9cdbd'); for (let i = 0; i < 9; i++) { const x = i * n / 9; box(x, 0, n / 9, n, `hsl(${150 + r() * 10} ${22 + r() * 8}% ${72 + r() * 8}%)`); box(x, 0, 3, n, '#7fa898'); box(x + 5, 0, 3, n, '#dcefe5') } box(0, 0, n, 7, '#e3ece6'); box(0, 7, n, 3, '#7d9f92') }
+  if (look === 'granite') { box(0, 0, n, n, '#4f4f4b'); for (let j = 0; j < 4; j++) { const h = n / 4, shift = j % 2 * n / 8; for (let i = -1; i < 4; i++) { const x = i * n / 4 + shift + r() * 8, w = n / 4 - 3; for (const q of [0, n]) box(x + q * (i < 0 ? 1 : 0), j * h + 2, w, h - 4, `hsl(${40 + r() * 30} ${3 + r() * 5}% ${40 + r() * 17}%)`) } } for (let i = 0; i < 900; i++) box(r() * n, r() * n, 2, 2, r() > .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.09)') }
+  else if (look === 'channel') { box(0, 0, n, n, '#a9cdbd'); for (let i = 0; i < 9; i++) { const x = i * n / 9; box(x, 0, n / 9, n, `hsl(${150 + r() * 10} ${22 + r() * 8}% ${72 + r() * 8}%)`); box(x, 0, 3, n, '#7fa898'); box(x + 5, 0, 3, n, '#dcefe5') } box(0, 0, n, 7, '#e3ece6'); box(0, 7, n, 3, '#7d9f92') }
   else if (look === 'curtain') { const g = p.createLinearGradient(0, 0, 0, n); g.addColorStop(0, '#8fb3ad'); g.addColorStop(.6, '#638a87'); g.addColorStop(1, '#4b6d6c'); p.fillStyle = g; p.fillRect(0, 0, n, n); box(n / 2, 0, n / 2, n, 'rgba(210,232,224,.12)'); for (const x of [0, n / 2]) box(x, 0, 7, n, '#d4dbd6'); for (const y of [0, n * .3]) box(0, y, n, 6, '#d4dbd6') }
   else if (look === 'slats') for (let i = 0; i < 16; i++) { box(i * 16, 0, 16, n, `hsl(${8 + r() * 8} ${38 + r() * 8}% ${22 + r() * 9}%)`); box(i * 16, 0, 5, n, '#2a1815') }
   else if (look === 'louvre') for (let i = 0; i < 6; i++) { const h = n / 6; box(0, i * h, n, h, '#d2cbb9'); box(0, i * h, n, h * .28, '#efe9da'); box(0, i * h + h * .74, n, h * .26, '#7d776a') }
@@ -30,7 +31,7 @@ function paper(look: Look) {
 }
 type Rise = number | ((p: Point) => number)
 /** 무늬 붙은 벽을 모아 종류마다 한 덩어리로 만든다 */
-class Sheets {
+export class Sheets {
   private readonly parts = new Map<Look, THREE.BufferGeometry[]>()
   /** 선을 따라 세운 벽. 아랫면과 윗면 높이는 자리마다 다를 수 있다 */
   band(line: Point[], low: Rise, high: Rise, look: Look, from = 0) {
@@ -113,7 +114,7 @@ export function humanMiddle(k: Kit) {
   { const x = -197.5, z = 253.2, yaw = -.95, gy = k.y(-199, 254.4), n: Point = [Math.sin(yaw), Math.cos(yaw)], u: Point = [Math.cos(yaw), -Math.sin(yaw)], at = (a: number, d: number): Point => [x + u[0] * a + n[0] * d, z + u[1] * a + n[1] * d]
     { const [px, pz] = at(0, .15); k.b.box(6.4, 3.1, .3, px, gy + 1.5, pz, '#39474a', yaw) } for (const a of [-3.2, -1.6, 0, 1.6, 3.2]) { const [px, pz] = at(a, .34); k.b.box(.1, 3.1, .1, px, gy + 1.5, pz, '#d4dbd6', yaw) } { const [px, pz] = at(0, .34); k.b.box(6.5, .12, .1, px, gy + 2.4, pz, '#d4dbd6', yaw); k.b.box(6.6, .5, .4, px, gy + 3.3, pz, '#5a6a6b', yaw) } k.sign('BANGMOK LIBRARY', ...at(0, .58), 3.3, .3, yaw, '#eef2f0', undefined, gy)
     const [mx, mz]: Point = [-197, 262.4], my = k.y(mx, mz); k.b.box(1.5, 5.6, .7, mx, my + 2.8, mz, '#1f2450', yaw); for (const d of [.37, -.37]) { const m = plate('LIBRARY', .95, '#ffffff'); m.position.set(mx + n[0] * d, my + 2.9, mz + n[1] * d); m.rotation.set(0, yaw + (d < 0 ? Math.PI : 0), -Math.PI / 2, 'YXZ'); k.out.push(m) } k.blocks.push({ ring: rect(mx - .8, mz - .8, mx + .8, mz + .8), top: my + 5.6, bottom: my - 1 })
-    for (let i = 0; i < 8; i++) k.box(-212 + i * 2.6, 258.6 + i * .5, .5, .45, .5, '#2f3133', .1, 0, true) }
+  }
 
   // 국제관 서쪽 현관: 계단, 하얀 벽으로 감싼 경사로, 짙은 차양
   { const T = D + 1.2, x0 = -245.9, white = '#f0f1ee'; k.b.box(.12, 2.75, 3.1, x0 - .02, T + 1.38, 247.85, '#33464a'); for (const z of [246.3, 247.3, 248.4, 249.4]) k.b.box(.14, 2.75, .1, x0 - .06, T + 1.38, z, '#a9b3b4'); k.b.box(.14, .1, 3.1, x0 - .06, T + 2.1, 247.85, '#a9b3b4')
