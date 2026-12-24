@@ -11,6 +11,7 @@
 - 자연: `src/map/nature/`에 장소마다 파일 하나. 건물은 `nature/buildings.ts`, 평평한 땅 `nature/pads.ts`. 자연은 다른 스레드(클라우드)가 맡아 옴
 - 잰 높이로 땅 고르기: `works.ts`의 `PADS`. 뒤에 적은 것이 앞의 것을 덮음. 벽 앞 땅은 벽 뒤 2.4m까지 넣어야 땅이 벽을 안 뚫음
 - 자연 땅: 거리뷰로 잰 도로 높이 517곳을 `nature/heights.ts`가 불러올 때 입힘. OSM 건물·운동장은 항공사진과 7m 어긋나 `geo.ts`가 옮기고, 어긋난 길은 `nature/roads.ts`가 옮김. 숲 자리는 `nature/woods.ts`(항공사진), 5공학관 앞 주차장과 가운데 찻길은 `nature/main.ts`, 종합운동장과 세거리는 `nature/stadium.ts`, 바깥길과 버스 주차장(넓이 어림)은 `nature/outer.ts`, 북문 옆 코트와 서쪽 테니스장은 `nature/courts.ts`
+- 함박관·산학협력관 `nature/hambak.ts`, 1·5공학관 `nature/eng.ts`와 안마당 `nature/quad.ts`: 학교 드론 영상에서 카메라 자리를 풀어 창 자리와 층 높이를 다시 잼(오차 1~2m). 나무와 산학협력관 북서쪽 비탈은 어림
 - 자연 나머지: 채플·공학관·함박관 둘레 `nature/more.ts`, 3공학관 `eng3.ts`, 4공학관·실험동·테니스장 `labs.ts`, 생활관 `dorm.ts`. 뒤편 땅은 건물 처마 수평선으로 차의 기울기를 빼고 맞춤(`heights.ts` 끝 두 묶음)
 - 재는 도구: `scripts/survey/`(점 맞추기 `tri.py`, 떠 있는 조각 찾기 `float.mjs`, 걸어 보기 `go.mjs`, 속도 `walkperf.mjs`). 거리뷰를 여는 스크립트는 이 PC의 `.preview/`에만 있고 커밋하지 않음
 - 이 PC에만: 측량 등고선으로 만든 인문 땅. `.preview/local/human-topo.json`, `.preview/live`에 들어 있음. `TOPO=1 python scripts/map/build.py`로 다시 만듦. 횡단보도·신호등·정류장·차선·보도
