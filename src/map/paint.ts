@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { CampusId, Point } from './campus'
 import { inRing, middle, type MapData } from './geo'
 import { shift, type Street } from './street'
+import { WOODS } from './nature/woods'
 import { YARDS, type Floor } from './yards'
 
 const PALETTE = {
@@ -87,6 +88,7 @@ export class Painter {
     const stone = fine ? pattern('stone') : '#c9c5b9', brick = fine ? pattern('brick') : '#c3a392', pink = fine ? pattern('pink') : '#c9a79c'
     for (const a of data.areas) if (['wood', 'scrub'].includes(a.k)) fill(a.p, p.wood)
     fill(data.site, campus === 'human' && fine ? pattern('stone') : p.site)
+    if (campus === 'nature') for (const w of WOODS) fill(w.ring, '#6d7d4b')
     for (const a of data.areas) if (['park', 'garden', 'grass', 'grassland', 'playground', 'farmland', 'allotments'].includes(a.k)) fill(a.p, p.grass)
     if (campus === 'human') for (const ring of GREENS) { fill(ring, p.grass); if (fine && seen(ring)) line(ring, .28, '#a5a198', true) }
     for (const ring of PAVED[campus]) fill(ring, campus === 'human' ? brick : stone)
