@@ -264,13 +264,13 @@ export class Engine {
 
   private listen() {
     const canvas = this.renderer.domElement, signal = this.abort.signal; let down: { x: number; y: number; id: number; moved: number; at: number } | null = null
-    const look = (dx: number, dy: number, touch: boolean) => { const k = (touch ? .0052 : .0032) * this.camera.fov / 62; this.walker.look(-dx * k, touch ? dy * k * .8 : -dy * k); this.dirty = true }
+    const look = (dx: number, dy: number, touch: boolean) => { const k = (touch ? .0052 : .0032) * this.camera.fov / 62; this.walker.look(-dx * k, -dy * k * (touch ? .8 : 1)); this.dirty = true }
     canvas.addEventListener('pointerdown', event => { if (this.walking) this.events.onTouch(); if (down || this.locked) return; down = { x: event.clientX, y: event.clientY, id: event.pointerId, moved: 0, at: event.timeStamp }; if (this.walking) { canvas.setPointerCapture(event.pointerId); canvas.style.cursor = 'grabbing' } }, { signal })
     canvas.addEventListener('pointermove', event => {
       if (this.locked) { if (this.walking) look(event.movementX, event.movementY, false); return }
       if (!down || down.id !== event.pointerId) return
       const dx = event.clientX - down.x, dy = event.clientY - down.y; down.moved += Math.abs(dx) + Math.abs(dy); down.x = event.clientX; down.y = event.clientY
-      if (this.walking && down.moved > 4) look(dx, dy, true) // 옆으로 끄는 쪽을 바라본다
+      if (this.walking && down.moved > 4) look(dx, dy, true) // 끄는 쪽을 바라본다. F로 고정했을 때와 같은 방향
     }, { signal })
     const up = (event: PointerEvent) => { if (!down || down.id !== event.pointerId) return; const tap = down.moved < 8 && event.timeStamp - down.at < 500 && event.button === 0; down = null; if (this.walking) canvas.style.cursor = ''; if (tap && event.type === 'pointerup') this.pick(event) }
     canvas.addEventListener('pointerup', up, { signal }); canvas.addEventListener('pointercancel', up, { signal })
