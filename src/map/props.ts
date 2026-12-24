@@ -45,19 +45,10 @@ export function furnish(campus: CampusId, data: MapData, street: Street, ground:
   // 말뚝: 큰길 횡단보도 앞
   const posts = campus === 'human' ? street.crossings.filter(c => c.w > 8 && inRing(c.x, c.z, [[-330, 260], [-90, 260], [-90, 470], [-330, 470]])).flatMap(c => { const v: Point = [-c.u[1], c.u[0]]; return [-1, 1].flatMap(s => [-1.5, 0, 1.5].map(k => { const x = c.x + v[0] * s * (c.w / 2 + 1.5) + c.u[0] * k, z = c.z + v[1] * s * (c.w / 2 + 1.5) + c.u[1] * k; return { x, y: at(x, z), z } })) }) : []
   if (posts.length) out.push(scatter([[rod(.09, .8), '#c9ccca'], [rod(.095, .1, 0, .6), '#e3b52f']], posts))
-  if (campus === 'nature') { stands(b, at); stage(b, at); hanok(b, at) }
+  if (campus === 'nature') { stage(b, at); hanok(b, at) }
   const meshes = b.finish(); meshes.forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); void data; return [...out, ...meshes]
 }
 type At = (x: number, z: number) => number
-/** 운동장 서쪽 관중석. 단 수는 항공사진을 보고 어림. */
-function stands(b: Builder, at: At) {
-  const a: Point = [277, -246], c: Point = [346, -141], d = Math.hypot(c[0] - a[0], c[1] - a[1]), u: Point = [(c[0] - a[0]) / d, (c[1] - a[1]) / d], out: Point = [-u[1], u[0]], angle = -Math.atan2(u[1], u[0]), y = at(333, -215), parts = 9
-  for (let row = 0; row < 9; row++) for (let part = 0; part < parts; part++) {
-    const along = d * (part + .5) / parts, away = 1 + row * 1, x = a[0] + u[0] * along + out[0] * away, z = a[1] + u[1] * along + out[1] * away, h = .5 + row * .5, mid = part === 4
-    b.box(d / parts - 1.2, h + 2, 1.02, x, y + h / 2 - 1, z, '#cfccc2', angle); if (!mid) b.box(d / parts - 1.6, .3, .4, x, y + h + .15, z, [0, 1, 7, 8].includes(part) ? '#4c79b3' : '#4f9166', angle)
-  }
-  const x = a[0] + u[0] * d / 2 + out[0] * 6, z = a[1] + u[1] * d / 2 + out[1] * 6; b.box(d / parts, 4.4, 8, x, y + 5, z, '#ded9cc', angle); b.box(d / parts + 1.4, .4, 10, x, y + 7.4, z, '#3f74b5', angle); b.box(d / parts - 1, 1.6, 8.1, x, y + 5.7, z, '#5f868c', angle)
-}
 /** 야외 무대: 흰 막 지붕과 반원 객석 */
 function stage(b: Builder, at: At) {
   const x = -186, z = 240, y = at(x, z); b.add(new THREE.CylinderGeometry(9, 9.4, 1.1, 28).translate(x, y + .4, z), '#c8c3b6'); for (let i = 0; i < 4; i++) { const g = new THREE.ConeGeometry(4.6, 4.2, 4, 1, true).scale(1.5, 1, .55).translate(x + 1.5, y + 6.4, z - 6 + i * 4); b.add(g, i % 2 ? '#eceeed' : '#fafbfa'); b.add(rod(.12, 5.4, x + 7, y, z - 6 + i * 4), '#8d9599') }
