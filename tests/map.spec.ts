@@ -63,6 +63,13 @@ test('앞으로 걸어도 벽을 뚫지 않는다', async ({ page }) => {
   await page.keyboard.down('KeyW'); await page.waitForTimeout(6000); await page.keyboard.up('KeyW')
   const now = await state(page); expect(now.blocked).toBe(false); expect(Math.abs(now.level - level)).toBeLessThan(15)
 })
+test('달리기는 눌러 켜고 다시 눌러 끈다', async ({ page }) => {
+  await open(page); await mode(page, '걷기'); await expect.poll(async () => (await state(page)).walking).toBe(true)
+  const run = page.getByRole('button', { name: '달리기' }), pressed = (on: boolean) => expect(run).toHaveAttribute('aria-pressed', String(on))
+  await pressed(false); await run.click(); await pressed(true); await page.keyboard.down('KeyW'); await page.waitForTimeout(300); await page.keyboard.up('KeyW'); await pressed(true)
+  await page.keyboard.press('Shift'); await pressed(false); await page.keyboard.press('Shift'); await pressed(true)
+  await page.getByRole('button', { name: '걷기 끝내기' }).click(); await mode(page, '걷기'); await pressed(false)
+})
 test('계절과 조작법', async ({ page }) => {
   await open(page); await page.getByRole('button', { name: /^여름/ }).click(); expect((await state(page)).season).toBe('autumn')
   await page.getByRole('button', { name: '조작법' }).click(); const help = page.getByRole('dialog', { name: '조작법' }); await expect(help.getByText('East Asian Buildings')).toBeVisible()

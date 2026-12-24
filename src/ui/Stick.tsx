@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useRef, useState, type PointerEvent } from 'react'
 import { ChevronsUp, Footprints } from 'lucide-react'
 
 /** 왼쪽 아래 어디든 누르면 거기서 스틱이 나온다. */
@@ -15,11 +15,9 @@ export function Stick({ onMove }: { onMove: (x: number, y: number) => void }) {
 }
 
 /** 오른쪽 아래 단추. 달리기는 켜고 끄고, 점프는 누를 때마다. */
-export function Moves({ onJump, onRun }: { onJump: () => void; onRun: (on: boolean) => void }) {
-  const [run, setRun] = useState(false), end = useRef(onRun); end.current = onRun
-  useEffect(() => () => end.current(false), [])
+export function Moves({ run, onJump, onRun }: { run: boolean; onJump: () => void; onRun: () => void }) {
   return <div className="moves">
-    <button aria-label="달리기" aria-pressed={run} onPointerDown={event => { event.preventDefault(); setRun(!run); onRun(!run) }}><Footprints size={20} /></button>
+    <button aria-label="달리기" aria-pressed={run} onPointerDown={event => { event.preventDefault(); onRun() }}><Footprints size={20} /></button>
     <button aria-label="점프" onPointerDown={event => { event.preventDefault(); onJump() }}><ChevronsUp size={27} /></button>
   </div>
 }

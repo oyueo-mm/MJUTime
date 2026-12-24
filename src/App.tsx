@@ -47,7 +47,7 @@ export default function App() {
   const [stop, setStop] = useState(0), [year, setYear] = useState(NOW), [playing, setPlaying] = useState(false), [touring, setTouring] = useState<number | null>(null)
   const [time, setTime] = useState<Time>(() => TIMES.find(item => item[0] === saved('mju-time'))?.[0] ?? 'day'), [guide, setGuide] = useState(() => !saved('mju-guide')), [toast, setToast] = useState('')
   const [trip, setTrip] = useState<Trip>(start.trip ?? { from: 'gate', to: '' }), [path, setPath] = useState<Path | null>(null), [tourPath, setTourPath] = useState<Path | null>(null)
-  const [season, setSeason] = useState<Season>(() => SEASONS.find(item => item[0] === saved('mju-season'))?.[0] ?? 'summer'), [help, setHelp] = useState(false), [locked, setLocked] = useState(false), [turning, setTurning] = useState(false), [walked, setWalked] = useState(false)
+  const [season, setSeason] = useState<Season>(() => SEASONS.find(item => item[0] === saved('mju-season'))?.[0] ?? 'summer'), [help, setHelp] = useState(false), [locked, setLocked] = useState(false), [running, setRunning] = useState(false), [turning, setTurning] = useState(false), [walked, setWalked] = useState(false)
   const info = campuses[campus], place = selected ? byId.get(selected) ?? null : null, results = useMemo(() => search(query, campus), [query, campus])
   const walkFrom = useRef<string | undefined>(undefined), walkPath = useRef<Path | null>(null), pending = useRef<string | null>(start.place), modeNow = useRef(mode), drawMini = useRef<((pose: Pose) => void) | null>(null)
   modeNow.current = mode; const campusNow = useRef(campus), timeNow = useRef(time), seasonNow = useRef(season); campusNow.current = campus; timeNow.current = time; seasonNow.current = season
@@ -60,7 +60,7 @@ export default function App() {
       const created: Engine = new Engine(host.current!, layer.current!, {
         onSelect: id => { if (modeNow.current === 'route') { if (id) setTrip(value => ({ ...value, to: id })) } else if (modeNow.current !== 'walk') setSelected(id) },
         onNear: setNear, onHeading: degrees => { if (needle.current) needle.current.style.transform = `rotate(${-degrees}deg)` },
-        onPose: (x, z, yaw) => drawMini.current?.({ x, z, yaw }), onTour: left => setTouring(left === null ? null : Math.ceil(left / 10) * 10), onTouch: () => { if (modeNow.current === 'walk') setWalked(true); else { setGuide(false); save('mju-guide', '1') } }, onLock: setLocked,
+        onPose: (x, z, yaw) => drawMini.current?.({ x, z, yaw }), onTour: left => setTouring(left === null ? null : Math.ceil(left / 10) * 10), onTouch: () => { if (modeNow.current === 'walk') setWalked(true); else { setGuide(false); save('mju-guide', '1') } }, onLock: setLocked, onRun: setRunning,
         onLost: () => { // 끊기면 보던 자리를 기억해 두고 가볍게 다시 연다
           spotBack.current = { campus: campusNow.current, at: created.where() }; lite.current = true
           const now = Date.now(); losses.current = [...losses.current.filter(at => now - at < 60_000), now]
@@ -195,12 +195,12 @@ export default function App() {
     {mode === 'walk' && <>
       <div className="near">{touring !== null ? <b>도착까지 {touring}m</b> : nearPlace ? <><b>{nearPlace.name}</b> 앞{nearPlace.inside && <span>{nearPlace.inside.slice(0, 2).join(' · ')}</span>}</> : info.name}<button aria-label="걷기 끝내기" onClick={back}><X size={16} /></button></div>
       {status === 'ready' && engine.current && <MiniMap engine={engine.current} path={walkPath.current} listen={listen} onJump={(x, z) => engine.current?.jump(x, z)} />}
-{locked ? <><i className="cross" aria-hidden /><p className="hint">Esc로 마우스 풀기</p></> : <>
-        {!walked && <p className="hint">{touch ? '왼쪽 스틱으로 걷기 · 화면을 끌어 둘러보기' : 'W A S D 걷기 · 끌어서 둘러보기 · Shift 뛰기 · Space 점프'}</p>}
-        {!touch && <button className="look" onClick={() => engine.current?.lock()}><MousePointer2 size={15} />마우스로 둘러보기<kbd>F</kbd></button>}
+{locked ? <><i className="cross" aria-hidden /><p className="hint">Esc로 마우스 풀기{running && ' · 달리는 중'}</p></> : <>
+        {!walked && <p className="hint">{touch ? '왼쪽 스틱으로 걷기 · 화면을 끌어 둘러보기' : 'W A S D 걷기 · 끌어서 둘러보기 · Shift 달리기 켜고 끄기 · Space 점프'}</p>}
+        {!touch && <div className="looks"><button className="look" onClick={() => engine.current?.lock()}><MousePointer2 size={15} />마우스로 둘러보기<kbd>F</kbd></button><button className="look" aria-pressed={running} onClick={event => { event.currentTarget.blur(); engine.current?.setRun() }}><Footprints size={15} />달리기<kbd>Shift</kbd></button></div>}
       </>}
       <Stick onMove={(x, y) => engine.current?.setStick(x, y)} />
-      {touch && <Moves onJump={() => engine.current?.hop()} onRun={on => engine.current?.setRun(on)} />}
+      {touch && <Moves run={running} onJump={() => engine.current?.hop()} onRun={() => engine.current?.setRun()} />}
     </>}
 
     {mode === 'route' && <RouteSheet campus={campus} trip={trip} path={path} onChange={setTrip} onShare={share} onFollow={() => path && change('walk', undefined, path)} />}
