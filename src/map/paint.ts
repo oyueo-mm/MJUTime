@@ -112,6 +112,8 @@ export class Painter {
     }
     const joints = new Map<string, { p: Point; n: number; w: number }>(); for (const l of drive) l.p.forEach((q, i) => { const key = q.join(), have = joints.get(key) ?? { p: q, n: 0, w: 0 }; have.n += i && i < l.p.length - 1 ? 2 : 1; have.w = Math.max(have.w, l.w); joints.set(key, have) })
     c.lineCap = 'round'; for (const l of drive) l.p.forEach((q, i) => { const j = joints.get(q.join())!; if (j.n < 3) return; const color = l.side || l.campus ? '#74777a' : '#85878a'; for (const n of [l.p[i - 1], l.p[i + 1]]) if (n) { const d = Math.hypot(n[0] - q[0], n[1] - q[1]) || 1, t = Math.min(1, (j.w / 2 + .6) / d); line([q, [q[0] + (n[0] - q[0]) * t, q[1] + (n[1] - q[1]) * t]], l.w - .02, color) } })
+    const open = data.areas.filter(a => a.k === 'pitch' && seen(a.p) && !(campus === 'nature' && a.s === 'volleyball') && !this.skip.some(ring => inRing(...middle(a.p), ring)))
+    const bowl = open.filter(a => !a.s && a.p.length > 6); for (const a of bowl) fill(a.p, '#a79f8b') // 트랙을 품은 운동장 터
     c.lineCap = 'round'
     for (const { ring, look } of YARDS[campus].floors) if (seen(ring)) { if (look !== 'asphalt') line(ring, .3, look === 'grass' ? '#d2cfc6' : look === 'shade' ? '#7e8653' : '#a9a498', true); fill(ring, look === 'grass' ? p.grass : look === 'asphalt' ? '#74777a' : fine ? pattern(look) : FLAT[look]) }
     if (campus === 'human' && fine) for (const [x, z, kind] of YARDS.human.trees) if (kind === 8) { const ring = grate([x, z]); if (ring && seen(ring)) { line(ring, .16, '#8f918e', true); fill(ring, '#55585a') } }
@@ -132,8 +134,6 @@ export class Painter {
     if (fine) this.wear(c, drive.map(l => l.p))
     if (street.median.length && seen(street.median)) { line(street.median, .9, '#c9c5bb', true); fill(street.median, fine ? pattern('brick') : FLAT.brick) }
     for (const a of data.areas) if (a.k === 'water' && seen(a.p)) { fill(a.p, '#5d7f7c'); line(a.p, 2.2, '#a39c82', true) }
-    const open = data.areas.filter(a => a.k === 'pitch' && seen(a.p) && !this.skip.some(ring => inRing(...middle(a.p), ring)))
-    const bowl = open.filter(a => !a.s && a.p.length > 6); for (const a of bowl) fill(a.p, '#a79f8b') // 트랙을 품은 운동장 터
     for (const a of data.areas) if (a.k === 'track' && seen(a.p)) { fill(a.p, '#b4583f'); const m = middle(a.p); for (const k of [.985, .962, .939, .916, .893]) line(a.p.map(([x, z]): Point => [m[0] + (x - m[0]) * k, m[1] + (z - m[1]) * k]), .09 + cell * .5, '#f1ede4cc', true) }
     for (const a of open) if (!bowl.includes(a)) court(c, a.p, a.s)
     // 건물 발치의 그늘
