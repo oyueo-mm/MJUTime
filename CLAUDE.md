@@ -11,7 +11,7 @@
 | 건물 모양 | `src/map/buildings.ts`, 도서관·MCC는 `landmarks.ts`, 벽과 창은 `skin.ts` |
 | 땅 그림·하늘·나무 | `src/map/paint.ts`, `sky.ts`, `trees.ts` |
 | 길 폭·횡단보도·신호등 자리 | `src/map/street.ts`, 길가 물건은 `props.ts` |
-| 인문 광장·길가 | `src/map/yards.ts`, 장소별 `gate`·`library`·`mirae`·`admin`·`pond`·`woods`·`side`·`park.ts` |
+| 인문 광장·길가 | `src/map/yards.ts`, 장소별 `gate`·`avenue`·`main`·`bookside`·`dormside`·`library`·`mirae`·`admin`·`pond`·`woods`·`side`·`park.ts` |
 | 자연 장소 | `src/map/nature/` |
 | 땅 고르기, 재는 도구 | `src/map/works.ts`의 `PADS`, `scripts/survey/` |
 | 길찾기 | `src/map/route.ts` |
