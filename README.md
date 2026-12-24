@@ -26,6 +26,7 @@ Chromium이 없고 Chrome이 있으면 `PLAYWRIGHT_CHANNEL=chrome`.
 | --- | --- | --- |
 | 건물 윤곽, 길, 운동장 | [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) | 제2공학관·방목기념관은 없어서 눈대중으로 넣음 |
 | 빠진 주변 건물 | [East Asian Buildings](https://doi.org/10.5281/zenodo.8174931), Shi 외 (CC BY 4.0) | Overture Maps를 거쳐 받음. 위치만 있고 높이는 어림 |
+| 그래도 빈 주택가 | 없음 | 골목 방향과 집 크기만 맞춰 채운 어림(`scripts/map/infill.py`). 진짜 윤곽이 아님 |
 | 땅 높이 | [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) + [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) | © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018, EU·ESA 제공. 원자료가 30m 간격이라 길과 터를 따라 다듬음. 옹벽은 정확하지 않음 |
 | 횡단보도, 신호등, 정류장 | 인문은 OpenStreetMap | 자연 횡단보도와 길 폭·차선은 항공사진과 거리뷰를 보고 어림 |
 | 인문 층수·준공 | 학교 시설 현황(2023) | |

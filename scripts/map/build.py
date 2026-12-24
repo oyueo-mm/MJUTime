@@ -7,6 +7,7 @@ from xml.etree import ElementTree as ET
 import cv2
 import numpy as np
 from PIL import Image
+from infill import SKIP, infill
 
 RAW = Path('.preview/geo'); OUT = Path(os.environ.get('OUT', 'src/map/data'))
 CAMPUS = {
@@ -189,6 +190,8 @@ for key, c in CAMPUS.items():
             if not inside(mid) or cv2.contourArea(mine) < 25 or hit(campus, mid) or crosses(mid): continue
             if any(abs(b[0][0] - mid[0]) < 160 and abs(b[0][1] - mid[1]) < 160 and (any(hit(b, q) for q in p + [mid]) or any(hit(mine, q) for q in b)) for b in known): continue
             buildings.append({'id': f'e{n}', 'p': p})
+    buildings += infill(key, box, site, buildings, roads, areas)  # 그래도 빈 주택가는 어림으로
+    areas = [{'k': 'grass', 'p': ring} for ring in SKIP.get(key, [])[:2]] + areas  # 아파트 단지의 녹지
     back = lambda x, z: (x / k + lon0, -z / 111320 + lat0); mcc = next((b['p'] for b in buildings if b['id'] == '1127358152'), None)
     topo = RAW / f'topo-{key}.json'; topo = json.loads(topo.read_text()) if os.environ.get('TOPO') and topo.exists() else None  # 측량 등고선. 해외 공개가 되는지 확인 전이라 켤 때만 쓰고 커밋하지 않는다
     H = terrain(box, back, buildings, roads, areas, mcc, topo); H, detail = coarse(H, box, site); grid = np.round(H * 20).astype(int); size = len(grid)

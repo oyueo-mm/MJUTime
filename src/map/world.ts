@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { campuses, placesOf, stateAt, type CampusId, type Point } from './campus'
 import { Builder, toShape } from './builder'
 import { buildPlace, walls, type Deck, type Model } from './buildings'
-import { area, Ground, inRing, middle, type MapData } from './geo'
+import { area, edgeDistance, Ground, inRing, middle, type MapData } from './geo'
 import { Painter } from './paint'
 import { furnish, lampMeshes, lampSpots, parkCars } from './props'
 import { Paths, type Path } from './route'
@@ -163,10 +163,11 @@ function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string
   const paint = (g: THREE.BufferGeometry, color: string) => { tint.set(color); const count = g.getAttribute('position').count, values = new Float32Array(count * 3); for (let i = 0; i < count; i++) values.set([tint.r, tint.g, tint.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(values, 3)); return g }
   data.buildings.forEach((building, i) => {
     if (named.has(building.id) || campus === 'nature' && Math.hypot(building.p[0][0] - 51, building.p[0][1] + 352) < 9) return // 정문 안내소는 yards.ts
-    const levels = building.p.map(foot), base = levels.reduce((s, v) => s + v, 0) / levels.length, size = Math.abs(area(building.p)), height = building.h ?? (size < 40 ? 3.8 : 7.6 + i * 7 % 3 * 3.4), top = base + height, tall = height > 26
+    const levels = building.p.map(foot), base = levels.reduce((s, v) => s + v, 0) / levels.length, size = Math.abs(area(building.p)), close = inRing(...building.p[0], data.site) || edgeDistance(...building.p[0], data.site) < 150, height = building.h ?? (size < 40 ? 3.8 : 7.6 + i * 7 % 3 * 3.4), top = base + height, tall = height > 26
     const wall = tall ? (campus === 'human' ? ['#e9dfcc', '#d9a273', '#e6e1d6', '#b98d74'] : ['#e8e6df', '#e3e4e2', '#e9e2d4', '#e8e6df'])[i % 4] : campus === 'human' ? ['#b88470', '#cdb99f', '#ab7a66', '#d8d2c4', '#c39b7f', '#c4c3bd', '#b38a76'][i * 5 % 7] : ['#d9d3c5', '#c8c7c1', '#c9b194', '#d5d6d3'][i % 4], roof = tall ? '#b9bab4' : campus === 'human' ? ['#6d9b7a', '#7aa585', '#a9aaa3', '#648f74', '#b4aea1'][i * 3 % 5] : ['#a9aaa3', '#7f9f8b', '#b8b2a6'][i % 3]
     sides.push(paint(walls([building.p], { base, top, bay: SKINS.around.bay, foot, down: true, id: i % 97, shop: height > 5 ? streetSide : undefined }), wall))
     const flat = new THREE.ShapeGeometry(toShape(building.p)).rotateX(-Math.PI / 2).translate(0, top - .35, 0).toNonIndexed(); flat.deleteAttribute('uv'); roofs.push(paint(flat, roof))
+    if (!close && !tall) { each(building.p, top); return } // 캠퍼스에서 먼 집은 난간과 옥탑 없이
     building.p.forEach((p, k) => { const q = building.p[(k + 1) % building.p.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d > 1) b.box(d + .2, .7, .22, (p[0] + q[0]) / 2, top - .1, (p[1] + q[1]) / 2, tall ? '#dcdad3' : wall, -Math.atan2(q[1] - p[1], q[0] - p[0])) })
     const m = middle(building.p); if (size > 75 && inRing(...m, building.p)) { const a = -Math.atan2(building.p[1][1] - building.p[0][1], building.p[1][0] - building.p[0][0]), k = tall ? 1.7 : 1; b.box(3.4 * k, 2.5 * k, 3 * k, m[0], top + 1.1 * k, m[1], wall, a); if (!tall && i % 2) b.add(new THREE.CylinderGeometry(.75, .8, 1.3, 9).translate(m[0] + 2.6, top + .4, m[1] + 1), ['#e0c14c', '#5d8fc0'][i % 4 >> 1]) }
     each(building.p, top)
