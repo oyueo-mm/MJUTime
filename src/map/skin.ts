@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import type { SkinId } from './campus'
 
 export const FLOOR = 3.6
-export type Surface = 'plain' | 'brick' | 'tile' | 'slate' | 'rib' | 'panel' | 'louver'
-const SURFACES: Surface[] = ['plain', 'brick', 'tile', 'slate', 'rib', 'panel', 'louver']
+export type Surface = 'plain' | 'brick' | 'tile' | 'slate' | 'rib' | 'panel' | 'louver' | 'stack' | 'board'
+const SURFACES: Surface[] = ['plain', 'brick', 'tile', 'slate', 'rib', 'panel', 'louver', 'stack', 'board']
 interface Look {
   wall: string; band: string; glass: string; roof: string; surface: Surface
   /** 창 한 칸: 칸 너비, 창이 차지하는 비율(0이면 창 없음), 창턱 높이, 창 높이(m) */
@@ -72,6 +72,9 @@ export const SKINS: Record<SkinId | 'around', Look> = {
   welfare: { ...punch, wall: '#d3d0c8', band: '#dedbd4', glass: sky, roof: '#c9ccc4', surface: 'panel', wide: 0 },
   greyslit: { ...punch, wall: '#a3a6a6', band: '#b3b6b5', glass: '#4a5a64', roof: '#cfd1cd', surface: 'panel', bay: 3, wide: .3, sill: .7, tall: 2, deep: .2, split: [1, 1], floor: 3.2 },
   redblank: { ...punch, wall: '#a25c48', band: '#8b5140', glass: sky, roof: '#c9c6bb', surface: 'brick', bay: 7, wide: .4, sill: .8, tall: 2.2, deep: .3, split: [3, 1], floor: 4 },
+  ivorytile: { ...punch, wall: '#dcdbc8', band: '#dcdbc8', glass: sky, roof: '#58b594', surface: 'stack', wide: 0 },
+  mintboard: { ...punch, wall: '#a5dcca', band: '#a5dcca', glass: sky, roof: '#4a524f', surface: 'board', wide: 0 },
+  camel: { ...punch, wall: '#d2bd9b', band: '#d2bd9b', glass: sky, roof: '#58b594', surface: 'plain', wide: 0 },
   gymcream: { ...punch, wall: '#d9cfb1', band: '#d9cfb1', glass: sky, roof: '#a9a798', surface: 'tile', wide: 0 },
   gymband: { ...strip, wall: '#c9c3ac', band: '#b9b7aa', glass: '#7fa39d', roof: '#a9a798', surface: 'plain', bay: 1.75, wide: .9, sill: .12, tall: 1.9, deep: .15, split: [1, 1], frame: '#3f4648', floor: 2.3 },
   gymband2: { ...strip, wall: '#c9c3ac', band: '#b9b7aa', glass: '#7fa39d', roof: '#a9a798', surface: 'plain', bay: 1.75, wide: .92, sill: .1, tall: 1, deep: .12, split: [1, 1], frame: '#4f5a5b', floor: 1.4 },
@@ -121,6 +124,8 @@ vec3 kFace(vec3 c,vec2 p,float e){
   else if(kKind==3||kKind==5){vec2 z=kKind==3?vec2(.6,.3):vec2(1.2,.6),b=p/z;if(kKind==3)b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);float m=min(min(f.x,1.-f.x)*z.x,min(f.y,1.-f.y)*z.y),n=1.-smoothstep(.03,.14,e);c*=1.+(kh(floor(b))-.5)*(kKind==3?.24:.08)*n;c*=1.-(1.-smoothstep(.005,.014,m))*n*.3;}
   else if(kKind==4)c*=1.-.16*smoothstep(.3,.5,abs(fract(p.x/.32)-.5))*(1.-smoothstep(.06,.2,e));
   else if(kKind==6){float n=1.-smoothstep(.05,.16,e);c*=1.-.5*smoothstep(.28,.5,abs(fract(p.y/.24)-.5))*n-.12*(1.-n);}
+  else if(kKind==7){vec2 b=p/vec2(.21,.4),f=fract(b);float m=min(min(f.x,1.-f.x)*.21,min(f.y,1.-f.y)*.4),n=1.-smoothstep(.03,.12,e);c*=1.+(kh(floor(b))-.5)*.08*n;c*=1.-(1.-smoothstep(.008,.022,m))*n*.42-.08*(1.-n);}
+  else if(kKind==8){float n=1.-smoothstep(.05,.16,e);c*=1.-(1.-smoothstep(.02,.05,fract(p.y/.32)*.32))*n*.22;}
   return c*(1.+(kn(p*17.)-.5)*.07*near);
 }`
 const BODY = `

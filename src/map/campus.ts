@@ -1,6 +1,6 @@
 export type CampusId = 'human' | 'nature'
 export type Point = [number, number]
-type NatureSkin = 'beige' | 'greycon' | 'shopfront' | 'cream2' | 'welfare' | 'greyslit' | 'slateblank' | 'darkpanel' | 'louver' | 'bluewall' | 'sandwall' | 'redblank' | 'gymcream' | 'gymband' | 'gymband2' | 'scigrid' | 'mjgrid'
+type NatureSkin = 'ivorytile' | 'mintboard' | 'camel' | 'beige' | 'greycon' | 'shopfront' | 'cream2' | 'welfare' | 'greyslit' | 'slateblank' | 'darkpanel' | 'louver' | 'bluewall' | 'sandwall' | 'redblank' | 'gymcream' | 'gymband' | 'gymband2' | 'scigrid' | 'mjgrid'
 export type SkinId = NatureSkin | 'h-main' | 'adminback' | 'mccbrick' | 'mccwall' | 'mccdeck' | 'mccshop' | 'pinktile' | 'gymtile' | 'gymstone' | 'drum' | 'h-student' | 'clayface' | 'h-mirae' | 'miraebrick' | 'miraetop' | 'h-intl' | 'intltop' | 'dormwhite' | 'blank' | 'greywall' | 'balcony' | 'h-admin' | 'h-dorm' | 'cream' | 'white' | 'brick' | 'base' | 'stripes' | 'tiles' | 'slate' | 'tall' | 'darkbase' | 'pillars' | 'stone' | 'slabs' | 'sparse' | 'teal' | 'frames' | 'slits' | 'glass' | 'grid' | 'solid' | 'shed' | 'dorm' | 'pinkbase' | 'hanok'
 
 export interface Place {
@@ -93,12 +93,12 @@ export const places: Place[] = [
   { id: 'n-myeongjin', campus: 'nature', name: '명진당', no: '3', alias: ['도서관', '자연도서관', '박물관'], osm: ['778045619'], rings: [[[139.2, -105], [102.6, -82], [133.2, -34.6], [169.6, -57]]], floors: 6, below: 1, opened: '1984-09', use: '도서관·박물관', inside: ['학생식당 지하', '세븐일레븐 지하', '복사실 4층', '박물관 6층'], skin: 'frames' },
   { id: 'n-eng1', campus: 'nature', name: '제1공학관', no: '4', alias: ['1공학관', '공학관'], rings: [[[-25.4, -93.6], [-13.4, -76.6], [57.6, -122.8], [46, -140]]], floors: 5, below: 1, opened: '1982-12', use: '강의동', inside: ['복사실 1층'], skin: 'stripes' },
   { id: 'n-eng5', campus: 'nature', name: '제5공학관', no: '5', alias: ['5공학관', 'IT관'], rings: [[[27, -80.4], [70, -13.6], [85.6, -24], [42.6, -90.8], [46.6, -95.6], [39.4, -107.4], [22.4, -99.8], [21.2, -99], [30, -85], [26, -82]]], floors: 7, opened: '1985-11', use: '강의동', inside: ['복사실 1층'], skin: 'tall' },
-  { id: 'n-culture', campus: 'nature', name: '체육문화관', no: '6', alias: ['예체능관'], rings: [[[301, -76], [321.4, -88], [324.4, -86.4], [329, -89], [334.4, -84.4], [338, -82], [349.6, -64], [351.4, -58], [354.2, -50.6], [349, -45.6], [328, -33.4], [320.4, -48.6], [338.8, -61], [331, -72.6], [313, -62]]], floors: 4, opened: '1990-05', use: '강의동', skin: 'stone' },
+  { id: 'n-culture', campus: 'nature', name: '체육문화관', no: '6', alias: ['예체능관'], rings: [[[335.2, -82.9], [348.7, -61.4], [340.9, -56.5], [346.8, -47], [326, -34.2], [318.6, -50.4], [336.6, -61.4], [329.1, -73], [310.7, -61.8], [298.9, -75.7], [319.6, -88.4], [326.5, -77.4]]], floors: 4, opened: '1990-05', use: '강의동', skin: 'stone' },
   { id: 'n-gym', campus: 'nature', name: '체육관', no: '7', rings: [[[277, -70.6], [252, -54.6], [246.4, -26], [262, -1], [291.6, 4.6], [316.6, -11], [323, -40], [306, -64.6]]], floors: 4, below: 1, opened: '1990-05', use: '체육관', skin: 'solid', guess: '지붕 경사는 안내도를 보고 어림' },
   { id: 'n-eng2', campus: 'nature', name: '제2공학관', no: '8', alias: ['2공학관', '에코바이오관'], rings: [[[-47.3, -31.7], [-32.3, -41.3], [9.7, 24.3], [-5.3, 34.3]]], floors: 8, below: 1, opened: '1992-02', use: '강의동', skin: 'tiles' },
   { id: 'n-hambak', campus: 'nature', name: '함박관', no: '9', osm: ['778045625', '778045627', '778045628'], rings: [[[108.4, 44.8], [121, 64], [130.4, 58], [138.6, 73.6], [175.6, 49.6], [167, 35], [174, 28.6], [161, 9]]], floors: 5, below: 1, opened: '1997-05', use: '강의동', inside: ['청년제빵소 3층', '세븐일레븐 3층'], skin: 'slabs' },
-  { id: 'n-athlete', campus: 'nature', name: '명승관', no: '10', alias: ['선수숙소'], osm: ['778045649'], floors: 3, use: '선수 숙소', skin: 'cream', guess: NO_FLOORS },
-  { id: 'n-rotc', campus: 'nature', name: '학군단', no: '11', alias: ['ROTC'], osm: ['778045645'], floors: 2, use: '학군단', skin: 'brick', guess: NO_FLOORS },
+  { id: 'n-athlete', campus: 'nature', name: '명승관', no: '10', alias: ['선수숙소'], osm: ['778045649'], floors: 3, use: '선수 숙소', skin: 'camel', guess: '뒷면은 어림' },
+  { id: 'n-rotc', campus: 'nature', name: '학군단', no: '11', alias: ['ROTC'], osm: ['778045645'], floors: 2, use: '학군단', skin: 'mintboard', guess: '뒷면은 어림' },
   { id: 'n-design', campus: 'nature', name: '디자인조형센터', no: '12', alias: ['건축관', '디자인관', '건축대학'], osm: ['778045636', '778045637'], floors: 3, below: 1, opened: '1997-02', use: '건축·디자인', inside: ['CAFEING 1층'], skin: 'cream' },
   { id: 'n-eng4', campus: 'nature', name: '제4공학관', no: '13', alias: ['4공학관', '토목환경관'], osm: ['778045640'], floors: 3, below: 1, opened: '2000-03', use: '강의동', skin: 'pillars' },
   { id: 'n-lab14', campus: 'nature', name: '구조재료실험동', no: '14', osm: ['778045643'], floors: 2, use: '실험동', skin: 'shed', guess: NO_FLOORS },
