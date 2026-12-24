@@ -26,7 +26,7 @@ export function furnish(campus: CampusId, data: MapData, street: Street, ground:
     for (const s of [-1, 1]) {
       const x = c.x + v[0] * s * (c.w / 2 + 1.3) + c.u[0] * 2.6, z = c.z + v[1] * s * (c.w / 2 + 1.3) + c.u[1] * 2.6, y = at(x, z), yaw = Math.atan2(-v[0] * s, -v[1] * s)
       b.add(rod(.07, 3.1, x, y, z), '#b9bec0'); bulb(x + Math.sin(yaw) * .2, y + 2.65, z + Math.cos(yaw) * .2, yaw, ['#e0402f', '#2fc46b'], 1, true)
-      const px = c.x + v[0] * s * (c.w / 2 + 1.1) + c.u[0] * s * 5.4, pz = c.z + v[1] * s * (c.w / 2 + 1.1) + c.u[1] * s * 5.4, py = at(px, pz), face = Math.atan2(c.u[0] * s, c.u[1] * s), arm = c.w * .42
+      const px = c.x + v[0] * s * (c.w / 2 + 1.1) + c.u[0] * s * 5.4, pz = c.z + v[1] * s * (c.w / 2 + 1.1) + c.u[1] * s * 5.4, py = at(px, pz), way = c.drawn ? -s : s, face = Math.atan2(c.u[0] * way, c.u[1] * way), arm = c.w * .42
       b.add(rod(.12, 6.4, px, py, pz, .16), '#b9bec0'); b.box(.12, .12, arm, px - v[0] * s * arm / 2, py + 6.1, pz - v[1] * s * arm / 2, '#b9bec0', Math.atan2(v[0], v[1])); bulb(px - v[0] * s * arm, py + 5.85, pz - v[1] * s * arm, face, ['#e0402f', '#e8b53a', '#2fc46b'], 0, false)
     }
   }
@@ -37,7 +37,7 @@ export function furnish(campus: CampusId, data: MapData, street: Street, ground:
     for (const a of [-1.9, 1.9]) { const [x, z] = put(a, -.9); b.box(.1, 2.5, .1, x, y + 1.25, z, '#4a5257', s.yaw) } { const [x, z] = put(0, -.5); b.box(4.4, .12, 1.7, x, y + 2.55, z, '#4a5257', s.yaw) } { const [x, z] = put(0, -1); b.box(4, 1.7, .05, x, y + 1.35, z, '#8cc0c4', s.yaw) } { const [x, z] = put(0, -.6); b.box(2.6, .1, .45, x, y + .48, z, '#a87950', s.yaw) }
   }
   // 거북골로 가운데 울타리: 검정·노랑 기둥
-  for (let i = 1; i < street.fence.length; i++) { const p = street.fence[i - 1], q = street.fence[i], d = Math.hypot(q[0] - p[0], q[1] - p[1]), a = -Math.atan2(q[1] - p[1], q[0] - p[0]), n = Math.floor(d / 2); for (let k = 0; k <= n; k++) { const x = p[0] + (q[0] - p[0]) * k / n, z = p[1] + (q[1] - p[1]) * k / n, y = at(x, z); b.add(rod(.07, .85, x, y, z), '#2a2c2e'); for (const h of [.35, .62]) b.add(rod(.075, .12, x, y + h, z), '#e3b52f'); if (k < n) for (const h of [.4, .72]) b.box(d / n, .05, .05, x + (q[0] - p[0]) / n / 2, at(x, z) + h, z + (q[1] - p[1]) / n / 2, '#33373a', a) } }
+  for (const [p, q] of street.fence) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), a = -Math.atan2(q[1] - p[1], q[0] - p[0]), n = Math.floor(d / 2); for (let k = 0; k <= n; k++) { const x = p[0] + (q[0] - p[0]) * k / n, z = p[1] + (q[1] - p[1]) * k / n, y = at(x, z); b.add(rod(.07, .85, x, y, z), '#2a2c2e'); for (const h of [.35, .62]) b.add(rod(.075, .12, x, y + h, z), '#e3b52f'); if (k < n) for (const h of [.4, .72]) b.box(d / n, .05, .05, x + (q[0] - p[0]) / n / 2, at(x, z) + h, z + (q[1] - p[1]) / n / 2, '#33373a', a) } }
   // 긴 의자
   const seats: { x: number; y: number; z: number; yaw: number }[] = [], sit = (x: number, z: number, yaw: number) => { if (free(x, z)) seats.push({ x, y: at(x, z), z, yaw }) }
   if (campus === 'nature') { for (const [x, z, a] of [[112, -30, .55], [118, -22, .55], [104, -26, .55], [150, -160, 2.6], [158, -164, 2.6], [170, -148, -.5], [96, 44, 1], [60, -36, .55], [38, -16, .55], [72, -118, 2.2], [108, -148, 1], [100, -130, 1], [226, 44, .5]]) sit(x, z, a) } else for (const [x, z, a] of [[-287, 291, 0], [-279, 291, 0], [-258, 302, .9], [-252, 312, .9], [-339, 433, 0], [-322, 433, 0], [-348, 446, .6], [-312, 425, 0], [-236, 326, 2.4]]) sit(x, z, a)

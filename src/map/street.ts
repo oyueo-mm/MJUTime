@@ -1,16 +1,17 @@
 import type { CampusId, Point } from './campus'
+import { AVENUE_CROSS, AVENUE_FENCE, AVENUE_WORDS } from './avenue'
 import { inRing, type MapData } from './geo'
 
 /** 길 폭(m) */
 export const ROAD: Record<string, number> = { trunk: 16, trunk_link: 8, primary: 15, secondary: 12, tertiary: 10, residential: 6, unclassified: 6, service: 5.5, pedestrian: 5, living_street: 5, footway: 2.4, steps: 2.4, path: 1.6, track: 2.6, cycleway: 2.4 }
-export interface Lane { k: string; p: Point[]; w: number; /** 옆 보도 폭 */ side: number; /** 가운데 노란 선 */ mid: boolean; /** 차로 점선 */ lanes: number; /** 가장자리 노란 선. 1과 -1은 한쪽만 */ edge: boolean | 1 | -1; campus: boolean; box: number[] }
+export interface Lane { k: string; p: Point[]; w: number; /** 옆 보도 폭 */ side: number; /** 가운데 노란 선 */ mid: boolean; /** 차로 점선 */ lanes: number; /** 가장자리 노란 선. 1과 -1은 한쪽만 */ edge: boolean | 1 | -1; campus: boolean; box: number[]; /** 선을 손으로 그린 큰길 */ drawn?: boolean }
 /** 길을 가로지르는 줄무늬. u는 차가 가는 방향 */
-export interface Crossing { x: number; z: number; u: Point; w: number; depth: number; hump: boolean; signal: boolean }
-export interface Street { lanes: Lane[]; crossings: Crossing[]; signals: { x: number; z: number; u: Point; w: number }[]; stops: { x: number; z: number; yaw: number; name: string }[]; words: { x: number; z: number; u: Point; text: string }[]; median: Point[]; fence: Point[] }
+export interface Crossing { x: number; z: number; u: Point; w: number; depth: number; hump: boolean; signal: boolean; /** 정지선을 손으로 그린 곳 */ drawn?: boolean }
+export interface Street { lanes: Lane[]; crossings: Crossing[]; signals: { x: number; z: number; u: Point; w: number }[]; stops: { x: number; z: number; yaw: number; name: string }[]; words: { x: number; z: number; u: Point; text: string }[]; median: Point[]; fence: Point[][] }
 
 /** 지나는 점으로 고른 길의 폭과 선. 항공사진과 거리뷰를 보고 잰 어림값. */
 const SPECIAL: Record<CampusId, { near: Point; w: number; side?: number; mid?: boolean; edge?: boolean | 1 | -1 }[]> = {
-  human: [{ near: [-249, 375.4], w: 14, side: 4.6, mid: true }, { near: [-241, 319.5], w: 12.5 }, { near: [-234.6, 297], w: 8, edge: true }, { near: [-226.3, 295], w: 6.5, edge: true }, { near: [-252, 270], w: 5.8, mid: false }, { near: [-284.4, 235], w: 8.4 }, { near: [-219.4, 225], w: 7.2, mid: false, edge: false }, { near: [-355, 297.3], w: 5, edge: -1 }, { near: [-447.5, 340], w: 8, side: 3, mid: true, edge: true }, { near: [-183.9, 303], w: 5.9, edge: true }],
+  human: [{ near: [-380, 494.8], w: 14, side: 4.6, mid: true }, { near: [-241, 319.5], w: 12.5 }, { near: [-234.6, 297], w: 8, edge: true }, { near: [-226.3, 295], w: 6.5, edge: true }, { near: [-252, 270], w: 5.8, mid: false }, { near: [-284.4, 235], w: 8.4 }, { near: [-219.4, 225], w: 7.2, mid: false, edge: false }, { near: [-355, 297.3], w: 5, edge: -1 }, { near: [-447.5, 340], w: 8, side: 3, mid: true, edge: true }, { near: [-183.9, 303], w: 5.9, edge: true }],
   nature: [
     { near: [76, -320], w: 16, side: 3, mid: false, edge: true }, { near: [171, -91.5], w: 14, side: 2.4, mid: true }, { near: [51, 28.8], w: 14, side: 1.6, mid: true }, { near: [381, -109], w: 9, side: 1.6, mid: true },
     { near: [5, -144], w: 10, side: 2, mid: true }, { near: [105, 124], w: 8, mid: true }, { near: [-23, 87], w: 6 }, { near: [-260, -163], w: 7, mid: true }, { near: [-238, 208], w: 7, mid: true },
@@ -28,24 +29,25 @@ const boxOf = (p: Point[], m: number) => [Math.min(...p.map(q => q[0])) - m, Mat
 
 export function readStreet(campus: CampusId, data: MapData): Street {
   const lanes = data.roads.map((r): Lane => {
+    if (r.w) return { k: r.k, p: r.p, w: r.w, side: 4.2, mid: false, lanes: 0, edge: false, campus: false, box: boxOf(r.p, r.w / 2 + 5.2), drawn: true }
     const special = SPECIAL[campus].find(s => r.p.some((p, i) => i && near(s.near, r.p[i - 1], p).d < 2.5) && (ROAD[r.k] ?? 3) >= 5), w = special?.w ?? ROAD[r.k] ?? 3, inside = r.p.filter(p => inRing(...p, data.site)).length > r.p.length / 2
     const big = w >= 9, side = special?.side ?? (['secondary', 'tertiary', 'primary'].includes(r.k) ? 2.6 : 0)
     return { k: r.k, p: r.p, w, side, mid: special?.mid ?? (big && !r.one && r.k !== 'trunk'), lanes: w > 11.4 && !inside || r.k === 'trunk' ? Math.round(w / 3.3) : 0, edge: special?.edge ?? (big && r.k !== 'trunk'), campus: inside, box: boxOf(r.p, w / 2 + side + 1) }
   })
   const drive = lanes.filter(l => l.w >= 5 && l.k !== 'pedestrian')
   const onto = (p: Point, reach: number) => { let best: ReturnType<typeof near> & { lane: Lane } | null = null; for (const lane of drive) if (p[0] > lane.box[0] - reach && p[0] < lane.box[2] + reach && p[1] > lane.box[1] - reach && p[1] < lane.box[3] + reach) for (let i = 1; i < lane.p.length; i++) { const hit = near(p, lane.p[i - 1], lane.p[i]); if (hit.d < reach && (!best || hit.d < best.d - .1 || hit.d < best.d + .1 && lane.w > best.lane.w)) best = { ...hit, lane } } return best }
-  const crossings: Crossing[] = []
-  for (const [x, z, signal] of data.marks.cross) { if (campus === 'nature' && DRAWN.some(ring => inRing(x, z, ring))) continue; const hit = onto([x, z], 5); if (hit && !crossings.some(c => Math.hypot(c.x - hit.x, c.z - hit.z) < 7)) crossings.push({ x: hit.x, z: hit.z, u: hit.u, w: hit.lane.w - .6, depth: hit.lane.w > 8 ? 4 : 3, hump: false, signal: Boolean(signal) }) }
+  const crossings: Crossing[] = campus === 'human' ? AVENUE_CROSS.map(c => ({ ...c })) : []
+  for (const [x, z, signal] of data.marks.cross) { if (campus === 'nature' && DRAWN.some(ring => inRing(x, z, ring))) continue; const hit = onto([x, z], 5); if (hit && !hit.lane.drawn && !crossings.some(c => Math.hypot(c.x - hit.x, c.z - hit.z) < 7)) crossings.push({ x: hit.x, z: hit.z, u: hit.u, w: hit.lane.w - .6, depth: hit.lane.w > 8 ? 4 : 3, hump: false, signal: Boolean(signal) }) }
   if (campus === 'nature') for (const [x, z, w, depth, hump] of HAND) { const hit = onto([x, z], 14); if (hit) crossings.push({ x: hit.x, z: hit.z, u: hit.u, w: Math.min(w, hit.lane.w - .6), depth, hump: Boolean(hump), signal: false }) }
   const signals = data.marks.signal.map(p => { const hit = onto(p, 12); return { x: hit?.x ?? p[0], z: hit?.z ?? p[1], u: hit?.u ?? [1, 0] as Point, w: hit?.lane.w ?? 10 } })
   for (const s of signals) { // 신호등 옆 횡단보도는 신호로 건넌다
-    const c = crossings.filter(c => Math.hypot(c.x - s.x, c.z - s.z) < 26).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0]; if (c) { c.signal = true; c.depth = 6 }
+    const c = crossings.filter(c => Math.hypot(c.x - s.x, c.z - s.z) < 26).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0]; if (c && !c.signal) { c.signal = true; c.depth = 6 }
   }
   const stops = data.marks.bus.map(([x, z, name]) => { const hit = onto([x, z], 16); return { x, z, yaw: hit ? Math.atan2(hit.x - x, hit.z - z) : 0, name } })
   const words: Street['words'] = [], say = (p: Point, text: string, flip = false) => { const hit = onto(p, 6); if (hit) words.push({ x: hit.x, z: hit.z, u: flip ? [-hit.u[0], -hit.u[1]] : hit.u, text }) }
-  if (campus === 'nature') { say([215, -15], '30') } else say([-275, 404], '30', true)
+  if (campus === 'nature') { say([215, -15], '30') } else for (const { at, u, text } of AVENUE_WORDS) words.push({ x: at[0], z: at[1], u, text })
   // 거북골로 가운데 울타리
-  const median: Point[] = [], fence: Point[] = campus === 'human' ? [[-259, 386], [-290, 412], [-345, 458]].map(p => { const hit = onto(p as Point, 9); return hit ? [hit.x, hit.z] : p as Point }) : []
+  const median: Point[] = [], fence = campus === 'human' ? AVENUE_FENCE : []
   return { lanes, crossings, signals, stops, words, median, fence }
 }
 export const shift = (line: Point[], by: number): Point[] => line.map(([x, z], i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [x - (b[1] - a[1]) / d * by, z + (b[0] - a[0]) / d * by] })

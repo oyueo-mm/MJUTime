@@ -3,6 +3,7 @@ import type { CampusId, Point } from './campus'
 import { inRing, middle, type MapData } from './geo'
 import { shift, type Street } from './street'
 import { WOODS } from './nature/woods'
+import { grate } from './avenue'
 import { YARDS, type Floor } from './yards'
 
 const PALETTE = {
@@ -99,7 +100,7 @@ export class Painter {
     for (const l of walk) { const dirt = ['path', 'track'].includes(l.k); line(l.p, l.w + .5, dirt ? '#b7a57d55' : '#a9a498'); line(l.p, l.w, dirt ? '#bfac84' : l.k === 'pedestrian' ? stone : stone) }
     for (const l of walk) if (l.k === 'steps') { c.lineCap = 'butt'; c.setLineDash([.32, .06]); line(l.p, l.w, '#c4bfb2'); c.setLineDash([.06, .32]); line(l.p, l.w, '#6d695f'); c.setLineDash([]); c.lineCap = 'round' }
     // 보도, 연석, 아스팔트 순서로 겹친다
-    for (const l of drive) if (l.side) { line(l.p, l.w + l.side * 2 + .5, '#a39f94'); line(l.p, l.w + l.side * 2, campus === 'nature' ? brick : stone); if (campus === 'human') line(l.p, l.w + 2.6, pink) }
+    for (const l of drive) if (l.side) { line(l.p, l.w + l.side * 2 + .5, '#a39f94'); line(l.p, l.w + l.side * 2, campus === 'nature' ? brick : stone); if (campus === 'human') { if (l.drawn) line(shift(l.p, -l.w / 2 - 1.4), 2.4, pink); else line(l.p, l.w + 2.6, pink) } }
     for (const l of drive) { line(l.p, l.w + .9, '#8a877e'); line(l.p, l.w + .55, l.side || l.campus ? '#d2cfc6' : '#b8b5ab') }
     for (const l of drive) line(l.p, l.w, l.side || l.campus ? '#74777a' : '#85878a')
     // 차선. 교차로 안은 지운다.
@@ -113,13 +114,14 @@ export class Painter {
     c.lineCap = 'round'; for (const l of drive) l.p.forEach((q, i) => { const j = joints.get(q.join())!; if (j.n < 3) return; const color = l.side || l.campus ? '#74777a' : '#85878a'; for (const n of [l.p[i - 1], l.p[i + 1]]) if (n) { const d = Math.hypot(n[0] - q[0], n[1] - q[1]) || 1, t = Math.min(1, (j.w / 2 + .6) / d); line([q, [q[0] + (n[0] - q[0]) * t, q[1] + (n[1] - q[1]) * t]], l.w - .02, color) } })
     c.lineCap = 'round'
     for (const { ring, look } of YARDS[campus].floors) if (seen(ring)) { if (look !== 'asphalt') line(ring, .3, look === 'grass' ? '#d2cfc6' : look === 'shade' ? '#7e8653' : '#a9a498', true); fill(ring, look === 'grass' ? p.grass : look === 'asphalt' ? '#74777a' : fine ? pattern(look) : FLAT[look]) }
+    if (campus === 'human' && fine) for (const [x, z, kind] of YARDS.human.trees) if (kind === 8) { const ring = grate([x, z]); if (ring && seen(ring)) { line(ring, .16, '#8f918e', true); fill(ring, '#55585a') } }
     c.lineCap = 'butt'
-    for (const { x, z, u, w, depth, hump } of street.crossings) {
+    for (const { x, z, u, w, depth, hump, drawn } of street.crossings) {
       if (x < at.x - 12 || x > at.x + at.size + 12 || z < at.z - 12 || z > at.z + at.size + 12) continue
       const v: Point = [-u[1], u[0]], spot = (a: number, b: number): Point => [x + u[0] * a + v[0] * b, z + u[1] * a + v[1] * b], n = Math.max(3, Math.round(w / 1.05))
       if (hump) fill([spot(-depth / 2, -w / 2), spot(depth / 2, -w / 2), spot(depth / 2, w / 2), spot(-depth / 2, w / 2)], '#7d7a70')
       for (let i = 0; i < n; i++) { const b = -w / 2 + w * (i + .5) / n, lean = hump ? depth * .22 : 0; if (hump && i % 2) continue; line([spot(-depth / 2, b - lean), spot(depth / 2, b + lean)], hump ? .75 : .5, hump ? '#e0b43a' : white) }
-      if (!hump && w > 7) for (const s of [-1, 1]) line([spot(s * (depth / 2 + 2), s > 0 ? -w / 2 + .5 : .3), spot(s * (depth / 2 + 2), s > 0 ? -.3 : w / 2 - .5)], .42, white) // 정지선
+      if (!hump && !drawn && w > 7) for (const s of [-1, 1]) line([spot(s * (depth / 2 + 2), s > 0 ? -w / 2 + .5 : .3), spot(s * (depth / 2 + 2), s > 0 ? -.3 : w / 2 - .5)], .42, white) // 정지선
       if (campus === 'human' && w > 7) for (const s of [-1, 1]) fill([spot(-depth / 2, s * (w / 2 + .5)), spot(depth / 2, s * (w / 2 + .5)), spot(depth / 2, s * (w / 2 + 1.1)), spot(-depth / 2, s * (w / 2 + 1.1))], '#e3b92f') // 점자블록
     }
     if (cell < .3) for (const { x, z, u, text } of street.words) { c.save(); c.translate(x, z); c.rotate(Math.atan2(u[1], u[0]) + Math.PI / 2); c.scale(1, 2.3); c.fillStyle = white; c.font = '700 1.7px "Malgun Gothic",sans-serif'; c.textAlign = 'center'; c.fillText(text, 0, 0); c.restore() }

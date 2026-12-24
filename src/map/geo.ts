@@ -1,3 +1,4 @@
+import { straighten } from './avenue'
 import { refit } from './park'
 import type { CampusId, Point } from './campus'
 
@@ -7,12 +8,12 @@ export interface MapData {
   terrain: { size: number; step: number; detail: number[]; delta: number[] }
   marks: { cross: [number, number, number][]; signal: Point[]; bus: [number, number, string][] }
   buildings: { id: string; p: Point[]; h?: number }[]
-  roads: { k: string; one?: 1; p: Point[] }[]
+  roads: { k: string; one?: 1; p: Point[]; /** 재서 아는 찻길 폭 */ w?: number }[]
   areas: { k: string; s?: string; p: Point[] }[]
 }
 export async function loadMap(campus: CampusId): Promise<MapData> {
   const file = campus === 'human' ? await import('./data/human.json') : await import('./data/nature.json')
-  const data = file.default as unknown as MapData; return campus === 'nature' ? moved(data, [4.6, -5.5]) : { ...data, buildings: refit(data.buildings) }
+  const data = file.default as unknown as MapData; return campus === 'nature' ? moved(data, [4.6, -5.5]) : { ...data, buildings: refit(data.buildings), roads: straighten(data.roads) }
 }
 /** 원본 지도의 자연캠퍼스 건물과 운동장은 항공사진·거리뷰보다 남서쪽으로 7m쯤 밀려 있다. 길은 맞다. */
 function moved(data: MapData, [dx, dz]: Point): MapData {
