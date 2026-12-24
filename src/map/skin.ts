@@ -81,6 +81,7 @@ export const SKINS: Record<SkinId | 'around', Look> = {
   louver: { ...punch, wall: '#646b70', band: '#6d7479', glass: sky, roof: '#8b9094', surface: 'louver', wide: 0 },
   bluewall: { ...punch, wall: '#bcc5d6', band: '#dfe3ea', glass: sky, roof: '#d9dcdc', surface: 'plain', wide: 0 },
   sandwall: { ...punch, wall: '#dccfba', band: '#e5dac8', glass: sky, roof: '#e6e3da', surface: 'plain', wide: 0 },
+  mjgrid: { ...punch, wall: '#eceeea', band: '#f7f8f4', glass: '#7d8f98', roof: '#d5d7d3', surface: 'plain', bay: 2.35, wide: .6, sill: .95, tall: 1.75, deep: .7, pier: .42, slab: .5, split: [2, 1], frame: '#dfe2df', floor: 3.7 },
   around: { ...punch, wall: '#ffffff', band: '#f4f2ec', glass: '#6d7f8a', roof: '#ffffff', surface: 'brick', bay: 4, wide: .46, sill: 1, tall: 1.35, deep: .12 },
 }
 /** 창에 켜지는 불. 모든 벽이 함께 쓴다. */

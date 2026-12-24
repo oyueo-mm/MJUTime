@@ -64,11 +64,14 @@ export function buildNature(t: Tools): Built | null {
       return { base: y, top: top + .4, roof: top }
     }
     case 'n-myeongjin': { // 붉은 벽돌 아래층, 흰 격자 다섯 층, 짙은 처마
-      const ring = rings[0], y = foot([150, -96]) - .6, H = 3.55, top = y + 4 + 5 * H; wall([ring], y, y + 4, 'redblank', { down: true }); wall([ring], y + 4, top, 'frames'); lip(ring, y + 3.9, .5, '#eceeea', .5); roof([ring], top, '#dadcd8', '#3d4247', 1.5); lip(ring, top - .1, .5, '#33383c', 2.2)
+      const ring = rings[0], y = foot([150, -96]) - .6, H = 3.7, low = foot([118, -56]) + .15, top = low + 5 * H, road = (i: number) => i === 3
+      wall([ring], y, low, 'redblank', { down: true, only: road }); wall([ring], y, low, 'greyslit', { down: true, only: i => !road(i) }); wall([ring], low, top, 'mjgrid'); lip(ring, low, .4, '#e6e8e4', .3); lip(ring, low + H, .3, '#f3f4f1', .55); roof([ring], top, '#dadcd8', '#3d4247', 1.9); lip(ring, top + .5, .9, '#33383c', 1.5)
       const m = ring.reduce((o, p): Point => [o[0] + p[0] / ring.length, o[1] + p[1] / ring.length], [0, 0]); b.volume(ring.map(([x, z]): Point => [135 + (x - m[0]) * .32, -72 + (z - m[1]) * .32]), top, top + 1, '#e3e5e2'); b.volume(ring.map(([x, z]): Point => [135 + (x - m[0]) * .26, -72 + (z - m[1]) * .26]), top + 1, top + 1.4, '#8cc0c4')
+      // 회색 계단탑: 찻길 쪽과 마당 쪽
       const e = face(ring[0], ring[3]); for (const [d, w, h] of [[27, 6.4, 5.4], [33.6, 5, 3.6]]) stick(b, e, d, w, y, top + h, 5, h > 5 ? '#a5a7a5' : '#b4b6b3', 1); for (let i = 0; i < 6; i++) stick(b, e, 27, 1.2, y + 4.8 + i * H, y + 6.6 + i * H, .2, '#3d6167', -1.55)
-      const w = face(ring[1], ring[2]); stick(b, w, 30, 8, y, y + 3.2, .4, '#3d6167', .1); stick(b, w, 30, 9.6, y + 3.3, y + 3.7, 4, '#f1f2ee', 2)
-      solids.push({ ring, top }); no(e.at(4, -.1), top - 2.4, -e.n[0], -e.n[1]); return { base: y, top: top + 5.4, roof: top }
+      const w = face(ring[1], ring[2]); stick(b, w, 25, 14, y, top + 2.4, 3, '#a9a8a2', -1); for (let i = 0; i < 6; i++) for (const o of [-4.6, -3.4, 1.2, 2.4, 4.6]) if ((i + o * 5) % 3 !== 1) stick(b, w, 25 + o, .8, low + 1 + i * H, low + 2.1 + i * H, .1, '#39464d', .52)
+      stick(b, w, 41, 7, low - .4, low + 3, .4, '#3d6167', .1); stick(b, w, 41, 8.4, low + 3.1, low + 3.5, 4, '#f1f2ee', 2)
+      solids.push({ ring, top }); no(e.at(4, -.1), top - 1.9, -e.n[0], -e.n[1]); return { base: y, top: top + 5.4, roof: top }
     }
     case 'n-gym': { // 팔각. 층마다 벽이 안팎으로 기운다: 크림색 타일 처마, 유리 띠, 뒤로 누운 흰 판, 다시 유리 띠
       const ring = rings[0], c: Point = [284.6, -33], G = foot([240, -50]), at = (k: number) => ring.map(([x, z]): Point => [c[0] + (x - c[0]) * k, c[1] + (z - c[1]) * k]), h = (v: number) => G + v, y = Math.min(...ring.map(foot)) - 1
