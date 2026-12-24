@@ -101,7 +101,12 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
       }
       case 'h-student': { // 층 높이 3.42, 12칸. 가운데 네 칸은 아래 일곱 층이 흙빛
         const e: Point = [-253.8, 277.3], u: Point = [-.99717, .0752], at = (m: number, d = 0): Point => [e[0] + u[0] * m + .0752 * d, e[1] + u[1] * m + .99717 * d]; base = foot([-263, 283]) - 1.2; top = foot([-263, 283]) + 1.4 + 34.2
-        block(rings, base, top); wall([[at(10.2, .16), at(20.4, .16), at(20.4, -.4), at(10.2, -.4)]], base, top - 10.26, 'clayface'); plant(rings, top); no(at(15.3, .3), top - 6.9, .0752, 1, '#a9c4d6', 2.4); break
+        block(rings, base, top); wall([[at(10.2, .16), at(20.4, .16), at(20.4, -.4), at(10.2, -.4)]], base, top - 10.26, 'clayface')
+        { // 옆면: 창 없는 하얀 칸과 가운데 잿빛 칸. 서쪽은 네 칸, 동쪽은 세 칸(북쪽 모서리에서 센 칸)
+          const B = 23.06 / 9, side = (a: Point, s: number, from: number, to: number, id: SkinId, up: number) => { const p = (i: number, d: number): Point => [a[0] + .0737 * i * B + s * .9973 * d, a[1] + .9973 * i * B - s * .0737 * d]; wall([s > 0 ? [p(to, .06), p(from, .06), p(from, -.4), p(to, -.4)] : [p(from, .06), p(to, .06), p(to, -.4), p(from, -.4)]], base, up, id) }
+          const W0: Point = [-286.1, 256.6], E0: Point = [-255.5, 254.3], mid = top - 10.26; for (const [i, j] of [[1, 2], [6, 7]]) side(W0, -1, i, j, 'studentblank', top); for (const i of [2, 6]) side(E0, 1, i, i + 1, 'studentblank', top); side(W0, -1, 2, 4, 'studentgrey', mid); side(W0, -1, 4, 5, 'studentgreyblank', mid); side(W0, -1, 5, 6, 'studentgrey', mid); side(E0, 1, 3, 6, 'studentgrey', mid)
+          const V: Point = [-.99719, .07495], n = (m: number, d: number): Point => [E0[0] + V[0] * m - .07495 * d, E0[1] + V[1] * m - .99719 * d]; wall([[n(20.46, .06), n(10.23, .06), n(10.23, -.4), n(20.46, -.4)]], base, mid, 'studentgrey') } // 북쪽 가운데 네 칸
+        plant(rings, top); no(at(15.3, .3), top - 6.9, .0752, 1, '#a9c4d6', 2.4); break
       }
       case 'h-mirae': { // 벽돌 아래층, 하얀 다섯 층, 서쪽 위 두 층은 잿빛 금속판
         const h = (v: number) => foot(LANE) - 39.2 + v, blank = facing(1, 0), body = rings[0], cap: Point[] = [[-457.9, 282.1], [-456.1, 303.8], [-425.2, 301.2], [-426.4, 280.2]]; base = h(40.1); top = h(61.4)
