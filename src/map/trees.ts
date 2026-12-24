@@ -39,7 +39,7 @@ export class Trees {
   private put(mesh: THREE.InstancedMesh, i: number, at: number, on: number) { const t = this.list[i]; mesh.setMatrixAt(at, this.matrix.compose(new THREE.Vector3(t.x, t.y - .15, t.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(lean(t), t.turn, 0, 'XYZ')), new THREE.Vector3(t.s * on * (.86 + t.hue * .3), t.s * t.h * on, t.s * on * (1.14 - t.hue * .28)))) }
   private paint(mesh: THREE.InstancedMesh, i: number, at: number) {
     const t = this.list[i], c = new THREE.Color(), h = t.hue, season = this.season
-    if (t.kind === 4) c.setHSL(.25 + h * .05, .4, .25 + h * .09); else if (t.kind === 5) c.setHSL(.33 + h * .05, .3, .2 + h * .06); else if (t.kind === 3 || t.kind === 6) c.setHSL(.265 + h * .06, .3, .225 + h * .085); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
+    if (t.kind === 4) c.setHSL(.25 + h * .05, .4, .25 + h * .09); else if (t.kind === 5) c.setHSL(.33 + h * .05, .3, .2 + h * .06); else if (t.kind === 3 || t.kind === 6) c.setHSL(.285 + h * .06, .3, .185 + h * .075); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
     else if (season === 'spring') { if (t.kind === 1) c.setHSL(.95 + h * .02, .62, .84 + h * .06); else c.setHSL(.23 + h * .04, .42, .4 + h * .08) }
     else if (season === 'autumn') { if (t.kind === 2 || t.kind === 9) c.setHSL(.125 + h * .02, .8, .47 + h * .06); else if (t.kind === 1) c.setHSL(.02 + h * .05, .6, .36 + h * .08); else c.setHSL(.04 + h * .13, .52, .34 + h * .08) }
     else if (t.kind === 8) c.setHSL(.245 + h * .035, .46, .33 + h * .08)
