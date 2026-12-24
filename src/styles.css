@@ -7,6 +7,7 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:p
 .map-label::after{content:"";position:absolute;left:50%;top:100%;margin-left:-4px;border:4px solid transparent;border-top-color:var(--ink)}
 .map-label.is-mark{background:#fff;color:var(--ink);box-shadow:0 1px 6px #13294b40}.map-label.is-mark::after{border-top-color:#fff}
 .map-pin{position:absolute;left:0;top:0;white-space:nowrap;padding:4px 11px;border-radius:14px;background:#fff;color:var(--ink);font-size:13px;font-weight:700;box-shadow:0 2px 8px #13294b4d;z-index:2}.map-pin.to{background:var(--blue);color:#fff}
+.map-door{position:absolute;left:0;top:-10px;pointer-events:auto;white-space:nowrap;height:38px;padding:0 15px;border-radius:19px;background:var(--blue);color:#fff;font-size:14px;font-weight:650;box-shadow:0 2px 12px #13294b4d;z-index:2}.map-door::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:var(--blue)}
 .map-label:hover,.map-label.is-selected{background:var(--blue);z-index:1}.map-label.is-mark:is(:hover,.is-selected){color:#fff}.map-label:hover::after,.map-label.is-selected::after{border-top-color:var(--blue)}
 .top,.list,.card,.tools,.sheet,.modes,.near{position:absolute;background:var(--paper);border-radius:14px;box-shadow:0 2px 14px #13294b26}
 .top{left:16px;top:16px;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 18px;height:56px}.top h1{font-size:17px;font-weight:750;letter-spacing:-.4px;white-space:nowrap}
