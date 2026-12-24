@@ -29,7 +29,7 @@
 | 3D, 카메라, 화면 동작 | `npm run check -- --e2e` + 데스크톱·모바일 캡처 |
 | 의존성, 빌드, 예전 기능, main에 올리기 전 | `npm run check -- --full` |
 
-- 화면 캡처: dev 서버를 켜고 `node scripts/shot.mjs <이름> '#nature/n-gym' 걷기 [--mobile]`. 여러 장은 한 장으로 붙여서 본다.
+- 화면 캡처: dev 서버를 켜고 `node scripts/shot.mjs <이름> '#nature/n-gym' 걷기 [--mobile]`. 여러 장은 `+`로 이어 한 번에 찍고 `sheet.png` 한 장만 본다(예: `shot.mjs a '#human' 걷기 + b '#nature/n-gym' --mobile`).
 - `check`는 통과하면 줄 하나, 실패하면 원인 줄만 나온다. 전체 로그를 읽지 않는다.
 - 서로 독립인 명령은 한 번에 같이 돌린다. 기다리면서 반복 조회하지 않는다.
 
