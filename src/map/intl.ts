@@ -22,7 +22,7 @@ export function intlEast(b: Builder, L: number, T: number, attic: number) {
     if (bars) for (let s = s0 + .15; s < s1; s += .3) put(s, s + .025, h0, h1, .1, .125, '#c9cccb')
   }
   const third = T - L
-  put(7, LONG, 3.72, 5.3, 0, .28, WHITE); put(7, LONG, 7.15, third + .9, 0, .2, WHITE); put(7, LONG, 0, 1.55, 0, .1, PALE)
+  put(7, LONG, 3.72, 5.3, 0, .28, '#c6ccd1'); put(7, LONG, 7.15, third + .9, 0, .2, '#c6ccd1'); put(7, LONG, 0, 1.55, 0, .1, PALE)
   for (let i = 0; i < 15; i++) { const s = 7.7 + i * 4.2 + (i % 2 ? -.15 : .15); pane(s, s + 2.95, 5.3, 7.15, 4); if (s + 2.95 < DOOR[0] - .2 || s > DOOR[1] + .2) pane(s, s + 2.95, 1.9, 3.55, 4, true); put(s + 3.45, s + 3.85, 0, 3.72, 0, .2, WHITE) }
   for (let s = 7; s < LONG; s += 8.4) put(s, s + .13, 3.7, attic - L, .28, .42, '#dcdedd')
   // 남동쪽 칸: 넓은 창 두 층, 움푹한 유리문
