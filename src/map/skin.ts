@@ -196,6 +196,8 @@ vec3 wall=kFace(kWall,p,e);
           if(store){vec2 u=floor(vec2(room.x*1.6,room.y*2.2));glass=mix(kGlass*.5,vec3(.55,.5,.42)*(.5+kh(u+id)*.8),.5*step(room.y,1.9)*fade);}
           w=mix(glass,kFrame,frame);cover=a*(1.-frame);
           float on=store?1.:step(.5,k2);kGlow=mix(vec3(1.,.76,.44),vec3(1.,.92,.76),k)*(.35+.65*k)*(blind>.5?.75:1.)*on*kLamp*cover*(store?1.25:.95);
+          vec3 m=normalize(n+vec3(k-.5,(k2-.5)*.6,k2-.5)*.05),b=reflect(v,m);float line=.05+.13*kn(vec2(atan(b.x,b.z)*7.+id,1.))+.04*kn(vec2(atan(b.x,b.z)*31.,4.)); // 유리에 비친 하늘과 나무
+          vec3 sky=mix(vec3(.6,.7,.76),vec3(.2,.38,.62),smoothstep(0.,.55,b.y));kGlow+=mix(mix(vec3(.2,.22,.2),vec3(.05,.085,.04),smoothstep(-.16,-.02,b.y)),sky,smoothstep(line-.03,line+.04,b.y))*(.2+.6*pow(1.-max(dot(-v,m),0.),3.))*(1.-.55*blind)*(1.-kLamp*.92)*cover;
         }
         c=mix(c,w,a);
       }
