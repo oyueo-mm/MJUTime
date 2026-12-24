@@ -1,3 +1,5 @@
+import * as THREE from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Point, SkinId } from '../campus'
 import type { Kit, Yard } from '../yards'
 import type { Built, Tools } from './buildings'
@@ -124,7 +126,19 @@ export const labYard: Partial<Yard> = {
     // 4공학관 옆 벽돌 굴뚝, 자전거 보관대, 가로등
     k.box(-277.4, 261.6, 2.6, 2.5, 1.7, '#8a4d38', yaw, 0, true); k.box(-277.4, 261.6, 3, .18, 2.1, '#6f3d2d', yaw, 2.5); for (const m of [0, 2.6, 5.2]) { const x = -247.4 + m * .78, z = 292.6 - m * .62; k.box(x, z, .08, 2.1, .08, '#c9cecd', .67) } k.box(-243.6, 289, 7, .1, 2.2, '#4f8f7c', .67, 2.1); k.box(-293.6, 236, 11, 1.5, .06, '#4f86b8', .5, .9); for (const m of [-5.4, 5.4]) k.box(-293.6 + m * .88, 236 - m * .48, .08, 2.4, .08, '#8f9699'); k.globe(-196, 320); k.globe(-176, 356)
     // 갈림길 유리 게시판
-    for (const [x, z] of [[-263.6, 220.6], [-259.4, 226.6]] as const) { k.box(x, z, 6.6, 2.1, .3, '#7f9c98', -.96, .5, true); k.box(x, z, 6.9, .16, .9, '#4f5a58', -.96, 2.6); for (const m of [-3.2, 3.2]) k.box(x + m * .57, z + m * .82, .14, 2.7, .2, '#4f5a58', -.96) }
+    // 버스 정류장 둘: 유리 벽, 길 쪽으로 들린 유리 지붕, 갈색 보
+    const panes: THREE.BufferGeometry[] = [], U = [.574, .819], N = [-.819, .574]
+    for (const [x, z] of [[-263.6, 220.6], [-259, 227.2]] as const) {
+      const y = k.y(x, z), at = (m: number, d: number): Point => [x + U[0] * m + N[0] * d, z + U[1] * m + N[1] * d]
+      const pane = (p: number[][]) => { const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3].flatMap(i => p[i]), 3)); g.computeVertexNormals(); panes.push(g) }
+      const [a, c, f, g] = [at(-3.2, 0), at(3.2, 0), at(3.5, 1.9), at(-3.5, 1.9)]
+      pane([[a[0], y + .3, a[1]], [c[0], y + .3, c[1]], [c[0], y + 2.3, c[1]], [a[0], y + 2.3, a[1]]]); pane([[a[0], y + 2.45, a[1]], [c[0], y + 2.45, c[1]], [f[0], y + 3.05, f[1]], [g[0], y + 3.05, g[1]]])
+      for (const m of [-3.2, 3.2]) { const q = at(m, 1.1); pane([[at(m, 0)[0], y + .3, at(m, 0)[1]], [q[0], y + .3, q[1]], [q[0], y + 2.3, q[1]], [at(m, 0)[0], y + 2.3, at(m, 0)[1]]]) }
+      for (const m of [-3.2, -1.07, 1.07, 3.2]) { k.box(...at(m, 0), .1, 2.5, .1, '#5d6664', -.96, 0, true); for (let i = 0; i < 4; i++) k.box(...at(m, .25 + i * .48), .09, .12, .5, '#5a4636', -.96, 2.42 + i * .15) }
+      for (const [d, h] of [[0, 2.4], [0, .25], [.95, 2.7], [1.85, 2.96]]) k.box(...at(0, d), 6.7, .09, .09, '#5d6664', -.96, h)
+      k.box(...at(0, .5), 4.6, .08, .42, '#4a4f4e', -.96, .44); for (const m of [-2, 2]) k.box(...at(m, .5), .08, .44, .36, '#4a4f4e', -.96)
+    }
+    k.out.push(new THREE.Mesh(mergeGeometries(panes), new THREE.MeshStandardMaterial({ color: '#b4d0cf', transparent: true, opacity: .3, roughness: .2, depthWrite: false, side: THREE.DoubleSide })))
     // 공사 울타리, 수로 실험 장치, 컨테이너와 콘크리트 보
     mesh(k, [[-256, 304], [-266, 302.6], [-274, 306], [-288, 317]]); mesh(k, [[-256, 304], [-250, 312], [-246, 326]]); mesh(k, [[-266, 333], [-250, 338], [-243, 346]])
     box(k, -258.4, 314.6, .65, 6, '#2f61b0', '#28549a'); box(k, -209.4, 340.6, yaw, 6, '#c3cac8', '#aab3b1'); box(k, -205.2, 335.4, yaw, 6, '#d5d9d7', '#bcc3c1'); box(k, -214.6, 366.4, .65, 6, '#2553b4', '#1f479b'); k.box(-261, 348.6, 2.6, 2.7, 7, '#e2e5e3', .65, 0, true); k.box(-255, 357, 2.6, 2.7, 6, '#e2e5e3', .65, 0, true)
