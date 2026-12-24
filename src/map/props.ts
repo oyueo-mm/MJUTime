@@ -45,16 +45,8 @@ export function furnish(campus: CampusId, data: MapData, street: Street, ground:
   // 말뚝: 큰길 횡단보도 앞
   const posts = campus === 'human' ? street.crossings.filter(c => c.w > 8 && inRing(c.x, c.z, [[-330, 260], [-90, 260], [-90, 470], [-330, 470]])).flatMap(c => { const v: Point = [-c.u[1], c.u[0]]; return [-1, 1].flatMap(s => [-1.5, 0, 1.5].map(k => { const x = c.x + v[0] * s * (c.w / 2 + 1.5) + c.u[0] * k, z = c.z + v[1] * s * (c.w / 2 + 1.5) + c.u[1] * k; return { x, y: at(x, z), z } })) }) : []
   if (posts.length) out.push(scatter([[rod(.09, .8), '#c9ccca'], [rod(.095, .1, 0, .6), '#e3b52f']], posts))
-  if (campus === 'nature') stage(b, at)
   const meshes = b.finish(); meshes.forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); void data; return [...out, ...meshes]
 }
-type At = (x: number, z: number) => number
-/** 야외 무대: 흰 막 지붕과 반원 객석 */
-function stage(b: Builder, at: At) {
-  const x = -186, z = 240, y = at(x, z); b.add(new THREE.CylinderGeometry(9, 9.4, 1.1, 28).translate(x, y + .4, z), '#c8c3b6'); for (let i = 0; i < 4; i++) { const g = new THREE.ConeGeometry(4.6, 4.2, 4, 1, true).scale(1.5, 1, .55).translate(x + 1.5, y + 6.4, z - 6 + i * 4); b.add(g, i % 2 ? '#eceeed' : '#fafbfa'); b.add(rod(.12, 5.4, x + 7, y, z - 6 + i * 4), '#8d9599') }
-  for (let r = 0; r < 6; r++) b.add(new THREE.TorusGeometry(15 + r * 2.6, .32, 4, 40, Math.PI * .8).rotateX(-Math.PI / 2).rotateY(Math.PI * .6).translate(x - 2, at(x - 15 - r * 2.6, z) + .3, z), '#bdb7a9')
-}
-
 /** 캠퍼스 안 길가의 가로등. 위치는 장식. */
 export function lampSpots(data: MapData, street: Street, busy: Hit) {
   const spots: Point[] = []

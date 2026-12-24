@@ -8,24 +8,24 @@ const MAIN: Point[] = [[-372.5, 238.5], [-386.5, 270.5], [-402, 283], [-409.5, 2
 
 /** 19동 제3공학관(전기전자공학관): 붉은 벽돌 6층, 앞에 흰 돌판 2층 */
 export function eng3(t: Tools): Built {
-  const { b, foot, wall, roof, no, solids } = t, G = foot([-364, 250]), frame = '#4a5356', glass = '#6f8f95', TOP = 19.2
+  const { b, foot, wall, roof, no, solids } = t, G = foot([-364, 250]), frame = '#4a5356', glass = '#6f8f95', TOP = 22.4
   const block = (r: Point[], top: number, skin: 'darkbrick' | 'podium', h = .3) => { wall([r], G - 1.5, G + top, skin, { down: true }); roof([r], G + top, '#c9ccc9', skin === 'podium' ? '#e4e6e5' : '#7d3d31', h); solids.push({ ring: r, top: G + top }) }
-  block(MAIN, TOP, 'darkbrick'); block(SOUTH, 16.2, 'darkbrick'); block(STAIR, 20.4, 'darkbrick', .5); block(POD, 7.6, 'podium')
+  block(MAIN, TOP, 'darkbrick'); block(SOUTH, 15.5, 'darkbrick'); block(STAIR, 23.6, 'darkbrick', .5); block(POD, 8.5, 'podium')
   // 창과 흰 타일이 번갈아 이어진 띠
   const band = (s: Side, m0: number, m1: number, h: number, tall: number) => { s.box(b, m0, m1, h - .08, h + tall + .08, -.05, .06, '#e6e8e6'); const n = Math.max(1, Math.round((m1 - m0) / 3.1)), w = (m1 - m0) / n; for (let i = 0; i < n; i++) s.window(b, m0 + (i + .5) * w, h, w * .7, tall, { split: [.5], frame, glass, edge: .03, k: -.03 }) }
-  const e = side(MAIN[0], MAIN[1], MAIN[3], G), w = side(MAIN[4], MAIN[3], MAIN[0], G), n = side(SOUTH[0], SOUTH[1], SOUTH[2], G), x = side(SOUTH[1], SOUTH[2], SOUTH[0], G), y = side(SOUTH[2], SOUTH[3], SOUTH[0], G), rows = [7.95, 10.5, 13.3, 16.1]
-  for (const h of rows) { band(e, 1.6, e.long - 5.4, h, 1.2); band(w, 3, w.long - 2, h, 1.2); if (h > 8 && h < 16) { band(n, 2.4, n.long - 1, h - .9, 1.2); band(y, 2, y.long - 2, h - .9, 1.2) } } for (const h of [1.1, 3.9]) { band(w, 3, w.long - 2, h, 1.2); band(n, 2, n.long - 1, h, 1.2); band(y, 2, y.long - 2, h, 1.2) } band(n, 2.4, n.long - 1, 6.8, 1.2); band(y, 2, y.long - 2, 6.8, 1.2)
+  const e = side(MAIN[0], MAIN[1], MAIN[3], G), w = side(MAIN[4], MAIN[3], MAIN[0], G), n = side(SOUTH[0], SOUTH[1], SOUTH[2], G), x = side(SOUTH[1], SOUTH[2], SOUTH[0], G), y = side(SOUTH[2], SOUTH[3], SOUTH[0], G), rows = [9.2, 12.4, 15.6, 18.85]
+  for (const h of rows) { band(e, 1.6, e.long - 5.4, h, 1.3); band(w, 3, w.long - 2, h, 1.3); if (h < 13) { band(n, 2.4, n.long - 1, h - .1, 1.3); band(y, 2, y.long - 2, h - .1, 1.3) } } for (const h of [1.6, 5.4]) { band(w, 3, w.long - 2, h, 1.2); band(n, 2, n.long - 1, h, 1.2); band(y, 2, y.long - 2, h, 1.2) }
   for (const h of rows) for (const m of [e.long - 3.6, e.long - 1.8]) e.window(b, m, h + .3, .7, .7, { frame: '#e6e8e6', glass })
   // 남쪽 날개 끝: 콘크리트 비상계단
-  for (const h of [4.2, 7.4, 10.6, 13.8]) { x.box(b, 5, 12, h - .25, h, -2.2, 0, '#c9c5b8'); x.box(b, 5, 12, h, h + 1, -2.3, -2.1, '#d2cec1'); for (const m of [5, 11.9]) x.box(b, m, m + .15, h, h + 1, -2.3, 0, '#d2cec1'); x.box(b, 7.6, 8.8, h, h + 2.1, -.08, .1, '#5b6569') } for (let m = 2; m < y.long; m += 8) y.box(b, m, m + .16, 0, 17, -.2, -.04, '#d5d2c8')
-  for (let m = 4; m < w.long; m += 9) w.box(b, m, m + .16, 0, 19, -.2, -.04, '#d5d2c8')
-  { const q = side(STAIR[1], STAIR[2], STAIR[0], G); for (let i = 0; i < 6; i++) q.window(b, 3, 2.4 + i * 2.9, 1.8, .8, { split: [.5], frame: '#e6e8e6', glass }); q.box(b, 5.6, 5.9, 0, 20.4, -.25, 0, '#7d3d31'); q.window(b, 8.2, 14.8, 2, 1.4, { split: [.5], frame: '#e6e8e6', glass }); q.box(b, 7.4, 8.9, 0, 2.2, -.08, .1, '#5b6569'); q.box(b, 7, 9.3, 2.4, 2.6, -1.4, 0, '#c9c5b8') }
-  no(e.at(3.2, -.12), G + 18.35, -e.n[0], -e.n[1], '#f1f1ee', 1.5, '19')
+  for (const h of [3.4, 6.7, 10, 13.2]) { x.box(b, 5, 12, h - .25, h, -2.2, 0, '#c9c5b8'); x.box(b, 5, 12, h, h + 1, -2.3, -2.1, '#d2cec1'); for (const m of [5, 11.9]) x.box(b, m, m + .15, h, h + 1, -2.3, 0, '#d2cec1'); x.box(b, 7.6, 8.8, h, h + 2.1, -.08, .1, '#5b6569') } for (let m = 2; m < y.long; m += 8) y.box(b, m, m + .16, 0, 15.4, -.2, -.04, '#d5d2c8')
+  for (let m = 4; m < w.long; m += 9) w.box(b, m, m + .16, 0, 22.2, -.2, -.04, '#d5d2c8')
+  { const q = side(STAIR[1], STAIR[2], STAIR[0], G); for (let i = 0; i < 6; i++) q.window(b, 3, 2.4 + i * 3.4, 1.8, .8, { split: [.5], frame: '#e6e8e6', glass }); q.box(b, 5.6, 5.9, 0, 23.6, -.25, 0, '#7d3d31'); q.window(b, 8.2, 17.6, 2, 1.4, { split: [.5], frame: '#e6e8e6', glass }); q.box(b, 7.4, 8.9, 0, 2.2, -.08, .1, '#5b6569'); q.box(b, 7, 9.3, 2.4, 2.6, -1.4, 0, '#c9c5b8') }
+  no(e.at(3.2, -.12), G + 21.3, -e.n[0], -e.n[1], '#f1f1ee', 1.5, '19')
   // 흰 돌판 앞채: 위아래 창, 움푹한 문
-  { const s = side(POD[0], POD[1], POD[2], G), L = s.long, north = side(POD[5], POD[0], POD[1], G); for (let i = 0; i < 14; i++) { const m = 2.4 + i * 3.02; if (m > L - 1) break; s.window(b, m, 4.35, 1.75, 1.2, { split: [.5], frame: '#5b6664', glass: '#7fa39d' }); if (m < 16 || m > 32) s.window(b, m, 1.25, 1.75, 1.25, { split: [.5], frame: '#5b6664', glass: '#7fa39d' }) }
-    s.box(b, 18.6, 30.6, 0, 2.75, -.06, .3, '#2a3236'); for (let i = 0; i < 6; i++) s.window(b, 19.8 + i * 1.95, .1, 1.7, 2.45, { split: [.5], rows: [.8], frame: '#aeb6b7', glass: '#50656c', k: -.08 }); for (const m of [18.6, 22.6, 26.6, 30.6]) s.box(b, m - .3, m + .3, 0, 2.8, -.5, 0, '#dcdedd'); s.box(b, 18.2, 31, 2.75, 3.15, -.7, 0, '#e4e6e5'); no(s.at(24.6, -.12), G + 3.55, -s.n[0], -s.n[1], '#3a4144', .5, '전기전자공학관'); s.box(b, 18.2, 31, -.8, .1, -2.4, 0, '#c3c0b6'); north.window(b, 6, 4.35, 1.6, 1.2, { split: [.5], frame: '#5b6664', glass: '#7fa39d' }) }
+  { const s = side(POD[0], POD[1], POD[2], G), L = s.long, north = side(POD[5], POD[0], POD[1], G); for (let i = 0; i < 14; i++) { const m = 2.4 + i * 3.02; if (m > L - 1) break; s.window(b, m, 4.95, 1.75, 1.35, { split: [.5], frame: '#5b6664', glass: '#7fa39d' }); if (m < 16 || m > 32) s.window(b, m, 1.35, 1.75, 1.35, { split: [.5], frame: '#5b6664', glass: '#7fa39d' }) }
+    s.box(b, 18.6, 30.6, 0, 2.75, -.06, .3, '#2a3236'); for (let i = 0; i < 6; i++) s.window(b, 19.8 + i * 1.95, .1, 1.7, 2.45, { split: [.5], rows: [.8], frame: '#aeb6b7', glass: '#50656c', k: -.08 }); for (const m of [18.6, 22.6, 26.6, 30.6]) s.box(b, m - .3, m + .3, 0, 2.8, -.5, 0, '#dcdedd'); s.box(b, 18.2, 31, 2.75, 3.15, -.7, 0, '#e4e6e5'); no(s.at(24.6, -.12), G + 3.55, -s.n[0], -s.n[1], '#3a4144', .5, '전기전자공학관'); s.box(b, 18.2, 31, -.8, .1, -2.4, 0, '#c3c0b6'); north.window(b, 6, 4.95, 1.6, 1.2, { split: [.5], frame: '#5b6664', glass: '#7fa39d' }) }
   b.volume([[-389, 262], [-396, 278], [-403, 275], [-396, 259]], G + TOP, G + TOP + 3, '#93493b'); b.volume([[-389.4, 262.4], [-396.2, 277.6], [-402.6, 274.8], [-395.8, 259.6]], G + TOP + 3, G + TOP + 3.2, '#c9ccc9')
-  return { base: G - 1.5, top: G + 22.4, roof: G + TOP }
+  return { base: G - 1.5, top: G + 25.6, roof: G + TOP }
 }
 /** 주차장 앞 소나무 화단, 정원석 화단, 진입로 */
 export const eng3Yard: Partial<Yard> = {
