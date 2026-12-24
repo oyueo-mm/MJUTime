@@ -10,16 +10,16 @@ export interface Street { lanes: Lane[]; crossings: Crossing[]; signals: { x: nu
 
 /** 지나는 점으로 고른 길의 폭과 선. 항공사진과 거리뷰를 보고 잰 어림값. */
 const SPECIAL: Record<CampusId, { near: Point; w: number; side?: number; mid?: boolean; edge?: boolean }[]> = {
-  human: [{ near: [-231, 366], w: 11.5, side: 4.6, mid: true }, { near: [-225, 269], w: 7, edge: true }, { near: [-259, 292], w: 6.5, edge: true }],
+  human: [{ near: [-249, 375.4], w: 14, side: 4.6, mid: true }, { near: [-241, 319.5], w: 12.5 }, { near: [-234.6, 297], w: 8, edge: true }, { near: [-226.3, 295], w: 6.5, edge: true }, { near: [-252, 270], w: 5 }, { near: [-355, 297.3], w: 5, edge: true }],
   nature: [
-    { near: [76, -320], w: 15, side: 3, mid: false, edge: true }, { near: [161, -96], w: 13, side: 2.4, mid: true }, { near: [51, 29], w: 13, side: 1.6, mid: true }, { near: [381, -109], w: 9, side: 1.6, mid: true },
-    { near: [5, -144], w: 10, side: 2, mid: true }, { near: [105, 124], w: 8, mid: true }, { near: [-19, 87], w: 7, mid: true }, { near: [-260, -163], w: 7, mid: true }, { near: [-238, 208], w: 7, mid: true },
+    { near: [76, -320], w: 16, side: 3, mid: false, edge: true }, { near: [171, -91.5], w: 14, side: 2.4, mid: true }, { near: [51, 28.8], w: 14, side: 1.6, mid: true }, { near: [381, -109], w: 9, side: 1.6, mid: true },
+    { near: [5, -144], w: 10, side: 2, mid: true }, { near: [105, 124], w: 8, mid: true }, { near: [-23, 87], w: 6 }, { near: [-260, -163], w: 7, mid: true }, { near: [-238, 208], w: 7, mid: true },
   ],
 }
 /** 원본 지도에 없는 자연캠퍼스 횡단보도. 항공사진과 거리뷰를 보고 놓았다. */
 const HAND: [number, number, number, number, boolean?][] = [ // x, z, 가로지르는 길이, 줄 길이, 노란 턱
-  [142, -138, 11, 4], [153, -122, 11, 4], [175, -88, 11, 4], [184, -70, 11, 4], [82, -299, 14, 4], [79, -327, 14, 3, true], [103, -188, 11, 3, true], [84, -192, 9, 3, true], [87, -198, 10, 4],
-  [46, 29, 12, 4], [265, -190, 8, 3, true], [252, -214, 8, 4], [-19, 37, 7, 3, true], [-280, 225, 7, 4], [204, -35, 11, 3, true],
+  [140, -140.5, 11, 4], [150.7, -124, 11, 4], [174, -87, 11, 4], [184.5, -70, 11, 4], [194.5, -52.5, 11, 4], [79.6, -300, 15, 4], [76, -327, 14, 3, true], [97, -196, 13, 4], [86, -196, 10, 4], [153, -137, 9, 4],
+  [46, 30, 13.4, 6], [65.5, 17, 12, 3, true], [114, -12, 12, 3, true], [0, 43, 9, 3, true], [174, -152.5, 13, 4], [234, -192.5, 9, 3, true], [265, -190, 8, 3, true], [252, -214, 8, 4], [-19, 37, 7, 3, true], [-280, 225, 7, 4], [204, -35, 11, 3, true],
 ]
 const near = (p: Point, a: Point, b: Point) => { const dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / d / d)), x = a[0] + dx * t, z = a[1] + dz * t; return { d: Math.hypot(p[0] - x, p[1] - z), x, z, u: [dx / d, dz / d] as Point } }
 const boxOf = (p: Point[], m: number) => [Math.min(...p.map(q => q[0])) - m, Math.min(...p.map(q => q[1])) - m, Math.max(...p.map(q => q[0])) + m, Math.max(...p.map(q => q[1])) + m]
@@ -43,7 +43,7 @@ export function readStreet(campus: CampusId, data: MapData): Street {
   const words: Street['words'] = [], say = (p: Point, text: string, flip = false) => { const hit = onto(p, 6); if (hit) words.push({ x: hit.x, z: hit.z, u: flip ? [-hit.u[0], -hit.u[1]] : hit.u, text }) }
   if (campus === 'nature') { say([84, -285], '천천히'); say([118, -168], '천천히'); say([215, -15], '30') } else say([-275, 404], '30', true)
   // 정문 길 가운데 나무 띠와 거북골로 가운데 울타리
-  const median: Point[] = campus === 'nature' ? [[78.4, -296], [83.2, -296.6], [94, -214], [90, -212.6]] : [], fence: Point[] = campus === 'human' ? [[-259, 386], [-290, 412], [-345, 458]].map(p => { const hit = onto(p as Point, 9); return hit ? [hit.x, hit.z] : p as Point }) : []
+  const median: Point[] = campus === 'nature' ? [[78, -296], [82, -296.4], [95, -217], [91.4, -215.6]] : [], fence: Point[] = campus === 'human' ? [[-259, 386], [-290, 412], [-345, 458]].map(p => { const hit = onto(p as Point, 9); return hit ? [hit.x, hit.z] : p as Point }) : []
   return { lanes, crossings, signals, stops, words, median, fence }
 }
 export const shift = (line: Point[], by: number): Point[] => line.map(([x, z], i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [x - (b[1] - a[1]) / d * by, z + (b[0] - a[0]) / d * by] })

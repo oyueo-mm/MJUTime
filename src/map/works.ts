@@ -24,18 +24,34 @@ const WALLS: Record<CampusId, Wall[]> = {
   ],
 }
 /** 거리뷰에서 평평해 보이는 마당과 길. 두 점의 높이를 잇는 면으로 고른다 */
-const PADS: Record<CampusId, { ring: Point[]; at: [Point, Point] }[]> = {
-  human: [{ ring: [[-250, 256.4], [-242, 256.4], [-242, 263], [-250, 263]], at: [[-250, 259], [-249.5, 259.5]] }],
+/** sharp: 옆 땅은 그대로 두고 판다. drop: 두 번째 점을 그만큼 낮춘다 */
+type Pad = { ring: Point[]; at: [Point, Point]; drop?: number; sharp?: boolean }
+/** 거리뷰 여러 자리에서 잰 높이. from의 땅을 0으로 놓고 [x, z, 높이]를 잇는다. soft는 바깥 땅과 섞는 폭, plane은 비탈(둘레 점들로 기운 면을 맞춘다) */
+type Survey = { ring: Point[]; from: Point; spots: [number, number, number][]; soft?: number; plane?: boolean }
+/** 학생회관 앞을 잴 때 0으로 놓은 자리 */
+export const PLAZA: Point = [-252.2, 293.8]
+const PADS: Record<CampusId, (Pad | Survey)[]> = {
+  human: [
+    { ring: [[-287.8, 280], [-287.8, 297.6], [-279, 300.8], [-272, 301.4], [-258, 301], [-251.5, 299.5], [-250.6, 285], [-252, 277], [-262, 278], [-276, 279]], from: PLAZA, soft: 3, spots: [[-252.2, 293.8, 0], [-260.7, 298.1, .2], [-251.5, 299.5, -.75], [-263, 284, .9], [-254, 282, .9], [-251, 280, 1.2], [-274, 283.3, 1.15], [-274.2, 292.8, .9], [-285.9, 293.5, 1.75], [-287.5, 285, 1.95], [-284, 285.2, 1.95], [-276, 283.6, 1.5], [-282.3, 285.5, 1.77], [-280.1, 295.5, 1.24], [-278.3, 299.8, .95], [-287.5, 297, 1.6], [-263.7, 286.7, .7], [-268.4, 287, .84], [-262.8, 290.3, .46], [-263.6, 295.3, .3], [-272, 301, .5]] },
+    { ring: [[-300, 281], [-289.6, 281], [-289.6, 295], [-293.6, 295.4], [-293.6, 300.6], [-300, 300.6]], from: PLAZA, soft: 0, spots: [[-293.8, 297, 7.2], [-290, 288, 7.4], [-300, 290, 7.6]] },
+    // 정문: 올라가는 길과 나가는 길, 횡단보도, MCC관 앞마당
+    { ring: [[-250.9, 299.4], [-248, 297.4], [-236.8, 312.8], [-231.8, 319.4], [-222, 325.6], [-207, 322], [-210, 334], [-222, 338], [-230, 346], [-234, 353], [-250, 367], [-258, 371], [-259, 330.4], [-245.6, 330.4], [-245.4, 327.6], [-249.8, 320.4], [-262, 308.6], [-267, 303], [-261, 300.6]], from: PLAZA, plane: true, soft: 7, spots: [[-252.2, 293.8, 0], [-251.5, 299.5, -.75], [-260.7, 298.1, .2], [-263.6, 303, -.3], [-256, 302, -.75], [-245, 309, -2.45], [-240, 316.5, -3.75], [-238.9, 314.7, -3.66], [-236.2, 318.2, -4.2], [-237, 312.8, -3.66], [-234.7, 316.1, -4.12], [-233.9, 321.3, -4.65], [-231.8, 318.9, -4.54], [-231.2, 328.4, -5.17], [-225.5, 336.1, -5.53], [-245.5, 327.4, -5.1], [-250.4, 321.3, -4.05], [-260.5, 308, -1.5], [-254.5, 315.4, -3], [-245.1, 330.2, -5.71], [-257, 332, -5.8], [-257, 339, -6.2], [-246.4, 340.1, -6.28], [-243, 343, -6.45], [-238, 339.6, -6.15], [-245, 349, -6.5], [-246.4, 356, -6.5], [-257, 350, -6.5], [-257, 361, -6.6], [-241, 353, -6.45], [-235, 347, -6.35], [-248, 361.6, -6.95], [-238, 354.6, -6.9], [-250, 366.4, -7.05], [-258, 371, -7.05], [-222, 341, -5.95], [-210, 332, -5.8], [-207, 322, -5.2], [-220.1, 315.4, -4.24], [-224, 326, -5.1], [-215, 328, -5.3]] },
+    // 정문 왼쪽 평평한 길, 그 위 화단
+    { ring: [[-231.6, 319], [-234.4, 312.9], [-237.1, 306.4], [-238.6, 294.4], [-239.8, 284], [-231, 284], [-231, 304.2], [-222.2, 305.4], [-220.4, 309.6], [-207, 311], [-207, 321.6], [-222, 325.4]], from: PLAZA, plane: true, soft: 1.5, spots: [[-231.8, 318.9, -4.54], [-234.2, 312.9, -4.5], [-236.9, 306.6, -4.7], [-238.4, 294.4, -4.6], [-239.6, 284.4, -4.4], [-231, 284.4, -4.4], [-231, 295, -4.6], [-228.6, 304.4, -4.52], [-228.6, 312, -4.56], [-220.1, 315.4, -4.24], [-221, 309.6, -4.3], [-207, 311, -4.3], [-207, 321, -5.1], [-224, 324, -5], [-228.5, 319, -4.7]] },
+    { ring: [[-232.6, 318.6], [-235.3, 312.8], [-238, 306.2], [-239.6, 294.4], [-240.8, 284], [-247, 284], [-246, 291], [-245.4, 296], [-247.8, 297.6], [-237.2, 312.6]], from: PLAZA, soft: 0, spots: [[-232.6, 318.4, -4.2], [-234.6, 313.6, -3.75], [-237.6, 306.2, -3.5], [-238.6, 299, -2.9], [-239.4, 294.4, -2.5], [-240.8, 284.4, -1.95], [-237.2, 312.6, -3.5], [-242, 306, -2.15], [-245.6, 300.8, -1.3], [-247.4, 297.8, -.8], [-245.6, 295.6, -.4], [-246.4, 290, .3], [-247, 284.4, .8]] },
+    { ring: [[-250, 251], [-242, 251], [-242, 258], [-250, 258]], at: [[-250, 254], [-249.5, 254.5]] },
+    { ring: [[-230.4, 305], [-222.4, 305], [-222.4, 283.4], [-230.4, 283.4]], at: [[-226.4, 305], [-226.4, 287]], drop: 4, sharp: true },
+  ],
   nature: [
     { ring: [[41, -240.5], [36, -232], [-12, -201.5], [-17, -209.5]], at: [[38, -236.5], [-14, -205.5]] }, // 학생회관 뒷길
     { ring: [[14, -190], [34, -190], [49, -199], [58, -184], [41, -172], [17, -178]], at: [[50, -186], [16, -184]] }, // 학생회관 앞마당
     { ring: [[244, -52], [270, -67.5], [262, -84], [226, -63]], at: [[235, -58], [266, -76]] }, // 체육관 앞
-    { ring: [[203, 46], [231, 28.6], [247, 47], [250, 58], [222, 70]], at: [[215, 45], [240, 58]] }, // 차세대과학관 앞마당
-    { ring: [[20, 50], [47, 37.5], [51, 41.5], [24, 55]], at: [[24, 51], [47, 40]] }, // 방목학술정보관 옆 주차장
+    { ring: [[202, 50], [230, 32], [238, 38], [250, 49], [251, 59], [222, 71], [206, 60]], at: [[210, 53], [240, 58]], drop: .9 }, // 차세대과학관 앞마당
+    { ring: [[18, 52], [70, 23], [70, 29], [44, 43.4], [38.5, 47.6], [22, 58.6]], at: [[62, 25], [24, 46]] }, // 방목학술정보관 옆 주차장
     { ring: [[86, 47], [104, 38], [158, 5], [163, 13.4], [110, 46.6], [93, 58]], at: [[106, 42], [158, 9]] }, // 함박관 앞 벽돌길
   ],
 }
-const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-229, 259.6], to: [-242, 259.6], w: 4.6 }, { from: [-277.5, 298.7], to: [-291, 299.6], w: 7.6 }], nature: [] }
+const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-229, 254.6], to: [-242, 254.6], w: 4.6 }, { from: [-279.6, 298], to: [-293.8, 298.2], w: 4.8 }], nature: [] }
 
 export interface Works { blocks: { ring: Point[]; top: number; bottom: number }[]; decks: { ring: Point[]; at: (x: number, z: number) => number }[]; build: () => ReturnType<Builder['finish']> }
 
@@ -43,8 +59,16 @@ export interface Works { blocks: { ring: Point[]; top: number; bottom: number }[
 const e0 = (a: Point, c: Point, k: 0 | 1) => { const d = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return k ? (c[0] - a[0]) / d : -(c[1] - a[1]) / d }
 const walk = (line: Point[], gap: number) => { const out: Point[] = [line[0]]; for (let i = 1; i < line.length; i++) { const [a, b] = [line[i - 1], line[i]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / gap)); for (let k = 1; k <= n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]) } return out }
 
+/** 가까운 점일수록 세게 섞은 높이 */
+function blend(spots: Survey['spots'], p: Point) { let sum = 0, all = 0; for (const [x, z, y] of spots) { const w = 1 / ((x - p[0]) ** 2 + (z - p[1]) ** 2 + .3) ** 1.5; sum += y * w; all += w } return sum / all }
+/** 둘레 점들에 맞춘 기운 면의 높이. 비탈이 계단처럼 끊기지 않는다 */
+function tilt(spots: Survey['spots'], p: Point) {
+  const m = [0, 0, 0, 0, 0, 0], r = [0, 0, 0]; for (const [x, z, y] of spots) { const dx = x - p[0], dz = z - p[1], w = 1 / (dx * dx + dz * dz + 3) ** 1.6; m[0] += w; m[1] += w * dx; m[2] += w * dz; m[3] += w * dx * dx; m[4] += w * dx * dz; m[5] += w * dz * dz; r[0] += w * y; r[1] += w * y * dx; r[2] += w * y * dz }
+  m[3] += 1e-3; m[5] += 1e-3; const [a, b, c, d, e, f] = m, det = a * (d * f - e * e) - b * (b * f - c * e) + c * (b * e - c * d); return (r[0] * (d * f - e * e) - b * (r[1] * f - e * r[2]) + c * (r[1] * e - d * r[2])) / det
+}
+
 /** 양 끝 높이가 다른 벽 한 칸 */
-function slab(a: Point, c: Point, thick: number, low: [number, number], high: [number, number]) {
+export function slab(a: Point, c: Point, thick: number, low: [number, number], high: [number, number]) {
   const d = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, nx = -(c[1] - a[1]) / d * thick / 2, nz = (c[0] - a[0]) / d * thick / 2
   const v = [[a[0] - nx, low[0], a[1] - nz], [c[0] - nx, low[1], c[1] - nz], [c[0] + nx, low[1], c[1] + nz], [a[0] + nx, low[0], a[1] + nz], [a[0] - nx, high[0], a[1] - nz], [c[0] - nx, high[1], c[1] - nz], [c[0] + nx, high[1], c[1] + nz], [a[0] + nx, high[0], a[1] + nz]]
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 4, 5, 0, 5, 1, 1, 5, 6, 1, 6, 2, 2, 6, 7, 2, 7, 3, 3, 7, 4, 3, 4, 0, 4, 7, 6, 4, 6, 5].flatMap(i => v[i]), 3)); g.computeVertexNormals(); return g
@@ -54,9 +78,13 @@ function slab(a: Point, c: Point, thick: number, low: [number, number], high: [n
 export function groundwork(campus: CampusId, ground: Ground, street: Street, built: Point[][]): Works {
   const b = new Builder(), blocks: Works['blocks'] = [], decks: Works['decks'] = [], free = (p: Point) => !built.some(ring => inRing(...p, ring) || edgeDistance(...p, ring) < 1)
   const onLane = (p: Point) => street.lanes.some(l => l.w >= 5 && l.p.some((q, i) => { if (!i) return false; const o = l.p[i - 1], dx = q[0] - o[0], dz = q[1] - o[1], t = Math.max(0, Math.min(1, ((p[0] - o[0]) * dx + (p[1] - o[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p[0] - o[0] - dx * t, p[1] - o[1] - dz * t) < l.w / 2 + .3 }))
-  for (const { ring, at: [a, c] } of PADS[campus]) {
-    const dx = c[0] - a[0], dz = c[1] - a[1], ya = ground.at(...a), slope = (ground.at(...c) - ya) / (dx * dx + dz * dz)
-    for (let j = 0; j < ground.cols; j++) for (let i = 0; i < ground.cols; i++) { const p = ground.point(i, j), inside = inRing(...p, ring), far = inside ? 0 : edgeDistance(...p, ring); if (far > 5) continue; const k = j * ground.cols + i, t = far / 5, want = ya + ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) * slope; ground.heights[k] += (want - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) }
+  for (const pad of PADS[campus]) if ('spots' in pad) {
+    const { ring, from, spots, soft = 3, plane } = pad, zero = ground.at(...from)
+    for (let k = 0; k < ground.cols * ground.cols; k++) { const p = ground.point(k % ground.cols, Math.floor(k / ground.cols)), far = inRing(...p, ring) ? 0 : edgeDistance(...p, ring); if (far > soft) continue; const high = plane ? tilt(spots, p) : blend(spots, p), t = soft ? far / soft : 0; ground.heights[k] += (zero + high - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) }
+  } else {
+    const { ring, at: [a, c], drop = 0, sharp } = pad
+    const dx = c[0] - a[0], dz = c[1] - a[1], ya = ground.at(...a), slope = ((drop ? ya - drop : ground.at(...c)) - ya) / (dx * dx + dz * dz)
+    for (let j = 0; j < ground.cols; j++) for (let i = 0; i < ground.cols; i++) { const p = ground.point(i, j), inside = inRing(...p, ring), far = inside ? 0 : edgeDistance(...p, ring); if (far > (sharp ? .01 : 5)) continue; const k = j * ground.cols + i, t = far / 5, want = ya + ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) * slope; ground.heights[k] += (want - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) }
   }
   const plans = WALLS[campus].flatMap(wall => {
     const off = (l: Point[], at: Point) => l.reduce((best, p, i) => { const d = Math.hypot(p[0] - at[0], p[1] - at[1]); return d < best[0] ? [d, i] : best }, [1e9, 0])
@@ -91,8 +119,9 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
     const n = Math.round(rise / .16), run = L / n, turn = -Math.atan2(uz, ux), spot = (t: number, s: number): Point => [from[0] + ux * t - uz * s, from[1] + uz * t + ux * s], half = w / 2
     const at = (x: number, z: number) => y0 + rise * Math.max(0, Math.min(1, ((x - from[0]) * ux + (z - from[1]) * uz) / L)); decks.push({ ring: [spot(0, -half), spot(L, -half), spot(L, half), spot(0, half)], at })
     for (let i = 0; i < n; i++) { const y = y0 + rise * (i + 1) / n, p = spot((i + .5) * run, 0); b.box(run + .02, 1.6, w, p[0], y - .8, p[1], i % 2 ? '#c6c2b8' : '#cfcbc1', turn); const e = spot(i * run + .05, 0); b.box(.06, .02, w, e[0], y + .005, e[1], '#8d897f', turn) }
-    for (const s of [-half - .2, half + .2]) for (let i = 0; i < L; i += 1.5) { // 양옆 낮은 벽과 난간
-      const t = Math.min(L, i + .75), p = spot(t, s), y = y0 + rise * t / L; b.box(1.52, 2.6, .35, p[0], y - .6, p[1], '#d9d7d0', turn); b.box(.05, .9, .05, p[0], y + 1.1, p[1], '#5b6264'); b.box(1.56, .06, .06, p[0], y + 1.55, p[1], '#5b6264', turn)
+    for (const s of [-half - .2, half + .2]) { const p = spot(0, s), q = spot(L, s), low = Math.min(y0, y1) - 1; b.add(slab(p, q, .35, [low, low], [y0 + .35, y1 + .35]), '#d9d7d0'); for (const h of [.75, 1.2]) b.add(slab(p, q, .06, [y0 + h, y1 + h], [y0 + h + .06, y1 + h + .06]), '#9aa3a4') } // 양옆 낮은 벽과 난간
+    for (const s of [-half - .2, half + .2]) for (let i = 0; i < L; i += 1.5) {
+      const t = Math.min(L, i + .75), p = spot(t, s), y = y0 + rise * t / L; b.box(.05, .9, .05, p[0], y + .8, p[1], '#9aa3a4')
       const q = (dt: number, ds: number) => spot(t + dt, s + ds); blocks.push({ ring: [q(-.76, -.18), q(.76, -.18), q(.76, .18), q(-.76, .18)], top: y + 1.5, bottom: y - 2 })
     }
   }

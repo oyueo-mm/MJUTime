@@ -101,7 +101,6 @@ export class Painter {
     for (const l of drive) { line(l.p, l.w + .9, '#8a877e'); line(l.p, l.w + .55, l.side || l.campus ? '#d2cfc6' : '#b8b5ab') }
     for (const l of drive) line(l.p, l.w, l.side || l.campus ? '#74777a' : '#85878a')
     // 차선. 교차로 안은 지운다.
-    for (const { ring, look } of YARDS[campus].floors) if (seen(ring)) { line(ring, .3, look === 'grass' ? '#d2cfc6' : '#a9a498', true); fill(ring, look === 'grass' ? p.grass : look === 'asphalt' ? '#74777a' : fine ? pattern(look) : FLAT[look]) }
     c.lineCap = 'butt'; const yellow = '#d8a92c', white = '#eceae2'
     for (const l of drive) {
       if (l.edge) for (const s of [-1, 1]) line(shift(l.p, s * (l.w / 2 - .4)), .14, yellow)
@@ -110,6 +109,8 @@ export class Painter {
     }
     const joints = new Map<string, { p: Point; n: number; w: number }>(); for (const l of drive) l.p.forEach((q, i) => { const key = q.join(), have = joints.get(key) ?? { p: q, n: 0, w: 0 }; have.n += i && i < l.p.length - 1 ? 2 : 1; have.w = Math.max(have.w, l.w); joints.set(key, have) })
     c.lineCap = 'round'; for (const l of drive) l.p.forEach((q, i) => { const j = joints.get(q.join())!; if (j.n < 3) return; const color = l.side || l.campus ? '#74777a' : '#85878a'; for (const n of [l.p[i - 1], l.p[i + 1]]) if (n) { const d = Math.hypot(n[0] - q[0], n[1] - q[1]) || 1, t = Math.min(1, (j.w / 2 + .6) / d); line([q, [q[0] + (n[0] - q[0]) * t, q[1] + (n[1] - q[1]) * t]], l.w - .02, color) } })
+    c.lineCap = 'round'
+    for (const { ring, look } of YARDS[campus].floors) if (seen(ring)) { if (look !== 'asphalt') line(ring, .3, look === 'grass' ? '#d2cfc6' : '#a9a498', true); fill(ring, look === 'grass' ? p.grass : look === 'asphalt' ? '#74777a' : fine ? pattern(look) : FLAT[look]) }
     c.lineCap = 'butt'
     for (const { x, z, u, w, depth, hump } of street.crossings) {
       if (x < at.x - 12 || x > at.x + at.size + 12 || z < at.z - 12 || z > at.z + at.size + 12) continue
@@ -121,7 +122,8 @@ export class Painter {
     }
     if (cell < .3) for (const { x, z, u, text } of street.words) { c.save(); c.translate(x, z); c.rotate(Math.atan2(u[1], u[0]) + Math.PI / 2); c.scale(1, 2.3); c.fillStyle = white; c.font = '700 1.7px "Malgun Gothic",sans-serif'; c.textAlign = 'center'; c.fillText(text, 0, 0); c.restore() }
     for (const [x, z, ux, uz, w, depth] of YARDS[campus].cross) for (let i = 0, n = Math.round(w / 1.05); i < n; i++) { const b = -w / 2 + w * (i + .5) / n; line([[x + ux * depth / 2 - uz * b, z + uz * depth / 2 + ux * b], [x - ux * depth / 2 - uz * b, z - uz * depth / 2 + ux * b]], .5, white) }
-    if (cell < .3) for (const [x, z, ux, uz, text, size] of YARDS[campus].words) { c.save(); c.translate(x, z); c.rotate(Math.atan2(uz, ux) + Math.PI / 2); c.fillStyle = yellow; c.font = `800 ${size}px "Malgun Gothic",sans-serif`; c.textAlign = 'center'; c.fillText(text, 0, 0); c.restore() }
+    for (const { p, w, tone } of YARDS[campus].lines ?? []) line(p, w, tone ?? yellow)
+    if (cell < .3) for (const [x, z, ux, uz, text, size, tone, tall] of YARDS[campus].words) { c.save(); c.translate(x, z); c.rotate(Math.atan2(uz, ux) + Math.PI / 2); c.scale(1, tall ?? 1); c.fillStyle = tone ?? yellow; c.font = `800 ${size}px "Malgun Gothic",sans-serif`; c.textAlign = 'center'; c.fillText(text, 0, 0); c.restore() }
     c.lineCap = 'round'
     if (fine) this.wear(c, drive.map(l => l.p))
     if (street.median.length && seen(street.median)) { line(street.median, .9, '#c9c5bb', true); fill(street.median, fine ? pattern('brick') : FLAT.brick) }

@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-RAW = Path('.preview/geo'); OUT = Path('src/map/data')
+RAW = Path('.preview/geo'); OUT = Path(os.environ.get('OUT', 'src/map/data'))
 CAMPUS = {
     'human': dict(src='osm-full.xml', origin=[126.9265, 37.58275], center=[126.9230, 37.5802], half=560, site='462886441'),
     'nature': dict(src='yongin-osm.xml', origin=[127.1870, 37.2215], center=[127.1872, 37.2210], half=680, site='778037269'),
@@ -131,7 +131,15 @@ for key, c in CAMPUS.items():
     cx, cz = xy(c['center']); h = c['half']; box = [cx - h, cz - h, cx + h, cz + h]
     inside = lambda p: box[0] <= p[0] <= box[2] and box[1] <= p[1] <= box[3]
     nodes = {n.get('id'): xy((float(n.get('lon')), float(n.get('lat')))) for n in root.findall('node')}
-    ways = {w.get('id'): (tags(w), [nodes[n.get('ref')] for n in w.findall('nd') if n.get('ref') in nodes]) for w in root.findall('way')}
+    # 원본의 길은 건물보다 3~8m 어긋난 곳이 있다. 건물에 맞춰 손으로 옮긴 점(어림값): move 옮김, add 두 점 사이에 끼움, cut 지하라 끊음
+    fix = json.loads(Path('scripts/map/roads.json').read_text()).get(key, {}); nodes.update(fix.get('move', {})); more = {(a, b): p for a, b, p in fix.get('add', [])}; cut = {frozenset(q) for q in fix.get('cut', [])}
+    def line(refs):
+        out = []
+        for a, b in zip([None] + refs, refs):
+            if a and frozenset((a, b)) in cut: out.append(None)
+            out += more.get((a, b)) or more.get((b, a), [])[::-1]; out.append(nodes[b])
+        return out
+    ways = {w.get('id'): (tags(w), line([n.get('ref') for n in w.findall('nd') if n.get('ref') in nodes])) for w in root.findall('way')}
     for r in root.findall('relation'):  # multipolygon 외곽선도 건물·녹지로
         t = tags(r)
         if t.get('type') != 'multipolygon': continue
@@ -147,8 +155,8 @@ for key, c in CAMPUS.items():
         if what == 'bus_stop': marks['bus'].append(p + [t.get('name', '')])
     buildings, roads, areas, site = [], [], [], None
     for wid, (t, p) in ways.items():
-        if len(p) < 2: continue
-        closed = len(p) > 3 and p[0] == p[-1]; mid = [sum(q[i] for q in p) / len(p) for i in (0, 1)]
+        if len(p) < 2 or None in p and 'highway' not in t: continue
+        closed = len(p) > 3 and p[0] == p[-1]; mid = [sum(q[i] for q in p if q) / len(p) for i in (0, 1)]
         if wid == c['site']: site = p[:-1]
         if 'building' in t and closed:
             if not inside(mid): continue
@@ -166,8 +174,8 @@ for key, c in CAMPUS.items():
             kind = t.get('leisure') or t.get('natural') or t.get('landuse') or t.get('amenity')
             if kind in ('pitch', 'track', 'park', 'garden', 'wood', 'forest', 'scrub', 'grass', 'grassland', 'water', 'parking', 'farmland', 'allotments', 'playground') and any(map(inside, p)):
                 areas.append({'k': 'wood' if kind == 'forest' else kind, **({'s': t['sport']} if 'sport' in t else {}), 'p': p[:-1]})
-    more = RAW / f'more-{key}.json'  # 원본 지도에 빠진 주변 건물
-    if more.exists():
+    extra = RAW / f'more-{key}.json'  # 원본 지도에 빠진 주변 건물
+    if extra.exists():
         known = [np.array(b['p'], np.float32) for b in buildings]; hit = lambda ring, p: cv2.pointPolygonTest(ring, (float(p[0]), float(p[1])), True) > -1.5
         campus = np.array(site, np.float32); streets = [(np.array(r['p']), 3.2 if r['k'] in ('residential', 'service', 'unclassified', 'living_street') else 6) for r in roads if r['k'] not in ('footway', 'path', 'steps', 'track')]
         def crosses(p):
@@ -176,7 +184,7 @@ for key, c in CAMPUS.items():
                     v = b - a; t = np.clip(((p[0] - a[0]) * v[0] + (p[1] - a[1]) * v[1]) / (v @ v or 1), 0, 1)
                     if np.hypot(*(a + v * t - p)) < w: return True
             return False
-        for n, ring in enumerate(json.loads(more.read_text())):
+        for n, ring in enumerate(json.loads(extra.read_text())):
             p = [xy(q) for q in ring[:-1]]; mid = [sum(q[i] for q in p) / len(p) for i in (0, 1)]; mine = np.array(p, np.float32)
             if not inside(mid) or cv2.contourArea(mine) < 25 or hit(campus, mid) or crosses(mid): continue
             if any(abs(b[0][0] - mid[0]) < 160 and abs(b[0][1] - mid[1]) < 160 and (any(hit(b, q) for q in p + [mid]) or any(hit(mine, q) for q in b)) for b in known): continue

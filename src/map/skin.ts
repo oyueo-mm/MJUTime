@@ -12,13 +12,16 @@ interface Look {
   deep: number; pier?: number; slab?: number
   /** 창 아래 벽 색, 창살 수, 창틀 색 */
   spandrel?: string; split?: [number, number]; frame?: string
+  /** 층 높이. 없으면 FLOOR */
+  floor?: number
 }
 const punch = { bay: 3.6, wide: .56, sill: .95, tall: 1.75, deep: .22, split: [2, 1] as [number, number] }, strip = { bay: 3.2, wide: 1, sill: 1, tall: 1.7, deep: .28, split: [2, 1] as [number, number] }
 const sky = '#6f8ea1', dark = '#46565f'
 /** 건물마다 다른 벽. 색과 창 비율은 공개 사진을 보고 어림. */
 export const SKINS: Record<SkinId | 'around', Look> = {
   'h-main': { ...strip, wall: '#d9cdb0', band: '#8b9bb3', glass: '#7fa3a4', roof: '#b9b8b0', surface: 'plain', bay: 3.7, wide: .86, tall: 1.8, deep: .75, pier: .62, slab: .2, spandrel: '#d5c8a6', split: [3, 1] },
-  'h-student': { ...punch, wall: '#efeee8', band: '#f6f5f0', glass: '#6fa5a2', roof: '#7fa886', surface: 'plain', bay: 3, wide: .76, sill: .75, tall: 2.1, deep: .85, pier: .36, slab: .4 },
+  'h-student': { ...punch, wall: '#efeee8', band: '#f6f5f0', glass: '#6fa5a2', roof: '#7fa886', surface: 'plain', bay: 2.55, wide: .8, sill: .7, tall: 2.1, deep: .7, pier: .3, slab: .3, floor: 3.42 },
+  clayface: { ...punch, wall: '#b9aa98', band: '#c2b4a2', glass: '#6fa5a2', roof: '#b9aa98', surface: 'plain', bay: 2.55, wide: .8, sill: .7, tall: 2.1, deep: .7, pier: .3, slab: .3, floor: 3.42 },
   mccbrick: { ...strip, wall: '#73767a', band: '#d9d6cb', glass: '#5a7f84', roof: '#c9c6bb', surface: 'brick', bay: 3.2, wide: .5, sill: .3, tall: 2.6, deep: .3, split: [1, 1] },
   mccwall: { ...punch, wall: '#6d7073', band: '#d9d6cb', glass: sky, roof: '#c9c6bb', surface: 'brick', wide: 0 },
   gymtile: { ...strip, wall: '#d6ccb0', band: '#e2dac2', glass: '#5b7a80', roof: '#a9a798', surface: 'tile', bay: 4, wide: .94, sill: 1.5, tall: 1.4, deep: .4 },
@@ -27,14 +30,17 @@ export const SKINS: Record<SkinId | 'around', Look> = {
   drum: { ...strip, wall: '#646b70', band: '#70777c', glass: '#5c7078', roof: '#83898d', surface: 'slate', bay: 5, wide: .7, sill: .9, tall: 1.1, deep: .3 },
   'h-mirae': { ...strip, wall: '#f0f0ec', band: '#fafaf7', glass: '#7ba092', roof: '#d8dad6', surface: 'tile', slab: .2 },
   'h-intl': { ...strip, wall: '#efeeea', band: '#f7f6f3', glass: sky, roof: '#d9dad8', surface: 'tile', spandrel: '#e6e6e3', bay: 3.4, pier: .3 },
-  'h-admin': { ...strip, wall: '#f3f3ef', band: '#fbfbf8', glass: '#7aa8a4', roof: '#9dbf96', surface: 'plain', spandrel: '#dcddda', bay: 3.8, wide: .84, deep: .7, pier: .6, slab: .4, split: [3, 1] },
+  'h-admin': { ...strip, wall: '#f3f3ef', band: '#fbfbf8', glass: '#7aa8a4', roof: '#9dbf96', surface: 'plain', spandrel: '#dcddda', bay: 3.8, wide: .84, deep: .7, pier: .6, slab: .4, split: [3, 1], floor: 3.9 },
   'h-dorm': { ...punch, wall: '#bb7a62', band: '#e9e4d9', glass: '#647a88', roof: '#d8d6cf', surface: 'brick', bay: 3.4, wide: .5, tall: 1.6 },
+  blank: { ...punch, wall: '#f1f2f0', band: '#fafaf8', glass: sky, roof: '#d9dad8', surface: 'panel', wide: 0 },
+  greywall: { ...punch, wall: '#cdd0d2', band: '#d8dadb', glass: sky, roof: '#c9ccca', surface: 'plain', wide: 0 },
+  balcony: { ...strip, wall: '#747c82', band: '#8d9499', glass: '#23292d', roof: '#a5aaac', surface: 'slate', bay: 4.3, wide: .76, sill: 1.05, tall: 2.05, deep: 1.2, pier: .62, slab: .3, spandrel: '#bba598', split: [1, 1], frame: '#3a4146' },
   cream: { ...punch, wall: '#e6dcc6', band: '#efe8d8', glass: sky, roof: '#bdb8ac', surface: 'plain' },
   white: { ...punch, wall: '#eeeeea', band: '#f8f8f5', glass: sky, roof: '#d0d2cf', surface: 'tile' },
   brick: { ...strip, wall: '#a4573f', band: '#c9b8a6', glass: '#5b7180', roof: '#b8aea2', surface: 'brick', wide: .9, bay: 3.8, pier: .5 },
   base: { ...strip, wall: '#ddd9ce', band: '#e9e6dd', glass: '#5b7180', roof: '#c9c7bf', surface: 'panel', bay: 4.2, wide: .72, sill: .5, tall: 2.5 },
   stripes: { ...strip, wall: '#9ba0a2', band: '#dcdedb', glass: dark, roof: '#c3c5c2', surface: 'tile', slab: .42, spandrel: '#83898c' },
-  tiles: { ...punch, wall: '#efefeb', band: '#f8f8f5', glass: '#5c7485', roof: '#d6d8d5', surface: 'tile', bay: 3.3, wide: .54, tall: 1.8 },
+  tiles: { ...punch, wall: '#d3d6d6', band: '#dfe2e1', glass: '#5c7485', roof: '#d6d8d5', surface: 'tile', bay: 3.3, wide: .54, tall: 1.8 },
   slate: { ...punch, wall: '#7f868b', band: '#8d9498', glass: '#5c7485', roof: '#8d9295', surface: 'slate', bay: 3.3, wide: .54, tall: 1.8 },
   tall: { ...punch, wall: '#eceae4', band: '#f7f6f2', glass: '#566c7b', roof: '#cfd0cc', surface: 'tile', bay: 2.7, wide: .46, sill: .6, tall: 2.35, deep: .35, split: [1, 2] },
   darkbase: { ...punch, wall: '#6b5148', band: '#837068', glass: '#566c7b', roof: '#a59d96', surface: 'brick', bay: 5.4, wide: .5, sill: .35, tall: 2.7, deep: .45, split: [2, 2] },
@@ -44,9 +50,9 @@ export const SKINS: Record<SkinId | 'around', Look> = {
   sparse: { ...punch, wall: '#dcdeda', band: '#e8eae6', glass: '#6a8b89', roof: '#c6c9c4', surface: 'tile', bay: 4.6, wide: .34, tall: 1.5 },
   teal: { ...punch, wall: '#e6dcc4', band: '#efe8d6', glass: '#5b8a8a', roof: '#c8c0ae', surface: 'plain', bay: 4.2, wide: .4, tall: 1.6, deep: .3 },
   frames: { ...punch, wall: '#f0f0ec', band: '#fbfbf8', glass: '#5c7686', roof: '#d5d7d3', surface: 'plain', bay: 4.6, wide: .8, sill: .5, tall: 2.55, deep: 1.1, pier: .4, slab: .42, split: [3, 2], frame: '#6f5a4c' },
-  slits: { ...punch, wall: '#f3f3f0', band: '#fbfbf9', glass: '#546a77', roof: '#dfe1de', surface: 'panel', bay: 2.4, wide: .3, sill: .7, tall: 2, deep: .35, split: [1, 1] },
+  slits: { ...punch, wall: '#f3f3f0', band: '#fbfbf9', glass: '#546a77', roof: '#dfe1de', surface: 'panel', bay: 2, wide: .56, sill: .75, tall: 1.95, deep: .35, split: [1, 1] },
   glass: { ...strip, wall: '#e8ecea', band: '#f1f4f2', glass: '#6f979c', roof: '#d3d8d5', surface: 'plain', bay: 2.4, wide: .97, sill: .15, tall: 3.05, deep: .1, split: [2, 2], frame: '#dfe5e3' },
-  grid: { ...strip, wall: '#8b9398', band: '#99a1a5', glass: '#9dbcbf', roof: '#a5aaac', surface: 'slate', bay: 4.8, wide: .74, sill: .25, tall: 3.05, deep: .5, pier: .7, split: [3, 2], frame: '#eef2f2' },
+  grid: { ...strip, wall: '#8b9398', band: '#99a1a5', glass: '#9dbcbf', roof: '#a5aaac', surface: 'slate', bay: 4.3, wide: .74, sill: .25, tall: 3.05, deep: .5, pier: .7, split: [3, 2], frame: '#eef2f2' },
   solid: { ...punch, wall: '#d5d6d2', band: '#e2e3df', glass: sky, roof: '#cfd1cd', surface: 'panel', wide: 0 },
   shed: { ...strip, wall: '#c2c9ca', band: '#d6dbda', glass: '#7d929b', roof: '#9fabae', surface: 'rib', bay: 5, wide: .6, sill: 1.6, tall: 1 },
   dorm: { ...punch, wall: '#e8dcc4', band: '#f0e8d7', glass: '#5f7886', roof: '#c9c2b2', surface: 'tile', bay: 3.3, wide: .52, tall: 1.6 },
@@ -67,7 +73,7 @@ export function skin(id: SkinId | 'around') {
   const s = SKINS[id], material = new THREE.MeshStandardMaterial({ vertexColors: id === 'around', roughness: 1, metalness: 0 })
   const uniforms = {
     kWall: color(s.wall), kBand: color(s.band), kGlass: color(s.glass), kUnder: color(s.spandrel ?? s.wall), kFrame: color(s.frame ?? '#e9ebe9'), kLamp: lamp,
-    kWin: { value: new THREE.Vector4(s.wide, s.sill, s.tall, s.deep) }, kGrid: { value: new THREE.Vector4(s.pier ?? 0, s.slab ?? 0, s.split?.[0] ?? 2, s.split?.[1] ?? 1) }, kKind: { value: SURFACES.indexOf(s.surface) }, kFloor: { value: FLOOR },
+    kWin: { value: new THREE.Vector4(s.wide, s.sill, s.tall, s.deep) }, kGrid: { value: new THREE.Vector4(s.pier ?? 0, s.slab ?? 0, s.split?.[0] ?? 2, s.split?.[1] ?? 1) }, kKind: { value: SURFACES.indexOf(s.surface) }, kFloor: { value: s.floor ?? FLOOR },
   }
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms)
