@@ -1,0 +1,35 @@
+name: Runner benchmark (temporary)
+# Temporary: compares free runners on this project's own checks. This branch is never merged or deployed.
+on:
+  push:
+    branches: ['claude/runner-bench']
+permissions:
+  contents: read
+concurrency: runner-bench
+jobs:
+  bench:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15]
+        rep: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Full check
+        continue-on-error: true
+        run: |
+          (lscpu 2>/dev/null || sysctl -n machdep.cpu.brand_string) | grep -E '^(Model name|Apple)'
+          s=$(date +%s); npm run check -- --full 2>&1 | grep -E '^(ok|FAIL|check|     )' | sed 's/^/BENCH /'; echo "BENCH total $(( $(date +%s)-s ))s"
+      - name: Frame time
+        continue-on-error: true
+        run: |
+          npx vite preview --host 127.0.0.1 --port 4187 --strictPort > /dev/null 2>&1 &
+          sleep 4; node scripts/runner_bench.mjs
