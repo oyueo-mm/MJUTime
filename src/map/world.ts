@@ -88,7 +88,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4
   const land = new THREE.Mesh(landGeometry, landMaterial); land.receiveShadow = true; land.userData.ground = true; scene.add(land, rim(data, ground, position, painter.land, campus))
   for (const a of data.areas) if (a.k === 'water') {
     const y = Math.max(...a.p.map(p => ground.at(...p))) + .12
-    const water = new THREE.Mesh(new THREE.ShapeGeometry(toShape(a.p)).rotateX(-Math.PI / 2).translate(0, y, 0), new THREE.MeshStandardMaterial({ color: '#4f8ea6', roughness: .12, metalness: .55 })); water.receiveShadow = true; scene.add(water)
+    const water = new THREE.Mesh(new THREE.ShapeGeometry(toShape(a.p)).rotateX(-Math.PI / 2).translate(0, y, 0), new THREE.MeshStandardMaterial({ color: campus === 'nature' ? '#3f6a5c' : '#4f8ea6', roughness: .12, metalness: .55 })); water.receiveShadow = true; scene.add(water)
   }
 
   const level = (x: number, z: number) => { let best = ground.at(x, z); for (const d of decks) if (within(x, z, d.box) && inRing(x, z, d.ring)) best = Math.max(best, d.at(x, z)); return best }

@@ -1,5 +1,8 @@
 import { straighten as avenueRoads } from './avenue'
+import { HANOK_OSM } from './nature/hanok'
+import { POND } from './nature/hill'
 import { straighten } from './nature/roads'
+import { SHED_OSM } from './nature/theatre'
 import { refit } from './park'
 import type { CampusId, Point } from './campus'
 
@@ -19,7 +22,7 @@ export async function loadMap(campus: CampusId): Promise<MapData> {
 /** 원본 지도의 자연캠퍼스 건물과 운동장은 항공사진·거리뷰보다 남서쪽으로 7m쯤 밀려 있다. 길은 거의 맞고 몇 곳만 따로 옮긴다. */
 function moved(data: MapData, [dx, dz]: Point): MapData {
   const line = <T extends { p: Point[] }>(one: T): T => ({ ...one, p: one.p.map(([x, z]): Point => [Math.round((x + dx) * 10) / 10, Math.round((z + dz) * 10) / 10]) })
-  return { ...data, roads: straighten(data.roads), buildings: data.buildings.map(line), areas: data.areas.map(a => ['pitch', 'track'].includes(a.k) ? line(a) : a) }
+  return { ...data, roads: straighten(data.roads), buildings: data.buildings.filter(b => !HANOK_OSM.has(b.id) && !SHED_OSM.has(b.id)).map(line), areas: data.areas.filter(a => !(a.k === 'parking' && Math.abs(a.p[0][0] + 151.4) < .1)).map(a => ['pitch', 'track'].includes(a.k) ? line(a) : a.k === 'water' && a.p[0][0] < -470 ? { ...a, p: POND } : a) }
 }
 export function inRing(x: number, z: number, ring: Point[]) {
   let result = false
