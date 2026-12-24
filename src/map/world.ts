@@ -15,7 +15,7 @@ import { furnishYards, YARDS } from './yards'
 
 export type { Model }
 export interface World {
-  scene: THREE.Group; ground: Ground; land: THREE.Mesh; models: Map<string, Model>; box: number[]
+  scene: THREE.Group; blocks: Block[]; decks: (Deck & { box: number[]; model?: Model })[]; ground: Ground; land: THREE.Mesh; models: Map<string, Model>; box: number[]
   /** 작은 지도에 쓰는 그림 */
   plan: HTMLCanvasElement
   /** 발 디딜 높이. from을 주면 거기서 한 걸음에 오를 수 있는 바닥 */
@@ -35,6 +35,8 @@ export interface World {
 }
 /** 두 건물이 한 윤곽으로 묶인 원본. 건물마다 직접 나눠 넣었다. */
 const SPLIT = ['778045609', '778045620'], STEP = 1.1
+/** 이보다 낮은 턱은 그냥 올라선다. 높으면 벽이다 */
+const LEDGE = .7
 interface Block { ring: Point[]; box: number[]; top: number; bottom: number; model?: Model }
 const boxOf = (ring: Point[]) => [Math.min(...ring.map(p => p[0])), Math.min(...ring.map(p => p[1])), Math.max(...ring.map(p => p[0])), Math.max(...ring.map(p => p[1]))]
 const within = (x: number, z: number, b: number[], m = 0) => x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m
@@ -57,7 +59,6 @@ export function buildWorld(campus: CampusId, data: MapData, light: boolean): Wor
   const carved = ground.heights.slice(), dug = natural.some((v, i) => v !== carved[i])
 
   const around = town(campus, data, ground, named, street.lanes.filter(l => l.w >= 9 && !l.campus).map(l => l.p), (ring, top) => { blocks.push({ ring, box: boxOf(ring), top, bottom: -1e9 }); outlines.push(ring) }); scene.add(...around)
-  if (campus === 'nature') { const ring: Point[] = [[276, -245.4], [345, -140.4], [336.8, -135], [267.8, -240]]; blocks.push({ ring, box: boxOf(ring), top: ground.at(333, -215) + 5, bottom: -1e9 }) }
 
   // 땅
   const boxes = outlines.map(boxOf), built = (x: number, z: number) => outlines.some((ring, i) => within(x, z, boxes[i]) && inRing(x, z, ring))
@@ -91,34 +92,37 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4
   const level = (x: number, z: number) => { let best = ground.at(x, z); for (const d of decks) if (within(x, z, d.box) && inRing(x, z, d.ring)) best = Math.max(best, d.at(x, z)); return best }
   const yard = furnishYards(campus, level, (ring, at) => { decks.push({ ring, at, box: boxOf(ring) }) }); scene.add(...yard.objects); for (const b of yard.blocks) blocks.push({ ...b, box: boxOf(b.ring) })
   const trees = new Trees(campus, data, street, ground, outlines, built, light, level), { bulbs, poles } = lampMeshes(lamps, ground)
-  scene.add(trees.group, bulbs, poles, ...parkCars(campus, data, ground, built, (x, z) => campus === 'nature' && YARDS.nature.clear.some(ring => inRing(x, z, ring))), ...furnish(campus, data, street, ground, (x, z) => built(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))))
+  trees.group.name = 'trees'; scene.add(trees.group, bulbs, poles, ...parkCars(campus, data, ground, built, (x, z) => campus === 'nature' && YARDS.nature.clear.some(ring => inRing(x, z, ring))), ...furnish(campus, data, street, ground, (x, z) => built(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))))
 
   const alive = (model?: Model) => !model || model.group.visible
+  // 가까운 것만 본다: 8m 칸마다 걸리는 벽과 바닥을 적어 둔다
+  const shelf = <T extends { box: number[] }>(all: T[]) => { const cells = new Map<number, T[]>(), key = (i: number, j: number) => i * 4096 + j; for (const one of all) for (let i = Math.floor((one.box[0] - 2) / 8); i <= Math.floor((one.box[2] + 2) / 8); i++) for (let j = Math.floor((one.box[1] - 2) / 8); j <= Math.floor((one.box[3] + 2) / 8); j++) { const k = key(i, j), list = cells.get(k); if (list) list.push(one); else cells.set(k, [one]) } const none: T[] = []; return (x: number, z: number) => cells.get(key(Math.floor(x / 8), Math.floor(z / 8))) ?? none }
+  const decksAt = shelf(decks), blocksAt = shelf(blocks)
   const floor = (x: number, z: number, from = Infinity) => {
     let best = ground.at(x, z)
-    for (const d of decks) if (alive(d.model) && within(x, z, d.box) && inRing(x, z, d.ring)) { const y = d.at(x, z); if (y > best && y <= from + STEP) best = y }
-    if (from < 1e8) for (const b of blocks) if (b.top > best && b.top <= from + .35 && b.bottom < b.top && within(x, z, b.box) && alive(b.model) && inRing(x, z, b.ring)) best = b.top // 지붕에 내려앉기
+    for (const d of decksAt(x, z)) if (alive(d.model) && within(x, z, d.box) && inRing(x, z, d.ring)) { const y = d.at(x, z); if (y > best && y <= from + STEP) best = y }
+    if (from < 1e8) for (const b of blocksAt(x, z)) if (b.top > best && b.top <= from + LEDGE && b.bottom < b.top && within(x, z, b.box) && alive(b.model) && inRing(x, z, b.ring)) best = b.top // 디딤돌, 관람석, 지붕
     return best
   }
   const [bx0, bz0, bx1, bz1] = [data.box[0] + 6, data.box[1] + 6, data.box[2] - 6, data.box[3] - 6]
-  const hits = (b: Block, level: number) => alive(b.model) && b.top > level + .7 && b.bottom < level + 1.8
+  const hits = (b: Block, level: number) => alive(b.model) && b.top > level + LEDGE && b.bottom < level + 1.8
   const push = (x: number, z: number, r: number, level: number): Point => {
     for (let pass = 0; pass < 3; pass++) {
       let moved = false
-      for (const b of blocks) {
+      for (const b of blocksAt(x, z)) {
         if (!within(x, z, b.box, r) || !hits(b, level)) continue
         const inside = inRing(x, z, b.ring); let best = Infinity, px = 0, pz = 0
         for (let i = 0; i < b.ring.length; i++) { const [ax, az] = b.ring[i], [cx, cz] = b.ring[(i + 1) % b.ring.length], dx = cx - ax, dz = cz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), qx = ax + dx * t, qz = az + dz * t, d = Math.hypot(x - qx, z - qz); if (d < best) { best = d; px = qx; pz = qz } }
         if (!inside && best >= r) continue
         const d = best || 1e-3, k = (inside ? -1 : 1) * (r + .001) / d; x = px + (x - px) * k; z = pz + (z - pz) * k; moved = true
       }
-      const off = trees.trunk(x, z, r * .6); if (off) { [x, z] = off; moved = true }
+      const off = level > ground.at(x, z) + 9 ? null : trees.trunk(x, z, r * .6); if (off) { [x, z] = off; moved = true }
       if (!moved) break
     }
     return [Math.max(bx0, Math.min(bx1, x)), Math.max(bz0, Math.min(bz1, z))]
   }
-  const blocked = (x: number, z: number, level = floor(x, z)) => x < bx0 || x > bx1 || z < bz0 || z > bz1 || blocks.some(b => within(x, z, b.box) && hits(b, level) && inRing(x, z, b.ring))
-  const roof = (x: number, z: number) => { let best: number | null = null; for (const b of blocks) if (within(x, z, b.box, 1) && alive(b.model) && (best === null || b.top > best) && inRing(x, z, b.ring)) best = b.top; return best }
+  const blocked = (x: number, z: number, level = floor(x, z)) => x < bx0 || x > bx1 || z < bz0 || z > bz1 || blocksAt(x, z).some(b => within(x, z, b.box) && hits(b, level) && inRing(x, z, b.ring))
+  const roof = (x: number, z: number) => { let best: number | null = null; for (const b of blocksAt(x, z)) if (within(x, z, b.box, 1) && alive(b.model) && (best === null || b.top > best) && inRing(x, z, b.ring)) best = b.top; return best }
   const shades = [...models.values()].flatMap(model => model.rings.map(ring => ({ model, ring, box: boxOf(ring) })))
   const covered = (eye: THREE.Vector3, target: Model) => {
     const dx = target.center[0] - eye.x, dz = target.center[1] - eye.z, dy = target.top + 5 - eye.y, steps = Math.ceil(Math.hypot(dx, dz) / 4)
@@ -129,7 +133,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4
   let paths: Paths | null = null
   const target = (id: string) => id === 'gate' ? campuses[campus].gate.at : models.get(id)!.rings
   return {
-    scene, ground, land, models, floor, push, blocked, roof, covered, box: data.box, plan: painter.plan,
+    scene, ground, land, models, blocks, decks, floor, push, blocked, roof, covered, box: data.box, plan: painter.plan,
     busy: () => painter.busy, advance: (renderer, count) => painter.advance(renderer, count),
     focus(x, z, size, walking) { painter.focus(x, z, size); trees.focus(x, z, walking || size < 260) },
     route: (from, to) => (paths ??= new Paths(data, (x, z) => floor(x, z))).find(target(from), target(to)),
