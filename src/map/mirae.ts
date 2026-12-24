@@ -42,8 +42,7 @@ export function humanWest(k: Kit) {
 
   // 종합관 서쪽 끝: 창살 계단칸, 살구색 띠, 작은 현관
   { const w: Point = [.9988, -.0484], m: Point = [.0484, .9988], q = (s: number, d: number): Point => [-396.3 + w[0] * s + m[0] * d, 292.2 + w[1] * s + m[1] * d], turn = -Math.atan2(w[1], w[0]), put = (s: number, d: number, bw: number, y0: number, y1: number, t: number, tone: string) => { const [x, z] = q(s, d); k.b.box(bw, y1 - y0, t, x, h((y0 + y1) / 2), z, tone, turn) }
-    const top = 72, P = 3.6; put(3.1, .1, 6.3, 38, top, .34, '#eceae4'); put(3.1, .3, 6.5, 43.55, 45.45, .6, '#dfd2ae'); put(5.95, .22, .7, 45.4, top, .45, '#dfd2ae')
-    for (let i = 0; i < 7; i++) { const y = 46 + i * P; put(2.9, .3, 4.5, y, y + 2.75, .1, '#6f8d92'); for (const v of [0, 1, 2, 3, 4]) put(.68 + v * 1.11, .38, .08, y, y + 2.75, .08, '#eceae4'); for (const v of [0, .9, 1.8, 2.7]) put(2.9, .38, 4.5, y + v, y + v + .08, .08, '#eceae4') }
+    const top = 73.6, P = 3.3; put(3.1, .1, 6.3, 38, 43.6, .34, '#eceae4'); put(3.1, .3, 6.5, 43.55, 45.45, .6, '#dfd2ae')
     put(3, .32, 3.4, 38.9, 41.75, .14, '#2b393d'); for (const s of [1.3, 2.2, 3, 3.85, 4.7]) put(s, .42, .09, 38.9, 41.75, .1, '#8f979a'); put(3, .42, 3.4, 41.2, 41.3, .1, '#8f979a'); put(3, 1.2, 5.6, 42, 42.24, 1.9, '#a9b3ba'); put(3, .34, 3.2, 42.5, 43.2, .12, '#4c5b61')
     put(3.2, 1.35, 6, 38, 38.98, 2, '#c4beb0'); put(3.2, 1.6, 6.8, 38, 38.84, 2.6, '#b5ae9f'); k.deck([q(.2, .2), q(6.2, .2), q(6.2, 2.35), q(.2, 2.35)], () => h(38.98)); k.deck([q(-.2, 2.35), q(6.6, 2.35), q(6.6, 2.9), q(-.2, 2.9)], () => h(38.84))
     for (let y = 47; y < top; y += P) k.b.box(.06, .16, 5, -396.65, h(y), 289.7, '#4a565e', .048)

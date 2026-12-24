@@ -19,7 +19,8 @@ const punch = { bay: 3.6, wide: .56, sill: .95, tall: 1.75, deep: .22, split: [2
 const sky = '#6f8ea1'
 /** 건물마다 다른 벽. 색과 창 비율은 공개 사진을 보고 어림. */
 export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
-  'h-main': { ...strip, wall: '#d9cdb0', band: '#8b9bb3', glass: '#7fa3a4', roof: '#b9b8b0', surface: 'plain', bay: 3.7, wide: .86, tall: 1.8, deep: .75, pier: .62, slab: .2, spandrel: '#d5c8a6', split: [3, 1] },
+  'h-main': { ...strip, wall: '#dfd3b8', band: '#dfd3b8', glass: '#94a5a0', roof: '#b9b8b0', surface: 'plain', bay: 5.33, wide: .67, sill: 1, tall: 1.76, deep: .3, split: [4, 2], floor: 3.3 },
+  mainwhite: { ...strip, wall: '#e9e7e2', band: '#e9e7e2', glass: '#9aa8a4', roof: '#b9b8b0', surface: 'plain', bay: 5.33, wide: .67, sill: 1, tall: 1.76, deep: .25, split: [4, 2], floor: 3.3 },
   'h-student': { ...punch, wall: '#efeee8', band: '#f6f5f0', glass: '#6fa5a2', roof: '#7fa886', surface: 'plain', bay: 2.55, wide: .8, sill: .7, tall: 2.1, deep: .7, pier: .3, slab: .3, floor: 3.42 },
   clayface: { ...punch, wall: '#b9aa98', band: '#c2b4a2', glass: '#6fa5a2', roof: '#b9aa98', surface: 'plain', bay: 2.55, wide: .8, sill: .7, tall: 2.1, deep: .7, pier: .3, slab: .3, floor: 3.42 },
   mccbrick: { ...strip, wall: '#73767a', band: '#d9d6cb', glass: '#5a7f84', roof: '#c9c6bb', surface: 'brick', bay: 3.2, wide: .5, sill: .3, tall: 2.6, deep: .3, split: [1, 1] },
@@ -36,12 +37,12 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   miraetop: { ...punch, wall: '#6f7579', band: '#7f8589', glass: '#39464d', roof: '#92979a', surface: 'rib', bay: 1.75, wide: .5, sill: 2.1, tall: 2.3, deep: .2, split: [1, 1], floor: 6.4 },
   'h-intl': { ...strip, wall: '#f1f1ee', band: '#f8f8f6', glass: '#8ea6ae', roof: '#dfe1e0', surface: 'tile', spandrel: '#eeeeeb', bay: 3.4, pier: .42, sill: 1, tall: 1.45, deep: .16, split: [4, 1], floor: 3.05 },
   intltop: { ...punch, wall: '#c9cdcd', band: '#d6dad9', glass: '#5b6f78', roof: '#dfe1e0', surface: 'rib', bay: 1.7, wide: .56, sill: 1.1, tall: 1.75, deep: .16, split: [1, 1], floor: 3.55 },
-  'h-admin': { ...strip, wall: '#cac6c5', band: '#cfcbca', glass: '#76a09d', roof: '#8fb596', surface: 'plain', spandrel: '#6d8196', bay: 4.5, wide: .84, sill: 1.35, tall: 1.8, deep: .4, pier: .74, slab: .3, split: [3, 2], floor: 3.65 },
+  'h-admin': { ...strip, wall: '#dfdcd9', band: '#e4e1de', glass: '#a3b8b1', roof: '#8fb596', surface: 'plain', spandrel: '#5c7a7f', bay: 4.5, wide: .84, sill: 1.35, tall: 1.8, deep: .3, pier: .74, slab: .3, split: [3, 2], floor: 3.65, frame: '#5d6663' },
   'h-dorm': { ...punch, wall: '#bb7a62', band: '#e9e4d9', glass: '#647a88', roof: '#d8d6cf', surface: 'brick', bay: 3.6, wide: .5, sill: .85, tall: 1.55, floor: 3.1 },
   dormwhite: { ...punch, wall: '#e9e5da', band: '#f3f0e8', glass: '#6f8a96', roof: '#d8d6cf', surface: 'panel', bay: 3.6, wide: .5, sill: .95, tall: 1.6, floor: 3.7 },
   blank: { ...punch, wall: '#f1f2f0', band: '#fafaf8', glass: sky, roof: '#d9dad8', surface: 'panel', wide: 0 },
-  adminback: { ...strip, wall: '#eceae5', band: '#f3f1ec', glass: '#6d8b90', roof: '#8fb596', surface: 'plain', spandrel: '#7189a5', bay: 4.5, wide: .84, sill: 1.5, tall: 1.85, deep: .3, pier: .8, slab: .82, split: [2, 2], frame: '#3b454a', floor: 3.4 },
-  greywall: { ...punch, wall: '#c2c1c2', band: '#cbcacb', glass: sky, roof: '#c9ccca', surface: 'plain', wide: 0 },
+  adminback: { ...strip, wall: '#eceae5', band: '#f3f1ec', glass: '#6d8b90', roof: '#8fb596', surface: 'plain', spandrel: '#66868b', bay: 4.5, wide: .84, sill: 1.5, tall: 1.85, deep: .3, pier: .8, slab: .82, split: [2, 2], frame: '#3b454a', floor: 3.4 },
+  greywall: { ...punch, wall: '#d9d7d5', band: '#dfdddb', glass: sky, roof: '#c9ccca', surface: 'plain', wide: 0 },
   balcony: { ...strip, wall: '#747c82', band: '#8d9499', glass: '#23292d', roof: '#a5aaac', surface: 'slate', bay: 4.3, wide: .76, sill: 1.05, tall: 2.05, deep: 1.2, pier: .62, slab: .3, spandrel: '#bba598', split: [1, 1], frame: '#3a4146' },
   cream: { ...punch, wall: '#e6dcc6', band: '#efe8d8', glass: sky, roof: '#bdb8ac', surface: 'plain' },
   white: { ...punch, wall: '#eeeeea', band: '#f8f8f5', glass: sky, roof: '#d0d2cf', surface: 'tile' },

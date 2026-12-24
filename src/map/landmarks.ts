@@ -7,6 +7,7 @@ import { court } from './paint'
 import { plate } from './plate'
 import { SKINS, skin } from './skin'
 import { slab } from './works'
+import { buildTerrace } from './terrace'
 import { walls } from './buildings'
 
 interface Built { meshes: THREE.Object3D[]; base: number; top: number; roof: number; decks: Deck[]; solids: Solid[] }
@@ -48,7 +49,7 @@ function mccFront(b: Builder, h: { l1: number; field: number; roof: number }, wa
  * 옥상 운동장과 계단은 실제로 걸어 올라간다. 단 높이는 거리뷰와 고도 자료로 어림.
  */
 export function buildMcc(ring: Point[], ground: Ground): Built {
-  const street = ground.at(-360, 424), field = street + 2 * F, campus = Math.max(field + 1.5, ground.at(-358, 304)), b = new Builder(), stone = '#d6d2c6', pale = '#e6e3d9'
+  const street = ground.at(-360, 424), field = street + 2 * F, campus = Math.max(field + 1.5, ground.at(-358, 304)), b = new Builder(), pale = '#e6e3d9'
   const cut = (x0: number, x1: number, z0: number, z1: number) => clip(clip(clip(clip(ring, 0, x0, true), 0, x1, false), 1, z0, true), 1, z1, false)
   const X0 = -371.7, X1 = -356.5, high: Point[] = [[-411.2, 312.6], [-378.4, 310.8], [-377, 361.6], [-409.8, 362.4]], front = cut(-409.6, X0, 362, 500), meshes: THREE.Object3D[] = [], decks: Deck[] = [], solids: Solid[] = []
   const east: Point[] = [[X1, 304.6], [-284.6, 303.6], [-282, 313.6], [-271.4, 313.6], [-271.4, 301.8], [-269.4, 301.7], [-267.2, 304.6], [-267.8, 305], [-263, 313.2], [-260.8, 339.8], [-260.8, 365], [-264, 368.6], [-301, 403.8], [X1, 404.5]]
@@ -102,19 +103,15 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   const paper = document.createElement('canvas'), k = 12; paper.width = 80 * k; paper.height = 72 * k; const c = paper.getContext('2d')!; c.setTransform(k, 0, 0, k, 347 * k, -319 * k); court(c, pitch, 'soccer'); for (const r of courts) court(c, r, 'basketball')
   const map = new THREE.CanvasTexture(paper); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 12
   for (const part of [pitch, ...courts]) { const g = new THREE.ShapeGeometry(new THREE.Shape(part.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, field + .04, 0), p = g.getAttribute('position'), uv = g.getAttribute('uv'); for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + 347) / 80, 1 - (p.getZ(i) - 319) / 72); meshes.push(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: .95 }))) }
-  const fence = (points: Point[], h: number) => { for (let i = 0; i < points.length - 1; i++) { const p = points[i], q = points[i + 1], d = Math.hypot(q[0] - p[0], q[1] - p[1]), a = -Math.atan2(q[1] - p[1], q[0] - p[0]), n = Math.ceil(d / 4); for (let s = 0; s <= n; s++) b.box(.1, h, .1, p[0] + (q[0] - p[0]) * s / n, field + h / 2, p[1] + (q[1] - p[1]) * s / n, '#5c6a66'); for (let y = .1; y <= h; y += h / 5) b.box(d, .035, .035, (p[0] + q[0]) / 2, field + y, (p[1] + q[1]) / 2, '#6d7b77', a) } }
-  fence([[-342.6, 374], [-271.4, 370.2], [-274.8, 318]], 5); fence([[-346.6, 322], [-343.2, 374]], 3); fence([[-343, 390.5], [-295.6, 390], [-295.6, 372]], 4)
+  const mesh = new THREE.MeshStandardMaterial({ color: '#2f3835', transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false, roughness: 1 })
+  const fence = (points: Point[], h: number) => { for (let i = 0; i < points.length - 1; i++) { const p = points[i], q = points[i + 1], d = Math.hypot(q[0] - p[0], q[1] - p[1]), a = -Math.atan2(q[1] - p[1], q[0] - p[0]), n = Math.ceil(d / 4); for (let s = 0; s <= n; s++) b.box(.1, h, .1, p[0] + (q[0] - p[0]) * s / n, field + h / 2, p[1] + (q[1] - p[1]) * s / n, '#333b38'); for (let y = .1; y <= h; y += h / 3) b.box(d, .045, .045, (p[0] + q[0]) / 2, field + y, (p[1] + q[1]) / 2, '#3c4542', a); const net = new THREE.Mesh(new THREE.PlaneGeometry(d, h), mesh); net.position.set((p[0] + q[0]) / 2, field + h / 2, (p[1] + q[1]) / 2); net.rotation.y = a; net.userData.net = true; meshes.push(net) } }
+  fence([[-342.6, 374], [-271.4, 370.2], [-274.8, 318]], 5); fence([[-346.6, 322], [-343.2, 374]], 4.4); fence([[-346.6, 322], [-280.6, 318.3]], 4.4); fence([[-278.2, 318.2], [-274.8, 318]], 4.4); fence([[-343, 390.5], [-295.6, 390], [-295.6, 372]], 4)
   for (const [x, z, s] of [[-344.6, 348, 1], [-273.4, 344, -1]]) { b.box(.12, 2.4, .12, x + s * 1.2, field + 1.2, z - 3.6, '#f3f4f2'); b.box(.12, 2.4, .12, x + s * 1.2, field + 1.2, z + 3.6, '#f3f4f2'); b.box(.12, .12, 7.3, x + s * 1.2, field + 2.4, z, '#f3f4f2') }
   for (const [x, z] of [[-342, 382], [-322.6, 382], [-316.4, 382], [-297, 382]]) { b.box(.16, 3.2, .16, x, field + 1.6, z, '#4a5558'); b.box(.08, 1.05, 1.8, x, field + 3.3, z, '#f3f4f2') }
   // 난간: 남쪽과 동쪽 끝
   edge(east, field, .25, .35, pale, m => m[1] > 325 && m[0] < -262 && m[0] > X1 + 1); { const p: Point = [X1, 379], q: Point = [X1, 404.5]; b.add(slab(p, q, .3, [field - .5, field - .5], [field + .5, field + .5]), pale); bars([[...p, field + .5], [...q, field + .5]], .6); solids.push({ ring: rect(X1 - .2, 379, X1 + .2, 404.5), top: field + 2, bottom: field - .4 }) } east.forEach((p, i) => { const q = east[(i + 1) % east.length], m: Point = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (m[1] < 325 || d < 1 || m[0] < X1 + 2 || m[0] > -300) return; const a = -Math.atan2(q[1] - p[1], q[0] - p[0]); b.box(d, .07, .07, m[0], field + 1.25, m[1], '#c9cfcd', a); for (let s = 0; s < d; s += 1.6) b.box(.05, 1.2, .05, p[0] + (q[0] - p[0]) * s / d, field + .62, p[1] + (q[1] - p[1]) * s / d, '#c9cfcd') })
-  // 북쪽: 풀 섞인 긴 돌계단으로 종합관 앞길까지 오른다
-  const slope = rect(-361.4, 303.9, -284, 318), lift = (x: number) => Math.max(0, ground.at(x, 302) - field), part = (z: number) => Math.max(0, Math.min(1, (318 - z) / 13)); decks.push({ ring: slope, at: (x, z) => field + lift(x) * part(z) })
-  for (let x = -361.4; x < -284; x += 5) {
-    const strip = clip(clip(slope, 0, x, true), 0, x + 5, false), h = lift(x + 2.5), n = Math.max(1, Math.round(h / .42)); if (h < .1) continue
-    for (let i = 0; i < n; i++) { const step = clip(clip(strip, 1, 318 - (i + 1) * 13 / n, true), 1, 318 - i * 13 / n, false); if (step.length > 2) b.volume(step, field - .2, field + h * (i + 1) / n, i % 2 ? '#a9b588' : stone) }
-    const rest = clip(strip, 1, 305, false); if (rest.length > 2) b.volume(rest, field - .2, field + h, stone)
-  }
+  // 북쪽: 풀을 심은 단으로 종합관 앞길까지 오른다
+  buildTerrace(b, field, x => ground.at(x, 302), decks, solids)
 
   // 가운데 길: 거리 → 큰 계단 → 1층 위 마당 → 큰 계단 → 운동장 높이의 줄무늬 길 → 계단 → 캠퍼스 길. 자리는 항공사진, 높이는 위에서 내려다본 거리뷰로 확인
   const P1 = -365.9, W1 = -367.6, E1 = -361.4, steps: [number, number, number, number, number, number][] = [[418.6, 405.4, street, L1, -362.6, -343.4], [405.4, 393.4, L1, L1, X0, X1], [393.4, 379, L1, field, P1, X1], [379, 317.4, field, field, P1, X1], [317.4, 306.6, field, campus, W1, E1], [306.6, 303.9, campus, campus, -378.6, E1]]

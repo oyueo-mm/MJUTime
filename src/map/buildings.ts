@@ -91,12 +91,34 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
     const south = sideOf(f, 0, 1) as 0 | 1, east = sideOf(f, 1, 0) as 0 | 1
     const made = place.campus === 'nature' ? buildNature({ place, rings, b, group, solids, F, y, f, frame, foot, wall, lip, roof, plant, no }) : null
     if (made) { base = made.base; top = made.top; roofAt = made.roof ?? null } else switch (place.id) {
-      case 'h-main': {
-        const end = facing(1, 0); wall(rings, y, top, 'h-main', { only: i => !end(i) }); wall(rings, y, top, 'blank', { only: end }); roof(rings, top) // 동쪽 끝은 흰 판벽에 창 한 줄
-        const e1 = f.at(1, 0)[0] > f.at(0, 0)[0] ? 1 : 0, t0 = f.at(e1, .3)[1] > f.at(e1, .7)[1] ? .3 : .7; for (let k = 1; k < place.floors; k++) { put(e1, t0, .16, 2.1, 3.6, y + k * F + 1.9, '#4c5b61'); put(e1, t0, .7, .5, 3.9, y + k * F + .75, '#e2e4e1'); put(e1, .5, .06, .07, f.depth, y + k * F, '#b9bdbb') }
-        plant(rings, top); const s = f.at(0, 0)[0] < f.at(1, 0)[0] ? .74 : .26, [x, z] = f.at(s, south ? .94 : .06)
-        const sign = plate('명지대학교', 4.2, '#1d3f86'); sign.position.set(x, top + 3.4, z + .3); sign.rotation.y = Math.abs(f.angle) > Math.PI / 2 ? f.angle + Math.PI : f.angle; group.add(sign)
-        for (let i = 0; i <= 10; i++) put(s + (i - 5) * 2.4 / f.long, south ? .94 : .06, .14, 5.6, .14, top + 2.8, '#b9bfc2'); for (const h of [.9, 5.5]) put(s, south ? .94 : .06, 24, .14, .14, top + h, '#b9bfc2')
+      case 'h-main': { // 층 3.3m, 창 16칸은 5.33m 간격. 2018년 드론 정면과 2026년 영상에서 쟀다. 북쪽 벽은 어림
+        const A: Point = [-396.3, 292.2], u: Point = [.99895, -.04578], L = 98.3, D = 18.6, P = 3.3, W = 5.33, x0 = 6.6, R = y + 33.7, turn = -Math.atan2(u[1], u[0]), at = (m: number, d: number): Point => [A[0] + u[0] * m - u[1] * d, A[1] + u[1] * m + u[0] * d]
+        const bar = (m: number, d: number, w: number, y0: number, y1: number, t: number, tone: string) => { const [x, z] = at(m, d); b.box(w, y1 - y0, t, x, (y0 + y1) / 2, z, tone, turn) }, quad = (m0: number, m1: number, d0: number, d1: number) => [at(m0, d0), at(m1, d0), at(m1, d1), at(m0, d1)]
+        const north = facing(0, -1), WHITE = '#e9e7e2', CREAM = '#dfd3b8', BLUE = '#7f8fa8', low = R - 31.38, mid = R - 8.28; top = R - .9
+        wall(rings, y, top, 'blank', { only: i => !north(i) }); wall(rings, y, low, 'blank', { only: north }); wall(rings, low, mid, 'h-main', { only: north }); wall(rings, mid, top, 'mainwhite', { only: north }); roof(rings, top, '#6f9a78', WHITE, .95)
+        // 남쪽: 위 두 층은 흰 벽, 그 아래는 살구색 띠와 두 층씩 엇갈린 파란 칸
+        const face = quad(x0, x0 + W * 16, .02, .2), front = (i: number) => i === 2; wall([face], low, mid, 'h-main', { only: front }); wall([face], mid, R - .1, 'mainwhite', { only: front }); bar(x0 + W * 8, .1, W * 16, R - .1, R, .3, WHITE)
+        for (let n = 2; n <= 8; n++) { const sill = low + (n - 2) * P, cross = [0, ...Array.from({ length: 15 }, (_, i) => i + 1).filter(g => n > 2 && (g % 2 ? n % 2 : n % 2 === 0)), 16]
+          for (let i = 1; i < cross.length; i++) { const g0 = cross[i - 1], g1 = cross[i], a = x0 + g0 * W + (g0 ? .85 : 0), c = x0 + g1 * W - (g1 < 16 ? .85 : 0); bar((a + c) / 2, .3, c - a, sill - .5, sill + .95, .24, CREAM); bar((a + c) / 2, .32, c - a, sill + .95, sill + 1.01, .34, '#efe7d3') }
+          for (let g = 1; g < 16; g++) { bar(x0 + g * W, .23, 1.7, sill + .95, sill + 2.8, .08, BLUE); if (cross.includes(g)) bar(x0 + g * W, .22, 1.7, sill - .55, sill + 1, .08, BLUE) } }
+        bar(x0 + W * 8, .3, W * 16, mid - .5, mid + .95, .24, CREAM)
+        for (const g of [0, 2, 4, 6, 10, 12, 14, 16]) bar(x0 + g * W, .42, .13, low - .4, R - 1.3, .13, '#5d5a56')
+        // 양 끝 계단칸: 흰 기둥 사이로 키 큰 유리
+        for (const [m0, m1] of [[1.7, 5.8], [93.1, 97.2]]) { bar((m0 + m1) / 2, .14, m1 - m0 + 1.6, low - .4, R - 1.2, .26, '#d9d8d4'); for (const m of [m0 - .55, m1 + .45]) bar(m, .3, .9, low - .4, R, .5, WHITE)
+          for (const [t0, t1] of [[2.1, 4.9], [6.4, 9.6], ...Array.from({ length: 6 }, (_, i) => [10.2 + i * P, 12.95 + i * P])]) { const c = (m0 + m1) / 2, w = m1 - m0; bar(c, .3, w, R - t1, R - t0, .08, '#6f8285'); for (let i = 0; i <= 4; i++) bar(m0 + w * i / 4, .36, .07, R - t1, R - t0, .08, '#c3c7c5'); for (let i = 0; i <= 3; i++) { const h = R - t1 + (t1 - t0) * i / 3; bar(c, .36, w, h - .035, h + .035, .08, '#c3c7c5') } bar(c, .42, w, R - t1 - .3, R - t1 - .1, .3, WHITE) } }
+        // 동쪽 끝: 층마다 가로줄, 가운데 창 한 줄
+        { const side = (d: number, w: number, y0: number, y1: number, t: number, tone: string, o = .02) => { const [x, z] = at(L + o, -d); b.box(t, y1 - y0, w, x, (y0 + y1) / 2, z, tone, turn) }
+          for (let n = 1; n < 10; n++) side(D / 2, D, R - 1.75 - n * P + .02, R - 1.75 - n * P + .14, .06, '#9a9fa8')
+          side(10.4, 3.3, low + 2, R - 1.6, .1, '#dddbd7'); for (let n = 3; n <= 10; n++) { const h = R - 3.1 - (10 - n) * P; side(10.4, 2.6, h - .95, h + .95, .12, '#5f7074', .06); for (const v of [-1.3, 0, 1.3]) side(10.4 + v, .08, h - .95, h + .95, .16, '#d4d6d3', .08); for (const v of [-.95, .3, .95]) side(10.4, 2.6, h + v - .035, h + v + .035, .16, '#d4d6d3', .08); side(10.4, 3, h - 1.15, h - .97, .4, WHITE, .12) } }
+        // 옥상: 회색 골 지붕을 얹은 강당, 간판 판, 서쪽 승강기 탑, 접시 안테나
+        { const m0 = 55, m1 = L - 1.4, cut: [number, number][] = [[-1.6, 0], [-1.6, 1.9], [-3.6, 3.2], [-14.6, 3.2], [-17.2, 1.7], [-17.2, 0]], v = (m: number, i: number): [number, number, number] => { const [x, z] = at(m, cut[i][0]); return [x, top + .9 + cut[i][1] - (i === 0 || i === 5 ? .9 : 0), z] }, tones = ['#c9cbcd', '#b4b7bb', '#a7aaae', '#b4b7bb', '#c9cbcd'], pts: number[][] = [[], [], [], [], [], []]
+          for (let i = 0; i < 5; i++) pts[i].push(...v(m0, i), ...v(m1, i), ...v(m1, i + 1), ...v(m0, i), ...v(m1, i + 1), ...v(m0, i + 1)); for (let i = 1; i < 5; i++) { pts[5].push(...v(m1, 0), ...v(m1, i + 1), ...v(m1, i)); pts[5].push(...v(m0, 0), ...v(m0, i), ...v(m0, i + 1)) }
+          pts.forEach((p, i) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); b.add(g, tones[i] ?? '#d6d7d8') })
+          for (let m = m0 + .6; m < m1; m += .9) bar(m, -9.1, .07, R + 3.18, R + 3.28, 11, '#8f9297'); bar((m0 + m1) / 2, -1.5, m1 - m0 + .3, R + 1.86, R + 1.98, .3, '#e0e1e1'); solids.push({ ring: quad(m0, m1, -17.2, -1.6), top: R + 3 })
+          const s0 = 60.4, s1 = 87, c = (s0 + s1) / 2; bar(c, -.55, s1 - s0, R + .05, R + 3.75, .16, '#dcdcd9'); for (let i = 0; i <= 10; i++) bar(s0 + (s1 - s0) * i / 10, -.45, .05, R + .05, R + 3.75, .06, '#c2c4c4'); for (let i = 0; i <= 4; i++) bar(c, -.45, s1 - s0, R + .05 + i * .92, R + .1 + i * .92, .06, '#c2c4c4')
+          const sign = plate('명지대학교', 2.9, '#3f4658'), [x, z] = at(c - .6, -.38); sign.position.set(x, R + 1.95, z); sign.rotation.y = turn; group.add(sign)
+          bar(41, -7, 27, top, R + 1.1, 8, '#dcdad4'); bar(41, -7, 27.4, R + 1.1, R + 1.25, 8.4, '#c9c8c3'); bar(56.2, -3.4, 2.4, top, R + 1.9, 2.2, '#cfd2d2'); bar(2.9, -5, 7.6, top, R + 2.7, 8, WHITE); bar(2.9, -5, 8, R + 2.7, R + 2.95, 8.4, '#cfcec9')
+          for (const [m, h, r] of [[47.6, 1.9, .95], [51.4, 1.6, .8]]) { const [x, z] = at(m, -4.2); b.add(new THREE.CylinderGeometry(r, r * .25, r * .45, 16, 1, true).rotateX(Math.PI / 2.6).translate(x, R + h, z), '#eceeed'); bar(m, -4.4, .1, top, R + h, .1, '#9aa0a2') } for (let i = 0; i < 9; i++) bar(12 + i * 1.75, i % 2 ? -4 : -5.6, 1.3, top, top + 1.4, .9, '#d4d7d5') }
         break
       }
       case 'h-student': { // 층 높이 3.42, 12칸. 가운데 네 칸은 아래 일곱 층이 흙빛
@@ -208,7 +230,7 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
     group.add(...b.finish())
   }
   const materials: THREE.MeshStandardMaterial[] = []
-  group.traverse(object => { if (object instanceof THREE.Mesh) { object.castShadow = object.receiveShadow = true; object.userData.place = place.id; materials.push(object.material as THREE.MeshStandardMaterial) } })
+  group.traverse(object => { if (object instanceof THREE.Mesh && !object.userData.net) { object.castShadow = object.receiveShadow = true; object.userData.place = place.id; materials.push(object.material as THREE.MeshStandardMaterial) } })
   const main = rings.reduce((a, c) => Math.abs(area(a)) >= Math.abs(area(c)) ? a : c), roof = roofAt ?? base + place.floors * F
   return { place, group, materials, rings, center: middle(main), base, top, roof, decks, solids: solids.length ? solids : rings.map(ring => ({ ring, top: roof })) }
 }
