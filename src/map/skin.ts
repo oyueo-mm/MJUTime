@@ -20,9 +20,12 @@ const sky = '#6f8ea1'
 /** 건물마다 다른 벽. 색과 창 비율은 공개 사진을 보고 어림. */
 export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   'h-main': { ...strip, wall: '#dfd3b8', band: '#dfd3b8', glass: '#94a5a0', roof: '#b9b8b0', surface: 'plain', bay: 5.33, wide: .67, sill: 1, tall: 1.76, deep: .3, split: [4, 2], floor: 3.3 },
+  'h-student': { ...punch, wall: '#efeee8', band: '#f6f5f0', glass: '#6fa5a2', roof: '#7fa886', surface: 'plain', bay: 2.55, wide: .53, sill: 1.08, tall: 1.5, deep: .28, pier: .3, slab: .3, floor: 3.42, frame: '#8d8a84' },
+  studentblank: { ...punch, wall: '#efeee8', band: '#f6f5f0', glass: '#efeee8', roof: '#7fa886', surface: 'plain', bay: 2.55, wide: .012, sill: 1.08, tall: .01, deep: .28, pier: .3, slab: .3, floor: 3.42, frame: '#8d8a84' },
+  studentgrey: { ...punch, wall: '#aca69b', band: '#b7b2a7', glass: '#6fa5a2', roof: '#7fa886', surface: 'plain', bay: 2.55, wide: .53, sill: 1.08, tall: 1.5, deep: .28, pier: .3, slab: .3, floor: 3.42, frame: '#8d8a84' },
+  studentgreyblank: { ...punch, wall: '#aca69b', band: '#b7b2a7', glass: '#aca69b', roof: '#7fa886', surface: 'plain', bay: 2.55, wide: .012, sill: 1.08, tall: .01, deep: .28, pier: .3, slab: .3, floor: 3.42, frame: '#8d8a84' },
+  clayface: { ...punch, wall: '#b9aa98', band: '#c2b4a2', glass: '#6fa5a2', roof: '#b9aa98', surface: 'plain', bay: 2.55, wide: .53, sill: 1.08, tall: 1.5, deep: .28, pier: .3, slab: .3, floor: 3.42, frame: '#8d8a84' },
   mainwhite: { ...strip, wall: '#e9e7e2', band: '#e9e7e2', glass: '#9aa8a4', roof: '#b9b8b0', surface: 'plain', bay: 5.33, wide: .67, sill: 1, tall: 1.76, deep: .25, split: [4, 2], floor: 3.3 },
-  'h-student': { ...punch, wall: '#efeee8', band: '#f6f5f0', glass: '#6fa5a2', roof: '#7fa886', surface: 'plain', bay: 2.55, wide: .8, sill: .7, tall: 2.1, deep: .7, pier: .3, slab: .3, floor: 3.42 },
-  clayface: { ...punch, wall: '#b9aa98', band: '#c2b4a2', glass: '#6fa5a2', roof: '#b9aa98', surface: 'plain', bay: 2.55, wide: .8, sill: .7, tall: 2.1, deep: .7, pier: .3, slab: .3, floor: 3.42 },
   mccbrick: { ...strip, wall: '#73767a', band: '#d9d6cb', glass: '#5a7f84', roof: '#c9c6bb', surface: 'brick', bay: 3.2, wide: .5, sill: .3, tall: 2.6, deep: .3, split: [1, 1] },
   mccslit: { ...strip, wall: '#73767a', band: '#d9d6cb', glass: '#5a7f84', roof: '#c9c6bb', surface: 'brick', bay: 1.9, wide: .34, sill: .3, tall: 2.6, deep: .3, split: [1, 1] },
   mccdeck: { ...strip, wall: '#6f7477', band: '#c9c5ba', glass: '#5d8087', roof: '#c9c6bb', surface: 'plain', bay: 2.6, wide: .8, sill: .35, tall: 2.35, deep: .3, split: [2, 1], frame: '#aab3b4', floor: 4.55 },

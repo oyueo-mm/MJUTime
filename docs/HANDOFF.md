@@ -7,7 +7,7 @@
 - 걷기: 속도가 붙는 걸음, 벽 따라 미끄러짐, 마우스 시선 고정(F), 휴대폰 스틱, 달리기(Shift)·점프(Space, 공중에서 한 번 더). MCC 큰 계단·옥상 운동장까지 걸어감
 - 지도 조작: 잡은 땅이 따라옴, 가리킨 곳 확대, 두 손가락 돌리기·기울이기, 키보드
 - 땅: 두 고도 자료 + 길 따라 다듬기. 캠퍼스 둘레 60m는 2m 격자, 바깥은 4m. 축대·바깥 계단은 `src/map/works.ts`(거리뷰 보고 놓음, 높이 어림).
-- 인문 광장과 길가: 거리뷰 두 자리 이상과 항공사진에서 같은 점을 재서 지음. `yards.ts`(바닥·나무·의자)와 장소별 파일: 정문 `gate`, 도서관 둘레 `library`, 정문 앞 큰길 `avenue`, 종합관 현관 `main`, 도서관 길가 `bookside`, 생활관 뒤 `dormside`(돌담 도구 `masonry`), 미래관 `mirae`, 행정동 `admin`, 명지호수 `pond`, 산책로 `woods`, MCC 남서쪽 모퉁이 `side`, MCC 길 건너 옹벽·아파트·상가 `park`. MCC 건물은 `landmarks.ts`
+- 인문 광장과 길가: 거리뷰 두 자리 이상과 항공사진에서 같은 점을 재서 지음. `yards.ts`(바닥·나무·의자)와 장소별 파일: 정문 `gate`, 도서관 둘레 `library`, 정문 앞 큰길 `avenue`, 종합관 현관 `main`, 학생회관 옆·뒤와 종합관으로 잇는 유리 통로 `student`, 도서관 길가 `bookside`, 생활관 뒤 `dormside`(돌담 도구 `masonry`), 미래관 `mirae`, 행정동 `admin`, 명지호수 `pond`, 산책로 `woods`, MCC 남서쪽 모퉁이 `side`, MCC 길 건너 옹벽·아파트·상가 `park`. MCC 건물은 `landmarks.ts`
 - 자연: `src/map/nature/`에 장소마다 파일 하나. 건물은 `nature/buildings.ts`, 평평한 땅 `nature/pads.ts`. 자연은 다른 스레드(클라우드)가 맡아 옴
 - 잰 높이로 땅 고르기: `works.ts`의 `PADS`. 뒤에 적은 것이 앞의 것을 덮음. 벽 앞 땅은 벽 뒤 2.4m까지 넣어야 땅이 벽을 안 뚫음
 - 자연 땅: 거리뷰로 잰 도로 높이 517곳을 `nature/heights.ts`가 불러올 때 입힘. OSM 건물·운동장은 항공사진과 7m 어긋나 `geo.ts`가 옮기고, 어긋난 길은 `nature/roads.ts`가 옮김. 숲 자리는 `nature/woods.ts`(항공사진), 5공학관 앞 주차장과 가운데 찻길은 `nature/main.ts`, 종합운동장과 세거리는 `nature/stadium.ts`, 바깥길과 버스 주차장(넓이 어림)은 `nature/outer.ts`, 북문 옆 코트와 서쪽 테니스장은 `nature/courts.ts`
