@@ -1,6 +1,6 @@
 export type CampusId = 'human' | 'nature'
 export type Point = [number, number]
-export type SkinId = 'h-main' | 'mccbrick' | 'mccwall' | 'mccdeck' | 'mccshop' | 'pinktile' | 'gymtile' | 'gymstone' | 'drum' | 'h-student' | 'clayface' | 'h-mirae' | 'miraebrick' | 'miraetop' | 'h-intl' | 'intltop' | 'dormwhite' | 'blank' | 'greywall' | 'balcony' | 'h-admin' | 'h-dorm' | 'cream' | 'white' | 'brick' | 'base' | 'stripes' | 'tiles' | 'slate' | 'tall' | 'darkbase' | 'pillars' | 'stone' | 'slabs' | 'sparse' | 'teal' | 'frames' | 'slits' | 'glass' | 'grid' | 'solid' | 'shed' | 'dorm' | 'pinkbase' | 'hanok'
+export type SkinId = 'h-main' | 'adminback' | 'mccbrick' | 'mccwall' | 'mccdeck' | 'mccshop' | 'pinktile' | 'gymtile' | 'gymstone' | 'drum' | 'h-student' | 'clayface' | 'h-mirae' | 'miraebrick' | 'miraetop' | 'h-intl' | 'intltop' | 'dormwhite' | 'blank' | 'greywall' | 'balcony' | 'h-admin' | 'h-dorm' | 'cream' | 'white' | 'brick' | 'base' | 'stripes' | 'tiles' | 'slate' | 'tall' | 'darkbase' | 'pillars' | 'stone' | 'slabs' | 'sparse' | 'teal' | 'frames' | 'slits' | 'glass' | 'grid' | 'solid' | 'shed' | 'dorm' | 'pinkbase' | 'hanok'
 
 export interface Place {
   id: string

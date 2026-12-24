@@ -60,9 +60,12 @@ export function buildLibrary(_: Point[], ground: Ground) {
   const inner = (p: Point) => p[0] < -194.8 && p[1] > 223.6 && p[1] < 256.6, north = (p: Point) => !inner(p) && (p[1] < 200 && p[0] < -156 || p[0] < -205)
   const run = (keep: (p: Point) => boolean, from = ring) => { const out: Point[][] = []; let line: Point[] = []; const start = Math.max(0, from.findIndex((p, i) => !keep(p) && keep(from[(i + 1) % from.length]))); for (let i = 1; i <= from.length; i++) { const p = from[(start + i) % from.length]; if (keep(p)) line.push(p); else { if (line.length) out.push([...line, p]); line = [] } } if (line.length) out.push(line); return out }
   // 몸통. 유리 뒤에 어두운 속을 둔다
-  b.volume(core, low - 1, R - .2, '#3c5250')
+  const south = (p: Point): Point => p[0] > -193 && p[1] > 251.6 ? [p[0], 251.6] : p, belly = core.map((p): Point => { const q = south(p); return q === p ? p : [q[0], 251.2] })
+  b.volume(belly, low - 1, D - 1.6, '#3c5250'); b.volume(core, D - 1.7, R - .2, '#3c5250'); b.volume(inset(ring, .35), D - 1.78, D - 1.6, '#8d9692')
+  for (const x of [-187, -178.6, -170.2, -161.8, -154.4]) { const z = x > -156 ? 254.4 : 255.6, y = ground.at(x, z) - .6; b.add(new THREE.CylinderGeometry(.46, .46, D - 1.7 - y, 22).translate(x, (D - 1.7 + y) / 2, z), '#e2e1db') }
   for (const line of run(p => !inner(p) && !north(p))) { s.band(line, D - 1.6, D + 11, 'channel'); for (const y of [D - 1.6, D + 2.8, D + 7.2]) line.forEach((p, i) => { if (i) b.add(slab(line[i - 1], p, .3, [y - .09, y - .09], [y + .09, y + .09]), '#dfe8e2') }) }
-  for (const line of run(p => !inner(p) && !north(p), inset(ring, .7))) s.band(line, low - 1, D - 1.6, 'curtain')
+  for (const line of run(p => !inner(p) && !north(p), inset(ring, .7))) s.band(line.map(south), low - 1, D - 1.6, 'curtain')
+  s.band([[-193, 251.6], [-193, 256.8]], low - 1, D - 1.6, 'curtain')
   for (const line of run(north)) { for (const [y0, y1] of [[D + 7.6, D + 11], [D + 2.2, D + 5.2], [D - 3, D - .2]]) s.band(line, y0, y1, 'channel'); for (const y of [D + 7.6, D + 5.2, D + 2.2, D - .2, D - 3]) line.forEach((p, i) => { if (i) b.add(slab(line[i - 1], p, .34, [y - .08, y - .08], [y + .08, y + .08]), '#dfe8e2') }) }
   for (const line of run(north, inset(ring, .8))) { for (const [y0, y1] of [[D + 5.2, D + 7.6], [D - .2, D + 2.2]]) { s.band(line, y0, y1, 'slats'); for (let i = 2; i < line.length - 2; i += 3) { const a = line[i], c = line[i + 1], d = Math.hypot(c[0] - a[0], c[1] - a[1]); b.add(slab(a, c, .24, [y0 + .5, y0 + .5], [y1 - .3, y1 - .3]), i % 2 ? '#86a6a6' : '#5f7f80'); if (d < .1) continue } } s.band(line, low - 1, D - 3, 'curtain') }
   for (const line of run(inner)) { s.band(line, low - 1, D - .9, 'curtain'); s.band(line, D - .9, D + 8, 'curtain', .4); s.band(line, D + 8, D + 11, 'channel') }
@@ -77,7 +80,7 @@ export function buildLibrary(_: Point[], ground: Ground) {
   lay(-167, 191.6, -153, 206, '#8f8a80'); for (let z = 193; z < 198; z += 2) for (let x = -172; x < -154; x += 2.4) b.box(2, 1.3, .9, x, R + .7, z, '#d7dad8'); for (let x = -159; x < -151.4; x += 2) for (let z = 200; z < 212; z += 2.2) if (x > -156.6 || z < 206) b.box(.9, 1.3, 1.8, x, R + .7, z, '#d7dad8')
   const sky: Point[] = [[-192.6, 221.4], [-190.6, 220.4], [-175, 220.4], [-172.4, 224], [-173.2, 228.4], [-172, 231.4], [-173.6, 237.6], [-190.4, 238], [-193, 228]]; b.volume(sky, R, R + 1, '#dedbd0'); b.volume(inset(sky, .6), R + 1, R + 1.5, '#8fb8b8'); for (let x = -190; x < -174; x += 2.1) b.box(.1, .1, 16, x, R + 1.55, 229.2, '#d9e3e0'); for (let z = 222; z < 238; z += 2.1) b.box(18, .1, .1, -182.4, R + 1.55, z, '#d9e3e0')
   for (const [x, z, r] of [[-195, 224, 1.2], [-195.4, 230, 1], [-194.6, 236, 1.3], [-170, 226, 1.1], [-170.2, 234, 1]]) b.add(new THREE.IcosahedronGeometry(r, 1).scale(1, .7, 1.3).translate(x, R + .5, z), '#5f7a45')
-  const solid = curve(EDGE, 60), solids: Solid[] = [{ ring: solid, top: R + .6 }, { ring: rect(-148, 239, -140.4, 257), top: ground.at(-143, 247) + 5 }]
+  const solid = curve(EDGE, 60), solids: Solid[] = [{ ring: solid.map(south), top: D - 1.7 }, { ring: solid, top: R + .6, bottom: D - 1.7 }, { ring: rect(-148, 239, -140.4, 257), top: ground.at(-143, 247) + 5 }]
   return { meshes: [...b.finish(), ...s.finish()] as THREE.Object3D[], base: ground.at(-198, 256), top: D + 13, roof: R, decks: [] as Deck[], solids, ring: solid }
 }
 

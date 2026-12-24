@@ -39,6 +39,7 @@ export const SKINS: Record<SkinId | 'around', Look> = {
   'h-dorm': { ...punch, wall: '#bb7a62', band: '#e9e4d9', glass: '#647a88', roof: '#d8d6cf', surface: 'brick', bay: 3.6, wide: .5, sill: .85, tall: 1.55, floor: 3.1 },
   dormwhite: { ...punch, wall: '#e9e5da', band: '#f3f0e8', glass: '#6f8a96', roof: '#d8d6cf', surface: 'panel', bay: 3.6, wide: .5, sill: .95, tall: 1.6, floor: 3.7 },
   blank: { ...punch, wall: '#f1f2f0', band: '#fafaf8', glass: sky, roof: '#d9dad8', surface: 'panel', wide: 0 },
+  adminback: { ...strip, wall: '#eceae5', band: '#f3f1ec', glass: '#6d8b90', roof: '#8fb596', surface: 'plain', spandrel: '#7189a5', bay: 4.5, wide: .84, sill: 1.5, tall: 1.85, deep: .3, pier: .8, slab: .82, split: [2, 2], frame: '#3b454a', floor: 3.4 },
   greywall: { ...punch, wall: '#cdd0d2', band: '#d8dadb', glass: sky, roof: '#c9ccca', surface: 'plain', wide: 0 },
   balcony: { ...strip, wall: '#747c82', band: '#8d9499', glass: '#23292d', roof: '#a5aaac', surface: 'slate', bay: 4.3, wide: .76, sill: 1.05, tall: 2.05, deep: 1.2, pier: .62, slab: .3, spandrel: '#bba598', split: [1, 1], frame: '#3a4146' },
   cream: { ...punch, wall: '#e6dcc6', band: '#efe8d8', glass: sky, roof: '#bdb8ac', surface: 'plain' },
