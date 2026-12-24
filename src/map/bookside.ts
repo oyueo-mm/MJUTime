@@ -81,6 +81,8 @@ export function humanBookside(k: Kit) {
   { const side: Point[] = [[-180, 181.8], [-190, 182.1], [-199, 182.9], [-202.4, 184.8], [-203.6, 188.6]]; for (let i = 1; i < side.length; i++) k.lean(side[i - 1], side[i], .28, walk(...side[i - 1]) + .95, walk(...side[i]) + .95, '#dcdad2', undefined, { cap: '#efeee9' })
     for (const [x, z, dir] of [[-178.6, 185.2, 1], [-175.4, 185.2, -1]]) { const y = walk(x, z); k.b.box(.4, 1.1, .5, x, y + .55, z, '#33383c'); k.b.box(.08, .09, 3, x, y + 1, z + dir * 1.7, '#e8e6df'); k.solid(x, z, .4, .5, 0, y + 1.1, y - 1) }
     const y = walk(-177, 185.2); k.b.box(2.6, .16, .7, -177, y + .08, 185.2, '#c9c7c0'); k.b.box(.5, 1.6, .35, -177, y + .9, 185.2, '#2c3338') }
+  // 주차 안내소: 하늘색 띠 지붕
+  { const x = -181.6, z = 184.4, y = walk(x, z); k.b.box(2.3, 2.3, 1.7, x, y + 1.15, z, '#e9ebea'); k.b.box(2.34, 1, 1.5, x, y + 1.5, z, '#33434a'); k.b.box(1.8, 1, 1.74, x, y + 1.5, z, '#33434a'); k.b.box(3, .5, 2.3, x, y + 2.55, z, '#2f6fb3'); k.b.box(2.8, .06, 2.1, x, y + 2.83, z, '#e6e8e6'); k.solid(x, z, 2.4, 1.8, 0, y + 2.8, y - 1) }
   // 건물 앞 둥근 향나무
   for (const [x, z] of [[-163.6, 189.2], [-166.6, 189.6], [-169.6, 189.8]]) { const y = walk(x, z); k.b.add(cone(x, y, z), '#4f6f3a') }
   k.out.push(...s.finish())
