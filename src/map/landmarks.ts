@@ -20,7 +20,7 @@ const F = 4.55
 export function buildMcc(ring: Point[], ground: Ground): Built {
   const street = ground.at(-360, 424), field = street + 2 * F, campus = Math.max(field + 1.5, ground.at(-358, 304)), b = new Builder(), stone = '#d6d2c6', pale = '#e6e3d9'
   const cut = (x0: number, x1: number, z0: number, z1: number) => clip(clip(clip(clip(ring, 0, x0, true), 0, x1, false), 1, z0, true), 1, z1, false)
-  const X0 = -371.7, X1 = -356.5, high = cut(-460, -378, 311.4, 362), front = cut(-460, X0, 362, 500), meshes: THREE.Object3D[] = [], decks: Deck[] = [], solids: Solid[] = []
+  const X0 = -371.7, X1 = -356.5, high: Point[] = [[-411.2, 312.6], [-378.4, 310.8], [-377, 361.6], [-409.8, 362.4]], front = cut(-409.6, X0, 362, 500), meshes: THREE.Object3D[] = [], decks: Deck[] = [], solids: Solid[] = []
   const east: Point[] = [[X1, 304.6], [-284.6, 303.6], [-282, 313.6], [-271.4, 313.6], [-271.4, 302.2], [-269.6, 302.2], [-258.4, 316.4], [-258.4, 339.6], [-260.8, 339.8], [-260.8, 365], [-264, 368.6], [-301, 403.8], [X1, 404.5]]
   /** 거리 쪽 테라스 바닥. 동쪽 앞마당과 같은 높이 */
   const L1 = street + 4.05, CON = '#dcd6ca'
@@ -37,7 +37,9 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   /** 벽 밖으로 내민 콘크리트 띠와 그 위 난간 */
   const ledge = (part: Point[], y: number, keep: (m: Point) => boolean, out = 1.5, rail = true) => { edge(part, y - 1.7, 1.75, out * 2, CON, keep); if (!rail) return; const c = middle(part); part.forEach((p, i) => { const q = part[(i + 1) % part.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]), m: Point = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (d < 1 || !keep(m)) return; let nx = -(q[1] - p[1]) / d, nz = (q[0] - p[0]) / d; if ((m[0] - c[0]) * nx + (m[1] - c[1]) * nz < 0) { nx = -nx; nz = -nz } const w = out - .15; bars([[p[0] + nx * w, p[1] + nz * w, y + .05], [q[0] + nx * w, q[1] + nz * w, y + .05]]) }) }
   wall(high, street, roofW, 'mccdeck'); flat(high, roofW, '#c9c6bb'); wall(front, street, roofF, 'mccdeck'); flat(front, roofF, '#a99c80')
-  for (const y of [L1, field, roofF, roofW]) { if (y < roofW) ledge(front, y, m => m[1] > 363, 1.5, y > L1); ledge(high, y, m => m[1] < 361) }
+  for (const y of [L1, field, roofF, roofW]) { if (y < roofW) ledge(front, y, m => m[1] > 363, 1.5, y > L1); ledge(high, y, m => m[1] < 361, y === roofF ? .3 : 1.5, false) }
+  // 북서쪽 모서리: 창 없는 잿빛 돌벽
+  for (const [z0, z1] of [[312.4, 319.2], [320.4, 322.6], [325.4, 333]]) b.box(.3, roofW - field, z1 - z0, -411.2 + (z0 - 312.6) * .028, (roofW + field) / 2 - .8, (z0 + z1) / 2, '#858a89', .028); b.box(3.4, roofW - field, .3, -409.6, (roofW + field) / 2 - .8, 312.4, '#858a89', .055)
   edge(east, field - .5, 1.25, 1.7, pale, m => m[1] < 330); bars([[X0 + 1.35, 394.8, L1 + .05], [X0 + 1.35, 361, L1 + .05]])
   // 운동장 남쪽 풀밭 띠
   for (const [x, z, w, d] of [[-324.6, 397.4, 41, 8.6], [-350.8, 397.4, 6, 9.6], [-351.6, 379, 5, 9]]) { b.box(w, .3, d, x, field + .1, z, '#8f9a68'); b.box(w + .3, .24, d + .3, x, field + .09, z, '#c9c5ba') }

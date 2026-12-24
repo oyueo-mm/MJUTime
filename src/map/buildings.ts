@@ -5,6 +5,7 @@ import { FLOOR, SKINS, skin } from './skin'
 import { area, inRing, middle, type Ground, type MapData } from './geo'
 import { buildMcc } from './landmarks'
 import { buildLibrary, TERRACE } from './library'
+import { LANE } from './mirae'
 import { plate } from './plate'
 
 /** 걸어 올라갈 수 있는 바닥 */
@@ -99,7 +100,11 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
         const e: Point = [-253.8, 277.3], u: Point = [-.99717, .0752], at = (m: number, d = 0): Point => [e[0] + u[0] * m + .0752 * d, e[1] + u[1] * m + .99717 * d]; base = foot([-263, 283]) - 1.2; top = foot([-263, 283]) + 1.4 + 34.2
         block(rings, base, top); wall([[at(10.2, .16), at(20.4, .16), at(20.4, -.4), at(10.2, -.4)]], base, top - 10.26, 'clayface'); plant(rings, top); no(at(15.3, .3), top - 6.9, .0752, 1, '#a9c4d6', 2.4); break
       }
-      case 'h-mirae': { block(rings, y, top); const w = f.at(0, 0)[0] < f.at(1, 0)[0] ? [0, .6] : [.4, 1], cap = f.part(w[0], w[1], .04, .96); wall([cap], top, top + F, 'shed'); roof([cap], top + F, '#c9cccb', '#d9dcdb'); solids.push({ ring: rings[0], top: top + F }); break }
+      case 'h-mirae': { // 벽돌 아래층, 하얀 다섯 층, 서쪽 위 두 층은 잿빛 금속판
+        const h = (v: number) => foot(LANE) - 39.2 + v, blank = facing(1, 0), body = rings[0], cap: Point[] = [[-457.9, 282.1], [-456.1, 303.8], [-425.2, 301.2], [-426.4, 280.2]]; base = h(40.1); top = h(61.4)
+        wall(rings, h(40.1), h(43.5), 'miraebrick', { only: i => !blank(i) }); wall(rings, h(43.5), top, 'h-mirae', { only: i => !blank(i) }); wall(rings, h(40.1), top, 'blank', { only: blank }); b.volume(scaled(body, .997), h(36), h(40.2), '#d9d6cd')
+        roof(rings, top, '#8fb596', '#f3f3f0', .6); wall([cap], h(55.3), h(61.7), 'miraetop'); b.volume(cap, h(55.2), h(55.35), '#5b6165'); roof([cap], h(61.7), '#969b9d', '#7f8589', .25)
+        for (let i = 0; i < 9; i++) b.box(.08, .05, 20.6, -455 + i * 3.4, h(61.74), 292.2, '#7d8386', .085); b.box(10, 3, 12, -419.5, top + 1.5, 285, '#dfe3dd', .085); b.box(4.6, 1.6, 9, -409.8, top + .8, 289, '#b9c0bd', .085); solids.push({ ring: body, top: h(61.7) }); break }
       case 'h-intl': { // 서쪽 현관이 4층 높이, 동쪽은 그 아래로 두 층 더 있다. 층마다 3.05m
         const T = foot(TERRACE) + 1.24, P = 3.05, attic = T + 17.35, blank = facing(0, 1), [, , se, sw] = rings[0], at = (s: number): Point => [sw[0] + (se[0] - sw[0]) * s, sw[1] + (se[1] - sw[1]) * s + .06], turn = -Math.atan2(se[1] - sw[1], se[0] - sw[0]), hole = (s: number, h: number, w: number, t: number, tone = '#5b7078') => { const [x, z] = at(s); b.box(w + .16, t + .16, .06, x, h, z, '#fafaf8', turn); b.box(w, t, .1, x, h, z + .02, tone, turn) }
         base = T - 2 * P; top = T + 20.9; wall(rings, base, attic, 'h-intl', { only: i => !blank(i) }); wall(rings, base, attic, 'blank', { only: blank }); wall([scaled(rings[0], 1.004)], attic, top, 'intltop'); roof(rings, top, '#dfe1e0', '#8d959b', .3); lip(rings[0], attic - .1, .22, '#6f7679', .25)

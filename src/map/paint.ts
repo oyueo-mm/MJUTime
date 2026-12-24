@@ -103,7 +103,7 @@ export class Painter {
     // 차선. 교차로 안은 지운다.
     c.lineCap = 'butt'; const yellow = '#d8a92c', white = '#eceae2'
     for (const l of drive) {
-      if (l.edge) for (const s of [-1, 1]) line(shift(l.p, s * (l.w / 2 - .4)), .14, yellow)
+      if (l.edge) for (const s of l.edge === true ? [-1, 1] : [l.edge]) line(shift(l.p, s * (l.w / 2 - .4)), .14, yellow)
       if (l.mid) for (const s of l.w > 9 ? [-.13, .13] : [0]) line(shift(l.p, s), .13, yellow)
       if (l.lanes > 2) { c.setLineDash([3, 5]); for (let k = 1; k < l.lanes; k++) { const s = -l.w / 2 + l.w * k / l.lanes; if (Math.abs(s) > .8 || !l.mid) line(shift(l.p, s), .14, white) } c.setLineDash([]) }
     }
@@ -144,13 +144,14 @@ export class Painter {
 }
 
 type Paving = Exclude<Floor, 'grass' | 'asphalt'>
-const FLAT: Record<Paving, string> = { stone: '#c9c5b9', brick: '#c3a392', pink: '#c9a79c', sand: '#cdb896', wood: '#8a6a50', check: '#b98a55', clay: '#a5765a' }
+const FLAT: Record<Paving, string> = { stone: '#c9c5b9', brick: '#c3a392', pink: '#c9a79c', sand: '#cdb896', wood: '#8a6a50', check: '#b98a55', clay: '#a5765a', turf: '#a3a486' }
 const made = new Map<Paving, HTMLCanvasElement>()
 /** 4m짜리 보도블록 무늬 */
 export function paving(name: Paving) {
   const have = made.get(name); if (have) return have
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256; const c = canvas.getContext('2d')!
   if (name === 'sand' || name === 'clay') { c.fillStyle = FLAT[name]; c.fillRect(0, 0, 256, 256); let s = 9; const r = () => { s = s * 16807 % 2147483647; return s / 2147483647 }; for (let i = 0; i < 2600; i++) { c.fillStyle = r() < .5 ? '#ffffff1c' : '#3a28181c'; const k = 1 + r() * 3; c.fillRect(r() * 256, r() * 256, k, k) } made.set(name, canvas); return canvas }
+  if (name === 'turf') { c.fillStyle = '#b3b0a0'; c.fillRect(0, 0, 256, 256); for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { c.fillStyle = ['#8d9b63', '#97a26c', '#849259'][(i * 7 + j * 5) % 3]; c.fillRect(i * 16 + 3, j * 16 + 3, 10, 10) } made.set(name, canvas); return canvas }
   if (name === 'check') { for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { c.fillStyle = (i + j) % 2 ? '#a5713f' : '#d3ae78'; c.fillRect(i * 64, j * 64, 64, 64); c.strokeStyle = '#6d4f3266'; for (let k = 0; k <= 4; k++) { c.beginPath(); c.moveTo(i * 64 + k * 16, j * 64); c.lineTo(i * 64 + k * 16, j * 64 + 64); c.moveTo(i * 64, j * 64 + k * 16); c.lineTo(i * 64 + 64, j * 64 + k * 16); c.stroke() } } made.set(name, canvas); return canvas }
   const colors = { stone: ['#cbc7bc', '#c3bfb4', '#d2cec4', '#bfbbb1'], brick: ['#b98f7c', '#ad8472', '#c49b88', '#a87d6b'], pink: ['#c9a196', '#bf968b', '#d1aba0', '#b98f85'], wood: ['#8a6a50', '#7d5f47', '#94745a', '#84654c'] }[name], [w, h] = name === 'stone' ? [32, 32] : name === 'wood' ? [128, 16] : [32, 16]
   c.fillStyle = '#8f8a80'; c.fillRect(0, 0, 256, 256); let seed = name.length * 31; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }

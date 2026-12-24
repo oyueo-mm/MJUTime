@@ -3,14 +3,14 @@ import { inRing, type MapData } from './geo'
 
 /** 길 폭(m) */
 export const ROAD: Record<string, number> = { trunk: 16, trunk_link: 8, primary: 15, secondary: 12, tertiary: 10, residential: 6, unclassified: 6, service: 5.5, pedestrian: 5, living_street: 5, footway: 2.4, steps: 2.4, path: 1.6, track: 2.6, cycleway: 2.4 }
-export interface Lane { k: string; p: Point[]; w: number; /** 옆 보도 폭 */ side: number; /** 가운데 노란 선 */ mid: boolean; /** 차로 점선 */ lanes: number; /** 가장자리 노란 선 */ edge: boolean; campus: boolean; box: number[] }
+export interface Lane { k: string; p: Point[]; w: number; /** 옆 보도 폭 */ side: number; /** 가운데 노란 선 */ mid: boolean; /** 차로 점선 */ lanes: number; /** 가장자리 노란 선. 1과 -1은 한쪽만 */ edge: boolean | 1 | -1; campus: boolean; box: number[] }
 /** 길을 가로지르는 줄무늬. u는 차가 가는 방향 */
 export interface Crossing { x: number; z: number; u: Point; w: number; depth: number; hump: boolean; signal: boolean }
 export interface Street { lanes: Lane[]; crossings: Crossing[]; signals: { x: number; z: number; u: Point; w: number }[]; stops: { x: number; z: number; yaw: number; name: string }[]; words: { x: number; z: number; u: Point; text: string }[]; median: Point[]; fence: Point[] }
 
 /** 지나는 점으로 고른 길의 폭과 선. 항공사진과 거리뷰를 보고 잰 어림값. */
-const SPECIAL: Record<CampusId, { near: Point; w: number; side?: number; mid?: boolean; edge?: boolean }[]> = {
-  human: [{ near: [-249, 375.4], w: 14, side: 4.6, mid: true }, { near: [-241, 319.5], w: 12.5 }, { near: [-234.6, 297], w: 8, edge: true }, { near: [-226.3, 295], w: 6.5, edge: true }, { near: [-252, 270], w: 5.8, mid: false }, { near: [-284.4, 235], w: 8.4 }, { near: [-219.4, 225], w: 7.2, mid: false, edge: false }, { near: [-355, 297.3], w: 5, edge: true }],
+const SPECIAL: Record<CampusId, { near: Point; w: number; side?: number; mid?: boolean; edge?: boolean | 1 | -1 }[]> = {
+  human: [{ near: [-249, 375.4], w: 14, side: 4.6, mid: true }, { near: [-241, 319.5], w: 12.5 }, { near: [-234.6, 297], w: 8, edge: true }, { near: [-226.3, 295], w: 6.5, edge: true }, { near: [-252, 270], w: 5.8, mid: false }, { near: [-284.4, 235], w: 8.4 }, { near: [-219.4, 225], w: 7.2, mid: false, edge: false }, { near: [-355, 297.3], w: 5, edge: -1 }, { near: [-447.5, 340], w: 8, side: 3, mid: true, edge: true }],
   nature: [
     { near: [76, -320], w: 16, side: 3, mid: false, edge: true }, { near: [171, -91.5], w: 14, side: 2.4, mid: true }, { near: [51, 28.8], w: 14, side: 1.6, mid: true }, { near: [381, -109], w: 9, side: 1.6, mid: true },
     { near: [5, -144], w: 10, side: 2, mid: true }, { near: [105, 124], w: 8, mid: true }, { near: [-23, 87], w: 6 }, { near: [-260, -163], w: 7, mid: true }, { near: [-238, 208], w: 7, mid: true },

@@ -1,6 +1,6 @@
 export type CampusId = 'human' | 'nature'
 export type Point = [number, number]
-export type SkinId = 'h-main' | 'mccbrick' | 'mccwall' | 'mccdeck' | 'mccshop' | 'pinktile' | 'gymtile' | 'gymstone' | 'drum' | 'h-student' | 'clayface' | 'h-mirae' | 'h-intl' | 'intltop' | 'dormwhite' | 'blank' | 'greywall' | 'balcony' | 'h-admin' | 'h-dorm' | 'cream' | 'white' | 'brick' | 'base' | 'stripes' | 'tiles' | 'slate' | 'tall' | 'darkbase' | 'pillars' | 'stone' | 'slabs' | 'sparse' | 'teal' | 'frames' | 'slits' | 'glass' | 'grid' | 'solid' | 'shed' | 'dorm' | 'pinkbase' | 'hanok'
+export type SkinId = 'h-main' | 'mccbrick' | 'mccwall' | 'mccdeck' | 'mccshop' | 'pinktile' | 'gymtile' | 'gymstone' | 'drum' | 'h-student' | 'clayface' | 'h-mirae' | 'miraebrick' | 'miraetop' | 'h-intl' | 'intltop' | 'dormwhite' | 'blank' | 'greywall' | 'balcony' | 'h-admin' | 'h-dorm' | 'cream' | 'white' | 'brick' | 'base' | 'stripes' | 'tiles' | 'slate' | 'tall' | 'darkbase' | 'pillars' | 'stone' | 'slabs' | 'sparse' | 'teal' | 'frames' | 'slits' | 'glass' | 'grid' | 'solid' | 'shed' | 'dorm' | 'pinkbase' | 'hanok'
 
 export interface Place {
   id: string
@@ -77,9 +77,9 @@ export const campuses: Record<CampusId, Campus> = {
 
 export const places: Place[] = [
   // 인문: 층수·준공은 학교 시설 현황(2023) 기준
-  { id: 'h-main', campus: 'human', name: '종합관', no: '1', alias: ['본관'], osm: ['462990137'], floors: 10, below: 1, opened: '1971-08', use: '강의동', inside: ['대강당 10층'], skin: 'h-main' },
+  { id: 'h-main', campus: 'human', name: '종합관', no: '1', alias: ['본관'], osm: ['462990137'], rings: [[[-397.4, 273.4], [-299.2, 269.2], [-298.1, 287.7], [-396.3, 292.2]]], floors: 10, below: 1, opened: '1971-08', use: '강의동', inside: ['대강당 10층'], skin: 'h-main' },
   { id: 'h-student', campus: 'human', name: '학생회관', no: '2', alias: ['회관'], osm: ['462990141'], rings: [[[-284.4, 279.6], [-253.8, 277.3], [-255.5, 254.3], [-286.1, 256.6]]], floors: 10, below: 1, opened: '1982-02', use: '식당·동아리', inside: ['학생식당 3층', '우체국 1층'], skin: 'h-student' },
-  { id: 'h-mirae', campus: 'human', name: '미래관', alias: ['별관'], osm: ['640328305'], floors: 6, below: 1, opened: '1982-09', use: '강의동', skin: 'h-mirae' },
+  { id: 'h-mirae', campus: 'human', name: '미래관', alias: ['별관'], osm: ['640328305'], rings: [[[-457.4, 282.6], [-455.6, 303.2], [-403.7, 298.8], [-404.9, 278.4]]], floors: 6, below: 1, opened: '1982-09', use: '강의동', skin: 'h-mirae' },
   { id: 'h-intl', campus: 'human', name: '국제관', no: '4', alias: ['경상관'], osm: ['462990138'], rings: [[[-248.1, 178.4], [-228.2, 178], [-225.7, 249.1], [-245.8, 249.7]]], floors: 9, below: 1, opened: '1982-09', use: '강의동', skin: 'h-intl' },
   { id: 'h-admin', campus: 'human', name: '행정동', no: '5', osm: ['462990140'], rings: [[[-221.2, 286.6], [-202.9, 285.6], [-181.8, 267.9], [-168.1, 284.1], [-197, 308.5], [-219.8, 309.7]]], floors: 5, below: 1, opened: '1997-06', use: '행정', inside: ['하나은행 1층'], skin: 'h-admin' },
   { id: 'h-library', campus: 'human', name: '방목학술정보관', no: '9', alias: ['도서관', '인문도서관'], osm: ['462990139'], floors: 4, below: 3, opened: '2010-01', use: '도서관', inside: ['자료실 3·4층', '국제회의장', '지하 주차장'], skin: 'glass', guess: '바깥선은 항공사진, 층 높이와 창은 거리뷰와 탐방 영상을 보고 어림' },
