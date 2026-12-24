@@ -70,6 +70,12 @@ test('달리기는 눌러 켜고 다시 눌러 끈다', async ({ page }) => {
   await page.keyboard.press('Shift'); await pressed(false); await page.keyboard.press('Shift'); await pressed(true)
   await page.getByRole('button', { name: '걷기 끝내기' }).click(); await mode(page, '걷기'); await pressed(false)
 })
+test('점프를 누르고 있으면 이어서 뛴다', async ({ page }, info) => {
+  await open(page); await mode(page, '걷기'); await expect.poll(async () => (await state(page)).walking).toBe(true); await page.waitForTimeout(1500)
+  const button = page.getByRole('button', { name: '점프' }), hold = async (on: boolean) => { if (info.project.name === 'mobile') await button.dispatchEvent(on ? 'pointerdown' : 'pointerup', { pointerId: 1 }); else await page.keyboard[on ? 'down' : 'up']('Space') }
+  const count = () => page.evaluate(async () => { let n = 0, was = window.__MAP__!().air; const end = performance.now() + 3500; while (performance.now() < end) { await new Promise(requestAnimationFrame); const { air } = window.__MAP__!(); if (air && !was) n++; was = air } return n })
+  await hold(true); expect(await count()).toBeGreaterThan(1); await hold(false); await page.waitForTimeout(1500); expect(await count()).toBe(0)
+})
 test('계절과 조작법', async ({ page }) => {
   await open(page); await page.getByRole('button', { name: /^여름/ }).click(); expect((await state(page)).season).toBe('autumn')
   await page.getByRole('button', { name: '조작법' }).click(); const help = page.getByRole('dialog', { name: '조작법' }); await expect(help.getByText('East Asian Buildings')).toBeVisible()

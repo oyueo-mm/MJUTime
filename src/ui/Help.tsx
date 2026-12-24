@@ -2,9 +2,9 @@ import { X } from 'lucide-react'
 
 type Row = [string, string]
 const MAP: Row[] = [['끌기', '옮기기'], ['오른쪽 끌기', '돌리기·기울이기'], ['휠', '가리킨 곳 확대'], ['두 번 누르기', '가까이'], ['W A S D', '옮기기'], ['Q E', '돌리기'], ['/', '찾기']]
-const WALK: Row[] = [['W A S D', '걷기'], ['Shift', '달리기 켜고 끄기'], ['Space', '점프, 공중에서 한 번 더'], ['끌기', '둘러보기'], ['← →', '고개 돌리기'], ['F', '마우스로 시선 고정'], ['바닥 누르기', '그곳으로'], ['휠', '멀리·넓게'], ['Esc', '나가기']]
+const WALK: Row[] = [['W A S D', '걷기'], ['Shift', '달리기 켜고 끄기'], ['Space', '점프, 공중에서 한 번 더'], ['Space 꾹', '이어서 점프'], ['끌기', '둘러보기'], ['← →', '고개 돌리기'], ['F', '마우스로 시선 고정'], ['바닥 누르기', '그곳으로'], ['휠', '멀리·넓게'], ['Esc', '나가기']]
 const MAP_TOUCH: Row[] = [['한 손가락', '옮기기'], ['두 손가락 벌리기', '확대'], ['두 손가락 비틀기', '돌리기'], ['두 손가락 위아래', '기울이기'], ['두 번 누르기', '가까이']]
-const WALK_TOUCH: Row[] = [['왼쪽 스틱', '걷기, 끝까지 밀면 달리기'], ['오른쪽 단추', '달리기, 점프'], ['화면 끌기', '둘러보기'], ['바닥 누르기', '그곳으로'], ['작은 지도', '바로 이동']]
+const WALK_TOUCH: Row[] = [['왼쪽 스틱', '걷기'], ['오른쪽 단추', '달리기, 점프. 꾹 누르면 이어서 점프'], ['화면 끌기', '둘러보기'], ['바닥 누르기', '그곳으로'], ['작은 지도', '바로 이동']]
 export function Help({ touch, onClose }: { touch: boolean; onClose: () => void }) {
   const list = (name: string, rows: Row[]) => <section><h3>{name}</h3><dl>{rows.map(([key, what]) => <div key={key}><dt>{key}</dt><dd>{what}</dd></div>)}</dl></section>
   return <div className="help" role="dialog" aria-label="조작법" onPointerDown={event => { if (event.target === event.currentTarget) onClose() }}><div><button autoFocus aria-label="조작법 닫기" onClick={onClose}><X size={18} /></button>{list('지도', touch ? MAP_TOUCH : MAP)}{list('걷기', touch ? WALK_TOUCH : WALK)}

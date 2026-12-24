@@ -14,10 +14,10 @@ export function Stick({ onMove }: { onMove: (x: number, y: number) => void }) {
   return <div className="stick" aria-hidden onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end}><span style={at ? { left: at.x, top: at.y, bottom: 'auto' } : undefined} data-on={Boolean(at)}><i style={{ transform: `translate(${(at?.dx ?? 0) * 34}px,${(at?.dy ?? 0) * 34}px)` }} /></span></div>
 }
 
-/** 오른쪽 아래 단추. 달리기는 켜고 끄고, 점프는 누를 때마다. */
-export function Moves({ run, onJump, onRun }: { run: boolean; onJump: () => void; onRun: () => void }) {
+/** 오른쪽 아래 단추. 달리기는 켜고 끄고, 점프는 누르고 있으면 이어서 뛴다. */
+export function Moves({ run, onJump, onRun }: { run: boolean; onJump: (on: boolean) => void; onRun: () => void }) {
   return <div className="moves">
     <button aria-label="달리기" aria-pressed={run} onPointerDown={event => { event.preventDefault(); onRun() }}><Footprints size={20} /></button>
-    <button aria-label="점프" onPointerDown={event => { event.preventDefault(); onJump() }}><ChevronsUp size={27} /></button>
+    <button aria-label="점프" onPointerDown={event => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); onJump(true) }} onPointerUp={() => onJump(false)} onPointerCancel={() => onJump(false)} onContextMenu={event => event.preventDefault()}><ChevronsUp size={27} /></button>
   </div>
 }

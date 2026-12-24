@@ -200,7 +200,7 @@ export default function App() {
         {!touch && <div className="looks"><button className="look" onClick={() => engine.current?.lock()}><MousePointer2 size={15} />마우스로 둘러보기<kbd>F</kbd></button><button className="look" aria-pressed={running} onClick={event => { event.currentTarget.blur(); engine.current?.setRun() }}><Footprints size={15} />달리기<kbd>Shift</kbd></button></div>}
       </>}
       <Stick onMove={(x, y) => engine.current?.setStick(x, y)} />
-      {touch && <Moves run={running} onJump={() => engine.current?.hop()} onRun={() => engine.current?.setRun()} />}
+      {touch && <Moves run={running} onJump={on => engine.current?.holdJump(on)} onRun={() => engine.current?.setRun()} />}
     </>}
 
     {mode === 'route' && <RouteSheet campus={campus} trip={trip} path={path} onChange={setTrip} onShare={share} onFollow={() => path && change('walk', undefined, path)} />}
