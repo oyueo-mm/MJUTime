@@ -11,6 +11,9 @@
 | 건물 모양 | `src/map/buildings.ts`, 도서관·MCC는 `landmarks.ts`, 벽과 창은 `skin.ts` |
 | 땅 그림·하늘·나무 | `src/map/paint.ts`, `sky.ts`, `trees.ts` |
 | 길 폭·횡단보도·신호등 자리 | `src/map/street.ts`, 길가 물건은 `props.ts` |
+| 인문 광장·길가 | `src/map/yards.ts`, 장소별 `gate`·`library`·`mirae`·`admin`·`pond`·`woods`·`side`·`park.ts` |
+| 자연 장소 | `src/map/nature/` |
+| 땅 고르기, 재는 도구 | `src/map/works.ts`의 `PADS`, `scripts/survey/` |
 | 길찾기 | `src/map/route.ts` |
 | 지도 조작 / 걷기 / 이름표 | `src/map/controls.ts` / `walker.ts` / `engine.ts` |
 | 부딪힘·발 높이·모두 모으기 | `src/map/world.ts` |
@@ -29,7 +32,7 @@
 | 3D, 카메라, 화면 동작 | `npm run check -- --e2e` + 데스크톱·모바일 캡처 |
 | 의존성, 빌드, 예전 기능, main에 올리기 전 | `npm run check -- --full` |
 
-- 화면 캡처: dev 서버를 켜고 `node scripts/shot.mjs <이름> '#nature/n-gym' 걷기 [--mobile]`. 여러 장은 한 장으로 붙여서 본다.
+- 화면 캡처: dev 서버를 켜고 `node scripts/shot.mjs <이름> '#nature/n-gym' 걷기 [--mobile]`. 여러 장은 `+`로 이어 한 번에 찍고 `sheet.png` 한 장만 본다(예: `shot.mjs a '#human' 걷기 + b '#nature/n-gym' --mobile`).
 - `check`는 통과하면 줄 하나, 실패하면 원인 줄만 나온다. 전체 로그를 읽지 않는다.
 - 서로 독립인 명령은 한 번에 같이 돌린다. 기다리면서 반복 조회하지 않는다.
 
