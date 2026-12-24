@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { CampusId, Point } from './campus'
 import { inRing, middle, type MapData } from './geo'
 import { shift, type Street } from './street'
-import { WOODS } from './nature/woods'
+import { HILLS, WOODS } from './nature/woods'
 import { grate } from './avenue'
 import { YARDS, type Floor } from './yards'
 
@@ -89,7 +89,7 @@ export class Painter {
     const stone = fine ? pattern('stone') : '#c9c5b9', brick = fine ? pattern('brick') : '#c3a392', pink = fine ? pattern('pink') : '#c9a79c'
     for (const a of data.areas) if (['wood', 'scrub'].includes(a.k)) fill(a.p, p.wood)
     fill(data.site, campus === 'human' && fine ? pattern('stone') : p.site)
-    if (campus === 'nature') for (const w of WOODS) fill(w.ring, '#6d7d4b')
+    if (campus === 'nature') { for (const ring of HILLS) fill(ring, '#62764a'); for (const w of WOODS) fill(w.ring, '#6d7d4b') }
     for (const a of data.areas) if (['park', 'garden', 'grass', 'grassland', 'playground', 'farmland', 'allotments'].includes(a.k)) fill(a.p, p.grass)
     if (campus === 'human') for (const ring of GREENS) { fill(ring, p.grass); if (fine && seen(ring)) line(ring, .28, '#a5a198', true) }
     for (const ring of PAVED[campus]) fill(ring, campus === 'human' ? brick : stone)
@@ -134,7 +134,7 @@ export class Painter {
     if (fine) this.wear(c, drive.map(l => l.p))
     if (street.median.length && seen(street.median)) { line(street.median, .9, '#c9c5bb', true); fill(street.median, fine ? pattern('brick') : FLAT.brick) }
     for (const a of data.areas) if (a.k === 'water' && seen(a.p)) { fill(a.p, '#5d7f7c'); line(a.p, 2.2, '#a39c82', true) }
-    for (const a of data.areas) if (a.k === 'track' && seen(a.p)) { fill(a.p, '#b4583f'); const m = middle(a.p); for (const k of [.985, .962, .939, .916, .893]) line(a.p.map(([x, z]): Point => [m[0] + (x - m[0]) * k, m[1] + (z - m[1]) * k]), .09 + cell * .5, '#f1ede4cc', true) }
+    for (const a of data.areas) if (a.k === 'track' && seen(a.p)) { fill(a.p, '#a9574c'); const m = middle(a.p); for (const k of [.985, .962, .939, .916, .893]) line(a.p.map(([x, z]): Point => [m[0] + (x - m[0]) * k, m[1] + (z - m[1]) * k]), .09 + cell * .5, '#f1ede4cc', true) }
     for (const a of open) if (!bowl.includes(a)) court(c, a.p, a.s)
     // 건물 발치의 그늘
     for (const ring of this.buildings) if (seen(ring)) for (const [width, alpha] of [[4, .06], [2, .09], [.8, .14]]) line(ring, width, `rgba(35,38,36,${alpha})`, true)
