@@ -5,6 +5,7 @@ import type { Point } from './campus'
 import { SKINS, skin } from './skin'
 import { PLAZA, slab } from './works'
 import type { Kit } from './yards'
+import { tiled } from './floor'
 
 const PALE = '#dcd6ca', STEEL = '#8d979b'
 type Spot = [number, number, number]
@@ -59,7 +60,7 @@ export function humanFront(k: Kit) {
     bars([[-257, 340.1, -1.55], [...S, -1.55], [...N, -1.55], [...C, -1.55]], 1.15); bars([[...C, -1.55], [...K, -2.32], [...T, -2.32], [...E, -1.55], [-257, 339.6, -1.55]], 1.3, '#eef1ee', .13)
     k.b.volume([[-256.6, 329], [-246.4, 329], [-245.6, 327.9], [-246, 327.4], [-256.8, 327.4]], h(soil), h(soil + .03), '#8b9a58'); k.deck([[-257, 339.7], [S[0], 339.7], N, C, K, T], (_x: number, z: number) => dip(z))
     // 벽 앞 길: 큰 계단 위 마당과 같은 높이
-    { const walk: Point[] = [[-263, 313.2], [-261, 313.2], [-259.6, 316], [-257.8, 317.5], [-257.1, 339.9], [-260.8, 339.9]]; k.b.volume(walk, h(-9), h(floor), '#b7b3aa'); k.deck(walk, () => h(floor)); for (let z = 319; z < 339; z += 1.8) k.b.box(4.6 - (z - 319) * .055, .012, .04, -260 + (z - 319) * .055, h(floor) + .006, z, '#97938a') }
+    { const walk: Point[] = [[-263, 313.2], [-261, 313.2], [-259.6, 316], [-257.8, 317.5], [-257.1, 339.9], [-260.8, 339.9]]; k.b.volume(walk, h(-9), h(floor), '#b7b3aa'); k.deck(walk, () => h(floor)); k.out.push(tiled(walk, h(floor) + .02)) }
     // 화단 둘레 풀 다발, 가로등, 보도 끝 난간과 디딤돌 줄
     const tuft = (x: number, z: number, y = k.y(x, z)) => { for (let i = 0; i < 11; i++) { const t = i * 2.4, r = .1 + i % 3 * .09, H = .6 + i * 7 % 5 * .11; k.b.add(new THREE.ConeGeometry(.045, H, 3).translate(0, H / 2, 0).rotateX(Math.sin(t) * .32).rotateZ(-Math.cos(t) * .32).translate(x + Math.cos(t) * r, y - .03, z + Math.sin(t) * r), ['#6f8f4c', '#87a35d', '#5f8044'][i % 3]) } }
     for (let i = 0; i < 24; i++) { const f = i / 23; tuft(mix(-255.8, -246.2, f) + Math.sin(i * 9) * .35, mix(316.4, 325.4, f) + Math.cos(i * 7) * .35) } for (const [x, z] of [[-267.6, 303], [-266.9, 303.4], [-266.2, 304.8], [-264.4, 307.6], [-261.8, 311], [-261, 311.6]]) tuft(x, z)
@@ -77,7 +78,9 @@ export function humanFront(k: Kit) {
 
   // MCC관 큰 계단: 25단, 남쪽은 비스듬한 난간벽
   { const foot = h(-6.45), up = 4.22, n = 25, X = (f: number) => mix(-246, -256.6, f), S = (f: number) => mix(354.9, 362.5, f) // 남쪽 끝은 찻길과 나란히 비스듬하다
-    for (let i = 0; i < n; i++) { const y = foot + up * (i + 1) / n, x0 = X(i / n), x1 = i === n - 1 ? -257 : X((i + 1) / n), ring: Point[] = [[x0, 340.2], [x0, S(i / n)], [x1, S((i + 1) / n)], [x1, 340.2]]; k.b.volume(ring, foot - 1, y, i % 2 ? '#c6c1b5' : '#cfcabf'); k.b.add(slab([x0 - .03, 340.2], [x0 - .03, S(i / n)], .05, [y, y], [y + .012, y + .012]), '#938e83'); k.blocks.push({ ring, top: y, bottom: foot - 1 }) }
+    for (let i = 0; i < n; i++) { const y = foot + up * (i + 1) / n, x0 = X(i / n), x1 = i === n - 1 ? -257 : X((i + 1) / n), ring: Point[] = [[x0, 340.2], [x0, S(i / n)], [x1, S((i + 1) / n)], [x1, 340.2]]; k.b.volume(ring, foot - 1, y, i % 2 ? '#c6c1b5' : '#cfcabf'); k.b.add(slab([x0 - .03, 340.2], [x0 - .03, S(i / n)], .05, [y, y], [y + .012, y + .012]), '#938e83'); k.blocks.push({ ring, top: y, bottom: foot - 1 })
+      for (let j = 0; j < 5; j++) { const z = 341.6 + j * 3.6 + i * .62 % 3.6; if (z + 1.3 < S(i / n) - .6) k.b.box(.05, .014, 1.3, x0 - .16, y + .006, z + .65, '#3a3d40') } }
+    for (const [x, y] of [[-245.6, foot], [-257.35, foot + up]]) k.b.box(.6, .03, S(x < -250 ? 1 : 0) - 341, x, y + .03, (341 + S(x < -250 ? 1 : 0)) / 2, '#d59a2c')
     const rail = (z: number) => { const p: Point = [X(0), z], q: Point = [X(1), z]; for (const u of [.5, .95]) k.b.add(slab(p, q, .05, [foot + u, foot + up + u], [foot + u + .05, foot + up + u + .05]), '#c3cac9'); for (let i = 0; i <= 8; i++) k.b.box(.05, .95, .05, X(i / 8), foot + i / 8 * up + .48, z, '#c3cac9') }; rail(352.6); rail(353.2); rail(340.6)
     const a: Point = [-245.4, 354.7], c: Point = [-256.8, 362.9]; k.b.add(slab(a, c, .5, [foot - 1, foot - 1], [foot + .5, h(-1.75)]), PALE); k.b.add(slab(a, c, .6, [foot + .5, h(-1.75)], [foot + .58, h(-1.67)]), '#c7c1b5'); for (let i = 0; i < 6; i++) { const p = (f: number): Point => [mix(a[0], c[0], f / 6), mix(a[1], c[1], f / 6)]; k.blocks.push({ ring: strip(p(i), p(i + 1), .6), top: foot + 1.8 + i * .7, bottom: foot - 1 }) }
     k.b.add(slab(a, c, .05, [foot + 1.1, h(-1.1)], [foot + 1.15, h(-1.05)]), '#c3cac9'); bars([[-256.8, 362.9, -2.23], [-258.2, 366.3, -2.23], [-272, 378.8, -2.23], [-286, 391.4, -2.23], [-300, 404.1, -2.23]], 1.1, '#c9cfcc', .2)
