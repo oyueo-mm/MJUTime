@@ -8,7 +8,7 @@
 - 지도 조작: 잡은 땅이 따라옴, 가리킨 곳 확대, 두 손가락 돌리기·기울이기, 키보드
 - 땅: 두 고도 자료 + 길 따라 다듬기. 캠퍼스 둘레 60m는 2m 격자, 바깥은 4m. 축대·바깥 계단은 `src/map/works.ts`(거리뷰 보고 놓음, 높이 어림).
 - 광장과 길가: `src/map/yards.ts`에 장소마다 바닥·계단·의자·화단·나무·등·다리. 인문은 학생회관 앞, 종합관 앞길, 정문, MCC 앞. 자연은 `src/map/nature/`에 장소마다 파일 하나(정문길 `gate`, 학생회관 `student`, 명진당 앞 `quad`, 창조예술관·체육관 `arts`, 차세대과학관 `science`, 나머지 `places`), 건물은 `nature/buildings.ts`, 평평한 땅 `pads.ts`
-- 자연 땅: 거리뷰로 잰 도로 높이 517곳을 `nature/heights.ts`가 불러올 때 입힘. OSM 건물·운동장은 항공사진과 7m 어긋나 `geo.ts`가 옮김(길은 그대로)
+- 자연 땅: 거리뷰로 잰 도로 높이 517곳을 `nature/heights.ts`가 불러올 때 입힘. OSM 건물·운동장은 항공사진과 7m 어긋나 `geo.ts`가 옮김(길은 그대로). 숲 자리는 `nature/woods.ts`(항공사진), 5공학관 앞 주차장과 가운데 찻길은 `nature/main.ts`
 - 거리뷰와 나란히 비교: `.preview/pair.mjs`(이 PC에만). 같은 자리·방향으로 찍어 붙임
 - 이 PC에만: 측량 등고선으로 만든 인문 땅. `.preview/local/human-topo.json`, `.preview/live`에 들어 있음. `TOPO=1 python scripts/map/build.py`로 다시 만듦. 횡단보도·신호등·정류장·차선·보도
 - 예전 기능: `history.html`, `geography.html`
@@ -26,5 +26,5 @@
 
 ## 다음 후보
 - 사용자 의견 반영 (어디가 실제와 다른지)
-- 아직 손 안 댄 곳: 미래관·국제관·행정동·생활관 앞, 자연 채플관, 공학관들, 함박관, 생활관 쪽
+- 아직 손 안 댄 곳: 미래관·국제관·행정동·생활관 앞, 자연 생활관 쪽
 - 공개 배포: PR → `main`. 승인 필요
