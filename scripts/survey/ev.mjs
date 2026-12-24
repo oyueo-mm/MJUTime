@@ -1,5 +1,4 @@
 // node .preview/ev.mjs h|n '식(e=엔진)'
-import { chromium } from '@playwright/test'
-const b=await chromium.launch({channel:'chrome',args:['--use-angle=d3d11','--enable-gpu']}),p=await b.newPage(),[c,s]=process.argv.slice(2)
-await p.goto('http://127.0.0.1:5174/MJUTime/'+(c==='h'?'#human':'#nature'));await p.waitForSelector('[data-status=ready]',{timeout:60000})
-console.log(JSON.stringify(await p.evaluate(s=>{const e=__ENGINE__;return eval(s)},s)));await b.close()
+import { close, free, open } from './open.mjs'
+const [c,s]=process.argv.slice(2),p=await open(c)
+console.log(JSON.stringify(await p.evaluate(s=>{const e=__ENGINE__;return eval(s)},s)));await free(p,/[^=!<>]=[^=>]|\bset|delete/.test(s)) /* 값을 바꾼 식이면 다음엔 새로 연다 */;await close()

@@ -1,7 +1,6 @@
 // node .preview/float.mjs h|n x0,z0,x1,z1 : 땅이나 다른 것에 닿지 않고 떠 있는 조각 찾기
-import { chromium } from '@playwright/test'
-const b=await chromium.launch({channel:'chrome',args:['--use-angle=d3d11','--enable-gpu']}),p=await b.newPage(),[c,v]=process.argv.slice(2),R=v.split(',').map(Number);p.on('pageerror',e=>console.log('ERR',e.message))
-await p.goto('http://127.0.0.1:5174/MJUTime/'+(c==='h'?'#human':'#nature'));await p.waitForSelector('[data-status=ready]',{timeout:60000})
+import { close, free, open } from './open.mjs'
+const [c,v]=process.argv.slice(2),p=await open(c),R=v.split(',').map(Number)
 const r=await p.evaluate(([X0,Z0,X1,Z1])=>{const w=__ENGINE__.world,g=w.ground,root=w.group??w.scene??__ENGINE__.scene,P=[];root.updateMatrixWorld(true)
 root.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||!m.geometry.attributes.position)return;const a=m.geometry.attributes.position,ix=m.geometry.index,n=ix?ix.count:a.count;if(n>900000)return;m.geometry.computeBoundingBox();const bb=m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld);if(bb.max.x<X0||bb.min.x>X1||bb.max.z<Z0||bb.min.z>Z1)return
 if(bb.max.x-bb.min.x>900)return
@@ -13,4 +12,4 @@ const ok=P.map(({o})=>{for(const f of [0,.25,.5,.75,1])for(const e of [0,.5,1])i
 P.forEach(({o},i)=>{for(const k of cells(o)){if(!cell.has(k))cell.set(k,[]);cell.get(k).push(i)}});const q=ok.map((v,i)=>v?i:-1).filter(i=>i>=0),E=.09
 while(q.length){const i=q.pop(),o=P[i].o;for(const k of cells(o))for(const j of cell.get(k))if(!ok[j]){const u=P[j].o;if(u[0]<o[3]+E&&u[3]>o[0]-E&&u[1]<o[4]+E&&u[4]>o[1]-E&&u[2]<o[5]+E&&u[5]>o[2]-E){ok[j]=true;q.push(j)}}}
 return {n:P.length,bad:P.filter((_,i)=>!ok[i]).map(({o,name})=>[name,...[(o[0]+o[3])/2,(o[2]+o[5])/2,o[3]-o[0],o[4]-o[1],o[5]-o[2],o[1]-g.at((o[0]+o[3])/2,(o[2]+o[5])/2)].map(v=>+v.toFixed(1))].join(' '))}},R)
-console.log(r.n,'조각, 떠 있는 것',r.bad.length);console.log(r.bad.slice(0,60).join('\n'));await b.close()
+console.log(r.n,'조각, 떠 있는 것',r.bad.length);console.log(r.bad.slice(0,60).join('\n'));await free(p);await close()

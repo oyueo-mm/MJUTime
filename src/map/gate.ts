@@ -8,6 +8,13 @@ import type { Kit } from './yards'
 const PALE = '#dcd6ca', STEEL = '#8d979b'
 type Spot = [number, number, number]
 
+/** 정문 앞 바닥 화살표와 점선. 거리뷰 두 자리에서 같은 점을 재서 놓은 자리 */
+const arrow = (x: number, z: number, ux: number, uz: number, len = 2.6) => { const on = (a: number, c: number): Point => [x + ux * a - uz * c, z + uz * a + ux * c], tip = len / 2; return [{ p: [on(-tip, 0), on(tip - .5, 0)], w: .16, tone: '#eceae2' }, { p: [on(tip - .85, -.3), on(tip - .15, 0), on(tip - .85, .3)], w: .24, tone: '#eceae2' }] }
+export const FRONT_LINES: { p: Point[]; w: number; tone: string }[] = [
+  ...arrow(-248.4, 305.8, -.6, -.8), ...arrow(-228.7, 315.4, 0, 1), ...arrow(-225, 315.6, -.1, -1), { p: [[-225.6, 322.2], [-225.2, 318.4]], w: .32, tone: '#2f8fd6' },
+  ...[0, .27, .54, .81].map(f => ({ p: [f, f + .12].map((v): Point => [-228.7 + v * 2, 324.6 - v * 8.6]), w: .13, tone: '#d9a92f' })),
+]
+
 /** 인문 정문과 MCC관 동쪽 큰 계단. 거리뷰 다섯 자리에서 같은 점을 재서 맞춘 값(오차 20~50cm). h는 잰 높이 */
 export function humanFront(k: Kit) {
   const zero = k.y(...PLAZA) - .1, h = (v: number) => zero + v, mix = (a: number, c: number, f: number) => a + (c - a) * f
@@ -87,7 +94,12 @@ export function humanFront(k: Kit) {
       for (const row of [0, 1, 2]) for (let j = 0; j < n; j++) { const off = row === 1 ? .5 : 0, f0 = Math.min(1, Math.max(0, (j + off) / n)), f1 = Math.min(1, (j + 1 + off) / n), p = at(a, c, f0 + .02 / d), q = at(a, c, f1 - .02 / d), y0 = top - (row + 1) * .5 + .02, y1 = top - row * .5; if (f1 - f0 > .05) k.b.add(slab(flat(p), flat(q), .58 + ((i * 7 + j * 3 + row) % 4) * .03, [h(y0), h(y0)], [h(y1), h(y1)]), tones[(i * 3 + j * 2 + row * 4) % 5]) }
       k.blocks.push({ ring: strip(flat(a), flat(c), .6), top: h(top), bottom: h(-7) }) }
     const bed: Point[] = [[-223.2, 328.1], [-219.6, 325], [-215, 323.2], [-210, 322.2], [-205.6, 321.8], [-204.4, 326.4], [-210.6, 332.6], [-216.6, 333.9], [-219.7, 331.6], [-222, 329.6]], lawn = h(-4.02); k.b.volume(bed, h(-6.6), lawn, '#7f9a55'); k.deck(bed, () => lawn); k.blocks.push({ ring: bed, top: lawn, bottom: h(-7) })
-    const seat: Point = [-219, 328.2], turn = -Math.atan2(5, -.8), y = lawn; k.b.box(6.6, .9, 1.1, seat[0], y, seat[1], '#a7abaa', turn); for (const [x, z] of [[-218.6, 325.9], [-219, 328.2], [-219.4, 330.4]]) { k.pole(x, z, 9.6, x === -219 ? '#f4f5f3' : '#e4eaf0'); for (const s of [-.14, .14]) k.b.box(.1, 1.3, .1, x, y + 1.05, z + s, '#aeb4b5') } }
+    // 돌단 위 깃대 셋. 가운데가 태극기, 바람 없는 날처럼 늘어진 모양
+    const seat: Point = [-218.9, 327.5], turn = -Math.atan2(.8, 1.35), y = lawn, front = (d: number): Point => [seat[0] - .51 * d, seat[1] + .86 * d]; k.b.box(5.2, .62, .9, seat[0], y + .1, seat[1], '#b3b7b6', turn); { const [x, z] = front(.75); k.b.box(5.9, .36, .7, x, y + .05, z, '#a3a7a6', turn) }
+    for (const [x, z, high] of [[-220.7, 326.3, 7.7], [-219.25, 327.2, 8.6], [-217.9, 328, 7.7]]) { const foot = y + .41, top = foot + high, main = high > 8; k.b.add(new THREE.CylinderGeometry(.035, .06, high, 8).translate(x, foot + high / 2, z), '#dfe2e2'); k.ball(x, top, z, .07, 1, 1, 1, 0, '#d8b65a'); for (const s of [-.13, .13]) k.b.box(.09, .95, .09, x + s * .86, foot + .47, z + s * .51, '#aeb4b5')
+      for (let i = 0; i < 4; i++) { const t = 1.6 - i * .13, tone = main ? ['#f6f6f4', '#e6e8e8', '#f6f6f4', '#dcdfe0'][i] : ['#eef1f5', '#d3dbe8', '#e9edf3', '#c6d0e2'][i]; k.b.box(.1, t, .05, x + .07 + i * .085, top - .12 - i * .09 - t / 2, z, tone, i % 2 ? .6 : -.6) }
+      if (main) { k.b.box(.2, .2, .11, x + .19, top - .72, z, '#c8313a'); k.b.box(.2, .18, .11, x + .2, top - .91, z, '#22509a') }
+      k.blocks.push({ ring: [[x - .1, z - .1], [x + .1, z - .1], [x + .1, z + .1], [x - .1, z + .1]], top, bottom: y - 1 }) } }
 
   // 주차 정산소와 안내판
   { const x = -241.5, z = 322.4, yaw = .3, y = k.y(x, z), out = (a: number, d: number): Point => [x + a * Math.cos(yaw) + d * Math.sin(yaw), z - a * Math.sin(yaw) + d * Math.cos(yaw)]; k.box(x, z, 1.7, 2.5, 1.9, '#8f9494', yaw, 0, true); k.box(x, z, 1.76, 1.1, 1.5, '#4c5a62', yaw, 1.05); k.box(x, z, 1.3, 1.1, 1.96, '#3f4b52', yaw, 1.05); k.box(x, z, 2, .4, 2.2, '#c9b89c', yaw, 2.5); const [sx, sz] = out(1.03, 0); k.b.box(.05, .5, 2, sx, y + 2.8, sz, '#2a86c8', yaw); k.sign('주차요금정산소', out(1.07, 0)[0], out(1.07, 0)[1], 2.8, .3, yaw + Math.PI / 2, '#ffffff', undefined, y); const [px, pz] = out(.2, 1.6), py = k.y(px, pz); k.b.box(.95, 2, .16, px, py + 1.1, pz, '#e9e3cb', yaw); k.b.box(.97, .9, .18, px, py + 1.7, pz, '#2f7fb8', yaw); k.b.box(.97, .16, .18, px, py + .2, pz, '#2f7fb8', yaw); k.sign('P', out(.2, 1.7)[0], out(.2, 1.7)[1], 1.85, .5, yaw, '#ffffff', undefined, py)
