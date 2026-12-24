@@ -94,7 +94,8 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4
   const level = (x: number, z: number) => { let best = ground.at(x, z); for (const d of decks) if (within(x, z, d.box) && inRing(x, z, d.ring)) best = Math.max(best, d.at(x, z)); return best }
   const yard = furnishYards(campus, level, (ring, at) => { decks.push({ ring, at, box: boxOf(ring) }) }); scene.add(...yard.objects); for (const b of yard.blocks) blocks.push({ ...b, box: boxOf(b.ring) })
   const trees = new Trees(campus, data, street, ground, outlines, built, light, level), { bulbs, poles } = lampMeshes(lamps, ground)
-  trees.group.name = 'trees'; scene.add(trees.group, bulbs, poles, ...parkCars(campus, data, ground, built, (x, z) => campus === 'nature' && YARDS.nature.clear.some(ring => inRing(x, z, ring))), ...furnish(campus, data, street, ground, (x, z) => built(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))))
+  const cars = parkCars(campus, data, ground, built, (x, z) => campus === 'nature' && YARDS.nature.clear.some(ring => inRing(x, z, ring))); if (cars) scene.add(cars.near, cars.far)
+  trees.group.name = 'trees'; scene.add(trees.group, bulbs, poles, ...furnish(campus, data, street, ground, (x, z) => built(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))))
 
   const alive = (model?: Model) => !model || model.group.visible
   // 가까운 것만 본다: 8m 칸마다 걸리는 벽과 바닥을 적어 둔다
@@ -137,7 +138,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4
   return {
     scene, ground, land, models, blocks, decks, floor, push, blocked, roof, covered, box: data.box, plan: painter.plan,
     busy: () => painter.busy, advance: (renderer, count) => painter.advance(renderer, count),
-    focus(x, z, size, walking) { painter.focus(x, z, size); trees.focus(x, z, walking || size < 260) },
+    focus(x, z, size, walking) { painter.focus(x, z, size); const close = walking || size < 260; trees.focus(x, z, close); if (cars) { cars.near.visible = close; cars.far.visible = !close } },
     route: (from, to) => (paths ??= new Paths(data, (x, z) => floor(x, z))).find(target(from), target(to)),
     setSeason(season) { trees.setSeason(season); const [r, g, b, dry] = ({ spring: [1.02, 1.03, .95, .05], summer: [1, 1, 1, 0], autumn: [1.18, 1, .78, .25], winter: [1.3, 1.1, .8, .8] })[season]; grass.value.set(r, g, b, dry) },
     setLights(level) {
