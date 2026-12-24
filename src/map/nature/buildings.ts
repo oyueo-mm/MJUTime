@@ -84,6 +84,22 @@ export function buildNature(t: Tools): Built | null {
       { const p = at(1.03)[1], q = at(1.03)[2], m: Point = [p[0] * .9 + q[0] * .1, p[1] * .9 + q[1] * .1], n = [m[0] - c[0], m[1] - c[1]]; no(m, h(11.2), n[0], n[1] * .4, '#2f56a4', 2.8) }
       solids.push({ ring: at(1.04), top: h(17), bottom: h(3.2) }, { ring: at(.94), top: h(4) }); return { base: y, top: h(23.4), roof: h(17) }
     }
+    case 'n-science': { // 마당 쪽은 짙은 돌 격자에 발코니, 긴 옆면은 옅은 유리 격자에 짙은 기둥
+      const [A, B, C, D] = rings[0], G = foot([216, 52]), P = 6.5, H = 3.05, top = G + P + 5 * H, y = Math.min(...rings[0].map(foot)) - 1, dark = '#666d73', deep = '#555c62', stripe = '#cfd3d1', yard = face(B, C), back = face(D, A), sides = [face(A, B), face(C, D)]
+      const ring: Point[] = [A, yard.at(0, -1.7), yard.at(yard.d, -1.7), D]; wall([ring], y, top, 'scigrid', { down: true }); roof([rings[0]], top, '#d5d9d8', deep, 1.3)
+      // 마당 쪽: 여덟 칸. 아래 두 층은 키 큰 창, 위 다섯 층은 발코니
+      const n = 8, w = yard.d / n; b.volume([yard.at(.2, -1.75), yard.at(.2, -1.6), yard.at(yard.d - .2, -1.6), yard.at(yard.d - .2, -1.75)], G - 1, top, '#30363b')
+      for (let i = 0; i <= n; i++) { const m = Math.max(.6, Math.min(yard.d - .6, i * w)); stick(b, yard, m, 1.2, y, top, 1.8, i % 2 ? dark : '#6b7278', -.85); for (const h of [3.3, P - .1]) stick(b, yard, m, 1.22, G + h, G + h + .14, .05, stripe, .07) }
+      for (let k = 0; k <= 5; k++) { const h = G + P + k * H; stick(b, yard, yard.d / 2, yard.d, h - .7, h, 1.7, dark, -.88); if (k < 5) for (let i = 0; i < n; i++) { const m = (i + .5) * w; stick(b, yard, m, w - 1.2, h, h + .95, .12, '#a39482', -.3); stick(b, yard, m, w - 1.2, h + .28, h + .32, .13, '#877a6a', -.29); stick(b, yard, m, w - 1.2, h + .62, h + .66, .13, '#877a6a', -.29); stick(b, yard, m, w - 1.2, h + 1.12, h + 1.18, .06, '#9ba1a3', -.3); stick(b, yard, m - .5, 1.2, h + .1, h + 2.1, .06, '#8fa9ac', -1.55); stick(b, yard, m + (i % 2 ? .9 : -.95), .1, h + .1, h + 2.5, .08, '#dfe4e3', -1.52) } }
+      for (let i = 0; i < n; i++) { const m = (i + .5) * w, open = i === 3 || i === 4, low = open ? 2.9 : .25; stick(b, yard, m, w - 1.2, G + low, G + P - .85, .1, '#9fb8b9', -.75); for (let k = 0; k <= 6; k++) { const h = G + low + (P - .85 - low) * k / 6; stick(b, yard, m, w - 1.2, h - .04, h + .04, .16, '#e4e9e7', -.72) } for (const o of [-.62, .62]) stick(b, yard, m + o, .08, G + low, G + P - .85, .16, '#e4e9e7', -.72); if (open) { stick(b, yard, m, w - 1.2, G, G + 2.9, .1, '#23282c', -1.5); for (const o of [-.8, 0, .8]) stick(b, yard, m + o, .08, G, G + 2.5, .12, '#aab0b1', -1.4); stick(b, yard, m, w - 1.2, G + 2.7, G + 3, .3, deep, -.7) } else stick(b, yard, m, w - 1.2, G - .5, G + .25, .5, deep, -.6) }
+      // 긴 옆면 기둥: 두 줄씩
+      for (const s of sides) { for (let i = 0; i <= 7; i++) for (const o of [-.55, .55]) stick(b, s, Math.max(.35, Math.min(s.d - .35, i * s.d / 7 + o)), .42, y, top + .5, .8, dark, .2); for (const h of [P, P + 5 * H - .7]) stick(b, s, s.d / 2, s.d, G + h - .3, G + h + .1, .3, '#8d9599', .1) }
+      // 북쪽: 짙은 판벽과 번호, 나머지는 옅은 격자
+      stick(b, back, 5.4, 10.8, y, top + 1.6, 1.1, dark, -.2); for (let h = 2; h < top - G; h += 1.86) stick(b, back, 5.4, 10.9, G + h, G + h + .05, .05, '#4c5358', .37); for (const m of [.3, 5.4, 10.6]) stick(b, back, m, .5, y, top + 1.6, .3, deep, .42); no(back.at(4, .45), top - 2.2, back.n[0], back.n[1], '#dfe3e2', 2.2); for (let i = 0; i < 4; i++) stick(b, back, 13 + i * 4.2, .5, y, top + .4, .6, dark, .15)
+      // 옥상 설비
+      const f = sides[0], put = (m: number, d: number, wide: number, long: number, h: number, tone: string, up = 0) => { const p = f.at(m, -d); b.box(long, h, wide, p[0], top + up + h / 2, p[1], tone, f.yaw) }; put(12, 11, 8, 9, 3.4, '#e6e9e8'); put(21, 11, 8, 9, 2.2, '#8fb4b8'); put(33, 13, 12, 7, 2.6, '#dfe2e1'); put(47, 14, 7, 6, 3.2, '#a9b2b4'); for (const d of [4, 23]) put(38, d, 1.3, 30, 1.1, '#e0e4e3', .3); for (const [m, d] of [[41, 13], [43.4, 17.6]]) { const p = f.at(m, -d); b.add(new THREE.CylinderGeometry(1.5, 1.5, 2.8, 16).translate(p[0], top + 1.4, p[1]), '#eef0ef') }
+      solids.push({ ring: rings[0], top }); return { base: y, top: top + 3.4, roof: top }
+    }
   }
   return buildMore(t)
 }

@@ -75,6 +75,7 @@ export const SKINS: Record<SkinId | 'around', Look> = {
   gymcream: { ...punch, wall: '#d9cfb1', band: '#d9cfb1', glass: sky, roof: '#a9a798', surface: 'tile', wide: 0 },
   gymband: { ...strip, wall: '#c9c3ac', band: '#b9b7aa', glass: '#7fa39d', roof: '#a9a798', surface: 'plain', bay: 1.75, wide: .9, sill: .12, tall: 1.9, deep: .15, split: [1, 1], frame: '#3f4648', floor: 2.3 },
   gymband2: { ...strip, wall: '#c9c3ac', band: '#b9b7aa', glass: '#7fa39d', roof: '#a9a798', surface: 'plain', bay: 1.75, wide: .92, sill: .1, tall: 1, deep: .12, split: [1, 1], frame: '#4f5a5b', floor: 1.4 },
+  scigrid: { ...strip, wall: '#c3cbcc', band: '#b4bdbf', glass: '#93aeb2', roof: '#d5d9d8', surface: 'panel', bay: 2.05, wide: .93, sill: .12, tall: 2.72, deep: .12, split: [2, 3], floor: 3.05, frame: '#e8edec' },
   around: { ...punch, wall: '#ffffff', band: '#f4f2ec', glass: '#6d7f8a', roof: '#ffffff', surface: 'brick', bay: 4, wide: .46, sill: 1, tall: 1.35, deep: .12 },
 }
 /** 창에 켜지는 불. 모든 벽이 함께 쓴다. */
