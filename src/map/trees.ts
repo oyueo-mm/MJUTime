@@ -36,20 +36,20 @@ export class Trees {
     for (const items of cells.values()) { const { kind } = this.list[items[0]], mesh = make(kind, false, items.length, plain, wild(this.list[items[0]]) ? rough[kind]! : forms[kind]); this.far.push(mesh); items.forEach((i, at) => { this.home[i] = mesh; this.index[i] = at; this.put(mesh, i, at, 1) }); mesh.computeBoundingSphere() }
     this.full = KINDS.map(kind => make(kind, true, FULL, close, shape(kind, true))); this.setSeason('summer')
   }
-  private put(mesh: THREE.InstancedMesh, i: number, at: number, on: number) { const t = this.list[i]; mesh.setMatrixAt(at, this.matrix.compose(new THREE.Vector3(t.x, t.y - .15, t.z), new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, t.turn), new THREE.Vector3(t.s * on, t.s * t.h * on, t.s * on))) }
+  private put(mesh: THREE.InstancedMesh, i: number, at: number, on: number) { const t = this.list[i]; mesh.setMatrixAt(at, this.matrix.compose(new THREE.Vector3(t.x, t.y - .15, t.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(lean(t), t.turn, 0, 'XYZ')), new THREE.Vector3(t.s * on * (.86 + t.hue * .3), t.s * t.h * on, t.s * on * (1.14 - t.hue * .28)))) }
   private paint(mesh: THREE.InstancedMesh, i: number, at: number) {
     const t = this.list[i], c = new THREE.Color(), h = t.hue, season = this.season
-    if (t.kind === 4) c.setHSL(.25 + h * .05, .4, .25 + h * .09); else if (t.kind === 5) c.setHSL(.33 + h * .05, .3, .2 + h * .06); else if (t.kind === 3 || t.kind === 6) c.setHSL(.3 + h * .05, .28, .2 + h * .07); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
+    if (t.kind === 4) c.setHSL(.25 + h * .05, .4, .25 + h * .09); else if (t.kind === 5) c.setHSL(.33 + h * .05, .3, .2 + h * .06); else if (t.kind === 3 || t.kind === 6) c.setHSL(.265 + h * .06, .3, .225 + h * .085); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
     else if (season === 'spring') { if (t.kind === 1) c.setHSL(.95 + h * .02, .62, .84 + h * .06); else c.setHSL(.23 + h * .04, .42, .4 + h * .08) }
     else if (season === 'autumn') { if (t.kind === 2 || t.kind === 9) c.setHSL(.125 + h * .02, .8, .47 + h * .06); else if (t.kind === 1) c.setHSL(.02 + h * .05, .6, .36 + h * .08); else c.setHSL(.04 + h * .13, .52, .34 + h * .08) }
     else if (t.kind === 8) c.setHSL(.245 + h * .035, .46, .33 + h * .08)
-    else if (t.kind === 9) c.setHSL(.25 + h * .03, .46, .285 + h * .07)
-    else c.setHSL((t.kind === 2 ? .258 : .27) + h * .045, .42, (t.kind === 2 ? .235 : .205) + h * .09)
+    else if (t.kind === 9) c.setHSL(.248 + h * .035, .48, .32 + h * .09)
+    else c.setHSL((t.kind === 2 ? .245 : t.kind === 7 ? .262 : .25) + h * .055, t.kind === 7 ? .4 : .47, (t.kind === 2 ? .3 : .262) + h * .1)
     mesh.setColorAt(at, c)
   }
   setSeason(season: Season) {
     this.season = season; this.list.forEach((_, i) => this.paint(this.home[i], i, this.index[i])); this.far.forEach(mesh => { if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true })
-    for (const mesh of [...this.far, ...this.full]) (mesh.material as THREE.Material).userData.thin.value = season === 'winter' ? .62 : 0
+    for (const mesh of [...this.far, ...this.full]) (mesh.material as THREE.Material).userData.thin.value = season === 'winter' ? this.full.includes(mesh) ? 1.01 : .62 : 0
     const at = this.last; this.last = null; if (at) this.focus(...at)
   }
   private last: Point | null = null
@@ -64,7 +64,7 @@ export class Trees {
     for (const kind of KINDS) { const mesh = this.full[kind]; if (!mesh.count && !counts[kind]) continue; mesh.count = counts[kind]; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true }
   }
   /** 줄기에 부딪히는지 */
-  trunk(x: number, z: number, r: number): Point | null { for (const i of this.hidden) { const t = this.list[i], d = Math.hypot(x - t.x, z - t.z), m = r + .28 * t.s; if (t.kind !== 4 && d < m && d > .001) return [t.x + (x - t.x) / d * m, t.z + (z - t.z) / d * m] } return null }
+  trunk(x: number, z: number, r: number): Point | null { for (const i of this.hidden) { const t = this.list[i], d = Math.hypot(x - t.x, z - t.z), m = r + .17 * t.s; if (t.kind !== 4 && d < m && d > .001) return [t.x + (x - t.x) / d * m, t.z + (z - t.z) / d * m] } return null }
 
   private plant(campus: CampusId, data: MapData, street: Street, buildings: Point[][]) {
     let seed = 7; const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }, { list, ground } = this, yard = YARDS[campus], own = (x: number, z: number, kind: Kind, s: number, tall = 1) => list.push({ x, y: this.level(x, z), z, s, h: (.95 + random() * .12) * tall, turn: random() * 6.3, kind, hue: random() })
@@ -99,6 +99,8 @@ export class Trees {
     for (let i = 0; i < tries && list.length < limit; i++) { const x = data.box[0] + random() * span, z = data.box[1] + random() * span, chance = mask[(Math.floor((z - data.box[1]) / 2) * size + Math.floor((x - data.box[0]) / 2)) * 4] / 255; if (random() < chance * .55 && !woods.some(w => inRing(x, z, w.ring))) add(x, z, random() < (chance > .8 ? .3 : .12) ? 3 : inRing(x, z, data.site) && random() < .25 ? 1 : 0, .75 + random() * .7 + (chance > .8 ? .25 : 0)) }
   }
 }
+/** 저마다 조금씩 기운 줄기. 소나무가 더 기운다 */
+const lean = (t: Tree) => (t.kind === 4 || t.kind === 5 || t.kind === 7 ? .02 : t.kind === 3 ? .16 : .09) * Math.sin(t.hue * 97 + t.turn * 13)
 function near(line: Point[], p: Point) { let best = 1e9; for (let i = 1; i < line.length; i++) { const [ax, az] = line[i - 1], [bx, bz] = line[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - az) * dz) / (dx * dx + dz * dz || 1))); best = Math.min(best, Math.hypot(p[0] - ax - dx * t, p[1] - az - dz * t)) } return best }
 
 /** 잎은 흰색으로 두고 나무마다 색을 곱한다. 줄기는 leaf 값 0으로 구분. */
@@ -107,7 +109,7 @@ function shape(kind: Kind, detail: boolean, rough = false): THREE.BufferGeometry
   let seed = 7 + kind * 31; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
   /** 잎 덩어리. 가까이서는 어두운 속과 그 겉에 꽂은 잎 다발 */
   const lumps: number[][] = [], blob = (r: number, x: number, y: number, z: number, tone: number, flat = 1) => {
-    if (detail) lumps.push([r, x, y, z, tone, flat]); const g = new THREE.IcosahedronGeometry(detail ? r * (kind >= 8 ? .2 : kind === 2 ? .45 : .62) : r, detail ? 1 : 0), p = g.getAttribute('position'), n = g.getAttribute('normal'); if (detail) for (let i = 0; i < p.count; i++) n.setXYZ(i, p.getX(i) / r, p.getY(i) / r + .3, p.getZ(i) / r)
+    if (detail) lumps.push([r, x, y, z, tone, flat]); const g = new THREE.IcosahedronGeometry(detail ? r * (kind >= 8 ? .2 : kind < 3 ? .4 : .55) : r, detail ? 1 : 0), p = g.getAttribute('position'), n = g.getAttribute('normal'); if (detail) for (let i = 0; i < p.count; i++) n.setXYZ(i, p.getX(i) / r, p.getY(i) / r + .3, p.getZ(i) / r)
     g.scale(1, flat, 1).rotateY(x * 2 + y); const made = mark(g.translate(x, y, z), 1, detail ? tone * .5 : tone)
     if (!detail) { const q = made.getAttribute('position'), m = made.getAttribute('normal'), v = new THREE.Vector3(), o = new THREE.Vector3(); for (let i = 0; i < q.count; i++) { o.set(q.getX(i) - x, (q.getY(i) - y) / flat + r * .25, q.getZ(i) - z).normalize(); v.fromBufferAttribute(m, i).lerp(o, .8).normalize(); m.setXYZ(i, v.x, v.y, v.z) } } // 멀리서도 각져 보이지 않게
     return made
@@ -115,7 +117,7 @@ function shape(kind: Kind, detail: boolean, rough = false): THREE.BufferGeometry
   const size = [1.15, 1.1, .95, .95, .62, .6, .9, .95, .8, .78][kind], sprays = () => {
     if (!detail) return []; const position: number[] = [], normal: number[] = [], uv: number[] = [], leaf: number[] = [], low = Math.min(...lumps.map(l => l[2] - l[0] * l[5])), high = Math.max(...lumps.map(l => l[2] + l[0] * l[5])), mid = lumps.reduce((m, l) => m + l[2] / lumps.length, 0)
     for (const [r, x, y, z, tone, flat] of lumps) for (let i = 0, count = Math.round((kind >= 8 ? 13 : 21) * r * r * (.4 + .6 * flat) / size / size); i < count; i++) {
-      const up = 1 - 2 * (i + .5) / count, a = i * 2.39996 + random(), d = Math.sqrt(1 - up * up), out = new THREE.Vector3(Math.cos(a) * d, up, Math.sin(a) * d), k = r * (.7 + random() * .36), c = new THREE.Vector3(x + out.x * k, y + out.y * k * flat, z + out.z * k)
+      const up = 1 - 2 * (i + .5) / count, a = i * 2.39996 + random(), d = Math.sqrt(1 - up * up), out = new THREE.Vector3(Math.cos(a) * d, up, Math.sin(a) * d), k = r * (kind < 3 ? .5 + random() * .68 : .7 + random() * .36), c = new THREE.Vector3(x + out.x * k, y + out.y * k * flat, z + out.z * k)
       if (lumps.some(l => l[1] !== x && ((c.x - l[1]) ** 2 + ((c.y - l[2]) / l[5]) ** 2 + (c.z - l[3]) ** 2) < (l[0] * .7) ** 2)) continue
       const face = out.clone().add(new THREE.Vector3(random() - .5, random() - .2, random() - .5).multiplyScalar(1.5)).normalize(), u = new THREE.Vector3(random() - .5, random() - .5, random() - .5).cross(face).normalize(), v = face.clone().cross(u), half = size * (.42 + random() * .24), n = new THREE.Vector3(c.x, (c.y - mid) * 1.1 + .7, c.z).normalize().lerp(out, .45).normalize(), shade = tone * (.62 + .46 * (c.y - low) / (high - low)) * (.86 + random() * .28)
       for (const [s, t] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { position.push(c.x + (u.x * s + v.x * t) * half, c.y + (u.y * s + v.y * t) * half, c.z + (u.z * s + v.z * t) * half); normal.push(n.x, n.y, n.z); uv.push(PATCH + (1 - PATCH) * (s + 1) / 2, (1 - PATCH) * (t + 1) / 2 + PATCH); leaf.push(2, shade) }
@@ -124,6 +126,9 @@ function shape(kind: Kind, detail: boolean, rough = false): THREE.BufferGeometry
   }
   const join = (parts: THREE.BufferGeometry[]) => mergeGeometries([...parts, ...sprays()])
   const trunk = (r: number, h: number) => mark(new THREE.CylinderGeometry(r * .6, r, h, detail ? 8 : 4, 1, true).translate(0, h / 2, 0), 0, 1), limb = (x: number, y: number, z: number, len: number, lean: number, turn: number) => mark(new THREE.CylinderGeometry(.02, .09, len, 5, 1, true).translate(0, len / 2, 0).rotateZ(lean).rotateY(turn).translate(x, y, z), 0, .9)
+  /** 두 번 굽은 줄기. 갈라지는 가지가 잎 사이로 보인다 */
+  const bent = (w: number, h: number, bend: number, tone = 1) => { const g = new THREE.CylinderGeometry(w * .55, w, h, 7, 4, true).translate(0, h / 2, 0), p = g.getAttribute('position'); for (let i = 0; i < p.count; i++) { const f = p.getY(i) / h; p.setX(i, p.getX(i) + Math.sin(f * 2.6) * bend); p.setZ(i, p.getZ(i) + Math.sin(f * 4.4) * bend * .5) } return mark(g, 0, tone) }
+  const fork = (y: number, len: number, angle: number, w: number, n: number) => Array.from({ length: n }, (_, i) => i).flatMap(i => { const place = (g: THREE.BufferGeometry) => mark(g.rotateZ(angle * (.8 + (i % 3) * .2)).rotateY(i * 6.283 / n + .5).translate(0, y + (i % 2) * .25, 0), 0, 1); return [place(new THREE.CylinderGeometry(w * .3, w, len, 5, 1, true).translate(0, len / 2, 0)), ...[[.38, .55, 0], [.55, -.6, 2], [.75, .5, 4]].map(([at, tilt, turn]) => place(new THREE.CylinderGeometry(w * .08, w * .42, len * .55, 3, 1, true).translate(0, len * .275, 0).rotateZ(tilt).rotateY(turn + i).translate(0, len * at, 0)))] })
   const twigs = detail ? [0, 1, 2, 3, 4].map(i => limb(0, 2.5 + i * .3, 0, 1.7, .6, i * 1.26)) : []
   if (rough) return kind === 3 ? mergeGeometries([blob(2.1, .1, 6.6, 0, .95, 1)]) : mergeGeometries([blob(2.7, .3, 4.6, 0, .95, 1.05)])
   if (kind === 4) return join(detail ? [blob(.95, 0, .75, 0, 1, .95), blob(.6, .5, .6, .4, .92), blob(.6, -.5, .55, -.35, .9)] : [blob(1, 0, .75, 0, 1)])
@@ -131,21 +136,25 @@ function shape(kind: Kind, detail: boolean, rough = false): THREE.BufferGeometry
   if (kind === 7) return join([trunk(.24, 9), blob(1.7, 0, 4, 0, .86, .95), blob(1.6, .2, 5.7, .1, .92, 1), blob(1.35, -.1, 7.6, 0, .98, 1.05), blob(1, .1, 9.4, 0, 1.04, 1.15), blob(.6, 0, 11, 0, 1.1, 1.4)])
   if (kind === 6) return join([trunk(.2, 3.2), ...(detail ? [limb(0, 1.7, 0, 2.6, 1.1, 0), limb(0, 1.9, 0, 2.5, 1, 2.1), limb(0, 2.1, 0, 2.4, 1, 4.2)] : []), blob(1.6, 0, 3.6, 0, 1, .42), blob(1.45, 2, 2.9, .3, .92, .36), blob(1.35, -1.2, 3, 1.7, .9, .38), blob(1.35, -1, 2.8, -1.8, .9, .38), blob(1, .9, 4.2, -.4, 1.05, .45)])
   if (kind === 3) { // 소나무: 붉은 줄기, 위쪽에 모인 잎
-    if (detail) return join([trunk(.2, 7.2), blob(1.9, .2, 7.6, 0, 1, .5), blob(1.5, 1.4, 6.6, .5, .9, .45), blob(1.5, -1.3, 6.2, -.5, .85, .45), blob(1.2, .3, 5.5, -1.4, .8, .45), blob(1, -.4, 5, 1.3, .78, .45)])
-    return join([trunk(.24, 5), blob(2.1, .2, 7.2, 0, 1, .6), blob(1.7, -.4, 5.5, .3, .85, .5)])
+    if (detail) return join([bent(.15, 7.4, .35, 2), ...fork(5, 1.9, 1.05, .05, 5), blob(1.7, .3, 7.8, 0, 1.05, .45), blob(1.4, 1.6, 6.8, .6, .95, .38), blob(1.45, -1.4, 6.5, -.6, .92, .38), blob(1.2, .3, 5.7, -1.6, .85, .38), blob(1.05, -.5, 5.2, 1.6, .85, .36)])
+    return join([mark(new THREE.CylinderGeometry(.09, .15, 5.4, 4, 1, true).translate(0, 2.7, 0), 0, 2), blob(2.1, .2, 7.2, 0, 1, .6), blob(1.7, -.4, 5.5, .3, .85, .5)])
   }
   // 가늘고 성긴 길가 나무
   if (kind === 8) return join(detail ? [trunk(.13, 5.6), ...twigs, limb(0, 3.9, 0, 1.5, .5, 1), limb(0, 4.3, 0, 1.4, .5, 3.4), blob(1.15, .3, 4, .2, .9, .9), blob(1.05, -.6, 4.9, -.4, .95, .9), blob(1, .6, 5.6, -.3, 1, .95), blob(.8, -.1, 6.7, .2, 1.05, 1.1), blob(.75, -.8, 3.6, .7, .88, .8), blob(.7, .9, 4.6, .8, .95, .8)] : [trunk(.15, 4), blob(1.15, 0, 4.4, 0, .95, 1.2), blob(.8, .1, 6.1, 0, 1.03, 1.3)])
-  if (kind === 9) return join(detail ? [trunk(.17, 9.6), limb(0, 2.7, 0, 1.9, .75, .4), limb(0, 3.2, 0, 1.8, .7, 2.5), limb(0, 3.9, 0, 1.7, .65, 4.4), limb(0, 5, 0, 1.5, .5, 1.3), limb(0, 6, 0, 1.4, .5, 3.6), blob(1.2, .2, 3.7, .2, .86, 1), blob(.95, 1.1, 4.3, -.3, .92, .9), blob(.95, -.9, 4.1, .7, .9, .9), blob(.9, -.4, 4.6, -1.05, .9, .9), blob(1.1, .1, 5.6, .1, .96, 1.1), blob(.8, -.8, 6, -.3, .98, 1), blob(.8, .75, 6.3, .5, 1, 1), blob(.95, 0, 7.4, 0, 1.03, 1.2), blob(.7, .1, 8.9, -.1, 1.07, 1.3), blob(.42, 0, 10, 0, 1.1, 1.5)] : [trunk(.18, 4), blob(1.6, 0, 4.4, 0, .9, 1.05), blob(1.25, .1, 6.7, 0, 1, 1.25), blob(.7, 0, 9, 0, 1.06, 1.6)])
-  if (kind === 2) return join(detail ? [trunk(.17, 4), ...twigs, blob(1.9, 0, 4.2, 0, .88, 1.05), blob(1.6, .3, 5.9, .2, 1, 1.1), blob(1.15, -.2, 7.5, 0, 1.05, 1.2), blob(1.35, 1.25, 4, -.6, .9), blob(1.35, -1.2, 4.3, .7, .92), blob(1.3, -.3, 3.7, 1.3, .86), blob(1.3, .2, 3.8, -1.35, .86), blob(1, .9, 5.7, .7, .98), blob(1, -.8, 6, -.6, 1)] : [trunk(.22, 3), blob(2, 0, 4.4, 0, .9, 1.1), blob(1.4, .1, 6.7, 0, 1.03, 1.3)])
-  const wide = kind === 1 ? 1.12 : 1
-  return join(detail ? [trunk(.24, 3.6), ...twigs, blob(1.9 * wide, 0, 5.3, 0, 1, .9), blob(1.5 * wide, 1.6 * wide, 4.6, .5, .93, .85), blob(1.5 * wide, -1.4 * wide, 4.5, -.7, .9, .85), blob(1.4 * wide, .3, 4.4, 1.7 * wide, .92, .85), blob(1.35 * wide, -.2, 4.6, -1.7 * wide, .9, .85), blob(1.4, .5, 6.3, -.3, 1.06, .85), blob(1.3, 2, 4.9, -1.1, .95, .8), blob(1.3, -2, 5, .7, .95, .8), blob(1.25, 1, 5.9, 1.1, 1.02, .8), blob(1.2, -1, 6, -.9, 1.02, .8)] : [trunk(.3, 3.2), blob(2.5 * wide, 0, 5.1, 0, 1), blob(1.8 * wide, 1.4, 4.3, .7, .89), blob(1.7 * wide, -1.1, 4.1, -1, .84)])
+  if (kind === 9) return join(detail ? [bent(.14, 9.6, .14), limb(0, 2.7, 0, 1.9, .75, .4), limb(0, 3.2, 0, 1.8, .7, 2.5), limb(0, 3.9, 0, 1.7, .65, 4.4), limb(0, 5, 0, 1.5, .5, 1.3), limb(0, 6, 0, 1.4, .5, 3.6), blob(1.2, .2, 3.7, .2, .86, 1), blob(.95, 1.1, 4.3, -.3, .92, .9), blob(.95, -.9, 4.1, .7, .9, .9), blob(.9, -.4, 4.6, -1.05, .9, .9), blob(1.1, .1, 5.6, .1, .96, 1.1), blob(.8, -.8, 6, -.3, .98, 1), blob(.8, .75, 6.3, .5, 1, 1), blob(.95, 0, 7.4, 0, 1.03, 1.2), blob(.7, .1, 8.9, -.1, 1.07, 1.3), blob(.42, 0, 10, 0, 1.1, 1.5)] : [trunk(.18, 4), blob(1.6, 0, 4.4, 0, .9, 1.05), blob(1.25, .1, 6.7, 0, 1, 1.25), blob(.7, 0, 9, 0, 1.06, 1.6)])
+  if (kind === 2) return join(detail ? [bent(.13, 6, .1), ...twigs, blob(1.9, 0, 4.2, 0, .88, 1.05), blob(1.6, .3, 5.9, .2, 1, 1.1), blob(1.15, -.2, 7.5, 0, 1.05, 1.2), blob(1.35, 1.25, 4, -.6, .9), blob(1.35, -1.2, 4.3, .7, .92), blob(1.3, -.3, 3.7, 1.3, .86), blob(1.3, .2, 3.8, -1.35, .86), blob(1, .9, 5.7, .7, .98), blob(1, -.8, 6, -.6, 1)] : [trunk(.22, 3), blob(2, 0, 4.4, 0, .9, 1.1), blob(1.4, .1, 6.7, 0, 1.03, 1.3)])
+  if (kind === 1) return join(detail // 벚나무: 낮게 갈라져 옆으로 벌어진다
+    ? [bent(.17, 2.3, .16), ...fork(1.8, 3.3, .72, .1, 5), blob(1.5, .2, 5.7, .1, 1.04, .75), blob(1.45, 2.1, 5, .5, .98, .68), blob(1.35, -1.9, 4.9, -.9, .95, .68), blob(1.3, .5, 4.7, 2.2, .96, .66), blob(1.3, -.4, 4.9, -2.1, .94, .66), blob(1, 2.9, 4.1, -.9, .9, .62), blob(1, -2.8, 4.2, .7, .92, .62), blob(.95, 1.3, 6.1, -1.1, 1.06, .7), blob(.9, -1.2, 6, 1.2, 1.05, .7)]
+    : [mark(new THREE.CylinderGeometry(.1, .17, 3.2, 4, 1, true).translate(0, 1.6, 0), 0, 1), blob(2.5, 0, 5.2, 0, 1, .72), blob(1.8, 1.7, 4.7, .8, .92, .66), blob(1.8, -1.6, 4.6, -.9, .88, .66)])
+  return join(detail
+    ? [bent(.15, 5.2, .22), ...fork(2.6, 2.2, .62, .07, 5), blob(1.45, .1, 6.7, 0, 1.06, .95), blob(1.5, 1.3, 5.4, .5, 1, .85), blob(1.4, -1.3, 5.6, -.6, .98, .88), blob(1.35, .3, 4.5, 1.6, .92, .78), blob(1.3, -.3, 4.7, -1.6, .92, .8), blob(.95, 2.3, 4.5, -.7, .9, .78), blob(.95, -2.1, 4.2, .9, .88, .78), blob(1, .8, 7.6, -.5, 1.1, .95), blob(.85, -.9, 7.3, .8, 1.06, .95)]
+    : [mark(new THREE.CylinderGeometry(.1, .16, 3.4, 4, 1, true).translate(0, 1.7, 0), 0, 1), blob(2.15, 0, 5.3, 0, .98, 1), blob(1.6, 1.3, 4.6, .7, .9, .85), blob(1.55, -.7, 6.6, -.7, 1.05, .95)])
 }
 /** 잎 다발 그림. 왼쪽 위 귀퉁이는 줄기와 속이 쓰는 꽉 찬 칸 */
 let spray: THREE.CanvasTexture | null = null
 function sprig() {
   if (spray) return spray; const paper = document.createElement('canvas'); paper.width = paper.height = 256; const c = paper.getContext('2d')!; let seed = 11; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
-  for (let i = 0; i < 150; i++) { const a = random() * Math.PI * 2, d = Math.pow(random(), .62) * 108, x = 134 + Math.cos(a) * d, y = 134 + Math.sin(a) * d, tone = Math.round(125 + i / 150 * 90 + random() * 40); c.save(); c.translate(x, y); c.rotate(a + (random() - .5) * 1.6); c.fillStyle = `rgb(${tone},${tone},${Math.round(tone * .94)})`; c.beginPath(); c.moveTo(-13, 0); c.quadraticCurveTo(-2, -9 - random() * 3, 15, 0); c.quadraticCurveTo(-2, 9 + random() * 3, -13, 0); c.fill(); c.restore() }
+  for (let i = 0; i < 270; i++) { const a = random() * Math.PI * 2, d = Math.pow(random(), .62) * 108, x = 134 + Math.cos(a) * d, y = 134 + Math.sin(a) * d, tone = Math.round(125 + i / 270 * 90 + random() * 40); c.save(); c.translate(x, y); c.rotate(a + (random() - .5) * 2); c.scale(.68, .74); c.fillStyle = `rgb(${tone},${tone},${Math.round(tone * .94)})`; c.beginPath(); c.moveTo(-13, 0); c.quadraticCurveTo(-2, -9 - random() * 3, 15, 0); c.quadraticCurveTo(-2, 9 + random() * 3, -13, 0); c.fill(); c.restore() }
   c.fillStyle = '#d8d8d8'; c.clearRect(0, 0, 20, 256); c.fillRect(0, 0, 8, 256)
   spray = new THREE.CanvasTexture(paper); spray.colorSpace = THREE.SRGBColorSpace; spray.anisotropy = 4; return spray
 }
@@ -155,10 +164,12 @@ function leaves(detail: boolean) {
   const hash = 'float th(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float tn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(th(i),th(i+vec3(1,0,0)),f.x),mix(th(i+vec3(0,1,0)),th(i+vec3(1,1,0)),f.x),f.y),mix(mix(th(i+vec3(0,0,1)),th(i+vec3(1,0,1)),f.x),mix(th(i+vec3(0,1,1)),th(i+vec3(1,1,1)),f.x),f.y),f.z);}'
   material.onBeforeCompile = shader => {
     shader.uniforms.thin = thin
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 leaf;varying vec2 vLeaf;varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLeaf=leaf;vP=position+vec3(instanceMatrix[3].xz*.37,0.);').replace('#include <color_vertex>', '#include <color_vertex>\nvColor=mix(vec3(.33,.24,.18),vColor*leaf.y,min(leaf.x,1.));')
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 leaf;varying vec2 vLeaf;varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLeaf=leaf;vP=position+vec3(instanceMatrix[3].xz*.37,0.);').replace('#include <color_vertex>', '#include <color_vertex>\nvColor=mix(leaf.y>1.5?vec3(.34,.235,.175):vec3(.235,.205,.175),vColor*leaf.y,min(leaf.x,1.));')
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nuniform float thin;varying vec2 vLeaf;varying vec3 vP;${hash}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\nif(vLeaf.x>.5){${detail ? 'float n=tn(vP*1.3);if(vLeaf.x>1.5&&fract(vLeaf.y*91.7)<thin||vLeaf.x<1.5&&thin>.1)discard;diffuseColor.rgb*=.78+n*.44;' : 'float n=tn(vP*1.7);if(n<thin*.85)discard;float m=tn(vP*5.);diffuseColor.rgb*=vec3(1.02,1.,.82)*(.23+n*.27+m*.28);'}}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\nif(vLeaf.x>.5){float bare=thin*(1.-step(max(vColor.r,vColor.b)*1.1,vColor.g));${detail ? 'float n=tn(vP*1.3);if(vLeaf.x>1.5&&fract(vLeaf.y*91.7)<bare||vLeaf.x<1.5&&bare>.1)discard;diffuseColor.rgb*=.78+n*.44;' : 'float n=tn(vP*1.7);if(n<bare*.85)discard;float m=tn(vP*5.);diffuseColor.rgb*=mix(vec3(1.),vec3(.95,1.,.84),step(max(vColor.r,vColor.b)*1.1,vColor.g))*(.23+n*.27+m*.28);'}}`)
   }
+  // 잎은 빛이 비쳐 그늘 쪽도 노란 초록으로 밝다
+  { const compile = material.onBeforeCompile; material.onBeforeCompile = (shader, renderer) => { compile.call(material, shader, renderer); shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nif(vLeaf.x>.5){float green=smoothstep(1.,1.25,vColor.g/max(vColor.r,vColor.b));reflectedLight.indirectDiffuse*=mix(1.05+vColor*1.5,${detail ? 'vec3(1.7,1.95,1.1)' : 'vec3(1.45,1.65,1.)'},green);reflectedLight.directDiffuse*=mix(vec3(1.),vec3(1.02,1.08,.88),green);}`) } }
   if (detail) { const compile = material.onBeforeCompile; material.onBeforeCompile = (shader, renderer) => { compile.call(material, shader, renderer); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <alphatest_fragment>', 'if(diffuseColor.a<mix(.42,.2,clamp(log2(max(fwidth(vMapUv.x),fwidth(vMapUv.y))*256.)/4.,0.,1.)))discard;') } }
   material.customProgramCacheKey = () => `leaf${detail}`; return material
 }
