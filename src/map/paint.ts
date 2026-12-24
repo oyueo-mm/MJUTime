@@ -23,10 +23,14 @@ type Region = { x: number; z: number; size: number }
 
 /** 땅에 얹는 그림. 전체를 한 번 그려 두고, 보는 곳 둘레만 훨씬 촘촘하게 다시 그린다. */
 const TILE = 512
+interface Sheet { target: THREE.WebGLRenderTarget; size: number; held: string[]; ready: boolean }
+const slot = (i: number, n: number) => ((i % n) + n) % n
 export class Painter {
   readonly map: THREE.CanvasTexture; readonly glow: THREE.CanvasTexture; readonly plan: HTMLCanvasElement; readonly land: string
-  /** 가까운 그림의 자리: x, z, 1/크기, 켜짐 */
-  readonly spot = new THREE.Vector4(0, 0, 1, 0)
+  /** 가까운 그림이 덮는 자리: x0, z0, x1, z1 */
+  readonly spot = new THREE.Vector4(0, 0, 0, 0)
+  /** 1 / 그림 한 장의 길이(m) */
+  readonly scale = { value: 1 }
   readonly near: { value: THREE.Texture }
   private readonly close: CanvasRenderingContext2D
   private readonly piece: THREE.CanvasTexture
@@ -36,8 +40,8 @@ export class Painter {
     const base = make(pixels); this.draw(base, whole); this.close = make(TILE, true)
     const texture = (c: CanvasRenderingContext2D) => { const map = new THREE.CanvasTexture(c.canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 12; map.flipY = false; return map }
     this.map = texture(base); this.piece = texture(this.close); this.piece.generateMipmaps = false; this.piece.minFilter = THREE.LinearFilter
-    const target = () => { const t = new THREE.WebGLRenderTarget(detail, detail, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 12, colorSpace: THREE.SRGBColorSpace }); return t }
-    this.front = target(); this.back = target(); this.near = { value: this.front.texture }
+    const target = () => { const t = new THREE.WebGLRenderTarget(detail, detail, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 12, colorSpace: THREE.SRGBColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }); return t }
+    const sheet = (): Sheet => ({ target: target(), size: 0, held: [], ready: false }); this.front = sheet(); this.back = sheet(); this.near = { value: this.front.target.texture }
     const glow = make(1024); this.aim(glow, whole); glow.fillStyle = '#000'; glow.fillRect(whole.x, whole.z, span, span); glow.globalCompositeOperation = 'lighter'
     for (const [x, z] of lamps) { const g = glow.createRadialGradient(x, z, 0, x, z, 13); g.addColorStop(0, '#a08a68'); g.addColorStop(.4, '#4a3f2e'); g.addColorStop(1, '#000'); glow.fillStyle = g; glow.fillRect(x - 13, z - 13, 26, 26) }
     this.glow = texture(glow)
@@ -45,28 +49,32 @@ export class Painter {
     for (const ring of buildings) { trace(ring, m); m.fillStyle = '#f7f4ec'; m.fill(); m.lineWidth = .9; m.strokeStyle = '#8e8a7d'; m.stroke() }
     this.plan = m.canvas
   }
-  private job: { at: Region; left: Point[] } | null = null
-  private back: THREE.WebGLRenderTarget
-  private front: THREE.WebGLRenderTarget
+  private job: { sheet: Sheet; at: Region; left: Point[] } | null = null
+  private back: Sheet
+  private front: Sheet
   get busy() { return this.job !== null }
-  /** 보는 곳을 옮긴다. 한꺼번에 그리면 화면이 멈칫하므로 조각으로 나눠 뒤에서 그리고, 다 되면 바꾼다. */
+  /** 보는 곳을 옮긴다. 그림은 땅에 붙은 조각들이라, 겹치는 조각은 두고 새로 보이는 조각만 그린다. */
   focus(x: number, z: number, size: number) {
-    const at = { x: x - size / 2, z: z - size / 2, size }, n = this.detail / TILE, left: Point[] = []
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) left.push([i, j])
-    this.job = { at, left }
+    const n = this.detail / TILE, part = size / n, i0 = Math.round((x - size / 2) / part), j0 = Math.round((z - size / 2) / part), same = this.front.size === size, sheet = same ? this.front : this.back, left: Point[] = [], at = { x: i0 * part, z: j0 * part, size }
+    if (sheet.size !== size) { sheet.size = size; sheet.held = [] }
+    for (let j = j0; j < j0 + n; j++) for (let i = i0; i < i0 + n; i++) if (sheet.held[slot(i, n) + slot(j, n) * n] !== `${i},${j}`) left.push([i, j])
+    left.sort((a, b) => Math.hypot((b[0] + .5) * part - x, (b[1] + .5) * part - z) - Math.hypot((a[0] + .5) * part - x, (a[1] + .5) * part - z))
+    if (same) { const s = this.spot; s.set(Math.max(s.x, at.x), Math.max(s.y, at.z), Math.min(s.z, at.x + size), Math.min(s.w, at.z + size)) } // 곧 바뀔 조각은 가린다
+    this.job = { sheet, at, left }
   }
-  /** 조각을 몇 개 그린다. 다 그려 바꿨으면 true */
+  /** 조각을 몇 개 그린다. 다 그렸으면 true */
   advance(renderer: THREE.WebGLRenderer, count: number) {
     const { job } = this; if (!job) return false
-    const part = job.at.size * TILE / this.detail, target = this.back.texture; if (!this.ready.has(this.back)) { renderer.initRenderTarget(this.back); this.ready.add(this.back) }
-    for (let i = 0; i < count && job.left.length; i++) {
-      const [u, v] = job.left.pop()!; this.draw(this.close, { x: job.at.x + u * part, z: job.at.z + v * part, size: part }); this.piece.needsUpdate = true
-      target.generateMipmaps = !job.left.length; renderer.copyTextureToTexture(this.piece, target, null, new THREE.Vector2(u * TILE, v * TILE))
+    const { sheet, at, left } = job, n = this.detail / TILE, part = at.size / n, { texture } = sheet.target; if (!sheet.ready) { renderer.initRenderTarget(sheet.target); sheet.ready = true }
+    for (let k = 0; k < count && left.length; k++) {
+      const [i, j] = left.pop()!, u = slot(i, n), v = slot(j, n); this.draw(this.close, { x: i * part, z: j * part, size: part }); this.piece.needsUpdate = true; sheet.held[u + v * n] = `${i},${j}`
+      texture.generateMipmaps = !left.length; renderer.copyTextureToTexture(this.piece, texture, null, new THREE.Vector2(u * TILE, v * TILE))
     }
-    if (job.left.length) return false
-    target.generateMipmaps = true; [this.front, this.back] = [this.back, this.front]; this.near.value = this.front.texture; this.spot.set(job.at.x, job.at.z, 1 / job.at.size, 1); this.job = null; return true
+    if (left.length) return false
+    texture.generateMipmaps = true
+    if (sheet === this.back) { this.back = this.front; this.front = sheet; this.near.value = texture; this.scale.value = 1 / at.size; Object.assign(this.back, { size: 0, held: [], ready: false }); this.back.target.dispose() } // 안 쓰는 장은 비운다
+    this.spot.set(at.x, at.z, at.x + at.size, at.z + at.size); this.job = null; return true
   }
-  private readonly ready = new Set<THREE.WebGLRenderTarget>()
   private aim(c: CanvasRenderingContext2D, at: Region) { const k = c.canvas.width / at.size; c.setTransform(k, 0, 0, k, -at.x * k, -at.z * k); c.lineJoin = c.lineCap = 'round' }
 
   private draw(c: CanvasRenderingContext2D, at: Region) {
@@ -89,7 +97,7 @@ export class Painter {
     for (const l of walk) { const dirt = ['path', 'track'].includes(l.k); line(l.p, l.w + .5, dirt ? '#b7a57d55' : '#a9a498'); line(l.p, l.w, dirt ? '#bfac84' : l.k === 'pedestrian' ? stone : stone) }
     for (const l of walk) if (l.k === 'steps') { c.lineCap = 'butt'; c.setLineDash([.32, .06]); line(l.p, l.w, '#c4bfb2'); c.setLineDash([.06, .32]); line(l.p, l.w, '#6d695f'); c.setLineDash([]); c.lineCap = 'round' }
     // 보도, 연석, 아스팔트 순서로 겹친다
-    for (const l of drive) if (l.side) { line(l.p, l.w + l.side * 2 + .5, '#a39f94'); line(l.p, l.w + l.side * 2, stone); if (campus === 'human') line(l.p, l.w + 2.6, pink) }
+    for (const l of drive) if (l.side) { line(l.p, l.w + l.side * 2 + .5, '#a39f94'); line(l.p, l.w + l.side * 2, campus === 'nature' ? brick : stone); if (campus === 'human') line(l.p, l.w + 2.6, pink) }
     for (const l of drive) { line(l.p, l.w + .9, '#8a877e'); line(l.p, l.w + .55, l.side || l.campus ? '#d2cfc6' : '#b8b5ab') }
     for (const l of drive) line(l.p, l.w, l.side || l.campus ? '#74777a' : '#85878a')
     // 차선. 교차로 안은 지운다.
@@ -116,7 +124,7 @@ export class Painter {
     if (cell < .3) for (const [x, z, ux, uz, text, size] of YARDS[campus].words) { c.save(); c.translate(x, z); c.rotate(Math.atan2(uz, ux) + Math.PI / 2); c.fillStyle = yellow; c.font = `800 ${size}px "Malgun Gothic",sans-serif`; c.textAlign = 'center'; c.fillText(text, 0, 0); c.restore() }
     c.lineCap = 'round'
     if (fine) this.wear(c, drive.map(l => l.p))
-    if (street.median.length && seen(street.median)) { line(street.median, .9, '#c9c5bb', true); fill(street.median, p.grass) }
+    if (street.median.length && seen(street.median)) { line(street.median, .9, '#c9c5bb', true); fill(street.median, fine ? pattern('brick') : FLAT.brick) }
     for (const a of data.areas) if (a.k === 'water' && seen(a.p)) { fill(a.p, '#5d7f7c'); line(a.p, 2.2, '#a39c82', true) }
     const open = data.areas.filter(a => a.k === 'pitch' && seen(a.p) && !this.skip.some(ring => inRing(...middle(a.p), ring)))
     for (const a of data.areas) if (a.k === 'track' && seen(a.p)) { fill(a.p, '#b4583f'); const m = middle(a.p); for (const k of [.985, .962, .939, .916, .893]) line(a.p.map(([x, z]): Point => [m[0] + (x - m[0]) * k, m[1] + (z - m[1]) * k]), .09 + cell * .5, '#f1ede4cc', true) }
@@ -130,7 +138,7 @@ export class Painter {
     let seed = 1; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }
     for (const road of roads) if ((seed = Math.abs(Math.round(road[0][0] * 70 + road[0][1] * 130)) + 1)) for (let i = 1; i < road.length; i++) if (random() < .25) { const t = random(), x = road[i][0] * t + road[i - 1][0] * (1 - t), z = road[i][1] * t + road[i - 1][1] * (1 - t); c.beginPath(); c.arc(x + random() * 2 - 1, z + random() * 2 - 1, .36, 0, 7); c.fillStyle = '#5b5d5e'; c.fill(); c.lineWidth = .06; c.strokeStyle = '#4a4c4d'; c.stroke() }
   }
-  dispose() { for (const map of [this.map, this.piece, this.glow, this.front, this.back]) map.dispose() }
+  dispose() { for (const map of [this.map, this.piece, this.glow, this.front.target, this.back.target]) map.dispose() }
 }
 
 type Paving = Exclude<Floor, 'grass' | 'asphalt'>

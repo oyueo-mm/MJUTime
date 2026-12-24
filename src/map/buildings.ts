@@ -91,8 +91,8 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
         door(.2, south, 5); break
       }
       case 'h-student': block(rings, y, top); plant(rings, top); door(.4, south, 7, '#f6f5f0', 4); no(f.at(.92, south), top - 2.6, 0, 1); break
-      case 'h-mirae': { block(rings, y, top); const w = f.at(0, 0)[0] < f.at(1, 0)[0] ? [0, .6] : [.4, 1], cap = f.part(w[0], w[1], .04, .96); wall([cap], top, top + F, 'shed'); roof([cap], top + F, '#c9cccb', '#d9dcdb'); solids.push({ ring: rings[0], top: top + F }); door(.6, south, 5); break }
-      case 'h-intl': { block(rings, y, top); wall([scaled(rings[0], .985)], top, top + 2.8, 'shed'); roof([scaled(rings[0], .985)], top + 2.8, '#d9dad8', '#8d959b', .5); const end = rings[0].reduce((a, p) => p[1] > a[1] ? p : a), mate = [...rings[0]].filter(p => p !== end).reduce((a, p) => p[1] > a[1] ? p : a); no([(end[0] + mate[0]) / 2, Math.max(end[1], mate[1]) + .1], top - 3.2, 0, 1, '#3b4045', 4); door(.55, east, 7, '#5f8fb8', 4); break }
+      case 'h-mirae': { block(rings, y, top); const w = f.at(0, 0)[0] < f.at(1, 0)[0] ? [0, .6] : [.4, 1], cap = f.part(w[0], w[1], .04, .96); wall([cap], top, top + F, 'shed'); roof([cap], top + F, '#c9cccb', '#d9dcdb'); solids.push({ ring: rings[0], top: top + F }); break }
+      case 'h-intl': { block(rings, y, top); wall([scaled(rings[0], .985)], top, top + 2.8, 'shed'); roof([scaled(rings[0], .985)], top + 2.8, '#d9dad8', '#8d959b', .5); const end = rings[0].reduce((a, p) => p[1] > a[1] ? p : a), mate = [...rings[0]].filter(p => p !== end).reduce((a, p) => p[1] > a[1] ? p : a); no([(end[0] + mate[0]) / 2, Math.max(end[1], mate[1]) + .1], top - 3.2, 0, 1, '#3b4045', 4); break }
       case 'h-admin': block(rings, y, top); plant(rings, top); door(.5, south, 6, '#f5f6f3', 3.4); no(f.at(.9, south), top - 2.2, 0, 1); break
       case 'h-dorm': wall(rings, y, top - F); wall(rings, top - F, top, 'white'); roof(rings, top, '#d8d6cf', '#cfdccb'); plant(rings, top, '#e9e4d9'); break
       case 'n-create': { // 유리 상자 위에 더 큰 흰 상자
@@ -119,8 +119,7 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
         no([line[0][0], line[0][1]], top - 2, line[0][0] - middle(ring)[0], line[0][1] - middle(ring)[1]); break
       }
       case 'n-gym': { // 팔각. 아래는 기둥, 가운데 흰 띠, 짙은 처마, 낮은 지붕과 꼭대기 창
-        const ring = rings[0], inner = scaled(ring, .93), eave = y + 4 * F - 1; wall([inner], y, y + F, 'glass', { down: true }); b.volume(ring, y + F - .3, y + F, '#dfe0dc'); wall([ring], y + F, y + F * 2, 'glass'); wall([scaled(ring, 1.012)], y + F * 2, eave - 1.6, 'solid'); wall([ring], eave - 1.6, eave, 'glass')
-        for (const p of ring) for (const q of [p]) { const g = foot(q); b.box(1, y + F - g + 1, 1, q[0], (y + F + g) / 2 - .5, q[1], '#e6e6e1') }; ring.forEach((p, i) => { const q = ring[(i + 1) % 8]; for (const k of [.25, .5, .75]) { const x = p[0] + (q[0] - p[0]) * k, z = p[1] + (q[1] - p[1]) * k, g = foot([x, z]); b.box(.8, y + F - g + 1, .8, x, (y + F + g) / 2 - .5, z, '#e6e6e1') } })
+        const ring = rings[0], inner = scaled(ring, .93), eave = y + 4 * F - 1; wall([inner], y, y + F, 'gymtile', { down: true }); for (const [h, k, t] of [[-.5, 1.03, 1], [1.5, 1.05, .8]]) b.volume(scaled(ring, k), y + F + h, y + F + h + t, '#d9cfb3'); wall([ring], y + F, y + F * 2, 'gymtile'); wall([scaled(ring, 1.012)], y + F * 2, eave - 1.6, 'gymstone'); wall([ring], eave - 1.6, eave, 'glass')
         const out = scaled(ring, 1.045), [x, z] = middle(ring); b.volume(out, eave, eave + 1.3, '#3c4656'); cone(scaled(ring, 1.03), eave + 1.3, 5.2, '#a9a798', .13); b.add(new THREE.CylinderGeometry(4.6, 4.8, 2, 8).translate(x, eave + 7.4, z), '#5f868c'); b.add(new THREE.CylinderGeometry(1, 5.4, 1.2, 8).translate(x, eave + 9, z), '#98968a')
         roofAt = eave; top = eave + 9.6; { const w = ring.reduce((a, p) => p[0] < a[0] ? p : a), v = ring[(ring.indexOf(w) + 1) % 8], m: Point = [(w[0] + v[0]) / 2, (w[1] + v[1]) / 2]; no(scaled([m, [2 * x - m[0], 2 * z - m[1]]], 1.03)[0], y + F * 2.7, m[0] - x, m[1] - z, '#2d3340', 3.4) } break
       }

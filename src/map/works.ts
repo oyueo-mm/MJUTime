@@ -23,7 +23,19 @@ const WALLS: Record<CampusId, Wall[]> = {
     { span: [[150, -114], [178, -72]], up: [130, -60], h: 3, look: 'brick', rail: true }, // 명진당 정류장 뒤
   ],
 }
-const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-277.5, 298.7], to: [-291, 299.6], w: 7.6 }], nature: [] }
+/** 거리뷰에서 평평해 보이는 마당과 길. 두 점의 높이를 잇는 면으로 고른다 */
+const PADS: Record<CampusId, { ring: Point[]; at: [Point, Point] }[]> = {
+  human: [{ ring: [[-250, 256.4], [-242, 256.4], [-242, 263], [-250, 263]], at: [[-250, 259], [-249.5, 259.5]] }],
+  nature: [
+    { ring: [[41, -240.5], [36, -232], [-12, -201.5], [-17, -209.5]], at: [[38, -236.5], [-14, -205.5]] }, // 학생회관 뒷길
+    { ring: [[14, -190], [34, -190], [49, -199], [58, -184], [41, -172], [17, -178]], at: [[50, -186], [16, -184]] }, // 학생회관 앞마당
+    { ring: [[244, -52], [270, -67.5], [262, -84], [226, -63]], at: [[235, -58], [266, -76]] }, // 체육관 앞
+    { ring: [[203, 46], [231, 28.6], [247, 47], [250, 58], [222, 70]], at: [[215, 45], [240, 58]] }, // 차세대과학관 앞마당
+    { ring: [[20, 50], [47, 37.5], [51, 41.5], [24, 55]], at: [[24, 51], [47, 40]] }, // 방목학술정보관 옆 주차장
+    { ring: [[86, 47], [104, 38], [158, 5], [163, 13.4], [110, 46.6], [93, 58]], at: [[106, 42], [158, 9]] }, // 함박관 앞 벽돌길
+  ],
+}
+const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-229, 259.6], to: [-242, 259.6], w: 4.6 }, { from: [-277.5, 298.7], to: [-291, 299.6], w: 7.6 }], nature: [] }
 
 export interface Works { blocks: { ring: Point[]; top: number; bottom: number }[]; decks: { ring: Point[]; at: (x: number, z: number) => number }[]; build: () => ReturnType<Builder['finish']> }
 
@@ -42,6 +54,10 @@ function slab(a: Point, c: Point, thick: number, low: [number, number], high: [n
 export function groundwork(campus: CampusId, ground: Ground, street: Street, built: Point[][]): Works {
   const b = new Builder(), blocks: Works['blocks'] = [], decks: Works['decks'] = [], free = (p: Point) => !built.some(ring => inRing(...p, ring) || edgeDistance(...p, ring) < 1)
   const onLane = (p: Point) => street.lanes.some(l => l.w >= 5 && l.p.some((q, i) => { if (!i) return false; const o = l.p[i - 1], dx = q[0] - o[0], dz = q[1] - o[1], t = Math.max(0, Math.min(1, ((p[0] - o[0]) * dx + (p[1] - o[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p[0] - o[0] - dx * t, p[1] - o[1] - dz * t) < l.w / 2 + .3 }))
+  for (const { ring, at: [a, c] } of PADS[campus]) {
+    const dx = c[0] - a[0], dz = c[1] - a[1], ya = ground.at(...a), slope = (ground.at(...c) - ya) / (dx * dx + dz * dz)
+    for (let j = 0; j < ground.cols; j++) for (let i = 0; i < ground.cols; i++) { const p = ground.point(i, j), inside = inRing(...p, ring), far = inside ? 0 : edgeDistance(...p, ring); if (far > 5) continue; const k = j * ground.cols + i, t = far / 5, want = ya + ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) * slope; ground.heights[k] += (want - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) }
+  }
   const plans = WALLS[campus].flatMap(wall => {
     const off = (l: Point[], at: Point) => l.reduce((best, p, i) => { const d = Math.hypot(p[0] - at[0], p[1] - at[1]); return d < best[0] ? [d, i] : best }, [1e9, 0])
     const lane = street.lanes.filter(l => l.w >= 5).map(l => ({ w: l.w, side: l.side, all: walk(l.p, 2.5) })).map(l => ({ ...l, a: off(l.all, wall.span[0]), c: off(l.all, wall.span[1]) })).sort((p, q) => p.a[0] + p.c[0] - q.a[0] - q.c[0])[0]

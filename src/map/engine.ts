@@ -11,7 +11,9 @@ import type { Season } from './trees'
 import { Walker } from './walker'
 import { buildWorld, type Model, type World } from './world'
 
-export interface EngineEvents { onSelect: (id: string | null) => void; onNear: (id: string | null) => void; onHeading: (degrees: number) => void; onPose: (x: number, z: number, yaw: number) => void; onTour: (left: number | null) => void; onTouch: () => void; /** 마우스가 시선에 묶였는지 */ onLock: (on: boolean) => void }
+export interface EngineEvents { onSelect: (id: string | null) => void; onNear: (id: string | null) => void; onHeading: (degrees: number) => void; onPose: (x: number, z: number, yaw: number) => void; onTour: (left: number | null) => void; onTouch: () => void; /** 마우스가 시선에 묶였는지 */ onLock: (on: boolean) => void; /** 그래픽 장치가 끊겼을 때 */ onLost: () => void }
+/** 다시 열 때 돌아갈 자리 */
+export type Spot = { walk: true; x: number; z: number; yaw: number; pitch: number } | { walk: false; pose: Partial<Pose> }
 type Pose = View & { lift: number }
 const TOUR = 7.5, WALK = 4.6, RUN = 11, RAD = Math.PI / 180
 const turn = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
@@ -26,7 +28,7 @@ export class Engine {
   private readonly walker = new Walker(reduced())
   private readonly sun = new THREE.DirectionalLight('#ffefd2', 2.6)
   private readonly labels = new Map<string, HTMLButtonElement>()
-  private readonly light = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4
+  private readonly light: boolean
   private readonly observer: ResizeObserver
   private readonly abort = new AbortController()
   private world: World | null = null
@@ -63,20 +65,22 @@ export class Engine {
   private readonly spot = new THREE.Mesh(new THREE.RingGeometry(.55, .8, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1d5fd1', transparent: true, opacity: .85, depthTest: false }))
   private goal: Point | null = null
   private tour: { points: Point[]; at: number; next: number } | null = null
-  private readonly full: number
+  /** 멈췄을 때와 움직일 때의 또렷함 */
+  private readonly full: number; private readonly quick: number
   private ratio: number
-  private pace = 16
+  private pace = 16; private slowed = 0
   private settled = 0
 
-  constructor(private readonly host: HTMLElement, private readonly layer: HTMLElement, private readonly events: EngineEvents) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
-    this.full = this.ratio = Math.min(devicePixelRatio, this.light ? 1.75 : 2); this.renderer.setPixelRatio(this.full)
+  constructor(private readonly host: HTMLElement, private readonly layer: HTMLElement, private readonly events: EngineEvents, /** 가장 가벼운 설정 */ lite = false) {
+    this.light = lite || matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4
+    this.renderer = new THREE.WebGLRenderer(lite ? { antialias: false } : { antialias: true, powerPreference: 'high-performance' })
+    this.full = Math.min(devicePixelRatio, lite ? 1 : this.light ? 1.75 : 2); this.quick = this.ratio = Math.min(this.full, 1.5); this.renderer.setPixelRatio(this.full)
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap; this.renderer.shadowMap.autoUpdate = false
     this.renderer.toneMapping = THREE.NeutralToneMapping; this.pmrem = new THREE.PMREMGenerator(this.renderer)
     host.append(this.renderer.domElement)
     this.scene.fog = new THREE.Fog('#dcebf3', 800, 2500); this.spot.visible = false; this.spot.renderOrder = 5
     this.scene.add(this.fill, this.sun, this.sun.target, this.sky.mesh, this.line, this.edge, this.spot)
-    this.sun.castShadow = true; this.sun.shadow.mapSize.setScalar(this.light ? 2048 : 4096); this.sun.shadow.bias = -.0006; this.sun.shadow.normalBias = .8
+    this.sun.castShadow = true; this.sun.shadow.mapSize.setScalar(this.light ? 2048 : 3072); this.sun.shadow.bias = -.0006; this.sun.shadow.normalBias = .8
     this.rig = new Rig(this.camera, this.renderer.domElement, reduced(), () => { this.spin = false; this.events.onTouch() })
     this.listen()
     this.observer = new ResizeObserver(() => this.resize()); this.observer.observe(host); this.resize()
@@ -105,8 +109,8 @@ export class Engine {
   private shadows() { this.renderer.shadowMap.needsUpdate = true; this.dirty = true }
   /** 보는 곳에 맞춰 땅 그림과 그림자를 촘촘히 다시 만든다. */
   private refine() {
-    const world = this.world!, walking = this.walking, { x, z } = walking ? this.walker : this.rig.now, distance = this.rig.now.distance, size = walking ? 130 : Math.max(110, Math.min(520, distance * 1.5)), last = this.patch, gone = Math.hypot(last.x - x, last.z - z)
-    if (last.walking === walking && gone < last.size * (walking ? .16 : .2) && size < last.size * 1.5 && size > last.size * .6) return
+    const world = this.world!, walking = this.walking, { x, z } = walking ? this.walker : this.rig.now, distance = this.rig.now.distance, size = walking ? 130 : [130, 220, 340].find(s => s >= distance * 1.4) ?? 520, last = this.patch, gone = Math.hypot(last.x - x, last.z - z)
+    if (last.walking === walking && gone < last.size * (walking ? .16 : .2) && size === last.size) return
     this.patch = { x, z, size, walking }; if (walking || distance < 620) world.focus(x, z, size, walking)
     const half = walking ? 95 : Math.max(120, Math.min((world.box[2] - world.box[0]) * .42, distance * 1.25)), view = this.sun.shadow.camera
     Object.assign(view, { left: -half, right: half, top: half, bottom: -half, near: 20, far: 2000 }); view.updateProjectionMatrix(); this.sun.shadow.normalBias = Math.max(.12, half / 900)
@@ -271,7 +275,7 @@ export class Engine {
     const up = (event: PointerEvent) => { if (!down || down.id !== event.pointerId) return; const tap = down.moved < 8 && event.timeStamp - down.at < 500 && event.button === 0; down = null; if (this.walking) canvas.style.cursor = ''; if (tap && event.type === 'pointerup') this.pick(event) }
     canvas.addEventListener('pointerup', up, { signal }); canvas.addEventListener('pointercancel', up, { signal })
     canvas.addEventListener('wheel', event => { if (!this.walking) return; event.preventDefault(); this.wide = Math.max(28, Math.min(75, this.wide * Math.exp(event.deltaY * .0008))); this.setFov(); this.dirty = true }, { signal, passive: false })
-    canvas.addEventListener('webglcontextrestored', () => this.shadows(), { signal })
+    canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(this.frame); this.events.onLost() }, { signal })
     document.addEventListener('pointerlockchange', () => this.events.onLock(this.locked), { signal })
     const typing = (event: KeyboardEvent) => event.target instanceof HTMLElement && Boolean(event.target.closest('input,select,textarea,.list')), clear = () => { this.keys.clear(); this.rig.keys.clear(); this.fast = false }
     addEventListener('keydown', event => {
@@ -307,12 +311,12 @@ export class Engine {
     if (this.walking || now - this.rested > 140 && !this.rig.flying) this.refine()
     if (this.world.busy() && this.world.advance(this.renderer, this.dirty ? 1 : 6)) this.dirty = true
     if (!this.dirty) {
-      if (this.settled && now - this.settled > 160 && this.ratio !== this.full) { this.renderer.setPixelRatio(this.full); this.renderer.render(this.scene, this.camera); this.settled = 0 } // 멈추면 또렷하게
+      if (this.settled && now - this.settled > 260 && this.renderer.getPixelRatio() !== this.full) { this.renderer.setPixelRatio(this.full); this.renderer.render(this.scene, this.camera); this.settled = 0 } // 멈추면 또렷하게
       return
     }
     if (now - this.settled < 100) { // 움직이는 동안 느리면 해상도를 낮춘다
       this.pace += (Math.min(120, now - this.settled) - this.pace) * .08
-      if (this.pace > 27 && this.ratio > .8) { this.ratio = Math.max(.8, this.ratio - .25); this.pace = 18 } else if (this.pace < 13 && this.ratio < this.full) { this.ratio = Math.min(this.full, this.ratio + .125); this.pace = 18 }
+      if (this.pace > 24 && this.ratio > .8) { this.ratio = Math.max(.8, this.ratio - .25); this.pace = 17; this.slowed = now } else if (this.pace < 17.5 && this.ratio < this.quick && now - this.slowed > 8000) { this.ratio = Math.min(this.quick, this.ratio + .25); this.pace = 18; this.slowed = now }
     }
     if (this.renderer.getPixelRatio() !== this.ratio) this.renderer.setPixelRatio(this.ratio)
     this.settled = now; this.sky.mesh.position.copy(this.camera.position)
@@ -355,10 +359,13 @@ export class Engine {
     }).sort((a, b) => Number(b.id === this.selected) - Number(a.id === this.selected) || (a.model.place.opened ? 0 : 1) - (b.model.place.opened ? 0 : 1) || a.distance - b.distance)
     for (const { id, label, model, x, y, distance, behind } of items) {
       const half = (label.textContent?.length ?? 0) * 6.5 + 14, box = [x - half, y - 30, x + half, y + 4]
-      const show = !behind && !this.pins.some(pin => pin.el.textContent === model.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && !(this.walking && id !== this.near && this.world!.covered(this.camera.position, model)) && model.group.visible && distance < (this.walking ? 170 : 2600) && x > half && x < w - half && y > 30 && y < h && !used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1])
+      const show = !behind && !this.pins.some(pin => pin.el.textContent === model.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && model.group.visible && distance < (this.walking ? 170 : 2600) && x > half && x < w - half && y > 30 && y < h && !used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1]) && !(this.walking && id !== this.near && this.hides(id, model))
       label.style.visibility = show ? 'visible' : 'hidden'; if (show) { used.push(box); label.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)` }
     }
   }
+  /** 다른 건물에 가렸는지. 매번 재지 않고 0.2초마다 다시 본다 */
+  private hides(id: string, model: Model) { const now = performance.now(), old = this.veil.get(id); if (old && now - old.at < 200) return old.on; const on = this.world!.covered(this.camera.position, model); this.veil.set(id, { on, at: now - Math.random() * 60 }); return on }
+  private readonly veil = new Map<string, { on: boolean; at: number }>()
   private placePins() {
     const { clientWidth: w, clientHeight: h } = this.host, v = new THREE.Vector3()
     for (const { el, at } of this.pins) { v.copy(at).project(this.camera); el.style.visibility = v.z > 1 ? 'hidden' : 'visible'; el.style.transform = `translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${((1 - v.y) / 2 * h).toFixed(1)}px) translate(-50%,-100%)` }
@@ -368,6 +375,8 @@ export class Engine {
     this.renderer.setSize(w, h); this.camera.aspect = w / h; if (this.walking) this.setFov()
     this.camera.setViewOffset(w, h, -this.inset.left / 2, this.inset.bottom / 2, w, h); this.camera.updateProjectionMatrix(); this.dirty = true
   }
+  where(): Spot { const w = this.walker; return this.walking ? { walk: true, x: w.x, z: w.z, yaw: w.yaw, pitch: w.pitch } : { walk: false, pose: (({ x, z, distance, heading, tilt }) => ({ x, z, distance, heading, tilt }))(this.rig.now) } }
+  back(spot: Spot) { if (spot.walk !== this.walking) return; if (spot.walk) { this.drop = null; this.walker.face(spot.yaw, spot.pitch); this.put([spot.x, spot.z]) } else this.fly(spot.pose, true) }
   /** 지금 화면을 그림 파일로 */
   photo() { this.renderer.setPixelRatio(this.full); this.renderer.render(this.scene, this.camera); return new Promise<Blob | null>(done => this.renderer.domElement.toBlob(done, 'image/png')) }
   debug() {

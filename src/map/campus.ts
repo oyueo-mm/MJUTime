@@ -1,6 +1,6 @@
 export type CampusId = 'human' | 'nature'
 export type Point = [number, number]
-export type SkinId = 'h-main' | 'mccbrick' | 'mccwall' | 'pinktile' | 'drum' | 'h-student' | 'h-mirae' | 'h-intl' | 'h-admin' | 'h-dorm' | 'cream' | 'white' | 'brick' | 'base' | 'stripes' | 'tiles' | 'slate' | 'tall' | 'darkbase' | 'pillars' | 'stone' | 'slabs' | 'sparse' | 'teal' | 'frames' | 'slits' | 'glass' | 'grid' | 'solid' | 'shed' | 'dorm' | 'pinkbase' | 'hanok'
+export type SkinId = 'h-main' | 'mccbrick' | 'mccwall' | 'pinktile' | 'gymtile' | 'gymstone' | 'drum' | 'h-student' | 'h-mirae' | 'h-intl' | 'h-admin' | 'h-dorm' | 'cream' | 'white' | 'brick' | 'base' | 'stripes' | 'tiles' | 'slate' | 'tall' | 'darkbase' | 'pillars' | 'stone' | 'slabs' | 'sparse' | 'teal' | 'frames' | 'slits' | 'glass' | 'grid' | 'solid' | 'shed' | 'dorm' | 'pinkbase' | 'hanok'
 
 export interface Place {
   id: string

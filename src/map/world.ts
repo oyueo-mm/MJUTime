@@ -69,15 +69,15 @@ export function buildWorld(campus: CampusId, data: MapData, light: boolean): Wor
     if (i < n - 1 && j < n - 1) { if (ground.fine(i, j)) index.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); else if (!(i % 2 || j % 2)) index.push(k, k + 2 * n, k + 2, k + 2, k + 2 * n, k + 2 * n + 2) }
   }
   const landGeometry = new THREE.BufferGeometry(); landGeometry.setAttribute('position', new THREE.BufferAttribute(position, 3)); landGeometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); landGeometry.setIndex(index); landGeometry.computeVertexNormals()
-  const lamps = lampSpots(data, street, (x, z) => built(x, z) || onRoad(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))), dugRings = decks.map(d => d.ring), painter = new Painter(campus, data, street, dugRings, outlines, lamps, light ? 3072 : 4096, light ? 2048 : 4096)
+  const lamps = lampSpots(data, street, (x, z) => built(x, z) || onRoad(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))), dugRings = decks.map(d => d.ring), painter = new Painter(campus, data, street, dugRings, outlines, lamps, 3072, light ? 2048 : 3072)
   const grass = { value: new THREE.Vector4(1, 1, 1, 0) }
   const landMaterial = new THREE.MeshStandardMaterial({ map: painter.map, emissiveMap: painter.glow, emissive: '#ffb95e', emissiveIntensity: 0, roughness: 1 })
   landMaterial.onBeforeCompile = shader => { // 보는 곳은 촘촘한 그림으로 바꾸고, 가까이서도 밋밋하지 않게 잔 얼룩을 넣는다
-    shader.uniforms.kNear = painter.near; shader.uniforms.kSpot = { value: painter.spot }; shader.uniforms.kGrass = grass
+    shader.uniforms.kNear = painter.near; shader.uniforms.kSpot = { value: painter.spot }; shader.uniforms.kScale = painter.scale; shader.uniforms.kGrass = grass
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSpot;varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot=position.xz;vUp=normal.y;')
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D kNear;uniform vec4 kSpot,kGrass;varying vec2 vSpot;varying float vUp;float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D kNear;uniform float kScale;uniform vec4 kSpot,kGrass;varying vec2 vSpot;varying float vUp;float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}')
       .replace('#include <map_fragment>', `#include <map_fragment>
-vec2 kq=(vSpot-kSpot.xy)*kSpot.z;vec4 kc=texture2D(kNear,kq);vec2 ke=min(kq,1.-kq);diffuseColor.rgb=mix(diffuseColor.rgb,kc.rgb,kSpot.w*smoothstep(0.,.06,min(ke.x,ke.y)));
+vec4 kc=texture2D(kNear,vSpot*kScale);vec2 ke=min(vSpot-kSpot.xy,kSpot.zw-vSpot)*kScale;diffuseColor.rgb=mix(diffuseColor.rgb,kc.rgb,smoothstep(0.,.06,min(ke.x,ke.y)));
 float green=smoothstep(.0,.12,diffuseColor.g-max(diffuseColor.r,diffuseColor.b)),near=smoothstep(60.,4.,vFogDepth);diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),kGrass.w)*kGrass.rgb,green);
 diffuseColor.rgb*=1.+(ns(vSpot*.07)-.5)*.2*green+(ns(vSpot*.9)-.5)*(.05+.14*green)+((ns(vSpot*5.)-.5)*(.05+.18*green)+(ns(vSpot*vec2(23.,17.))-.5)*(.06+.2*green))*near;
 float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.4,.36)*(.8+.4*ns(vSpot*1.7)),steep*.85);`)
@@ -119,9 +119,10 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4
   }
   const blocked = (x: number, z: number, level = floor(x, z)) => x < bx0 || x > bx1 || z < bz0 || z > bz1 || blocks.some(b => within(x, z, b.box) && hits(b, level) && inRing(x, z, b.ring))
   const roof = (x: number, z: number) => { let best: number | null = null; for (const b of blocks) if (within(x, z, b.box, 1) && alive(b.model) && (best === null || b.top > best) && inRing(x, z, b.ring)) best = b.top; return best }
+  const shades = [...models.values()].flatMap(model => model.rings.map(ring => ({ model, ring, box: boxOf(ring) })))
   const covered = (eye: THREE.Vector3, target: Model) => {
-    const dx = target.center[0] - eye.x, dz = target.center[1] - eye.z, dy = target.top + 5 - eye.y, steps = Math.ceil(Math.hypot(dx, dz) / 4), others = [...models.values()].filter(m => m !== target && m.group.visible)
-    for (let i = 1; i < steps; i++) { const t = i / steps, x = eye.x + dx * t, z = eye.z + dz * t; if (others.some(m => m.top > eye.y + dy * t && m.rings.some(ring => inRing(x, z, ring)))) return true }
+    const dx = target.center[0] - eye.x, dz = target.center[1] - eye.z, dy = target.top + 5 - eye.y, steps = Math.ceil(Math.hypot(dx, dz) / 4)
+    for (let i = 1; i < steps; i++) { const t = i / steps, x = eye.x + dx * t, z = eye.z + dz * t; if (shades.some(s => s.model !== target && s.model.top > eye.y + dy * t && within(x, z, s.box) && s.model.group.visible && inRing(x, z, s.ring))) return true }
     return false
   }
 
@@ -161,7 +162,7 @@ function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string
   const streetSide = (a: Point, c: Point) => { const x = (a[0] + c[0]) / 2, z = (a[1] + c[1]) / 2; if (Math.hypot(c[0] - a[0], c[1] - a[1]) < 3) return false; const nx = -(c[1] - a[1]), nz = c[0] - a[0]; return roads.some(line => line.some((p, i) => { if (!i) return false; const q = line[i - 1], dx = p[0] - q[0], dz = p[1] - q[1], t = Math.max(0, Math.min(1, ((x - q[0]) * dx + (z - q[1]) * dz) / (dx * dx + dz * dz || 1))), vx = q[0] + dx * t - x, vz = q[1] + dz * t - z; return Math.hypot(vx, vz) < 15 && vx * nx + vz * nz > 0 })) }
   const paint = (g: THREE.BufferGeometry, color: string) => { tint.set(color); const count = g.getAttribute('position').count, values = new Float32Array(count * 3); for (let i = 0; i < count; i++) values.set([tint.r, tint.g, tint.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(values, 3)); return g }
   data.buildings.forEach((building, i) => {
-    if (named.has(building.id)) return
+    if (named.has(building.id) || campus === 'nature' && Math.hypot(building.p[0][0] - 51, building.p[0][1] + 352) < 9) return // 정문 안내소는 yards.ts
     const levels = building.p.map(foot), base = levels.reduce((s, v) => s + v, 0) / levels.length, size = Math.abs(area(building.p)), height = building.h ?? (size < 40 ? 3.8 : 7.6 + i * 7 % 3 * 3.4), top = base + height, tall = height > 26
     const wall = tall ? (campus === 'human' ? ['#e9dfcc', '#d9a273', '#e6e1d6', '#b98d74'] : ['#e8e6df', '#e3e4e2', '#e9e2d4', '#e8e6df'])[i % 4] : campus === 'human' ? ['#b88470', '#cdb99f', '#ab7a66', '#d8d2c4', '#c39b7f', '#c4c3bd', '#b38a76'][i * 5 % 7] : ['#d9d3c5', '#c8c7c1', '#c9b194', '#d5d6d3'][i % 4], roof = tall ? '#b9bab4' : campus === 'human' ? ['#6d9b7a', '#7aa585', '#a9aaa3', '#648f74', '#b4aea1'][i * 3 % 5] : ['#a9aaa3', '#7f9f8b', '#b8b2a6'][i % 3]
     sides.push(paint(walls([building.p], { base, top, bay: SKINS.around.bay, foot, down: true, id: i % 97, shop: height > 5 ? streetSide : undefined }), wall))

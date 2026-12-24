@@ -43,7 +43,7 @@ export function readStreet(campus: CampusId, data: MapData): Street {
   const words: Street['words'] = [], say = (p: Point, text: string, flip = false) => { const hit = onto(p, 6); if (hit) words.push({ x: hit.x, z: hit.z, u: flip ? [-hit.u[0], -hit.u[1]] : hit.u, text }) }
   if (campus === 'nature') { say([84, -285], '천천히'); say([118, -168], '천천히'); say([215, -15], '30') } else say([-275, 404], '30', true)
   // 정문 길 가운데 나무 띠와 거북골로 가운데 울타리
-  const median: Point[] = campus === 'nature' ? [[80.5, -292], [83.8, -293], [92.5, -216], [89.5, -214.5]] : [], fence: Point[] = campus === 'human' ? [[-259, 386], [-290, 412], [-345, 458]].map(p => { const hit = onto(p as Point, 9); return hit ? [hit.x, hit.z] : p as Point }) : []
+  const median: Point[] = campus === 'nature' ? [[78.4, -296], [83.2, -296.6], [94, -214], [90, -212.6]] : [], fence: Point[] = campus === 'human' ? [[-259, 386], [-290, 412], [-345, 458]].map(p => { const hit = onto(p as Point, 9); return hit ? [hit.x, hit.z] : p as Point }) : []
   return { lanes, crossings, signals, stops, words, median, fence }
 }
 export const shift = (line: Point[], by: number): Point[] => line.map(([x, z], i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [x - (b[1] - a[1]) / d * by, z + (b[0] - a[0]) / d * by] })

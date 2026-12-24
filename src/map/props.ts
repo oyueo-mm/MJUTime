@@ -45,17 +45,17 @@ export function furnish(campus: CampusId, data: MapData, street: Street, ground:
   // 말뚝: 큰길 횡단보도 앞
   const posts = campus === 'human' ? street.crossings.filter(c => c.w > 8 && inRing(c.x, c.z, [[-330, 260], [-90, 260], [-90, 470], [-330, 470]])).flatMap(c => { const v: Point = [-c.u[1], c.u[0]]; return [-1, 1].flatMap(s => [-1.5, 0, 1.5].map(k => { const x = c.x + v[0] * s * (c.w / 2 + 1.5) + c.u[0] * k, z = c.z + v[1] * s * (c.w / 2 + 1.5) + c.u[1] * k; return { x, y: at(x, z), z } })) }) : []
   if (posts.length) out.push(scatter([[rod(.09, .8), '#c9ccca'], [rod(.095, .1, 0, .6), '#e3b52f']], posts))
-  if (campus === 'nature') gate(b, at, out); else humanGate(b, at, out)
+  if (campus === 'nature') { gate(b, at, out) } else humanGate(b, at, out)
   if (campus === 'nature') { stands(b, at); stage(b, at); hanok(b, at) }
   const meshes = b.finish(); meshes.forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); void data; return [...out, ...meshes]
 }
 type At = (x: number, z: number) => number
-/** 자연캠퍼스 정문: 회색 기둥과 둥근 초소, 파란 안내판 */
+/** 자연캠퍼스 정문: 글자 기둥과 낮고 둥근 안내소 */
 function gate(b: Builder, at: At, out: THREE.Object3D[]) {
-  const x = 57, z = -361, y = at(x, z); b.box(1.6, 9, 2.6, x, y + 4.5, z, '#9fa4a5'); const sign = plate('명지대학교', 1.2, '#ffffff'); sign.position.set(x, y + 4.6, z - 1.34); sign.rotation.set(0, Math.PI, -Math.PI / 2, 'YXZ'); out.push(sign)
-  const n = plate('MYONG JI UNIVERSITY', .7, '#ffffff'); n.position.set(x + .82, y + 4.6, z); n.rotation.set(0, Math.PI / 2, -Math.PI / 2, 'YXZ'); out.push(n)
-  const bx = 84.5, bz = -287, by = at(bx, bz); b.add(new THREE.CylinderGeometry(1.7, 1.7, 2.7, 18).translate(bx, by + 1.35, bz), '#5f868c'); b.add(new THREE.CylinderGeometry(1.75, 1.75, .9, 18).translate(bx, by + .45, bz), '#d9dbd8'); b.add(new THREE.CylinderGeometry(2.4, 2.2, .35, 18).translate(bx, by + 2.9, bz), '#eceeec')
-  for (const [px, pz, a] of [[72, -318, .1], [112, -186, .6], [71, -186, 1]]) { const py = at(px, pz); b.box(1.3, 3, .3, px, py + 1.5, pz, '#2b6ba8', a); b.box(1.3, .5, .32, px, py + 2.8, pz, '#1c4b80', a) }
+  const x = 61, z = -358.5, y = at(x, z); b.box(1.5, 9, 1.1, x, y + 4.5, z, '#c4c3bd'); for (const [d, yaw] of [[-.57, Math.PI], [.57, 0]]) { const sign = plate('MYONGJI', 1, '#33383c'); sign.position.set(x, y + 5.8, z + d); sign.rotation.set(0, yaw, -Math.PI / 2, 'YXZ'); out.push(sign) }
+  const cx = 51, cz = -352, base = at(cx, cz), drum = (r: number, h: number, up: number, color: string) => b.add(new THREE.CylinderGeometry(r, r, h, 28).translate(cx, base + up + h / 2, cz), color)
+  drum(5.2, 1.6, -.6, '#dedcd4'); drum(4.9, 1.5, .9, '#4b6b70'); drum(6.2, 1, 2.4, '#e9e7e0'); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; b.box(.25, 1.5, .25, cx + Math.sin(a) * 4.95, base + 1.65, cz + Math.cos(a) * 4.95, '#dedcd4', a) }
+  for (const [px, pz, a] of [[112, -186, .6], [71, -186, 1]]) { const py = at(px, pz); b.box(1.3, 3, .3, px, py + 1.5, pz, '#2b6ba8', a); b.box(1.3, .5, .32, px, py + 2.8, pz, '#1c4b80', a) }
 }
 /** 인문캠퍼스 정문: 광장 아래 주차장 입구와 돌담, 이름 기둥 */
 function humanGate(b: Builder, at: At, out: THREE.Object3D[]) {
@@ -104,7 +104,7 @@ export function parkCars(campus: CampusId, data: MapData, ground: Ground, busy: 
     for (let z = -h / 2; z < h / 2; z += 16) for (const row of [z + 2.5, z + 13.5]) for (let x = -w / 2 + 1.25; x < w / 2; x += 2.5) { const u = mu + x, v = mv + row, px = u * c - v * s, pz = u * s + v * c; if (random() < .55 && inRing(px, pz, a.p) && edgeDistance(px, pz, a.p) > 1.6) add(px, pz, -angle + (random() < .3 ? Math.PI : 0)) }
   }
   // 길가에 세운 차
-  if (campus === 'nature') for (const [ax, az, bx, bz, n] of [[166, -83, 175, -70, 5], [186, -42, 196, -28, 3], [280, -178, 296, -152, 6], [289, -146, 304, -124, 9], [27, 50.5, 46, 41, 7], [226, 52, 240, 44, 6], [62, 0, 84, -14, 8], [90, 6, 116, -8, 10]]) for (let i = 0; i < n; i++) if (random() < .8) add(ax + (bx - ax) * i / n, az + (bz - az) * i / n, -Math.atan2(bz - az, bx - ax) + (n > 7 ? 0 : Math.PI / 2))
+  if (campus === 'nature') for (const [ax, az, bx, bz, n] of [[166, -83, 175, -70, 5], [186, -42, 196, -28, 3], [280, -178, 296, -152, 6], [289, -146, 304, -124, 9], [27, 50.5, 46, 41, 7], [22, -181, 40, -177, 7], [30, -229.6, 6, -214.4, 6], [226, 52, 240, 44, 6], [62, 0, 84, -14, 8], [90, 6, 116, -8, 10]]) for (let i = 0; i < n; i++) if (random() < .8) add(ax + (bx - ax) * i / n, az + (bz - az) * i / n, -Math.atan2(bz - az, bx - ax) + (n > 7 ? 0 : Math.PI / 2))
   if (!spots.length) return []
   const side = new THREE.Shape(); side.moveTo(-2.15, .32); side.lineTo(2.15, .32); side.lineTo(2.2, .72); side.quadraticCurveTo(2.1, .92, 1.25, .98); side.lineTo(.55, 1.42); side.quadraticCurveTo(-.3, 1.52, -1.25, 1.4); side.lineTo(-1.95, 1); side.lineTo(-2.2, .9); side.closePath()
   const body = new THREE.ExtrudeGeometry(side, { depth: 1.66, bevelEnabled: true, bevelSize: .06, bevelThickness: .08, bevelSegments: 1, curveSegments: 3 }).translate(0, 0, -.83).rotateY(Math.PI / 2), matrix = new THREE.Matrix4(), color = new THREE.Color(), paints = ['#f1f2f2', '#e6e8e9', '#25282c', '#7f868b', '#c3c8cb', '#2f3e58', '#7d2a28', '#17191c', '#f4f4f2']

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { BookOpen, Building2, Camera, CircleHelp, Flower2, Leaf, MousePointer2, Rotate3d, Snowflake, TreeDeciduous, ChevronLeft, ChevronRight, Coffee, Compass, Footprints, History, Home, Landmark, Layers, Map as MapIcon, Minus, Moon, Navigation, Pause, Play, Plus, Printer, BedDouble, Route, Search, Store, Sun, Sunset, Utensils, X } from 'lucide-react'
 import { byId, campuses, collect, kinds, openedYear, placesOf, search, stateAt, type CampusId } from './map/campus'
-import { Engine } from './map/engine'
+import { Engine, type Spot } from './map/engine'
 import type { Path } from './map/route'
 import type { Time } from './map/sky'
 import type { Season } from './map/trees'
@@ -28,6 +28,13 @@ function readHash(): { campus: CampusId; place: string | null; trip: Trip | null
   const campus = (b ? end ?? place : place)?.campus ?? (name === 'nature' ? 'nature' : 'human'), fits = (id: string) => id === 'gate' || byId.get(id)?.campus === campus
   return { campus, place: b ? null : place?.id ?? null, trip: b && fits(a) && fits(b) ? { from: a, to: b } : null }
 }
+/** 3D가 안 열리는 까닭: 그래픽을 못 씀, 도중에 자꾸 끊김, 지도 파일을 못 읽음 */
+type Why = 'gpu' | 'lost' | 'data'
+const TROUBLE: Record<Why, [string, string]> = {
+  gpu: ['이 브라우저에서 3D를 못 켰어요', '브라우저를 껐다 켜거나, 설정에서 하드웨어 가속을 켜 주세요.'],
+  lost: ['3D가 자꾸 끊겨요', '다른 탭이나 프로그램을 몇 개 닫고 다시 시도해 주세요.'],
+  data: ['지도를 불러오지 못했어요', '새로고침해도 그대로면 지도 쪽 문제예요.'],
+}
 const nameOf = (id: string) => id === 'gate' ? '정문' : byId.get(id)!.name
 
 export default function App() {
@@ -35,6 +42,7 @@ export default function App() {
   const host = useRef<HTMLDivElement>(null), layer = useRef<HTMLDivElement>(null), engine = useRef<Engine | null>(null), needle = useRef<HTMLSpanElement>(null), field = useRef<HTMLInputElement>(null)
   const [campus, setCampus] = useState(start.campus), [selected, setSelected] = useState(start.place), [mode, setMode] = useState<Mode>(start.trip ? 'route' : 'map')
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading'), [near, setNear] = useState<string | null>(null)
+  const [why, setWhy] = useState<Why>('gpu'), [round, setRound] = useState(0), lite = useRef(false), losses = useRef<number[]>([]), spotBack = useRef<{ campus: CampusId; at: Spot } | null>(null)
   const [query, setQuery] = useState(''), [listing, setListing] = useState(false), [flat, setFlat] = useState(false), [kind, setKind] = useState<string | null>(null)
   const [stop, setStop] = useState(0), [year, setYear] = useState(NOW), [playing, setPlaying] = useState(false), [touring, setTouring] = useState<number | null>(null)
   const [time, setTime] = useState<Time>(() => TIMES.find(item => item[0] === saved('mju-time'))?.[0] ?? 'day'), [guide, setGuide] = useState(() => !saved('mju-guide')), [toast, setToast] = useState('')
@@ -42,34 +50,47 @@ export default function App() {
   const [season, setSeason] = useState<Season>(() => SEASONS.find(item => item[0] === saved('mju-season'))?.[0] ?? 'summer'), [help, setHelp] = useState(false), [locked, setLocked] = useState(false), [turning, setTurning] = useState(false), [walked, setWalked] = useState(false)
   const info = campuses[campus], place = selected ? byId.get(selected) ?? null : null, results = useMemo(() => search(query, campus), [query, campus])
   const walkFrom = useRef<string | undefined>(undefined), walkPath = useRef<Path | null>(null), pending = useRef<string | null>(start.place), modeNow = useRef(mode), drawMini = useRef<((pose: Pose) => void) | null>(null)
-  modeNow.current = mode
+  modeNow.current = mode; const campusNow = useRef(campus), timeNow = useRef(time), seasonNow = useRef(season); campusNow.current = campus; timeNow.current = time; seasonNow.current = season
   const listen = useCallback((draw: ((pose: Pose) => void) | null) => { drawMini.current = draw }, [])
 
   useEffect(() => {
-    try {
-      const created = engine.current = new Engine(host.current!, layer.current!, {
+    let timer = 0
+    const fail = (error: unknown) => { console.error(error); setWhy('gpu'); setStatus('failed') }
+    const open = (light: boolean): Engine => {
+      const created: Engine = new Engine(host.current!, layer.current!, {
         onSelect: id => { if (modeNow.current === 'route') { if (id) setTrip(value => ({ ...value, to: id })) } else if (modeNow.current !== 'walk') setSelected(id) },
         onNear: setNear, onHeading: degrees => { if (needle.current) needle.current.style.transform = `rotate(${-degrees}deg)` },
         onPose: (x, z, yaw) => drawMini.current?.({ x, z, yaw }), onTour: left => setTouring(left === null ? null : Math.ceil(left / 10) * 10), onTouch: () => { if (modeNow.current === 'walk') setWalked(true); else { setGuide(false); save('mju-guide', '1') } }, onLock: setLocked,
-      })
-      window.__MAP__ = () => created.debug(); if (import.meta.env.DEV) Object.assign(window, { __ENGINE__: created })
-      return () => { created.dispose(); engine.current = null; delete window.__MAP__ }
-    } catch { setStatus('failed') }
-  }, [])
+        onLost: () => { // 끊기면 보던 자리를 기억해 두고 가볍게 다시 연다
+          spotBack.current = { campus: campusNow.current, at: created.where() }; lite.current = true
+          const now = Date.now(); losses.current = [...losses.current.filter(at => now - at < 60_000), now]
+          if (losses.current.length > 3) { setWhy('lost'); setStatus('failed'); return }
+          setStatus('loading'); timer = window.setTimeout(() => setRound(value => value + 1), 700 * losses.current.length)
+        },
+      }, light)
+      return created
+    }
+    let created: Engine
+    try { created = open(lite.current) } catch (error) { if (lite.current) { fail(error); return } try { lite.current = true; created = open(true) } catch (again) { fail(again); return } }
+    engine.current = created; created.setTime(timeNow.current); created.setSeason(seasonNow.current)
+    window.__MAP__ = () => created.debug(); if (import.meta.env.DEV) Object.assign(window, { __ENGINE__: created })
+    return () => { clearTimeout(timer); created.dispose(); engine.current = null; delete window.__MAP__ }
+  }, [round])
   useEffect(() => {
     const current = engine.current; if (!current) return
     let live = true; setStatus('loading')
     current.load(campus).then(done => {
       if (!live || !done) return
       setStatus('ready'); if (pending.current) { current.select(pending.current); pending.current = null }
-    }).catch(() => live && setStatus('failed'))
+    }).catch(error => { console.error(error); if (live) { setWhy('data'); setStatus('failed') } })
     return () => { live = false }
-  }, [campus])
+  }, [campus, round])
+  const again = () => { if (why === 'data') { location.reload(); return } losses.current = []; setStatus('loading'); setRound(value => value + 1) }
   const spot = mode === 'route' && trip.to ? `/${trip.from}>${trip.to}` : selected ? `/${selected}` : ''
   useEffect(() => { history.replaceState(null, '', `#${campus}${spot}`) }, [campus, spot])
   useEffect(() => { engine.current?.setTime(time); save('mju-time', time) }, [time])
   useEffect(() => { engine.current?.setSeason(season); save('mju-season', season) }, [season])
-  useEffect(() => { engine.current?.setDrag(turning ? 'turn' : 'pan') }, [turning])
+  useEffect(() => { engine.current?.setDrag(turning ? 'turn' : 'pan') }, [turning, round])
   useEffect(() => { if (status === 'ready' && mode !== 'course') engine.current?.select(selected, true) }, [selected, status, mode])
   useEffect(() => { if (status === 'ready' && mode === 'course') engine.current?.select(info.course.stops[stop].place, true, true) }, [mode, stop, status, info])
   useEffect(() => { if (status === 'ready') engine.current?.setYear(mode === 'time' ? year : null) }, [mode, year, status])
@@ -87,6 +108,7 @@ export default function App() {
     if (status !== 'ready') return
     engine.current?.walk(mode === 'walk', walkFrom.current); walkFrom.current = undefined
     if (mode === 'walk' && walkPath.current) engine.current?.follow(walkPath.current)
+    const spot = spotBack.current; spotBack.current = null; if (spot?.campus === campusNow.current) engine.current?.back(spot.at)
   }, [mode, status])
   useEffect(() => {
     if (!playing) return
@@ -96,7 +118,7 @@ export default function App() {
   }, [playing, mode, info])
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 1800); return () => clearTimeout(timer) }, [toast])
   const panel = Boolean(place) && mode === 'map'
-  useEffect(() => { const narrow = innerWidth < 760, sheet = mode === 'course' || mode === 'time' || mode === 'route'; engine.current?.setInset(panel && !narrow ? 330 : 0, sheet ? 200 : panel && narrow ? 260 : 0) }, [panel, mode])
+  useEffect(() => { const narrow = innerWidth < 760, sheet = mode === 'course' || mode === 'time' || mode === 'route'; engine.current?.setInset(panel && !narrow ? 330 : 0, sheet ? 200 : panel && narrow ? 260 : 0) }, [panel, mode, round])
 
   const change = useCallback((next: Mode, from?: string, along: Path | null = null) => { walkFrom.current = from; walkPath.current = along; setMode(next); setListing(false); setPlaying(false); setFlat(false); setStop(0); setTouring(null); setWalked(false); if (next !== 'map') { setSelected(null); setKind(null) } if (next === 'time') setYear(NOW) }, [])
   const go = (id: string) => {
@@ -206,6 +228,6 @@ export default function App() {
     <footer><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · <button onClick={() => setHelp(true)}>자료 출처</button> · 비공식</footer>
 
     {status === 'loading' && <p className="loading" role="status">{info.name} 불러오는 중</p>}
-    {status === 'failed' && <section className="fallback"><h2>3D 화면을 열 수 없어요</h2><p>브라우저의 하드웨어 가속을 켜면 보일 수 있어요. 건물 정보는 아래에서 볼 수 있어요.</p>{placesOf(campus).map(item => <details key={item.id}><summary>{item.name}</summary><p>{[item.use, ...(item.inside ?? [])].join(' · ')}</p></details>)}</section>}
+    {status === 'failed' && <section className="fallback"><h2>{TROUBLE[why][0]}</h2><p>{TROUBLE[why][1]}</p><button className="again" onClick={again}>{why === 'data' ? '새로고침' : '다시 시도'}</button><h3>건물 정보</h3>{placesOf(campus).map(item => <details key={item.id}><summary>{item.name}</summary><p>{[item.use, ...(item.inside ?? [])].join(' · ')}</p></details>)}</section>}
   </main>
 }

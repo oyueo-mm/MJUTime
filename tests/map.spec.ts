@@ -78,3 +78,9 @@ test('모아 보기와 밤 화면', async ({ page }) => {
   for (const name of [/^낮/, /^노을/]) await page.getByRole('button', { name }).click(); expect((await state(page)).time).toBe('night')
   await page.reload(); await expect(page.locator('main')).toHaveAttribute('data-status', 'ready', { timeout: 40_000 }); expect((await state(page)).time).toBe('night')
 })
+test('3D가 끊기면 보던 캠퍼스로 스스로 되살아나고, 지도 파일이 없으면 알맞게 알린다', async ({ page }) => {
+  await open(page, '#nature'); await page.evaluate(() => { document.querySelector<HTMLCanvasElement>('.stage canvas')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext() })
+  await expect(page.locator('main')).toHaveAttribute('data-status', 'loading'); await expect(page.locator('main')).toHaveAttribute('data-status', 'ready', { timeout: 40_000 }); expect(await state(page)).toMatchObject({ campus: 'nature', missing: [] })
+  await page.route(/\/human-[^/]*\.js/, route => route.abort()); await page.getByRole('group', { name: '캠퍼스' }).getByRole('button', { name: /인문/ }).click()
+  await expect(page.getByRole('heading', { name: '지도를 불러오지 못했어요' })).toBeVisible(); await expect(page.getByRole('button', { name: '새로고침' })).toBeVisible()
+})
