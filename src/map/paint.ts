@@ -131,8 +131,9 @@ export class Painter {
     if (street.median.length && seen(street.median)) { line(street.median, .9, '#c9c5bb', true); fill(street.median, fine ? pattern('brick') : FLAT.brick) }
     for (const a of data.areas) if (a.k === 'water' && seen(a.p)) { fill(a.p, '#5d7f7c'); line(a.p, 2.2, '#a39c82', true) }
     const open = data.areas.filter(a => a.k === 'pitch' && seen(a.p) && !this.skip.some(ring => inRing(...middle(a.p), ring)))
+    const bowl = open.filter(a => !a.s && a.p.length > 6); for (const a of bowl) fill(a.p, '#a79f8b') // 트랙을 품은 운동장 터
     for (const a of data.areas) if (a.k === 'track' && seen(a.p)) { fill(a.p, '#b4583f'); const m = middle(a.p); for (const k of [.985, .962, .939, .916, .893]) line(a.p.map(([x, z]): Point => [m[0] + (x - m[0]) * k, m[1] + (z - m[1]) * k]), .09 + cell * .5, '#f1ede4cc', true) }
-    for (const a of open) court(c, a.p, a.s)
+    for (const a of open) if (!bowl.includes(a)) court(c, a.p, a.s)
     // 건물 발치의 그늘
     for (const ring of this.buildings) if (seen(ring)) for (const [width, alpha] of [[4, .06], [2, .09], [.8, .14]]) line(ring, width, `rgba(35,38,36,${alpha})`, true)
   }

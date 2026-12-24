@@ -6,7 +6,7 @@ import { trace } from './paint'
 import { walkAlong } from './props'
 import { shift, type Street } from './street'
 import { YARDS } from './yards'
-import { WOODS } from './nature/woods'
+import { CHERRY, WOODS } from './nature/woods'
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
 /** 나무 종류: 잎나무, 벚나무, 은행나무, 소나무, 낮은 덤불, 향나무, 옆으로 퍼진 소나무, 메타세쿼이아 */
@@ -73,6 +73,7 @@ export class Trees {
     // 길가 나무
     const row = (line: Point[], gap: number, kind: Kind, s: number) => { for (const p of walkAlong(line, gap, 4)) if (!street.crossings.some(c => Math.hypot(c.x - p[0], c.z - p[1]) < c.w / 2 + 4) && !street.lanes.some(l => l.w >= 5 && l.box[0] < p[0] && l.box[2] > p[0] && l.box[1] < p[1] && l.box[3] > p[1] && near(l.p, p) < l.w / 2 + .5)) add(...p, kind, s * (.9 + random() * .25)) }
     for (const l of street.lanes) { if (campus === 'human' && l.k === 'tertiary') for (const s of [-1, 1]) row(shift(l.p, s * (l.w / 2 + 1.7)), 8.5, 8, .95); if (campus === 'nature' && l.campus && l.w >= 9) for (const s of [-1, 1]) row(shift(l.p, s * (l.w / 2 + l.side + .8)), 7.5, 1, .95) }
+    if (campus === 'nature') for (const l of street.lanes) if (l.w >= 5 && l.w < 9) for (const s of [-1, 1]) for (const p of walkAlong(shift(l.p, s * (l.w / 2 + l.side + 2.4)), 6.8, 3)) if (CHERRY.some(ring => inRing(p[0], p[1], ring)) && !street.lanes.some(o => o.box[0] - 2 < p[0] && o.box[2] + 2 > p[0] && o.box[1] - 2 < p[1] && o.box[3] + 2 > p[1] && near(o.p, p) < o.w / 2 + 1)) add(...p, 1, 1.05 + random() * .3)
     if (campus === 'human') { for (const [x, z] of [[-232, 311], [-229, 315], [-225, 325], [-219, 328], [-228, 322], [-222, 331], [-209, 320], [-203, 317], [-234, 304]]) add(x, z, 3, 1.05); for (let x = -392; x < -304; x += 8.5) add(x, 294.5, 2, .85); for (const [x, z] of [[-342, 428], [-334, 425], [-318, 427], [-346, 440], [-336, 446], [-322, 443], [-264, 336], [-265, 346], [-265, 356], [-272, 374], [-284, 380]]) add(x, z, 0, .7) }
     else for (const [x, z] of [[122, -44], [130, -38], [138, -48], [146, -42], [88, -52], [92, -44], [84, -60], [98, -58], [30, -60], [38, -52], [18, -50], [26, -40], [54, -26], [44, -20], [150, -22], [156, -30], [160, -12], [92, -20]]) add(x, z, random() < .4 ? 3 : 1, .9)
     // 숲: 녹지 모양을 그려 두고 그 안에 흩뿌린다
@@ -87,11 +88,11 @@ export class Trees {
     for (const ring of buildings) draw(ring, '#000', 8)
     for (const l of street.lanes) draw(l.p, '#000', l.w + l.side * 2 + 3, false)
     const mask = c.getImageData(0, 0, size, size).data, tries = campus === 'nature' ? 60000 : 16000
-    const free = (x: number, z: number) => mask[(Math.floor((z - data.box[1]) / 2) * size + Math.floor((x - data.box[0]) / 2)) * 4] > 0, woods = campus === 'nature' ? WOODS : []
+    const free = (x: number, z: number) => mask[(Math.floor((z - data.box[1]) / 2) * size + Math.floor((x - data.box[0]) / 2)) * 4] > 0, woods = campus === 'nature' ? WOODS : [], roofs = buildings.map(ring => ({ ring, at: [Math.min(...ring.map(p => p[0])), Math.min(...ring.map(p => p[1])), Math.max(...ring.map(p => p[0])), Math.max(...ring.map(p => p[1]))] }))
     for (const { ring, gap, pine } of woods) {
       const step = gap * (this.light ? 1.6 : 1), xs = ring.map(p => p[0]), zs = ring.map(p => p[1])
-      for (let z = Math.min(...zs); z < Math.max(...zs); z += step) for (let x = Math.min(...xs); x < Math.max(...xs); x += step) { const px = x + (random() - .5) * step * .9, pz = z + (random() - .5) * step * .9; if (!inRing(px, pz, ring) || !free(px, pz)) continue; const n = list.length; const rim = edgeDistance(px, pz, ring) < 9 || [[8, 0], [-8, 0], [0, 8], [0, -8]].some(([a, c]) => !free(px + a, pz + c)); add(px, pz, random() < pine ? 3 : 0, 1.35 + random() * .65); if (list.length > n && !rim) list[n].deep = true
-        if (!this.light) for (let i = rim ? 3 : random() < .5 ? 1 : 0; i--;) { const bx = px + (random() - .5) * step, bz = pz + (random() - .5) * step; if (free(bx, bz)) add(bx, bz, 4, .8 + random() * .9) } }
+      for (let z = Math.min(...zs); z < Math.max(...zs); z += step) for (let x = Math.min(...xs); x < Math.max(...xs); x += step) { const px = x + (random() - .5) * step * .9, pz = z + (random() - .5) * step * .9; if (!inRing(px, pz, ring) || !free(px, pz)) continue; const n = list.length, size = 1.35 + random() * .65; if (roofs.some(({ at: [x0, z0, x1, z1], ring: roof }) => px > x0 - 7 && px < x1 + 7 && pz > z0 - 7 && pz < z1 + 7 && edgeDistance(px, pz, roof) < size * 3.2 + .6)) continue; const rim = edgeDistance(px, pz, ring) < 9 || [[8, 0], [-8, 0], [0, 8], [0, -8]].some(([a, c]) => !free(px + a, pz + c)); add(px, pz, random() < pine ? 3 : 0, size); if (list.length > n && !rim) list[n].deep = true
+        if (!this.light) for (let i = rim ? 3 : random() < .5 ? 1 : 0; i--;) { const bx = px + (random() - .5) * step, bz = pz + (random() - .5) * step; if (free(bx, bz) && free(bx + 3, bz) && free(bx - 3, bz) && free(bx, bz + 3) && free(bx, bz - 3)) add(bx, bz, 4, .8 + random() * .9) } }
     }
     const limit = list.length + (this.light ? 3500 : 14000)
     for (let i = 0; i < tries && list.length < limit; i++) { const x = data.box[0] + random() * span, z = data.box[1] + random() * span, chance = mask[(Math.floor((z - data.box[1]) / 2) * size + Math.floor((x - data.box[0]) / 2)) * 4] / 255; if (random() < chance * .55 && !woods.some(w => inRing(x, z, w.ring))) add(x, z, random() < (chance > .8 ? .3 : .12) ? 3 : inRing(x, z, data.site) && random() < .25 ? 1 : 0, .75 + random() * .7 + (chance > .8 ? .25 : 0)) }
@@ -106,7 +107,9 @@ function shape(kind: Kind, detail: boolean, rough = false): THREE.BufferGeometry
   /** 잎 덩어리. 가까이서는 어두운 속과 그 겉에 꽂은 잎 다발 */
   const lumps: number[][] = [], blob = (r: number, x: number, y: number, z: number, tone: number, flat = 1) => {
     if (detail) lumps.push([r, x, y, z, tone, flat]); const g = new THREE.IcosahedronGeometry(detail ? r * (kind === 8 ? .2 : .62) : r, detail ? 1 : 0), p = g.getAttribute('position'), n = g.getAttribute('normal'); if (detail) for (let i = 0; i < p.count; i++) n.setXYZ(i, p.getX(i) / r, p.getY(i) / r + .3, p.getZ(i) / r)
-    g.scale(1, flat, 1).rotateY(x * 2 + y); return mark(g.translate(x, y, z), 1, detail ? tone * .5 : tone)
+    g.scale(1, flat, 1).rotateY(x * 2 + y); const made = mark(g.translate(x, y, z), 1, detail ? tone * .5 : tone)
+    if (!detail) { const q = made.getAttribute('position'), m = made.getAttribute('normal'), v = new THREE.Vector3(), o = new THREE.Vector3(); for (let i = 0; i < q.count; i++) { o.set(q.getX(i) - x, (q.getY(i) - y) / flat + r * .25, q.getZ(i) - z).normalize(); v.fromBufferAttribute(m, i).lerp(o, .8).normalize(); m.setXYZ(i, v.x, v.y, v.z) } } // 멀리서도 각져 보이지 않게
+    return made
   }
   const size = [1.15, 1.1, .95, .95, .62, .6, .9, .95, .8][kind], sprays = () => {
     if (!detail) return []; const position: number[] = [], normal: number[] = [], uv: number[] = [], leaf: number[] = [], low = Math.min(...lumps.map(l => l[2] - l[0] * l[5])), high = Math.max(...lumps.map(l => l[2] + l[0] * l[5])), mid = lumps.reduce((m, l) => m + l[2] / lumps.length, 0)
@@ -146,13 +149,13 @@ function sprig() {
 }
 /** 잎: 가까이서는 다발 그림을 오려 쓰고, 멀리서는 얼룩만 준다 */
 function leaves(detail: boolean) {
-  const thin = { value: 0 }, material = new THREE.MeshStandardMaterial({ roughness: 1, flatShading: !detail, side: detail ? THREE.DoubleSide : THREE.FrontSide, ...(detail ? { map: sprig(), alphaTest: .4 } : {}) }); material.userData.thin = thin
+  const thin = { value: 0 }, material = new THREE.MeshStandardMaterial({ roughness: 1, side: detail ? THREE.DoubleSide : THREE.FrontSide, ...(detail ? { map: sprig(), alphaTest: .4 } : {}) }); material.userData.thin = thin
   const hash = 'float th(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float tn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(th(i),th(i+vec3(1,0,0)),f.x),mix(th(i+vec3(0,1,0)),th(i+vec3(1,1,0)),f.x),f.y),mix(mix(th(i+vec3(0,0,1)),th(i+vec3(1,0,1)),f.x),mix(th(i+vec3(0,1,1)),th(i+vec3(1,1,1)),f.x),f.y),f.z);}'
   material.onBeforeCompile = shader => {
     shader.uniforms.thin = thin
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 leaf;varying vec2 vLeaf;varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLeaf=leaf;vP=position+vec3(instanceMatrix[3].xz*.37,0.);').replace('#include <color_vertex>', '#include <color_vertex>\nvColor=mix(vec3(.33,.24,.18),vColor*leaf.y,min(leaf.x,1.));')
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nuniform float thin;varying vec2 vLeaf;varying vec3 vP;${hash}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\nif(vLeaf.x>.5){${detail ? 'float n=tn(vP*1.3);if(vLeaf.x>1.5&&fract(vLeaf.y*91.7)<thin||vLeaf.x<1.5&&thin>.1)discard;diffuseColor.rgb*=.78+n*.44;' : 'float n=tn(vP*1.7);if(n<thin*.85)discard;diffuseColor.rgb*=.8+n*.4;'}}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\nif(vLeaf.x>.5){${detail ? 'float n=tn(vP*1.3);if(vLeaf.x>1.5&&fract(vLeaf.y*91.7)<thin||vLeaf.x<1.5&&thin>.1)discard;diffuseColor.rgb*=.78+n*.44;' : 'float n=tn(vP*1.7);if(n<thin*.85)discard;float m=tn(vP*5.);diffuseColor.rgb*=vec3(1.02,1.,.82)*(.23+n*.27+m*.28);'}}`)
   }
   if (detail) { const compile = material.onBeforeCompile; material.onBeforeCompile = (shader, renderer) => { compile.call(material, shader, renderer); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <alphatest_fragment>', 'if(diffuseColor.a<mix(.42,.2,clamp(log2(max(fwidth(vMapUv.x),fwidth(vMapUv.y))*256.)/4.,0.,1.)))discard;') } }
   material.customProgramCacheKey = () => `leaf${detail}`; return material
