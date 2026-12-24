@@ -9,10 +9,10 @@ const HIGH: Point[] = [[-361.4, 304], [-349.5, 304], [-346, 303.8], [-343, 303.7
 /** 칸마다: 풀 단, 계단 통로, 위쪽만 통로(아래는 잔디 비탈), 위쪽만 풀 단 */
 const KIND = ['hedge', 'steps', 'hedge', 'steps', 'lawn', 'lawnsteps', 'lawn', 'lawnsteps', 'lawn', 'steps', 'hedge', 'steps', 'hedge', 'hedge', 'hedge', 'hedge', 'hedge'] as const
 const WALLS = [0, .13, .27, .62, .75, .88], WALK = [.37, .6]
-const WALL = '#a9a59b', CAP = '#bcb8ad', PAVE = '#d3ccbd'
+const WALL = '#918d84', CAP = '#a8a49a', PAVE = '#d3ccbd'
 const at = (i: number, t: number): Point => [LOW[i][0] + (HIGH[i][0] - LOW[i][0]) * t, LOW[i][1] + (HIGH[i][1] - LOW[i][1]) * t]
 /** 단마다 심은 낮은 풀. 높이는 심을 때 단 위로 잡힌다 */
-export const TERRACE_HEDGES = KIND.flatMap((kind, i) => { const rows = kind === 'hedge' ? [-.035, .05, .09, .175, .22, .31, .345, .665, .705, .795, .835, .93] : kind === 'lawn' ? [.665, .705, .795, .835, .93] : []; return rows.map(t => ({ line: [at(i, t), at(i + 1, t)], size: .36, gap: .5 })) })
+export const TERRACE_HEDGES = KIND.flatMap((kind, i) => { const rows = kind === 'hedge' ? [-.035, .05, .09, .175, .22, .31, .345, .665, .705, .795, .835, .93] : kind === 'lawn' ? [.665, .705, .795, .835, .93] : []; return rows.map(t => ({ line: [at(i, t), at(i + 1, t)], size: .29, gap: .5 })) })
 
 /** 종합관 앞 비탈: 콘크리트 벽 여섯 단에 풀을 심고, 가운데로 산책로가 지난다. 동쪽 끝은 계단 쪽으로 둥글게 감는다 */
 export function buildTerrace(b: Builder, field: number, street: (x: number) => number, decks: Deck[], solids: Solid[]) {
@@ -36,5 +36,5 @@ export function buildTerrace(b: Builder, field: number, street: (x: number) => n
     if (!steps && !lawn) b.volume(cell(i, -.075, -.062), field - .1, field + .16, CAP)
   }
   // 운동장과 단 사이 흙길
-  const path: Point[] = [...LOW.slice(1).map(([x, z]): Point => [x, z + (x > -290 ? .2 : .95)]), [-279, 303], [-272.6, 304.4], [-272.2, 317.6], [-346, 321.6], [-349.5, 321.6]]; b.volume(path, field - .05, field + .035, '#c6b292')
+  const path: Point[] = [...LOW.slice(1).map(([x, z]): Point => [x, z + (x > -290 ? .2 : .95)]), [-281.7, 301.4], [-280.4, 313.7], [-271.6, 313.7], [-272.2, 317.6], [-346, 321.6], [-349.5, 321.6]]; b.volume(path, field - .05, field + .035, '#c2b292')
 }

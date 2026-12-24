@@ -97,7 +97,7 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
         const A: Point = [-396.3, 292.2], u: Point = [.99895, -.04578], L = 98.3, D = 18.6, P = 3.3, W = 5.33, x0 = 6.6, R = y + 33.7, turn = -Math.atan2(u[1], u[0]), at = (m: number, d: number): Point => [A[0] + u[0] * m - u[1] * d, A[1] + u[1] * m + u[0] * d]
         const bar = (m: number, d: number, w: number, y0: number, y1: number, t: number, tone: string) => { const [x, z] = at(m, d); b.box(w, y1 - y0, t, x, (y0 + y1) / 2, z, tone, turn) }, quad = (m0: number, m1: number, d0: number, d1: number) => [at(m0, d0), at(m1, d0), at(m1, d1), at(m0, d1)]
         const north = facing(0, -1), WHITE = '#e9e7e2', CREAM = '#dfd3b8', BLUE = '#7f8fa8', low = R - 31.38, mid = R - 8.28; top = R - .9
-        wall(rings, y, top, 'blank', { only: i => !north(i) }); wall(rings, y, low, 'blank', { only: north }); wall(rings, low, mid, 'h-main', { only: north }); wall(rings, mid, top, 'mainwhite', { only: north }); roof(rings, top, '#6f9a78', WHITE, .95)
+        wall(rings, y, top, 'mainend', { only: i => !north(i) }); wall(rings, y, low, 'blank', { only: north }); wall(rings, low, mid, 'h-main', { only: north }); wall(rings, mid, top, 'mainwhite', { only: north }); roof(rings, top, '#6f9a78', WHITE, .95)
         // 남쪽: 위 두 층은 흰 벽, 그 아래는 살구색 띠와 두 층씩 엇갈린 파란 칸
         const face = quad(x0, x0 + W * 16, .02, .2), front = (i: number) => i === 2; wall([face], low, mid, 'h-main', { only: front }); wall([face], mid, R - .1, 'mainwhite', { only: front }); bar(x0 + W * 8, .1, W * 16, R - .1, R, .3, WHITE)
         for (let n = 2; n <= 8; n++) { const sill = low + (n - 2) * P, cross = [0, ...Array.from({ length: 15 }, (_, i) => i + 1).filter(g => n > 2 && (g % 2 ? n % 2 : n % 2 === 0)), 16]

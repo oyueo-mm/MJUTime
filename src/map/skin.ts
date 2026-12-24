@@ -25,6 +25,7 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   studentgrey: { ...punch, wall: '#aca69b', band: '#b7b2a7', glass: '#6fa5a2', roof: '#7fa886', surface: 'plain', bay: 2.55, wide: .53, sill: 1.08, tall: 1.5, deep: .28, pier: .3, slab: .3, floor: 3.42, frame: '#8d8a84' },
   studentgreyblank: { ...punch, wall: '#aca69b', band: '#b7b2a7', glass: '#aca69b', roof: '#7fa886', surface: 'plain', bay: 2.55, wide: .012, sill: 1.08, tall: .01, deep: .28, pier: .3, slab: .3, floor: 3.42, frame: '#8d8a84' },
   clayface: { ...punch, wall: '#b9aa98', band: '#c2b4a2', glass: '#6fa5a2', roof: '#b9aa98', surface: 'plain', bay: 2.55, wide: .53, sill: 1.08, tall: 1.5, deep: .28, pier: .3, slab: .3, floor: 3.42, frame: '#8d8a84' },
+  mainend: { ...punch, wall: '#cdc8bc', band: '#d6d1c6', glass: sky, roof: '#d9dad8', surface: 'panel', wide: 0 },
   mainwhite: { ...strip, wall: '#e9e7e2', band: '#e9e7e2', glass: '#9aa8a4', roof: '#b9b8b0', surface: 'plain', bay: 5.33, wide: .67, sill: 1, tall: 1.76, deep: .25, split: [4, 2], floor: 3.3 },
   mccbrick: { ...strip, wall: '#2f3438', band: '#666d72', glass: '#6d8f9c', roof: '#c9c6bb', surface: 'lace', bay: 2.9, wide: .46, sill: .12, tall: 3.4, deep: .22, pier: .16, split: [1, 3], frame: '#5b6368', floor: 4.05 },
   mccslit: { ...strip, wall: '#73767a', band: '#d9d6cb', glass: '#5a7f84', roof: '#c9c6bb', surface: 'brick', bay: 1.9, wide: .34, sill: .3, tall: 2.6, deep: .3, split: [1, 1] },
@@ -170,7 +171,7 @@ float kRough=.9,kMetal=0.;vec3 kGlow=vec3(0.);
 tint*=vColor;
 #endif
 vec3 wall=kFace(kWall,p,e);
-  if(kKind==9){float n=floor(p.x/max(W,.5)),g=kh(vec2(floor(n/2.)*3.7+1.,id*1.9)),x=W>.5?abs(fract(p.x/W)-.5):.5;vec3 s=g<.24?vec3(.115,.082,.085):g<.46?vec3(.27,.28,.31):vec3(.78,.79,.8);if(g>=.46&&mod(n,2.)<.5)s=mix(vec3(.2,.19,.21),s,smoothstep(-e,e,x-.24));s=mix(vec3(.66,.56,.46),s,step(11.2,p.y));wall*=s;}float low=smoothstep(0.,1.6,p.y-vFoot);
+  if(kKind==9){float n=floor(p.x/max(W,.5)),g=kh(vec2(floor(n/2.)*3.7+1.,id*1.9)),x=W>.5?abs(fract(p.x/W)-.5):.5;vec3 s=g<.2?vec3(.27,.095,.062):g<.42?vec3(.42,.37,.31):vec3(.8,.77,.7);if(g>=.42&&mod(n,2.)<.5)s=mix(vec3(.26,.15,.12),s,smoothstep(-e,e,x-.24));s=mix(vec3(.66,.56,.46),s,step(11.2,p.y));wall*=s;}float low=smoothstep(0.,1.6,p.y-vFoot);
   vec3 c=wall;float cover=0.;
   float row=floor(p.y/kFloor);bool store=shop>.5&&row<.5;
   if(W>.5&&(kWin.x>.01||store)){
