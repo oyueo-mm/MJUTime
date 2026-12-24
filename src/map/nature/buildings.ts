@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { Builder } from '../builder'
 import type { frame, Solid } from '../buildings'
 import type { Place, Point, SkinId } from '../campus'
+import { buildMore } from './more'
 
 type Frame = ReturnType<typeof frame>
 /** 건물 하나를 짓는 손발. buildings.ts가 넘겨준다 */
@@ -84,5 +85,5 @@ export function buildNature(t: Tools): Built | null {
       solids.push({ ring: at(1.04), top: h(17), bottom: h(3.2) }, { ring: at(.94), top: h(4) }); return { base: y, top: h(23.4), roof: h(17) }
     }
   }
-  return null
+  return buildMore(t)
 }
