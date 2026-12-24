@@ -53,7 +53,7 @@ export function buildWorld(campus: CampusId, data: MapData, light: boolean): Wor
   }
   // 계단과 옥상 아래 땅은 바닥 위로 솟지 않게 낮춘다
   const natural = ground.heights.slice()
-  for (const d of decks) for (let j = 0; j < ground.cols; j++) for (let i = 0; i < ground.cols; i++) { const [x, z] = ground.point(i, j); if (within(x, z, d.box) && inRing(x, z, d.ring)) { const k = j * ground.cols + i; ground.heights[k] = Math.min(ground.heights[k], d.at(x, z) - .6) } }
+  for (const d of decks) ground.around(d.ring, 0, (k, [x, z]) => { if (within(x, z, d.box) && inRing(x, z, d.ring)) ground.heights[k] = Math.min(ground.heights[k], d.at(x, z) - .6) })
   const carved = ground.heights.slice(), dug = natural.some((v, i) => v !== carved[i])
 
   const around = town(campus, data, ground, named, street.lanes.filter(l => l.w >= 9 && !l.campus).map(l => l.p), (ring, top) => { blocks.push({ ring, box: boxOf(ring), top, bottom: -1e9 }); outlines.push(ring) }); scene.add(...around)
