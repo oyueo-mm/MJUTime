@@ -91,7 +91,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4
   const level = (x: number, z: number) => { let best = ground.at(x, z); for (const d of decks) if (within(x, z, d.box) && inRing(x, z, d.ring)) best = Math.max(best, d.at(x, z)); return best }
   const yard = furnishYards(campus, level, (ring, at) => { decks.push({ ring, at, box: boxOf(ring) }) }); scene.add(...yard.objects); for (const b of yard.blocks) blocks.push({ ...b, box: boxOf(b.ring) })
   const trees = new Trees(campus, data, street, ground, outlines, built, light, level), { bulbs, poles } = lampMeshes(lamps, ground)
-  scene.add(trees.group, bulbs, poles, ...parkCars(campus, data, ground, built), ...furnish(campus, data, street, ground, (x, z) => built(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))))
+  scene.add(trees.group, bulbs, poles, ...parkCars(campus, data, ground, built, (x, z) => campus === 'nature' && YARDS.nature.clear.some(ring => inRing(x, z, ring))), ...furnish(campus, data, street, ground, (x, z) => built(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))))
 
   const alive = (model?: Model) => !model || model.group.visible
   const floor = (x: number, z: number, from = Infinity) => {

@@ -18,11 +18,11 @@ const SPECIAL: Record<CampusId, { near: Point; w: number; side?: number; mid?: b
 }
 /** 원본 지도에 없는 자연캠퍼스 횡단보도. 항공사진과 거리뷰를 보고 놓았다. */
 const HAND: [number, number, number, number, boolean?][] = [ // x, z, 가로지르는 길이, 줄 길이, 노란 턱
-  [140, -140.5, 11, 4], [150.7, -124, 11, 4], [174, -87, 11, 4], [184.5, -70, 11, 4], [194.5, -52.5, 11, 4], [153, -137, 9, 4],
-  [46, 30, 13.4, 6], [65.5, 17, 12, 3, true], [114, -12, 12, 3, true], [0, 43, 9, 3, true], [174, -152.5, 13, 4], [234, -192.5, 9, 3, true], [265, -190, 8, 3, true], [252, -214, 8, 4], [-19, 37, 7, 3, true], [-280, 225, 7, 4], [204, -35, 11, 3, true],
+  [194.5, -52.5, 11, 4], 
+  [46, 30, 13.4, 6], [65.5, 17, 12, 3, true], [114, -12, 12, 3, true], [0, 43, 9, 3, true], [234, -192.5, 9, 3, true], [265, -190, 8, 3, true], [252, -214, 8, 4], [-19, 37, 7, 3, true], [-280, 225, 7, 4], [204, -35, 11, 3, true],
 ]
 /** 바닥을 손으로 그린 곳. 자동으로 놓는 줄무늬를 넣지 않는다 */
-const DRAWN: Point[][] = [[[36, -376], [100, -376], [112, -196], [92, -186], [60, -200], [36, -290]]]
+const DRAWN: Point[][] = [[[96, -200], [108, -202], [150, -160], [246, -210], [240, -190], [200, -150], [236, 4], [214, -26], [188, -48], [150, -110], [90, -186]], [[-72, -124], [-30, -140], [40, -186], [92, -208], [106, -196], [92, -184], [40, -150], [-30, -96], [-72, -96]], [[36, -376], [100, -376], [112, -196], [92, -186], [60, -200], [36, -290]]]
 const near = (p: Point, a: Point, b: Point) => { const dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / d / d)), x = a[0] + dx * t, z = a[1] + dz * t; return { d: Math.hypot(p[0] - x, p[1] - z), x, z, u: [dx / d, dz / d] as Point } }
 const boxOf = (p: Point[], m: number) => [Math.min(...p.map(q => q[0])) - m, Math.min(...p.map(q => q[1])) - m, Math.max(...p.map(q => q[0])) + m, Math.max(...p.map(q => q[1])) + m]
 
@@ -43,7 +43,7 @@ export function readStreet(campus: CampusId, data: MapData): Street {
   }
   const stops = data.marks.bus.map(([x, z, name]) => { const hit = onto([x, z], 16); return { x, z, yaw: hit ? Math.atan2(hit.x - x, hit.z - z) : 0, name } })
   const words: Street['words'] = [], say = (p: Point, text: string, flip = false) => { const hit = onto(p, 6); if (hit) words.push({ x: hit.x, z: hit.z, u: flip ? [-hit.u[0], -hit.u[1]] : hit.u, text }) }
-  if (campus === 'nature') { say([118, -168], '천천히'); say([215, -15], '30') } else say([-275, 404], '30', true)
+  if (campus === 'nature') { say([215, -15], '30') } else say([-275, 404], '30', true)
   // 거북골로 가운데 울타리
   const median: Point[] = [], fence: Point[] = campus === 'human' ? [[-259, 386], [-290, 412], [-345, 458]].map(p => { const hit = onto(p as Point, 9); return hit ? [hit.x, hit.z] : p as Point }) : []
   return { lanes, crossings, signals, stops, words, median, fence }

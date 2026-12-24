@@ -6,6 +6,7 @@ import { area, inRing, middle, type Ground, type MapData } from './geo'
 import { buildMcc } from './landmarks'
 import { buildLibrary, TERRACE } from './library'
 import { LANE } from './mirae'
+import { buildNature } from './nature/buildings'
 import { plate } from './plate'
 
 /** 걸어 올라갈 수 있는 바닥 */
@@ -87,7 +88,8 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
       if (size > 700 && inRing(...m, ring)) { const q = g.at(.82, .5); if (inRing(...q, ring)) b.add(new THREE.CylinderGeometry(1.5, 1.6, 2.4, 14).translate(q[0], to + 1.3, q[1]), '#d9dcda') }
     } }
     const south = sideOf(f, 0, 1) as 0 | 1, east = sideOf(f, 1, 0) as 0 | 1
-    switch (place.id) {
+    const made = place.campus === 'nature' ? buildNature({ place, rings, b, group, solids, F, y, f, frame, foot, wall, lip, roof, plant, no }) : null
+    if (made) { base = made.base; top = made.top; roofAt = made.roof ?? null } else switch (place.id) {
       case 'h-main': {
         const end = facing(1, 0); wall(rings, y, top, 'h-main', { only: i => !end(i) }); wall(rings, y, top, 'blank', { only: end }); roof(rings, top) // 동쪽 끝은 흰 판벽에 창 한 줄
         const e1 = f.at(1, 0)[0] > f.at(0, 0)[0] ? 1 : 0, t0 = f.at(e1, .3)[1] > f.at(e1, .7)[1] ? .3 : .7; for (let k = 1; k < place.floors; k++) { put(e1, t0, .16, 2.1, 3.6, y + k * F + 1.9, '#4c5b61'); put(e1, t0, .7, .5, 3.9, y + k * F + .75, '#e2e4e1'); put(e1, .5, .06, .07, f.depth, y + k * F, '#b9bdbb') }
