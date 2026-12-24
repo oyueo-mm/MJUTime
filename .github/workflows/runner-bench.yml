@@ -1,5 +1,5 @@
 name: Runner benchmark (temporary)
-# Temporary: map screen tests on the free macOS runner, which has a real GPU. Never merged or deployed.
+# Temporary: map screen tests before and after the faster map start. Never merged or deployed.
 on:
   push:
     branches: ['claude/runner-bench']
@@ -7,20 +7,24 @@ permissions:
   contents: read
 concurrency: runner-bench-e2e
 jobs:
-  mac:
-    runs-on: macos-15
-    timeout-minutes: 25
+  map:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        project: [desktop, mobile]
-        rep: [1, 2]
+        include:
+          - { os: ubuntu-24.04-arm, project: desktop, when: after, ref: 10eb25173a8c92976adb47c7c76672333709888b }
+          - { os: ubuntu-24.04-arm, project: mobile, when: after, ref: 10eb25173a8c92976adb47c7c76672333709888b }
+          - { os: ubuntu-24.04-arm, project: desktop, when: before, ref: e1b8c252854de810c5d996bd24337d73386fda65 }
+          - { os: macos-15, project: desktop, when: after, ref: 10eb25173a8c92976adb47c7c76672333709888b }
+          - { os: macos-15, project: desktop, when: before, ref: e1b8c252854de810c5d996bd24337d73386fda65 }
     steps:
       - uses: actions/checkout@v4
-        with: { persist-credentials: false }
+        with: { persist-credentials: false, ref: '${{ matrix.ref }}' }
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - run: npm ci --no-audit --no-fund && npx playwright install chromium
+      - run: npm ci --no-audit --no-fund && npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
       - run: |
           npx vite build > /dev/null 2>&1
-          s=$(date +%s); npx playwright test tests/map.spec.ts --project=${{ matrix.project }} --reporter=list --trace=off > t.log 2>&1; echo "BENCH ${{ matrix.project }} exit $? $(( $(date +%s)-s ))s"; grep -E '^ +(✓|✘|ok|x|-|[0-9]+ (passed|failed))|Error:' t.log | sed 's/^/BENCH /'
+          s=$(date +%s); npx playwright test tests/map.spec.ts --project=${{ matrix.project }} --reporter=list --trace=off > t.log 2>&1; echo "BENCH ${{ matrix.when }} ${{ matrix.project }} exit $? $(( $(date +%s)-s ))s"; grep -E '^ +(✓|✘|ok|x|-|[0-9]+ (passed|failed))|Error:' t.log | sed 's/^/BENCH /'
