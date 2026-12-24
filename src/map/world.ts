@@ -112,7 +112,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.4
         if (!inside && best >= r) continue
         const d = best || 1e-3, k = (inside ? -1 : 1) * (r + .001) / d; x = px + (x - px) * k; z = pz + (z - pz) * k; moved = true
       }
-      const off = trees.trunk(x, z, r * .6); if (off) { [x, z] = off; moved = true }
+      const off = level > ground.at(x, z) + 9 ? null : trees.trunk(x, z, r * .6); if (off) { [x, z] = off; moved = true }
       if (!moved) break
     }
     return [Math.max(bx0, Math.min(bx1, x)), Math.max(bz0, Math.min(bz1, z))]
