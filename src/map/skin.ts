@@ -112,7 +112,7 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   columns: { ...strip, wall: '#cfc4ab', band: '#d3c9b1', glass: '#5f7f86', roof: '#cfc8b8', surface: 'plain', bay: 4.3, wide: .84, sill: .8, tall: 2.3, deep: .5, pier: .7, slab: .5, split: [3, 1], frame: '#aeb6b5', floor: 3.5 },
   creampanel: { ...punch, wall: '#d2c8b0', band: '#d2c8b0', glass: sky, roof: '#cfc8b8', surface: 'panel', wide: 0 },
   mjstone: { ...punch, wall: '#b4b6b2', band: '#c3c5c0', glass: '#4f5f69', roof: '#d5d7d3', surface: 'panel', bay: 3.1, wide: .42, sill: 1, tall: 1.9, deep: .4, split: [2, 1], frame: '#8b9295', floor: 3.8 },
-  redwall: { ...punch, wall: '#8d6455', band: '#8d6455', glass: sky, roof: '#c9c6bb', surface: 'brick', wide: 0 },
+  redwall: { ...punch, wall: '#a8786a', band: '#a8786a', glass: sky, roof: '#c9c6bb', surface: 'brick', wide: 0 },
   mjgrid: { ...punch, wall: '#eceeea', band: '#f7f8f4', glass: '#7d8f98', roof: '#d5d7d3', surface: 'plain', bay: 2.35, wide: .6, sill: .95, tall: 1.75, deep: .7, pier: .42, slab: .5, split: [2, 1], frame: '#dfe2df', floor: 3.7 },
   /** 길 건너 아파트: 흰 벽에 갈색·회색 세로줄, 아래 네 층은 베이지 돌 */
   tower: { ...punch, wall: '#ffffff', band: '#ffffff', glass: '#6f9496', roof: '#ffffff', surface: 'tower', bay: 3.7, wide: .42, sill: 1, tall: 1.3, deep: .12 },
@@ -197,6 +197,8 @@ vec3 wall=kFace(kWall,p,e);
           if(store){vec2 u=floor(vec2(room.x*1.6,room.y*2.2));glass=mix(kGlass*.5,vec3(.55,.5,.42)*(.5+kh(u+id)*.8),.5*step(room.y,1.9)*fade);}
           w=mix(glass,kFrame,frame);cover=a*(1.-frame);
           float on=store?1.:step(.5,k2);kGlow=mix(vec3(1.,.76,.44),vec3(1.,.92,.76),k)*(.35+.65*k)*(blind>.5?.75:1.)*on*kLamp*cover*(store?1.25:.95);
+          vec3 m=normalize(n+vec3(k-.5,(k2-.5)*.6,k2-.5)*.05),b=reflect(v,m);float line=.05+.13*kn(vec2(atan(b.x,b.z)*7.+id,1.))+.04*kn(vec2(atan(b.x,b.z)*31.,4.)); // 유리에 비친 하늘과 나무
+          vec3 sky=mix(vec3(.6,.7,.76),vec3(.2,.38,.62),smoothstep(0.,.55,b.y));kGlow+=mix(mix(vec3(.2,.22,.2),vec3(.05,.085,.04),smoothstep(-.16,-.02,b.y)),sky,smoothstep(line-.03,line+.04,b.y))*(.2+.6*pow(1.-max(dot(-v,m),0.),3.))*(1.-.55*blind)*(1.-kLamp*.92)*cover;
         }
         c=mix(c,w,a);
       }

@@ -13,9 +13,9 @@ import type { Kit } from './yards'
 export const TERRACE: Point = [-250, 254]
 export const terrace = (y: (x: number, z: number) => number) => y(...TERRACE) + .04
 
-export type Look = 'front' | 'granite' | 'channel' | 'curtain' | 'slats' | 'louvre' | 'rubble' | 'ashlar'
+export type Look = 'front' | 'granite' | 'channel' | 'curtain' | 'slats' | 'louvre' | 'rubble' | 'ashlar' | 'field'
 /** 벽지 한 장이 덮는 너비와 높이(m) */
-const SIZE: Record<Look, [number, number]> = { front: [5.2, 6.8], granite: [6, 3], channel: [2.4, 4.4], curtain: [2.6, 3.6], slats: [1.6, 3], louvre: [2, .9], rubble: [2.4, 2.4], ashlar: [3, 3] }
+const SIZE: Record<Look, [number, number]> = { front: [5.2, 6.8], granite: [6, 3], channel: [2.4, 4.4], curtain: [2.6, 3.6], slats: [1.6, 3], louvre: [2, .9], rubble: [2.4, 2.4], ashlar: [3, 3], field: [5, 5] }
 const papers = new Map<Look, THREE.MeshStandardMaterial>()
 function paper(look: Look) {
   const known = papers.get(look); if (known) return known
@@ -32,6 +32,12 @@ function paper(look: Look) {
     for (let i = 0; i < 4; i++) box(i * n / 4, 0, 4, n, '#5d6b69'); for (const y of [0, .3, .55, .985]) box(0, n * y, n, 4, '#5d6b69'); box(n / 4 + 8, n * .56, n / 8, n * .12, '#4d6160') }
   else if (look === 'slats') for (let i = 0; i < 16; i++) { box(i * 16, 0, 16, n, `hsl(${8 + r() * 8} ${38 + r() * 8}% ${22 + r() * 9}%)`); box(i * 16, 0, 5, n, '#2a1815') }
   else if (look === 'louvre') for (let i = 0; i < 6; i++) { const h = n / 6; box(0, i * h, n, h, '#d2cbb9'); box(0, i * h, n, h * .28, '#efe9da'); box(0, i * h + h * .74, n, h * .26, '#7d776a') }
+  else if (look === 'field') { // 이끼 낀 검은 막돌
+    c.width = c.height = 512; const N = 512, K = 17, spots = Array.from({ length: K * K }, (_, i) => [(i % K + .1 + r() * .8) * N / K, (Math.floor(i / K) + .1 + r() * .8) * N / K, r(), r()]), shot = p.createImageData(N, N)
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let a = 1e9, e = 1e9, near = spots[0]; const I = Math.floor(x / N * K), J = Math.floor(y / N * K)
+      for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const q = spots[(J + dj + K) % K * K + (I + di + K) % K], dx = x - q[0] - Math.floor((I + di) / K) * N, dy = (y - q[1] - Math.floor((J + dj) / K) * N) * 1.25, d = Math.hypot(dx, dy); if (d < a) { e = a; a = d; near = q } else if (d < e) e = d }
+      const gap = e - a, v = gap < 2.6 ? 40 : (72 + near[2] * 48) * (gap < 8 ? .8 : 1) * (.93 + r() * .14), moss = near[3] > .8 ? .95 : 1, i = (y * N + x) * 4; shot.data[i] = v * 1.02 * moss; shot.data[i + 1] = v; shot.data[i + 2] = v * .95 * moss; shot.data[i + 3] = 255 }
+    p.putImageData(shot, 0, 0) }
   else { const rough = look === 'rubble'; box(0, 0, n, n, rough ? '#c9bea8' : '#b9b2a2'); if (rough) for (let j = -1; j < 9; j++) for (let i = -1; i < 5; i++) { const x = (i + (j % 2 ? .5 : 0)) * n / 4, y = j * n / 8, tone = `hsl(${32 + r() * 8} ${10 + r() * 8}% ${50 + r() * 16}%)`; p.fillStyle = tone; p.beginPath(); p.moveTo(x + n / 8, y + 4); p.lineTo(x + n / 4 - 4, y + n / 8); p.lineTo(x + n / 8, y + n / 4 - 4); p.lineTo(x + 4, y + n / 8); p.closePath(); p.fill() }
     else for (let j = 0; j < 8; j++) for (let i = 0; i < 5; i++) { const w = n / 5, h = n / 8, tall = (i + j) % 3 === 0; box(i * w + 2, j * h + 2, w - 4 - (tall ? w * .35 : 0), h - 4, `hsl(40 ${12 + r() * 6}% ${74 + r() * 9}%)`); if (tall) box(i * w + w * .67, j * h + 2, w * .3, h - 4, `hsl(38 12% ${70 + r() * 9}%)`) } }
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12
