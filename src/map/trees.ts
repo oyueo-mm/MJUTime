@@ -41,7 +41,7 @@ export class Trees {
     if (t.kind === 4) c.setHSL(.27 + h * .06, .38, .2 + h * .08); else if (t.kind === 5) c.setHSL(.33 + h * .05, .3, .2 + h * .06); else if (t.kind === 3 || t.kind === 6) c.setHSL(.3 + h * .05, .28, .2 + h * .07); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
     else if (season === 'spring') { if (t.kind === 1) c.setHSL(.95 + h * .02, .62, .84 + h * .06); else c.setHSL(.23 + h * .04, .42, .4 + h * .08) }
     else if (season === 'autumn') { if (t.kind === 2) c.setHSL(.125 + h * .02, .8, .47 + h * .06); else if (t.kind === 1) c.setHSL(.02 + h * .05, .6, .36 + h * .08); else c.setHSL(.04 + h * .13, .52, .34 + h * .08) }
-    else c.setHSL((t.kind === 2 ? .258 : .27) + h * .045, .42, .205 + h * .09)
+    else c.setHSL((t.kind === 2 ? .258 : .27) + h * .045, .42, (t.kind === 2 ? .235 : .205) + h * .09)
     mesh.setColorAt(at, c)
   }
   setSeason(season: Season) {
