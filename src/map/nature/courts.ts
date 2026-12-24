@@ -1,4 +1,4 @@
-import * as THREE from 'three'
+import { net } from './net'
 import type { Point } from '../campus'
 import type { Kit, Yard } from '../yards'
 import { bars, grove, line, row } from './draw'
@@ -25,7 +25,7 @@ export const courts: Partial<Yard> = {
     ...bars([114, -295], [114, -258], [4.8, 0], 15, .12), ...bars([152.4, -291], [141, -250], [-4.8, -1.4], 17, .12), ...bars([124.4, -309.6], [124.4, -299.4], [3.4, 0], 10, .5),
   ],
   clear: [GROUND, TANK, [[234, -270], [243, -270], [246, -262], [248, -240], [248, -230], [238, -230]], [[250, -277], [264, -277], [258, -258], [257, -240], [260, -218], [249, -218]], [[-65, 212], [2, 264], [-25, 302], [-54, 331], [-92, 302], [-90, 244]]], trees: [...row([-62, 216.4], [-4.4, 261.4], 26, 5, 1.05), ...row([-3.6, 265.6], [-24, 292.6], 11, 5, 1), ...row([-84, 304.6], [-55, 327.6], 13, 5, .9), ...grove([[112, -214], [126, -224], [136, -212.5], [180, -199.5], [206, -200], [226, -206], [236, -204], [214, -188], [190, -172], [176, -166], [164, -172], [150, -186], [132, -200]], 5, [7, 0, 8, 0, 7, 3], 1.3), ...row([152, -298.6], [222, -279], 11, 7, 1.7), ...grove([[218, -232], [226, -231], [234, -232], [242, -230], [241, -218], [234, -212], [224, -212], [216, -218]], 4.6, [0, 1, 7, 3], 1.15), [245, -246, 1, 1.75], [243.4, -238.6, 1, 1.4], [238.4, -265, 0, 1.2], [230, -266, 7, 1.2], ...row([227.6, -248], [229.8, -237], 4, 4, 1.35), ...row([111, -297], [112, -260], 9, 7, 1.15)],
-  hedges: [{ line: [[232, -262.6], [240.6, -263.8], [241.6, -266]], size: 1.5 }, { line: [[242.6, -247.4], [244, -240], [244.4, -234]], size: 1.2 }, { line: [[229.6, -202.6], [228.4, -204.6], [236, -210.4], [237.6, -208.4], [229.6, -202.6]], size: 1 }, { line: [[158, -299.4], [206, -285.2]], size: .8 }],
+  hedges: [{ line: [[232, -262.6], [240.6, -263.8], [241.6, -266]], size: 1.5 }, { line: [[241.6, -266], [241, -270.4], [237, -276], [231, -280]], size: 1.4 }, { line: [[242.6, -247.4], [244, -240], [244.4, -234]], size: 1.2 }, { line: [[229.6, -202.6], [228.4, -204.6], [236, -210.4], [237.6, -208.4], [229.6, -202.6]], size: 1 }, { line: [[158, -299.4], [206, -285.2]], size: .8 }],
   build: k => {
     // 물탱크 건물: 길 쪽은 흰 벽에 철문과 창, 지붕은 풀밭
     { const g = Math.min(...TANK.map(p => k.y(...p))), top = k.y(...TANK[1]) + 3.4, put = (i: number, m: number, w: number, y0: number, y1: number, t: number, tone: string) => { const a = TANK[i], c = TANK[(i + 1) % 4], d = Math.hypot(c[0] - a[0], c[1] - a[1]), u: Point = [(c[0] - a[0]) / d, (c[1] - a[1]) / d]; k.b.box(w, y1 - y0, t, a[0] + u[0] * m, (y0 + y1) / 2, a[1] + u[1] * m, tone, -Math.atan2(u[1], u[0])) }, low = k.y(238.6, -254)
@@ -33,9 +33,7 @@ export const courts: Partial<Yard> = {
       put(1, 6.6, 2.6, low - .1, low + 2.4, .16, '#b9c1c4'); put(1, 6.6, .06, low, low + 2.4, .2, '#868e91'); put(1, 2.6, 1.7, low + 1.1, low + 2.2, .16, '#4a5a63'); put(1, 2.6, 1.9, low + 1, low + 1.1, .24, '#eceeeb') }
     // 농구장에서 이어지는 흰 지붕 길
     { const y = k.y(225, -235); k.b.box(2.6, .2, 4, 225.2, y + 2.7, -235, '#f0f1ef', -.2); k.b.box(7, .16, 1, 220.4, y + 2.6, -233.6, '#f0f1ef', .24); for (const [x, z] of [[224.4, -236.4], [226, -233.6], [221.6, -233.9], [217.6, -232.9]]) k.b.box(.12, 2.8, .12, x, k.y(x, z) + 1.3, z, '#c9cdcc') }
-    // 울타리에 친 초록 그물
-    { const v: number[] = []; for (const ring of [[...TENNIS, TENNIS[0]], FUTSAL, ...WEST]) for (let i = 1; i < ring.length; i++) { const [a, c] = [ring[i - 1], ring[i]], ya = k.y(...a), yc = k.y(...c), p = [[a[0], ya + .1, a[1]], [c[0], yc + .1, c[1]], [c[0], yc + 2.9, c[1]], [a[0], ya + 2.9, a[1]]]; for (const j of [0, 1, 2, 0, 2, 3]) v.push(...p[j]) }
-      const net = new THREE.BufferGeometry(); net.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); net.computeVertexNormals(); k.out.push(new THREE.Mesh(net, new THREE.MeshStandardMaterial({ color: '#4fae7c', transparent: true, opacity: .38, side: THREE.DoubleSide, depthWrite: false, roughness: 1 }))) }
+    net(k, [[...TENNIS, TENNIS[0]], FUTSAL, ...WEST], 2.9, '#4fae7c', .38)
     k.fence([...TENNIS, TENNIS[0]], 3.4, FENCE, 2.6); k.fence(FUTSAL, 3.4, FENCE, 2.6)
     k.fence([[206, -276.4], [226.4, -270.4]], 3, FENCE, 2.6); for (const n of NETS) { const m: Point = [(n[0][0] + n[1][0]) / 2, (n[0][1] + n[1][1]) / 2]; k.fence([[m[0] + 1.1, m[1] - 3.6], [m[0] - 1.1, m[1] + 3.6]], 1.1, '#dfe3e2', 7.2) }
     for (const ring of WEST) k.fence(ring, 3, FENCE, 2.8)
