@@ -65,8 +65,8 @@ export const adminColumns = (): Point[][] => COLS.map((_, i) => { const p = out(
 export const adminArcade: Point[] = band(COLS, recess)
 
 /** 두 단 돌담. 아랫담은 보도 옆, 윗담은 앞길 옆 */
-const LOWER: Point[] = [[-204.4, 325.4], [-199, 321.6], [-194, 317.9], [-188, 313], [-181.6, 307.4], [-175, 301.7], [-165, 293], [-155, 284.2], [-145, 275.5], [-139.6, 270.8], [-137.6, 268.2], [-137, 264], [-137, 257.6]]
-const UPPER: Point[] = [[-207.6, 317], [-203.4, 316], [-199.2, 314.8], [-195, 313.6], [-189.6, 311.8], [-183, 306.8], [-175.9, 300.7], [-165.8, 291.9], [-155.8, 283.1], [-145.8, 274.4], [-140.8, 270], [-139, 267.4], [-138.4, 264], [-138.4, 257.6]]
+const LOWER: Point[] = [[-207.6, 329.6], [-205.4, 330.2], [-203.4, 328.6], [-202, 325.8], [-199, 321.6], [-194, 317.9], [-188, 313], [-181.6, 307.4], [-175, 301.7], [-165, 293], [-155, 284.2], [-145, 275.5], [-139.6, 270.8], [-137.6, 268.2], [-137, 264], [-137, 257.6]]
+const UPPER: Point[] = [[-206.4, 328.9], [-204.2, 326.6], [-202.6, 322.6], [-201, 318.4], [-199.2, 314.8], [-195, 313.6], [-189.6, 311.8], [-183, 306.8], [-175.9, 300.7], [-165.8, 291.9], [-155.8, 283.1], [-145.8, 274.4], [-140.8, 270], [-139, 267.4], [-138.4, 264], [-138.4, 257.6]]
 
 /** 행정동 둘레: 앞길, 돌담, 동쪽 계단과 쉼터, 북쪽 마당의 카페와 데크 */
 export function humanAdmin(k: Kit) {
@@ -77,20 +77,22 @@ export function humanAdmin(k: Kit) {
   const edge = out(COLS, 6.35).slice(0, 7).concat(out(COLS, 6.75).slice(7, 12)), lane = band(out(COLS, .1).slice(0, 12), edge); const end: Point[] = [[-168.2, 285.3], [-164.1, 290.3], [-160.4, 287.1], [-159.5, 285.3]]; b.volume(end, L - 1.2, L + .025, '#6d7073'); k.deck(end, () => L + .03); b.volume(lane, L - 1.2, L + .03, '#6d7073'); k.deck(lane, () => L + .03)
   for (const d of [.42, 5.85]) { const line = out(COLS, d).slice(0, d < 1 ? 10 : 12); for (let i = 1; i < line.length; i++) b.add(slab(line[i - 1], line[i], .13, [L + .03, L + .03], [L + .042, L + .042]), '#d9a93a') }
 
-  // 돌담 높이. 서쪽 끝은 길과 만나며 낮아진다
-  const west = (p: Point) => Math.max(0, Math.min(1, (p[0] + 208) / 14)), shelf = (p: Point) => { const g = walk(...p), f = west(p); return Math.min(g + .25 + 1.05 * f, L + .1) }, crest = (p: Point) => p[0] < -170 ? L + .12 : p[0] > -160 ? P + .3 : L + .12 + (P + .18 - L) * (p[0] + 170) / 10
+  // 돌담 높이. 서쪽 끝은 소나무 화단 담으로 이어지고, 그 앞에 둥근 낮은 단이 나온다
+  const shelf = (p: Point) => Math.min(walk(...p) + (p[0] < -200 ? 1.1 : 1.3), L + .1), crest = (p: Point) => p[0] < -170 ? L + .12 + .45 * Math.max(0, Math.min(1, (-p[0] - 199) / 4)) : p[0] > -160 ? P + .3 : L + .12 + (P + .18 - L) * (p[0] + 170) / 10
   sheets.band(LOWER, p => walk(...p) - 1, shelf, 'granite'); sheets.band(UPPER, () => L - 3.4, crest, 'granite')
   const near = (p: Point) => LOWER.reduce((best, q) => span(p, q) < span(p, best) ? q : best, LOWER[0])
   for (let i = 1; i < LOWER.length; i++) b.add(slab(LOWER[i - 1], LOWER[i], .4, [shelf(LOWER[i - 1]) - .02, shelf(LOWER[i]) - .02], [shelf(LOWER[i - 1]) + .04, shelf(LOWER[i]) + .04]), STONE)
   for (let i = 1; i < UPPER.length; i++) {
     const a = UPPER[i - 1], c = UPPER[i]; b.add(slab(a, c, .5, [crest(a) - .02, crest(c) - .02], [crest(a) + .05, crest(c) + .05]), '#a3a29c'); k.solid((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, span(a, c), .5, turn(a, c), Math.max(crest(a), crest(c)), L - 4)
     // 두 담 사이 흙
-    const p = LOWER[Math.min(LOWER.length - 1, Math.max(0, i - 2))], q = LOWER[Math.min(LOWER.length - 1, i - 1)], y = (v: Point) => shelf(near(v)) - .06; k.face([[p[0], y(p), p[1]], [q[0], y(q), q[1]], [c[0], y(c), c[1]], [a[0], y(a), a[1]]], '#5f6440'); k.deck([p, q, c, a], () => (y(p) + y(q)) / 2)
+    const p = LOWER[i - 1], q = LOWER[i], y = (v: Point) => shelf(near(v)) - .06; k.face([[p[0], y(p), p[1]], [q[0], y(q), q[1]], [c[0], y(c), c[1]], [a[0], y(a), a[1]]], '#5f6440'); k.deck([p, q, c, a], () => (y(p) + y(q)) / 2)
   }
   for (let i = 1; i < LOWER.length; i++) { const a = LOWER[i - 1], c = LOWER[i]; k.solid((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, span(a, c), .4, turn(a, c), Math.max(shelf(a), shelf(c)), L - 6) }
+  // 소나무 화단과 앞길 사이 풀밭
+  { const lawn: Point[] = [[-205.6, 321.6], [-204.6, 326.2], ...UPPER.slice(1, 5), [-203.4, 316], [-207.6, 317]]; b.volume(lawn, L - 2, L + .1, '#7f9a55'); k.deck(lawn, () => L + .1) }
   // 담 위 난간과 흙단
-  rail(UPPER.slice(1, 8).map((p): Point => p), p => crest(p) + .04, 1)
-  const back: Point[] = [[-158.6, 285.55], ...UPPER.slice(8)], bed = band(out(back, .2), out(back, 2.7)); { const dirt: Point[] = [[-172.2, 296.9], [-165.8, 291.4], [-158.4, 285], [-159.2, 284.9], [-160.4, 286.9], [-165.4, 290.2], [-171.6, 295.4]]; b.volume(dirt, L - 1.2, L + .045, '#b09a74'); k.deck(dirt, () => L + .045) } b.volume(bed, L - 1, P + .12, '#76804c'); k.deck(bed, () => P + .12); rail(out(UPPER.slice(7), .5), () => P + .12, 1.05)
+  rail(UPPER.slice(6, 10).map((p): Point => p), p => crest(p) + .04, 1)
+  const back: Point[] = [[-158.6, 285.55], ...UPPER.slice(10)], bed = band(out(back, .2), out(back, 2.7)); { const dirt: Point[] = [[-172.2, 296.9], [-165.8, 291.4], [-158.4, 285], [-159.2, 284.9], [-160.4, 286.9], [-165.4, 290.2], [-171.6, 295.4]]; b.volume(dirt, L - 1.2, L + .045, '#b09a74'); k.deck(dirt, () => L + .045) } b.volume(bed, L - 1, P + .12, '#76804c'); k.deck(bed, () => P + .12); rail(out(UPPER.slice(9), .5), () => P + .12, 1.05)
 
   // 앞길 끝의 낮은 네 단. 단 폭이 넓다
   const face = (z: number) => -168.35 - (285.5 - z) * .795
