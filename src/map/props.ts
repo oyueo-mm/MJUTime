@@ -30,12 +30,14 @@ export function furnish(campus: CampusId, data: MapData, street: Street, ground:
       b.add(rod(.12, 6.4, px, py, pz, .16), '#b9bec0'); b.box(.12, .12, arm, px - v[0] * s * arm / 2, py + 6.1, pz - v[1] * s * arm / 2, '#b9bec0', Math.atan2(v[0], v[1])); bulb(px - v[0] * s * arm, py + 5.85, pz - v[1] * s * arm, face, ['#e0402f', '#e8b53a', '#2fc46b'], 0, false)
     }
   }
-  // 정류장
+  // 정류장: 벽은 비치는 유리
+  const panes: THREE.BufferGeometry[] = []
   for (const s of street.stops) {
     if (!free(s.x, s.z)) continue; const y = at(s.x, s.z), c = Math.cos(s.yaw), n = Math.sin(s.yaw), put = (a: number, d: number): Point => [s.x + c * a + n * d, s.z - n * a + c * d]
     const [px, pz] = put(2.6, 0); b.add(rod(.06, 3, px, y, pz), '#6c7478'); b.box(.75, .75, .07, px, y + 2.7, pz, '#1d5fd1', s.yaw)
-    for (const a of [-1.9, 1.9]) { const [x, z] = put(a, -.9); b.box(.1, 2.5, .1, x, y + 1.25, z, '#4a5257', s.yaw) } { const [x, z] = put(0, -.5); b.box(4.4, .12, 1.7, x, y + 2.55, z, '#4a5257', s.yaw) } { const [x, z] = put(0, -1); b.box(4, 1.7, .05, x, y + 1.35, z, '#8cc0c4', s.yaw) } { const [x, z] = put(0, -.6); b.box(2.6, .1, .45, x, y + .48, z, '#a87950', s.yaw) }
+    for (const a of [-1.9, 1.9]) { const [x, z] = put(a, -.9); b.box(.1, 2.5, .1, x, y + 1.25, z, '#4a5257', s.yaw) } { const [x, z] = put(0, -.5); b.box(4.4, .12, 1.7, x, y + 2.55, z, '#4a5257', s.yaw) } { const [x, z] = put(0, -1); panes.push(new THREE.BoxGeometry(4, 1.7, .04).rotateY(s.yaw).translate(x, y + 1.35, z)) } for (const a of [-1.9, 1.9]) { const [x, z] = put(a, -.5); panes.push(new THREE.BoxGeometry(.04, 1.7, .9).rotateY(s.yaw).translate(x, y + 1.35, z)) } { const [x, z] = put(0, -.6); b.box(2.6, .1, .45, x, y + .48, z, '#a87950', s.yaw) }
   }
+  if (panes.length) out.push(new THREE.Mesh(mergeGeometries(panes), new THREE.MeshStandardMaterial({ color: '#a9cdd0', transparent: true, opacity: .32, roughness: .2, depthWrite: false })))
   // 거북골로 가운데 울타리: 검정·노랑 기둥
   for (const [p, q] of street.fence) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), a = -Math.atan2(q[1] - p[1], q[0] - p[0]), n = Math.floor(d / 2); for (let k = 0; k <= n; k++) { const x = p[0] + (q[0] - p[0]) * k / n, z = p[1] + (q[1] - p[1]) * k / n, y = at(x, z); b.add(rod(.07, .85, x, y, z), '#2a2c2e'); for (const h of [.35, .62]) b.add(rod(.075, .12, x, y + h, z), '#e3b52f'); if (k < n) for (const h of [.4, .72]) b.box(d / n, .05, .05, x + (q[0] - p[0]) / n / 2, at(x, z) + h, z + (q[1] - p[1]) / n / 2, '#33373a', a) } }
   // 긴 의자
