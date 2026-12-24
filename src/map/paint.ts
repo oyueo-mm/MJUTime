@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { CampusId, Point } from './campus'
 import { inRing, middle, type MapData } from './geo'
 import { shift, type Street } from './street'
+import { LANES, LETTERS, TURF } from './nature/track'
 import { HILLS, WOODS } from './nature/woods'
 import { grate } from './avenue'
 import { YARDS, type Floor } from './yards'
@@ -134,8 +135,10 @@ export class Painter {
     if (fine) this.wear(c, drive.map(l => l.p))
     if (street.median.length && seen(street.median)) { line(street.median, .9, '#c9c5bb', true); fill(street.median, fine ? pattern('brick') : FLAT.brick) }
     for (const a of data.areas) if (a.k === 'water' && seen(a.p)) { fill(a.p, '#5d7f7c'); line(a.p, 2.2, '#a39c82', true) }
-    for (const a of data.areas) if (a.k === 'track' && seen(a.p)) { fill(a.p, '#a9574c'); const m = middle(a.p); for (const k of [.985, .962, .939, .916, .893]) line(a.p.map(([x, z]): Point => [m[0] + (x - m[0]) * k, m[1] + (z - m[1]) * k]), .09 + cell * .5, '#f1ede4cc', true) }
+    for (const a of data.areas) if (a.k === 'track' && seen(a.p)) { fill(a.p, '#a9574c'); for (const lane of LANES) line(lane, .09 + cell * .4, '#f1ede4cc', true) }
+    if (campus === 'nature') for (const ring of TURF) fill(ring, '#4f8f46')
     for (const a of open) if (!bowl.includes(a)) court(c, a.p, a.s)
+    if (campus === 'nature' && seen([LETTERS.at])) { const { at, u, text } = LETTERS; c.save(); c.translate(...at); c.rotate(Math.atan2(u[1], u[0])); c.fillStyle = '#eef0ea'; c.font = '700 5.4px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 0, .2); c.restore() }
     // 건물 발치의 그늘
     for (const ring of this.buildings) if (seen(ring)) for (const [width, alpha] of [[4, .06], [2, .09], [.8, .14]]) line(ring, width, `rgba(35,38,36,${alpha})`, true)
   }

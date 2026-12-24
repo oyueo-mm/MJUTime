@@ -44,7 +44,7 @@ export class Trees {
     else if (season === 'autumn') { if (t.kind === 2 || t.kind === 9) c.setHSL(.125 + h * .02, .8, .47 + h * .06); else if (t.kind === 1) c.setHSL(.02 + h * .05, .6, .36 + h * .08); else c.setHSL(.04 + h * .13, .52, .34 + h * .08) }
     else if (t.kind === 8) c.setHSL(.245 + h * .035, .46, .33 + h * .08)
     else if (t.kind === 9) c.setHSL(.248 + h * .035, .48, .32 + h * .09)
-    else c.setHSL((t.kind === 2 ? .245 : t.kind === 7 ? .262 : .25) + h * .055, t.kind === 7 ? .4 : .43, (t.kind === 2 ? .285 : .245) + h * .095)
+    else c.setHSL((t.kind === 2 ? .245 : t.kind === 7 ? .262 : .25) + h * .055, t.kind === 7 ? .36 : .43, (t.kind === 2 ? .285 : t.kind === 7 ? .205 : .245) + h * .095)
     mesh.setColorAt(at, c)
   }
   setSeason(season: Season) {
@@ -134,9 +134,9 @@ function shape(name: Kind, detail: boolean, rough = false): THREE.BufferGeometry
   if (rough) return kind === 3 ? mergeGeometries([blob(2.1, .1, 6.6, 0, .95, 1)]) : mergeGeometries([blob(2.7, .3, 4.6, 0, .95, 1.05)])
   if (kind === 4) return join(detail ? [blob(.95, 0, .75, 0, 1, .95), blob(.6, .5, .6, .4, .92), blob(.6, -.5, .55, -.35, .9)] : [blob(1, 0, .75, 0, 1)])
   if (kind === 5) return join([trunk(.12, .8), blob(.95, 0, 1.3, 0, .9, 1.1), blob(.8, 0, 2.4, 0, .97, 1.2), blob(.55, 0, 3.5, 0, 1.03, 1.35), blob(.28, 0, 4.4, 0, 1.08, 1.6)])
-  if (kind === 7) return join(detail
-    ? [bent(.15, 12, .05), ...[4.4, 5.1, 5.9, 6.8, 7.8, 8.8].flatMap((h, i) => [limb(0, h, 0, 1.7 - i * .18, 1.05, i * 2.4), limb(0, h + .3, 0, 1.6 - i * .17, 1, i * 2.4 + 2.7)]), blob(.9, .6, 5, .3, .86, .7), blob(.9, -.6, 5.5, -.4, .9, .75), blob(.95, .1, 6.5, .4, .94, .9), blob(.8, .4, 7.5, -.4, .97, .95), blob(.75, -.4, 8.4, .2, 1, 1), blob(.62, .15, 9.6, 0, 1.03, 1.2), blob(.45, 0, 10.9, 0, 1.08, 1.4), blob(.25, 0, 12, 0, 1.1, 1.8)]
-    : [mark(new THREE.CylinderGeometry(.08, .15, 7, 4, 1, true).translate(0, 3.5, 0), 0, 1), blob(1.35, 0, 5.9, 0, .88, 1.1), blob(1.05, .1, 7.9, 0, .97, 1.35), blob(.6, 0, 10.4, 0, 1.05, 2)])
+  if (kind === 7) return join(detail // 메타세쿼이아: 곧은 줄기에 아래가 넓은 뾰족한 원뿔
+    ? [bent(.17, 12, .03), ...[3.4, 4.2, 5.1, 6, 7, 8].flatMap((h, i) => [limb(0, h, 0, 1.9 - i * .22, 1.2, i * 2.4), limb(0, h + .3, 0, 1.8 - i * .22, 1.15, i * 2.4 + 2.7)]), ...[0, 1, 2].map(i => blob(.9, Math.cos(i * 2.1) * .95, 4 + i * .25, Math.sin(i * 2.1) * .95, .84, .8)), ...[0, 1, 2].map(i => blob(.8, Math.cos(i * 2.1 + 1) * .72, 5.6 + i * .25, Math.sin(i * 2.1 + 1) * .72, .9, .9)), ...[0, 1].map(i => blob(.74, Math.cos(i * 3.1) * .45, 7.2 + i * .35, Math.sin(i * 3.1) * .45, .96, 1)), blob(.72, 0, 8.6, 0, 1, 1.1), blob(.52, 0, 9.9, 0, 1.03, 1.3), blob(.32, 0, 11.1, 0, 1.07, 1.6), blob(.16, 0, 12.2, 0, 1.1, 2)]
+    : [mark(new THREE.CylinderGeometry(.08, .17, 6, 4, 1, true).translate(0, 3, 0), 0, 1), blob(1.65, 0, 4.8, 0, .84, .85), blob(1.3, 0, 6.7, 0, .93, 1.15), blob(.85, 0, 8.8, 0, 1, 1.5), blob(.4, 0, 11, 0, 1.07, 2.6)])
   if (kind === 6) return join([trunk(.2, 3.2), ...(detail ? [limb(0, 1.7, 0, 2.6, 1.1, 0), limb(0, 1.9, 0, 2.5, 1, 2.1), limb(0, 2.1, 0, 2.4, 1, 4.2)] : []), blob(1.6, 0, 3.6, 0, 1, .42), blob(1.45, 2, 2.9, .3, .92, .36), blob(1.35, -1.2, 3, 1.7, .9, .38), blob(1.35, -1, 2.8, -1.8, .9, .38), blob(1, .9, 4.2, -.4, 1.05, .45)])
   if (kind === 3) { // 소나무: 붉은 줄기, 위쪽에 모인 잎
     if (detail) return join([bent(.15, 7.4, .35, 2), ...fork(5, 1.9, 1.05, .05, 5), blob(1.7, .3, 7.8, 0, 1.05, .45), blob(1.4, 1.6, 6.8, .6, .95, .38), blob(1.45, -1.4, 6.5, -.6, .92, .38), blob(1.2, .3, 5.7, -1.6, .85, .38), blob(1.05, -.5, 5.2, 1.6, .85, .36)])
