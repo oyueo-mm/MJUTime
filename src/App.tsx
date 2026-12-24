@@ -18,7 +18,7 @@ const TIMES: [Time, string, typeof Sun][] = [['day', '낮', Sun], ['dusk', '노�
 const SEASONS: [Season, string, typeof Sun][] = [['spring', '봄', Flower2], ['summer', '여름', TreeDeciduous], ['autumn', '가을', Leaf], ['winter', '겨울', Snowflake]]
 const ICONS: Record<string, typeof Sun> = { food: Utensils, cafe: Coffee, store: Store, read: BookOpen, bank: Landmark, copy: Printer, dorm: BedDouble }
 const FIRST = 1971, NOW = new Date().getFullYear(), touch = matchMedia('(pointer: coarse)').matches
-declare global { interface Window { __MAP__?: () => ReturnType<Engine['debug']> } }
+declare global { interface Window { __MAP__?: () => ReturnType<Engine['debug']>; __CLIMB__?: () => ReturnType<Engine['climb']> } }
 
 const saved = (key: string) => { try { return localStorage.getItem(key) } catch { return null } }
 const save = (key: string, value: string) => { try { localStorage.setItem(key, value) } catch { /* 저장이 막힌 브라우저 */ } }
@@ -73,7 +73,7 @@ export default function App() {
     let created: Engine
     try { created = open(lite.current) } catch (error) { if (lite.current) { fail(error); return } try { lite.current = true; created = open(true) } catch (again) { fail(again); return } }
     engine.current = created; created.setTime(timeNow.current); created.setSeason(seasonNow.current)
-    window.__MAP__ = () => created.debug(); if (import.meta.env.DEV) Object.assign(window, { __ENGINE__: created })
+    window.__MAP__ = () => created.debug(); window.__CLIMB__ = () => created.climb(); if (import.meta.env.DEV) Object.assign(window, { __ENGINE__: created })
     return () => { clearTimeout(timer); created.dispose(); engine.current = null; delete window.__MAP__ }
   }, [round])
   useEffect(() => {

@@ -50,11 +50,11 @@ export class Walker {
     if (!tx && !tz && this.speed < .05) this.vx = this.vz = 0
     if (this.vx || this.vz) {
       const parts = Math.max(1, Math.ceil(this.speed * dt / .4)), x0 = this.x, z0 = this.z
-      for (let i = 0; i < parts; i++) { const [x, z] = world.push(this.x + this.vx * dt / parts, this.z + this.vz * dt / parts, BODY, this.level), next = world.floor(x, z, this.air ? this.level - .6 : this.level); if (next - this.level > (this.air ? .5 : 1.1)) break; this.x = x; this.z = z; if (this.level - next > .75) this.air = true; if (!this.air) this.level = next }
+      for (let i = 0; i < parts; i++) { const [x, z] = world.push(this.x + this.vx * dt / parts, this.z + this.vz * dt / parts, BODY, this.level), next = world.floor(x, z, this.level); if (next - this.level > 1.1) break; this.x = x; this.z = z; if (this.air && next > this.level) { this.level = next; if (this.vy <= 0) this.land() } if (this.level - next > .75) this.air = true; if (!this.air) this.level = next }
       const gone = Math.hypot(this.x - x0, this.z - z0); this.stride += gone; if (gone < this.speed * dt * .15) { this.vx *= .5; this.vz *= .5 }
     }
     if (this.air) {
-      this.vy = Math.max(-40, this.vy - FALL * dt); this.level += this.vy * dt; const under = world.floor(this.x, this.z, this.level - .6)
+      const under = world.floor(this.x, this.z, this.level - .69); this.vy = Math.max(-40, this.vy - FALL * dt); this.level += this.vy * dt // 떨어지기 전 높이에서 본 바닥. 얇은 단도 지나치지 않는다
       if (this.vy <= 0 && this.level <= under) { this.level = under; this.land() }
     }
     if (this.dip || this.dipping) { this.dipping += (-this.dip * 190 - this.dipping * 19) * dt; this.dip += this.dipping * dt; if (Math.abs(this.dip) < .002 && Math.abs(this.dipping) < .02) this.dip = this.dipping = 0 }

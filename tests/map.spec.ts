@@ -89,6 +89,14 @@ test('지도에서 땅을 누르면 그 자리에서 걷는다', async ({ page }
   await expect(door).toBeVisible(); const { view } = await state(page); await door.click(); await expect.poll(async () => (await state(page)).walking).toBe(true)
   const now = await state(page); expect(now.blocked).toBe(false); expect(Math.hypot(now.camera[0] - view.x, now.camera[2] - view.z)).toBeLessThan(45)
 })
+// 보이는 계단을 모두 찾아 걷기, 달리기, 뛰기로 오르내린다. 새로 지은 계단도 저절로 걸린다
+const KNOWN = { human: [[-312.3, 168.1]], nature: [[235, -4], [237, -1]] } // 아직 못 고친 곳: 공개 지형에서만 막히는 줄, 단 위에 나무가 선 두 줄
+for (const [campus, least] of [['human', 200], ['nature', 500]] as const) test(`계단을 모두 오르내린다: ${campus}`, async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', '걷는 계산은 같다'); test.setTimeout(240_000)
+  await open(page, `#${campus}`); const { flights, fails } = await page.evaluate(() => window.__CLIMB__!())
+  expect(flights.length).toBeGreaterThan(least)
+  expect(fails.filter(f => !KNOWN[campus].some(([x, z]) => Math.hypot(f.at[0] - x, f.at[1] - z) < 2)).map(f => `${f.at.map(v => v.toFixed(1))} ${f.way}`)).toEqual([])
+})
 test('계절과 조작법', async ({ page }) => {
   await open(page); await page.getByRole('button', { name: /^여름/ }).click(); expect((await state(page)).season).toBe('autumn')
   await page.getByRole('button', { name: '조작법' }).click(); const help = page.getByRole('dialog', { name: '조작법' }); await expect(help.getByText('East Asian Buildings')).toBeVisible()

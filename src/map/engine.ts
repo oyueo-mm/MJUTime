@@ -4,7 +4,7 @@ import { LineGeometry } from 'three/addons/lines/LineGeometry.js'
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
 import { byId, campuses, type CampusId, type Point } from './campus'
 import { FAR, Rig, type View } from './controls'
-import { edgeDistance, loadMap } from './geo'
+import { edgeDistance, loadMap, type MapData } from './geo'
 import type { Path } from './route'
 import { MOODS, Sky, type Time } from './sky'
 import type { Season } from './trees'
@@ -38,6 +38,7 @@ export class Engine {
   private last = 0
   private dirty = true
   private selected: string | null = null
+  private data: MapData | null = null
   private walking = false
   private season: Season = 'summer'
   /** 걷기에 들어갈 때 하늘에서 내려오는 움직임 */
@@ -97,7 +98,7 @@ export class Engine {
   async load(campus: CampusId) {
     const ticket = ++this.ticket, data = await loadMap(campus)
     if (ticket !== this.ticket) return false
-    this.clear(); this.campus = campus
+    this.clear(); this.campus = campus; this.data = data
     const world = this.world = buildWorld(campus, data, this.light)
     this.scene.add(world.scene)
     const [x0, z0, x1, z1] = data.box, x = (x0 + x1) / 2, z = (z0 + z1) / 2, y = world.ground.at(x, z)
@@ -411,6 +412,8 @@ export class Engine {
   back(spot: Spot) { if (spot.walk !== this.walking) return; if (spot.walk) { this.drop = null; this.walker.face(spot.yaw, spot.pitch); this.put([spot.x, spot.z]) } else this.fly(spot.pose, true) }
   /** 지금 화면을 그림 파일로 */
   photo() { this.renderer.setPixelRatio(this.full); this.renderer.render(this.scene, this.camera); return new Promise<Blob | null>(done => this.renderer.domElement.toBlob(done, 'image/png')) }
+  /** 시험용: 보이는 계단을 모두 걸어 본다 */
+  async climb() { const { climbAll } = await import('./climb'), { data } = this; const world = this.world!; const out = climbAll(world, this.renderer, data!.site, world.scene.children.filter(o => o.name === 'trees'), campuses[this.campus].gate.at); this.shadows(); return out }
   debug() {
     const w = this.walker, p = this.walking ? new THREE.Vector3(w.x, w.eye, w.z) : this.camera.position
     return { campus: this.campus, models: [...this.world?.models ?? []].filter(([, m]) => m.group.visible).map(([id]) => id), missing: this.world ? [...byId.values()].filter(place => place.campus === this.campus && !this.world!.models.has(place.id)).map(place => place.id) : [], camera: [p.x, p.y, p.z], walking: this.walking, flying: this.rig.flying, yaw: w.yaw, level: w.level, air: w.air, soaring: w.flying, view: { ...this.rig.now }, season: this.season, near: this.near, touring: Boolean(this.tour), time: this.time, ratio: this.renderer.getPixelRatio(), pace: this.pace, route: this.line.children.length > 0, blocked: this.walking && this.world?.blocked(p.x, p.z, w.level), calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles }
