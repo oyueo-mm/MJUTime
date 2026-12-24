@@ -3,7 +3,8 @@ import type { Place, Point, SkinId } from './campus'
 import { Builder, toShape } from './builder'
 import { FLOOR, SKINS, skin } from './skin'
 import { area, inRing, middle, type Ground, type MapData } from './geo'
-import { buildLibrary, buildMcc } from './landmarks'
+import { buildMcc } from './landmarks'
+import { buildLibrary, TERRACE } from './library'
 import { plate } from './plate'
 
 /** 걸어 올라갈 수 있는 바닥 */
@@ -52,7 +53,7 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
   const group = new THREE.Group(), all = rings.flat(), b = new Builder(), look = SKINS[place.skin], decks: Deck[] = [], solids: Solid[] = []; let base: number, top: number, roofAt: number | null = null
   const foot = (p: Point) => ground.at(...p)
   if (place.id === 'h-mcc' || place.id === 'h-library') {
-    const built = place.id === 'h-mcc' ? buildMcc(rings[0], ground) : buildLibrary(rings[0], ground); group.add(...built.meshes); base = built.base; top = built.top; roofAt = built.roof; decks.push(...built.decks); solids.push(...built.solids)
+    const built = place.id === 'h-mcc' ? buildMcc(rings[0], ground) : buildLibrary(rings[0], ground); if (place.id === 'h-library') rings[0] = (built as ReturnType<typeof buildLibrary>).ring; group.add(...built.meshes); base = built.base; top = built.top; roofAt = built.roof; decks.push(...built.decks); solids.push(...built.solids)
   } else {
     const levels = all.map(p => foot(p)), low = Math.min(...levels), high = Math.max(...levels), y = base = low + (high - low) * .6, id = place.no ? Number(place.no) : place.id.length
     top = base + place.floors * F
@@ -99,13 +100,25 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
         block(rings, base, top); wall([[at(10.2, .16), at(20.4, .16), at(20.4, -.4), at(10.2, -.4)]], base, top - 10.26, 'clayface'); plant(rings, top); no(at(15.3, .3), top - 6.9, .0752, 1, '#a9c4d6', 2.4); break
       }
       case 'h-mirae': { block(rings, y, top); const w = f.at(0, 0)[0] < f.at(1, 0)[0] ? [0, .6] : [.4, 1], cap = f.part(w[0], w[1], .04, .96); wall([cap], top, top + F, 'shed'); roof([cap], top + F, '#c9cccb', '#d9dcdb'); solids.push({ ring: rings[0], top: top + F }); break }
-      case 'h-intl': { const blank = facing(0, 1); wall(rings, y, top, 'h-intl', { only: i => !blank(i) }); wall(rings, y, top, 'blank', { only: blank }); roof(rings, top); wall([scaled(rings[0], .985)], top, top + 2.8, 'shed'); roof([scaled(rings[0], .985)], top + 2.8, '#d9dad8', '#8d959b', .5); const end = rings[0].reduce((a, p) => p[1] > a[1] ? p : a), mate = [...rings[0]].filter(p => p !== end).reduce((a, p) => p[1] > a[1] ? p : a); const [w, e] = end[0] < mate[0] ? [end, mate] : [mate, end], at = (s: number): Point => [w[0] + (e[0] - w[0]) * s, w[1] + (e[1] - w[1]) * s + .06], turn = -Math.atan2(e[1] - w[1], e[0] - w[0]), hole = (s: number, h: number, bw: number, bh: number) => { const [x, z] = at(s); b.box(bw, bh, .1, x, h, z, '#46545b', turn) }
-        for (let i = 0; i < 8; i++) hole((i + .6) / 8.2, top - 1.5, 1, 1.4); for (let k = 0; k < 5; k++) { hole(.4, top - 6.4 - k * F, 2.6, .5); hole(.86, top - 5 - k * F, .8, 1.5) } no(at(.72), top - 5.2, e[1] - w[1], e[0] - w[0], '#4a74ad', 3.6); break }
+      case 'h-intl': { // 서쪽 현관이 4층 높이, 동쪽은 그 아래로 두 층 더 있다. 층마다 3.05m
+        const T = foot(TERRACE) + 1.24, P = 3.05, attic = T + 17.35, blank = facing(0, 1), [, , se, sw] = rings[0], at = (s: number): Point => [sw[0] + (se[0] - sw[0]) * s, sw[1] + (se[1] - sw[1]) * s + .06], turn = -Math.atan2(se[1] - sw[1], se[0] - sw[0]), hole = (s: number, h: number, w: number, t: number, tone = '#5b7078') => { const [x, z] = at(s); b.box(w + .16, t + .16, .06, x, h, z, '#fafaf8', turn); b.box(w, t, .1, x, h, z + .02, tone, turn) }
+        base = T - 2 * P; top = T + 20.9; wall(rings, base, attic, 'h-intl', { only: i => !blank(i) }); wall(rings, base, attic, 'blank', { only: blank }); wall([scaled(rings[0], 1.004)], attic, top, 'intltop'); roof(rings, top, '#dfe1e0', '#8d959b', .3); lip(rings[0], attic - .1, .22, '#6f7679', .25)
+        for (let k = 0; k < 6; k++) { const y = T + k * P; hole(.09, y + 1.75, .46, 1.5); hole(.965, y + 1.75, .46, 1.5); hole(.47, y + 1.95, 2.4, .62) } for (let i = 0; i < 6; i++) hole((i + .8) / 6.6, attic + 2, .9, 1.7); no(at(.86), attic - 1.5, se[1] - sw[1], se[0] - sw[0], '#4a74ad', 1.9)
+        // 남쪽 아랫단은 회색 타일, 옥상 계단실, 숲에서 바로 들어오는 뒷다리
+        { const [x, z] = at(.62); b.box(15.4, T - 1.2 - base + 3, .12, x, (T - 1.2 + base - 3) / 2, z - .01, '#a7adb0', turn); for (const s of [.5, .72]) { const [hx, hz] = at(s); b.box(1.9, .55, .1, hx, base + 2.1, hz + .1, '#48575d', turn) } const [ex, ez] = at(.955); b.box(.6, 2.4, .1, ex, base + 1.8, ez + .1, '#48575d', turn) }
+        const mid = f.at(.3, .5); b.box(12, 1.1, 9.6, mid[0], top + .55, mid[1], '#7fb592'); break }
       case 'h-admin': { // 서쪽 끝은 회색 민벽에 좁은 창 한 줄
         const west = facing(-1, 0), pane = (z: number, h: number, w: number, t: number, tone: string, out: number) => b.box(.1, t, w, -221.2 + (z - 286.6) * .0606 - out, h, z, tone, -.0606); const low = foot([-224, 312]) - .6; base = low - 2.7; top = low + 22.7
         wall(rings, base, top - 2, 'h-admin', { only: i => !west(i) }); wall(rings, top - 2, top, 'greywall', { only: i => !west(i) }); wall(rings, base, top, 'greywall', { only: west }); roof(rings, top); for (let i = 0; i < 5; i++) { pane(298, low + 2.7 + i * 3.9, 1.9, 3.3, '#3c464c', 0); pane(298, low + 3.35 + i * 3.9, 1.7, 1.7, '#7d959b', .03); pane(298, low + 1.7 + i * 3.9, 1.7, 1, '#566b7a', .03) }
         pane(308.6, low + 6.1, 1.5, 3.6, '#8b9094', 0); pane(308.4, low + 1.5, 1.4, 3, '#9a9ea1', 0) } plant(rings, top); door(.5, south, 6, '#f5f6f3', 3.4); no([-218.8, 309.85], top - 5.3, .05, 1, '#7d9cc0', 2.1); break
-      case 'h-dorm': wall(rings, y, top - F); wall(rings, top - F, top, 'white'); roof(rings, top, '#d8d6cf', '#cfdccb'); plant(rings, top, '#e9e4d9'); break
+      case 'h-dorm': { // 앞마당 높이의 하얀 아래층, 벽돌 여섯 층, 하얀 꼭대기와 내민 처마
+        const T = foot([-284.4, 230]) + 3.7, low = T + 3.7, high = low + 6 * 3.1; base = T; top = high + 5.4; wall(rings, base, low, 'dormwhite'); wall(rings, low, high, 'h-dorm'); wall(rings, high, top, 'dormwhite'); lip(rings[0], low - .15, .4, '#efece4', .3); lip(rings[0], high - .1, .25, '#efece4', .2)
+        roof(rings, top, '#d8d6cf', '#cfdccb'); b.volume(scaled(rings[0], 1.012), top - .3, top + .1, '#dcd9cf'); plant(rings, top, '#e9e4d9')
+        const on = (p: Point, q: Point, s0: number, s1: number, y0: number, y1: number, tone: string, out: number) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), u: Point = [(q[0] - p[0]) / d, (q[1] - p[1]) / d], s = (s0 + s1) / 2; b.box(s1 - s0, y1 - y0, .3, p[0] + u[0] * s - u[1] * out, (y0 + y1) / 2, p[1] + u[1] * s + u[0] * out, tone, -Math.atan2(u[1], u[0])) }
+        const A: Point = [-291.3, 216.7], B: Point = [-297.2, 225.6], C: Point = [-305.4, 232], D: Point = [-314.2, 238]
+        for (let k = 0; k < 5; k++) { on(D, C, 3, 10.6, low + .5 + k * 3.1, low + 2.9 + k * 3.1, '#5f868c', .1); on(D, C, 2.8, 10.6, low + 2.9 + k * 3.1, low + 3.6 + k * 3.1, '#41565a', .14); on(C, B, 0, 4.4, low + .5 + k * 3.1, low + 2.9 + k * 3.1, '#5f868c', .1); on(C, B, 0, 4.6, low + 2.9 + k * 3.1, low + 3.6 + k * 3.1, '#41565a', .14) }
+        on(C, B, 5.6, 10.3, low + 3.7, low + 5.9, '#8cc0c4', .1); on(B, A, .1, 10.4, low + 3.7, low + 5.9, '#8cc0c4', .1); on(B, A, 0, 10.6, low + 3.45, low + 3.7, '#efece4', .16)
+        on(B, A, .6, 7.4, T, T + 3, '#2f3335', .12); on(B, A, .4, 7.8, T + 3, T + 3.4, '#efece4', 1.4); for (const s of [.8, 7.4]) on(B, A, s - .2, s + .2, T, T + 3, '#efece4', 2.4); break }
       case 'n-create': { // 유리 상자 위에 더 큰 흰 상자
         const lower = f.part(.06, .94, .1, .9), lift = y + F, ring = rings[0]
         wall([lower], y, lift, 'glass', { down: true }); b.volume(ring, lift - .5, lift, '#f6f7f5'); wall([ring], lift, top, 'slits'); roof([ring], top, '#cfd0c9', '#ffffff', 1.3)

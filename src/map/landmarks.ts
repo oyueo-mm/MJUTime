@@ -10,50 +10,7 @@ import { slab } from './works'
 import { walls } from './buildings'
 
 interface Built { meshes: THREE.Object3D[]; base: number; top: number; roof: number; decks: Deck[]; solids: Solid[] }
-function rounded(ring: Point[]) {
-  const shape = new THREE.Shape()
-  ring.forEach((b, i) => {
-    const toward = (p: Point): Point => { const t = Math.min(.24, 1.8 / Math.hypot(p[0] - b[0], p[1] - b[1])); return [b[0] + (p[0] - b[0]) * t, b[1] + (p[1] - b[1]) * t] }
-    const u = toward(ring[(i + ring.length - 1) % ring.length]), v = toward(ring[(i + 1) % ring.length])
-    if (i) shape.lineTo(u[0], -u[1]); else shape.moveTo(u[0], -u[1])
-    shape.quadraticCurveTo(b[0], -b[1], v[0], -v[1])
-  })
-  shape.closePath(); return shape
-}
 const rect = (x0: number, z0: number, x1: number, z1: number): Point[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
-
-/** 방목학술정보관: 물결치는 청록 유리 띠, 갈색 나무 옥상, 가운데 천창. 치수는 추정. */
-export function buildLibrary(ring: Point[], ground: Ground): Built {
-  const base = Math.max(...ring.map(p => ground.at(...p))), low = Math.min(...ring.map(p => ground.at(...p))), height = 15, f = 3.75
-  const b = new Builder(), white = '#eef2ef', glass = '#7fb2b4', wood = '#a56a49'
-  const south = clip(ring, 1, 222, true), north = clip(ring, 1, 201, false), spine = clip(clip(clip(ring, 0, -193, true), 1, 201, true), 1, 222, false)
-  b.volume(rounded(ring), low - 1, base + f, '#3d6167')
-  for (const part of [south, north, spine]) b.volume(rounded(part), base + f, base + height - .1, glass)
-  const roof = rounded(ring), hole = new THREE.Path()
-  hole.moveTo(-216, -202); hole.lineTo(-197, -202); hole.quadraticCurveTo(-188, -212, -197, -222); hole.lineTo(-216, -222); hole.closePath(); roof.holes.push(hole)
-  b.volume(roof, base + height - 2.6, base + height, glass); b.volume(roof, base + height, base + height + .25, white)
-  const facade = (part: Point[], bottom: number, top: number) => {
-    const points = rounded(part).getPoints(5)
-    for (let i = 0; i < points.length - 1; i++) {
-      const a = points[i], c = points[i + 1], dx = c.x - a.x, dz = a.y - c.y, length = Math.hypot(dx, dz), angle = -Math.atan2(dz, dx)
-      if (length < .15) continue
-      for (let y = bottom; y <= top + .01; y += f) b.box(length, .3, .34, (a.x + c.x) / 2, base + y, -(a.y + c.y) / 2, white, angle)
-      const bays = Math.max(1, Math.round(length / .9)) // 세로 유리판
-      for (let n = 0; n < bays; n++) { const t = (n + .5) / bays; b.box(.07, top - bottom, .2, a.x + dx * t, base + (bottom + top) / 2, -a.y + dz * t, '#c2dcd6', angle) }
-    }
-  }
-  for (const part of [south, north, spine]) facade(part, f, height)
-  for (const [x, z] of [[-217, 202], [-216, 219]]) b.add(new THREE.CylinderGeometry(.65, .65, height - 2.6, 12).translate(x, base + (height - 2.6) / 2, z), white)
-  b.box(18, .25, 12, -207, base + f + .1, 211, wood)
-  const inner = (part: Point[], k: number) => { const m = middle(part); return part.map(([x, z]): Point => [m[0] + (x - m[0]) * k, m[1] + (z - m[1]) * k]) }, y = base + height + .25
-  b.volume(rounded(inner(south, .93)), y, y + .12, wood); b.volume(rounded(inner(north, .9)), y, y + .12, wood)
-  const sky = rect(-187, 219, -166, 236); b.volume(inner(sky, 1.08), y, y + 1, white); b.volume(sky, y + 1, y + 1.7, '#8cc0c4'); for (let i = 1; i < 8; i++) { b.box(.12, .12, 17, -187 + 21 * i / 8, y + 1.75, 227.5, white); b.box(21, .12, .12, -176.5, y + 1.75, 219 + 17 * i / 8, white) }
-  for (let i = 0; i < 6; i++) b.box(2.6, 1.4, 1.2, -162 + i * 3.2, y + .8, 189, '#c9cfcd'); b.box(9, 2.6, 8, -153, y + 1.4, 197, '#dfe4e2')
-  // 국제관과 잇는 다리, 이름 기둥
-  b.box(10, .5, 5, -211, base + 2 * f, 211, wood); for (const z of [208.6, 213.4]) b.box(10, 1.1, .08, -211, base + 2 * f + .8, z, '#c9cfcd')
-  const mark: Point = [-196, 262], g = ground.at(...mark), text = plate('LIBRARY', .8, '#ffffff'); b.box(1.5, 5.4, .8, mark[0], g + 2.7, mark[1], '#23272a'); text.position.set(mark[0], g + 3.2, mark[1] + .42); text.rotation.z = -Math.PI / 2
-  return { meshes: [...b.finish(), text], base, top: base + height + 2, roof: base + height, decks: [], solids: [{ ring, top: base + height }] }
-}
 
 const F = 4.55
 /**
