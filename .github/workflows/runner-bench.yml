@@ -1,35 +1,44 @@
 name: Runner benchmark (temporary)
-# Temporary: compares free runners on this project's own checks. This branch is never merged or deployed.
+# Temporary: screen tests on one runner against the same tests split over four. Never merged or deployed.
 on:
   push:
     branches: ['claude/runner-bench']
 permissions:
   contents: read
-concurrency: runner-bench
+concurrency: runner-bench-e2e
+env:
+  CI: '' # check.mjs starts its own server; with CI set Playwright refuses to reuse it
 jobs:
-  bench:
+  whole:
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 30
     strategy:
       fail-fast: false
-      max-parallel: 4
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15]
-        rep: [1, 2]
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
-      - name: Full check
-        continue-on-error: true
-        run: |
-          (lscpu 2>/dev/null || sysctl -n machdep.cpu.brand_string) | grep -E '^(Model name|Apple)'
+      - run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: |
+          lscpu | grep -E '^Model name'
           s=$(date +%s); npm run check -- --full 2>&1 | grep -E '^(ok|FAIL|check|     )' | sed 's/^/BENCH /'; echo "BENCH total $(( $(date +%s)-s ))s"
-      - name: Frame time
-        continue-on-error: true
-        run: |
-          npx vite preview --host 127.0.0.1 --port 4187 --strictPort > /dev/null 2>&1 &
-          sleep 4; node scripts/runner_bench.mjs
+  split:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [tests/map.spec.ts, tests/history]
+        project: [desktop, mobile]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: |
+          npx vite build > /dev/null 2>&1
+          s=$(date +%s); npx playwright test ${{ matrix.suite }} --project=${{ matrix.project }} --reporter=line --trace=off > t.log 2>&1; echo "BENCH ${{ matrix.suite }} ${{ matrix.project }} exit $? $(( $(date +%s)-s ))s"; tail -4 t.log
