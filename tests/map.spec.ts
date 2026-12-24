@@ -90,7 +90,7 @@ test('지도에서 땅을 누르면 그 자리에서 걷는다', async ({ page }
   const now = await state(page); expect(now.blocked).toBe(false); expect(Math.hypot(now.camera[0] - view.x, now.camera[2] - view.z)).toBeLessThan(45)
 })
 // 보이는 계단을 모두 찾아 걷기, 달리기, 뛰기로 오르내린다. 새로 지은 계단도 저절로 걸린다
-const KNOWN = { human: [[-312.3, 168.1]], nature: [[235, -4], [237, -1], [166.5, -75]] } // 아직 못 고친 곳: 공개 지형에서만 막히는 줄, 단 위에 나무가 선 두 줄, 달리며 뛰어 내려갈 때만 걸리는 줄
+const KNOWN = { human: [[-312.3, 168.1]], nature: [] as number[][] } // 아직 못 고친 곳: 공개 지형에서만 막히는 줄
 for (const [campus, least] of [['human', 200], ['nature', 500]] as const) test(`계단을 모두 오르내린다: ${campus}`, async ({ page }, info) => {
   test.skip(info.project.name === 'mobile', '걷는 계산은 같다'); test.setTimeout(240_000)
   await open(page, `#${campus}`); const { flights, fails } = await page.evaluate(() => window.__CLIMB__!())

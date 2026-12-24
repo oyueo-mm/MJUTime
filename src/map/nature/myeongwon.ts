@@ -7,7 +7,7 @@ import { path } from './quad'
 const trail = (points: Point[], w: number, look: 'stone' | 'sand' = 'stone') => points.slice(1).map((p, i) => { const a = points[i], d = Math.hypot(p[0] - a[0], p[1] - a[1]) || 1, e = w * .3 / d; return { ring: path([a[0] - (p[0] - a[0]) * e, a[1] - (p[1] - a[1]) * e], [p[0] + (p[0] - a[0]) * e, p[1] + (p[1] - a[1]) * e], w), look } })
 const disc = (x: number, z: number, r: number): Point[] => Array.from({ length: 12 }, (_, i) => [x + Math.cos(i * Math.PI / 6) * r, z + Math.sin(i * Math.PI / 6) * r])
 /** 테라스 윤곽. 앞 두 점이 찻길 쪽 벽돌담, 마지막 변이 공원 쪽 돌담 */
-export const TERRACE: Point[] = [[141.5, -117], [163.2, -83], [159.9, -80.9], [166.6, -70.4], [168, -66], [166, -62.4], [139.2, -105], [102.6, -82], [103, -93.6]]
+export const TERRACE: Point[] = [[141.5, -117], [163.2, -83], [159.9, -80.9], [165.6, -71.9], [166.1, -72.2], [169.2, -74.2], [171, -71.4], [168, -66], [166, -62.4], [139.2, -105], [102.6, -82], [103, -93.6]]
 /** 테라스와 명진당 바닥 높이를 재는 자리 */
 export const FLOOR_AT: Point = [118, -56]
 
@@ -36,7 +36,7 @@ export const myeongwon: Partial<Yard> = {
     const edge = (a: Point, c: Point, teeth: boolean) => { const d = Math.hypot(c[0] - a[0], c[1] - a[1]), t = -Math.atan2(c[1] - a[1], c[0] - a[0]), n: Point = [-(c[1] - a[1]) / d, (c[0] - a[0]) / d], at = (m: number): Point => [a[0] + (c[0] - a[0]) * m / d, a[1] + (c[1] - a[1]) * m / d]; const [mx, mz] = at(d / 2)
       k.b.box(d, .16, .5, mx, low + .5, mz, black, t); k.b.box(d, .06, .06, mx, low + 1.2, mz, black, t); for (let m = 1; m < d; m += 2.4) { const p = at(m); k.b.box(.07, .7, .07, p[0], low + .85, p[1], black, t) }
       if (teeth) for (let m = .5; m < d; m += .95) { const p = at(m); k.b.box(.42, .46, .5, p[0], low + .2, p[1], '#e6e6e1', t) } void n; k.solid(mx, mz, d, .3, t, low + 1.2, low - 1) }
-    edge(TERRACE[0], TERRACE[1], true); edge(TERRACE[1], TERRACE[2], true); edge(TERRACE[8], TERRACE[0], false); edge([159.9, -80.9], [165.6, -72], false)
+    edge(TERRACE[0], TERRACE[1], true); edge(TERRACE[1], TERRACE[2], true); edge(TERRACE[8], TERRACE[0], false); edge([159.9, -80.9], [165.6, -72], false); edge([169.2, -74.2], [171, -71.4], false); edge([171, -71.4], [168.6, -67], false)
     // 도서관으로 오르는 벽돌 계단과 회색 옆벽
     { const u: Point = [.525, -.851], a: Point = [161.6, -82.4], v: Point = [-u[1] * 0 + .55, .835], run = 11, y0 = k.y(163, -85), n = Math.max(8, Math.round((low - y0) / .165)); for (let i = 0; i < n; i++) { const m = (i + .5) * run / n, x = a[0] + v[0] * m, z = a[1] + v[1] * m, top = y0 + (low - y0) * (i + 1) / n; k.box(x, z, 3.7, top - y0 + 1.5, run / n + .01, i % 2 ? '#8a5445' : '#96604f', .582, -1.5, true, y0) } void u
       const s: Point = [165.2, -83.4], e: Point = [170.6, -74.6]; k.lean(s, e, .4, y0 + 1, low + 1, '#62676b', undefined, { cap: '#7b8084', from: y0 - 1.6 }) }

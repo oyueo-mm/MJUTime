@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { campuses, placesOf, stateAt, type CampusId, type Point } from './campus'
 import { Builder, toShape } from './builder'
 import { buildPlace, walls, type Deck, type Model } from './buildings'
+import far from './far.json'
 import { area, edgeDistance, Ground, inRing, middle, type MapData } from './geo'
 import { Painter } from './paint'
 import { furnish, lampMeshes, lampSpots, parkCars } from './props'
@@ -83,7 +84,7 @@ float green=smoothstep(.0,.12,diffuseColor.g-max(diffuseColor.r,diffuseColor.b))
 diffuseColor.rgb*=1.+(ns(vSpot*.07)-.5)*.2*green+(ns(vSpot*.9)-.5)*(.05+.14*green)+((ns(vSpot*5.)-.5)*(.05+.18*green)+(ns(vSpot*vec2(23.,17.))-.5)*(.06+.2*green))*near;
 float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.4,.36)*(.8+.4*ns(vSpot*1.7)),steep*.85);`)
   }
-  const land = new THREE.Mesh(landGeometry, landMaterial); land.receiveShadow = true; land.userData.ground = true; scene.add(land, rim(data, ground, position, painter.land))
+  const land = new THREE.Mesh(landGeometry, landMaterial); land.receiveShadow = true; land.userData.ground = true; scene.add(land, rim(data, ground, position, painter.land, campus))
   for (const a of data.areas) if (a.k === 'water') {
     const y = Math.max(...a.p.map(p => ground.at(...p))) + .12
     const water = new THREE.Mesh(new THREE.ShapeGeometry(toShape(a.p)).rotateX(-Math.PI / 2).translate(0, y, 0), new THREE.MeshStandardMaterial({ color: '#4f8ea6', roughness: .12, metalness: .55 })); water.receiveShadow = true; scene.add(water)
@@ -189,12 +190,24 @@ function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string
   ;[...sides, ...towers, ...roofs].forEach(g => g.dispose()); meshes.forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); return meshes
 }
 
-/** 지도 바깥: 안개 속으로 이어지는 땅 */
-function rim(data: MapData, ground: Ground, position: Float32Array, color: string) {
-  const n = ground.cols, edge: number[] = [], line: number[] = [], [cx, cz] = [(data.box[0] + data.box[2]) / 2, (data.box[1] + data.box[3]) / 2], mean = ground.heights.reduce((s, v) => s + v, 0) / ground.heights.length
+/** 지도 바깥: 둘레 들판과 먼 산. 2.8km 밖은 보이는 각도 그대로 당겨 놓는다 */
+function rim(data: MapData, ground: Ground, position: Float32Array, color: string, campus: CampusId) {
+  const n = ground.cols, line: number[] = [], [cx, cz] = [(data.box[0] + data.box[2]) / 2, (data.box[1] + data.box[3]) / 2], mean = ground.heights.reduce((s, v) => s + v, 0) / ground.heights.length
   for (let i = 0; i < n - 1; i++) line.push(i); for (let j = 0; j < n - 1; j++) line.push(j * n + n - 1); for (let i = n - 1; i > 0; i--) line.push((n - 1) * n + i); for (let j = n - 1; j > 0; j--) line.push(j * n)
-  const inner = (k: number) => [position[k * 3], position[k * 3 + 1] - .3, position[k * 3 + 2]], outer = (k: number) => [cx + (position[k * 3] - cx) * 5, mean, cz + (position[k * 3 + 2] - cz) * 5]
-  line.forEach((k, i) => { const m = line[(i + 1) % line.length]; edge.push(...inner(k), ...outer(m), ...outer(k), ...inner(k), ...inner(m), ...outer(m)) })
-  const far = new THREE.BufferGeometry(); far.setAttribute('position', new THREE.Float32BufferAttribute(edge, 3)); far.setAttribute('normal', new THREE.Float32BufferAttribute(edge.map((_, i) => i % 3 === 1 ? 1 : 0), 3))
-  return new THREE.Mesh(far, new THREE.MeshStandardMaterial({ color, roughness: 1, side: THREE.DoubleSide }))
+  const rows = far[campus], turns = rows[0].length, spots: number[] = [], tones: number[] = [], haze: number[] = [], index: number[] = [], tone = new THREE.Color(), plain = new THREE.Color(color), low = new THREE.Color(campus === 'human' ? '#b4b3a8' : '#8fa673'), wood = new THREE.Color('#3c5a33')
+  const put = (x: number, y: number, z: number, away: number, wooded: number, seam: number) => { spots.push(x, y, z); tone.copy(plain).lerp(low, 1 - seam).lerp(wood, wooded).toArray(tones, tones.length); haze.push(.06 + .84 * (1 - Math.exp(-away / 8500)), seam); return spots.length / 3 - 1 }
+  const ring = rows.map((row, i) => row.map((y, t) => {
+    const r = far.rings[i], at = r > 2800 ? 2800 + (r - 2800) * .08 : r, a = t / turns * Math.PI * 2, floor = Math.min(...[-9, -6, -3, 0, 3, 6, 9].map(d => row[(t + d + turns) % turns]))
+    return put(cx + Math.sin(a) * at, mean + (y - mean) * at / r, cz - Math.cos(a) * at, r, Math.min(1, Math.max(0, (y - floor - 12) / 35)), Math.max(0, 1 - (r - 1100) / 700))
+  }))
+  const edge = line.map(k => put(position[k * 3], position[k * 3 + 1] - .3, position[k * 3 + 2], 0, 0, 1)), near = (k: number) => { const a = Math.atan2(spots[edge[k] * 3] - cx, cz - spots[edge[k] * 3 + 2]); return Math.round(a / Math.PI / 2 * turns + turns) % turns }
+  edge.forEach((k, i) => { const next = (i + 1) % edge.length, a = near(i), c = near(next); index.push(k, ring[0][a], edge[next]); if (a !== c) index.push(ring[0][a], ring[0][c], edge[next]) })
+  for (let i = 0; i < ring.length - 1; i++) for (let t = 0; t < turns; t++) { const m = (t + 1) % turns; index.push(ring[i][t], ring[i + 1][t], ring[i][m], ring[i][m], ring[i + 1][t], ring[i + 1][m]) }
+  const shape = new THREE.BufferGeometry(); shape.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3)); shape.setAttribute('color', new THREE.Float32BufferAttribute(tones, 3)); shape.setAttribute('haze', new THREE.Float32BufferAttribute(haze, 2)); shape.setIndex(index); shape.computeVertexNormals()
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide })
+  material.onBeforeCompile = shader => { // 안개 대신 거리마다 옅어진다. 지도와 닿는 곳은 지도와 같은 안개
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 haze;varying vec2 vHaze;varying vec2 vSpot;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHaze=haze;vSpot=position.xz;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vHaze;varying vec2 vSpot;float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=.72+.36*ns(vSpot*.011)+.2*ns(vSpot*.06);').replace('#include <fog_fragment>', 'gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,max(vHaze.x,vHaze.y*smoothstep(fogNear,fogFar,vFogDepth)));')
+  }
+  return new THREE.Mesh(shape, material)
 }
