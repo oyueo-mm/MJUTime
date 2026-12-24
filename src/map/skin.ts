@@ -101,7 +101,8 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   darkpanel: { ...punch, wall: '#686e73', band: '#71777c', glass: sky, roof: '#c9cccb', surface: 'slate', wide: 0 },
   louver: { ...punch, wall: '#646b70', band: '#6d7479', glass: sky, roof: '#8b9094', surface: 'louver', wide: 0 },
   bluewall: { ...punch, wall: '#bcc5d6', band: '#dfe3ea', glass: sky, roof: '#d9dcdc', surface: 'plain', wide: 0 },
-  sandwall: { ...punch, wall: '#dccfba', band: '#e5dac8', glass: sky, roof: '#e6e3da', surface: 'plain', wide: 0 },
+  mintbox: { ...punch, wall: '#a9cdbf', band: '#e9ece6', glass: sky, roof: '#c9ccc6', surface: 'plain', wide: 0 },
+  sandwall: { ...punch, wall: '#c4bbab', band: '#c4bbab', glass: sky, roof: '#eceae5', surface: 'plain', wide: 0 },
   mjgrid: { ...punch, wall: '#eceeea', band: '#f7f8f4', glass: '#7d8f98', roof: '#d5d7d3', surface: 'plain', bay: 2.35, wide: .6, sill: .95, tall: 1.75, deep: .7, pier: .42, slab: .5, split: [2, 1], frame: '#dfe2df', floor: 3.7 },
   /** 길 건너 아파트: 흰 벽에 갈색·회색 세로줄, 아래 네 층은 베이지 돌 */
   tower: { ...punch, wall: '#ffffff', band: '#ffffff', glass: '#6f9496', roof: '#ffffff', surface: 'tower', bay: 3.7, wide: .42, sill: 1, tall: 1.3, deep: .12 },

@@ -21,7 +21,7 @@ import { nature } from './nature'
 import { PLAZA, slab } from './works'
 
 /** 바닥 재료 */
-export type Floor = 'stone' | 'brick' | 'pink' | 'sand' | 'grass' | 'asphalt' | 'wood' | 'check' | 'clay' | 'turf' | 'soil' | 'tan' | 'shade'
+export type Floor = 'stone' | 'brick' | 'pink' | 'sand' | 'grass' | 'asphalt' | 'wood' | 'check' | 'clay' | 'turf' | 'soil' | 'tan' | 'shade' | 'lot'
 type Block = { ring: Point[]; top: number; bottom: number }
 type Level = (x: number, z: number) => number
 export interface Yard {
@@ -47,7 +47,7 @@ export class Kit {
   readonly b = new Builder(); readonly out: THREE.Object3D[] = []; readonly blocks: Block[] = []
   constructor(readonly y: Level, readonly deck: (ring: Point[], at: Level) => void) {}
   /** 땅보다 높은 마당. 위를 걷는다 */
-  platform(ring: Point[], top: number, look: Exclude<Floor, 'grass' | 'asphalt'>, side = '#cfcbc0', deep = 9) {
+  platform(ring: Point[], top: number, look: Exclude<Floor, 'grass' | 'asphalt' | 'lot'>, side = '#cfcbc0', deep = 9) {
     this.b.volume(ring, top - deep, top - .02, side); const map = new THREE.CanvasTexture(paving(look)); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12
     const g = new THREE.ShapeGeometry(new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, top, 0), p = g.getAttribute('position'), uv = g.getAttribute('uv'); for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 2.7, p.getZ(i) / 2.7)
     this.out.push(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: .95 }))); this.deck(ring, () => top); this.blocks.push({ ring, top: top - .04, bottom: top - deep })

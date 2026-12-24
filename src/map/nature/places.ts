@@ -32,10 +32,8 @@ export const places: Partial<Yard> = {
     rail([[73.4, 37.6], [62.6, 43.9], [61, 47.6]]); for (const [x, z] of [[65.4, 38], [63.4, 39.2], [61.4, 40.4]]) { k.b.add(new THREE.CylinderGeometry(.05, .1, 13, 8).translate(x, top + 6.5, z), '#d3d7d7'); k.b.add(new THREE.SphereGeometry(.1, 8, 6).translate(x, top + 13, z), '#c9cdcd') }
     k.b.box(6.6, .8, .5, 53, top + .4, 57.2, '#cfc4b2', .1); k.blocks.push({ ring: [[49.7, 57], [56.3, 56.6], [56.3, 57.2], [49.7, 57.6]], top: top + .8, bottom: top - 1 })
     k.bridge([59, 47.6], [69.4, 65], 4, top, top - .2, '#d3cabb', '#cfc4b2'); k.wall([[70.6, 29.4], [83, 22.6]], .8, '#d9d2c2', { cap: '#e3ddcf' }); k.box(20.4, 55.4, 4, .8, .5, '#d9d0bd', .588)
-    // 함박관·차세대과학관으로 건너는 길
-    const h0 = k.y(126.4, -6.6); k.bridge([126.6, -5.6], [141.6, 17], 5, h0 + .02, h0 - .5, '#85898b', '#e9ebe8'); const s0 = k.y(169, -34.6); k.bridge([169.6, -33.4], [184.4, -8.6], 4.4, s0 + .02, s0 + .6, '#c8c4b8')
+    // 차세대과학관으로 건너는 길
+    const s0 = k.y(169, -34.6); k.bridge([169.6, -33.4], [184.4, -8.6], 4.4, s0 + .02, s0 + .6, '#c8c4b8')
     k.bollards([[123, -4.6], [128.8, -8.2]], 1.7, '#e0b43a'); for (const [x, z] of [[133, -11.4], [135.6, -9.6]]) k.box(x, z, 1.2, 2.2, .25, '#2b6ba8', .515, 0, true)
-    // 벽돌길과 마당
-    for (const [x, z] of [[128, 26.6], [142, 17.6]]) k.globe(x, z); 
   },
 }

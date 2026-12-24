@@ -115,7 +115,7 @@ export class Painter {
     const open = data.areas.filter(a => a.k === 'pitch' && seen(a.p) && !(campus === 'nature' && a.s === 'volleyball') && !this.skip.some(ring => inRing(...middle(a.p), ring)))
     const bowl = open.filter(a => !a.s && a.p.length > 6); for (const a of bowl) fill(a.p, '#a79f8b') // 트랙을 품은 운동장 터
     c.lineCap = 'round'
-    for (const { ring, look } of YARDS[campus].floors) if (seen(ring)) { if (look !== 'asphalt') line(ring, .3, look === 'grass' ? '#d2cfc6' : look === 'shade' ? '#7e8653' : '#a9a498', true); fill(ring, look === 'grass' ? p.grass : look === 'asphalt' ? '#74777a' : fine ? pattern(look) : FLAT[look]) }
+    for (const { ring, look } of YARDS[campus].floors) if (seen(ring)) { if (look !== 'asphalt' && look !== 'lot') line(ring, .3, look === 'grass' ? '#d2cfc6' : look === 'shade' ? '#7e8653' : '#a9a498', true); fill(ring, look === 'grass' ? p.grass : look === 'asphalt' ? '#74777a' : look === 'lot' ? '#969893' : fine ? pattern(look) : FLAT[look]) }
     if (campus === 'human' && fine) for (const [x, z, kind] of YARDS.human.trees) if (kind === 8) { const ring = grate([x, z]); if (ring && seen(ring)) { line(ring, .16, '#8f918e', true); fill(ring, '#55585a') } }
     c.lineCap = 'butt'
     for (const { x, z, u, w, depth, hump, drawn } of street.crossings) {
@@ -148,7 +148,7 @@ export class Painter {
   dispose() { for (const map of [this.map, this.piece, this.glow, this.front.target, this.back.target]) map.dispose() }
 }
 
-type Paving = Exclude<Floor, 'grass' | 'asphalt'>
+type Paving = Exclude<Floor, 'grass' | 'asphalt' | 'lot'>
 const FLAT: Record<Paving, string> = { stone: '#c9c5b9', brick: '#c3a392', pink: '#c9a79c', sand: '#cdb896', wood: '#8a6a50', check: '#b98a55', clay: '#a5765a', turf: '#a3a486', soil: '#7d6853', tan: '#ada08c', shade: '#7e8653' }
 const made = new Map<Paving, HTMLCanvasElement>()
 /** 4m짜리 보도블록 무늬 */
