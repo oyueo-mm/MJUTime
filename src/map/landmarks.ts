@@ -30,6 +30,19 @@ function mccEast(b: Builder, field: number, porch: number, bars: (line: [number,
   const glass = (s0: number, s1: number, n: number) => { face(s0, s1, porch, top, .02, .08, '#456469'); face(s0, s1, porch, porch + .12, .07, .06, '#7e8787'); face(s0, s1, porch + 2.35, porch + 2.42, .07, .06, '#7e8787'); for (let i = 0; i <= n; i++) { const s = s0 + (s1 - s0) * i / n; face(s - .035, s + .035, porch, top, .07, .06, '#7e8787') } }
   glass(6, 8.8, 4); for (const s of [10, 11.75, 14, 16, 18, 20, 22, 24]) glass(s, s + 1, 1)
 }
+/** 서쪽 건물의 남쪽 반: 내민 판 두 장, 뒤로 물러난 벽돌벽과 창, 둥근 기둥. 거리뷰 아홉 자리와 항공사진을 맞춰 잰 자리 */
+function mccFront(b: Builder, h: { l1: number; field: number; roof: number }, wall: (part: Point[], from: number, to: number, name: SkinId, only?: (i: number) => boolean) => void, bars: (line: [number, number, number][], up?: number) => void, decks: Deck[], solids: Solid[]) {
+  const slabs: Point[] = [[-408.7, 362], [-406.3, 398], [-388.4, 416.2], [-370.1, 414.6], [-370.3, 362]]
+  const up: Point[] = [[-407.9, 362], [-405.5, 398.4], [-397.3, 407], [-393.3, 406.6], [-386.9, 412.7], [-372.9, 412.3], [-372.9, 362]], low: Point[] = [[-407.9, 362], [-405.5, 398.4], [-397.3, 407], [-395.9, 405.3], [-371.9, 402.8], [-371.9, 362]]
+  for (const [y, t] of [[h.field, 1.35], [h.roof + .12, 1.4]]) b.volume(slabs, y - t, y, '#d3cec2'); decks.push({ ring: slabs, at: () => h.field })
+  const ceil = h.roof - 1.2, under = h.field - 1.3; wall(up, h.field, ceil, 'mccbrick', i => i === 0 || i === 3 || i === 4); wall(up, h.field, ceil, 'mccwall', i => i === 1 || i === 2); wall(up, h.field, ceil, 'mccdeck', i => i === 5)
+  wall(low, h.l1, under, 'mccbrick', i => i === 0); wall(low, h.l1 - .4, under, 'mccwall', i => i === 1 || i === 2); wall(low, h.l1, under, 'mccshop', i => i === 3); wall(low, h.l1 - 4.05, under, 'mccdeck', i => i === 4)
+  solids.push({ ring: up, top: ceil, bottom: h.field }, { ring: low, top: under })
+  const post = (x: number, z: number, y0: number, y1: number) => { b.add(new THREE.CylinderGeometry(.5, .5, y1 - y0, 24).translate(x, (y0 + y1) / 2, z), '#cbc6ba'); solids.push({ ring: rect(x - .45, z - .45, x + .45, z + .45), top: y1, bottom: y0 }) }
+  for (const [x, z] of [[-390.6, 413.5], [-383.9, 412.9], [-373.8, 412]]) post(x, z, h.l1 - .8, under); post(-390.6, 413.5, h.field, ceil)
+  const rail = (line: Point[], y: number) => { bars(line.map(([x, z]) => [x, z, y])); for (let i = 1; i < line.length; i++) { const [p, q] = [line[i - 1], line[i]], d = Math.hypot(q[0] - p[0], q[1] - p[1]), n: Point = [-(q[1] - p[1]) / d * .1, (q[0] - p[0]) / d * .1]; solids.push({ ring: [[p[0] - n[0], p[1] - n[1]], [q[0] - n[0], q[1] - n[1]], [q[0] + n[0], q[1] + n[1]], [p[0] + n[0], p[1] + n[1]]], top: y + 1.15, bottom: y }) } }
+  rail([[-397, 407.1], [-388.3, 415.9], [-370.4, 414.3], [-370.5, 362.4]], h.field); rail([[-408.5, 363], [-406.1, 397.9], [-388.3, 415.9], [-370.4, 414.3], [-370.5, 363]], h.roof + .12)
+}
 /**
  * MCC관: 서쪽 베리타스홀, 동쪽 코이노니아홀(옥상 운동장), 그 사이 큰 계단.
  * 옥상 운동장과 계단은 실제로 걸어 올라간다. 단 높이는 거리뷰와 고도 자료로 어림.
@@ -42,7 +55,7 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   /** 거리 쪽 테라스 바닥. 동쪽 앞마당과 같은 높이 */
   const L1 = street + 4.05, CON = '#dcd6ca'
   const shops: Point[] = [[-343.6, 404.5], [-301, 403.8], [-300.4, 404.6], [-310.4, 412.7], [-315, 417.5], [-343.6, 419.3]], under: Point[] = [[-342.6, 404.5], [-303, 404], [-311.6, 411.2], [-315.7, 415.6], [-342.6, 417.4]]
-  const corner: Point[] = [[-390, 415.2], [X0, 414.6], [X0, 393.4], [-354.4, 393.4], [-354.4, 405.4], [-362.6, 405.4], [-362.6, 420], [-383, 421]], base: Point[] = [[-387, 414.6], [X0, 414.4], [X0, 405.4], [-363.6, 405.4], [-363.6, 418], [-382, 419]]
+  const corner: Point[] = [[-391.8, 415], [-391.2, 411.2], [-395.9, 405.3], [X0, 402.8], [X0, 393.4], [-354.4, 393.4], [-354.4, 405.4], [-362.6, 405.4], [-362.6, 420], [-383, 421]], base: Point[] = [[-387, 414.6], [X0, 414.4], [X0, 405.4], [-363.6, 405.4], [-363.6, 418], [-382, 419]]
   const wall = (part: Point[], from: number, to: number, name: SkinId, only?: (i: number) => boolean) => meshes.push(new THREE.Mesh(walls([part], { base: from, top: to, bay: SKINS[name].bay, only, foot: p => Math.min(from, ground.at(...p)), down: true, id: 10 }), skin(name)))
   const edge = (part: Point[], y: number, h: number, w: number, tone: string, keep: (m: Point) => boolean = () => true) => part.forEach((p, i) => { const q = part[(i + 1) % part.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]), m: Point = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (d > .2 && keep(m)) b.box(d + w, h, w, m[0], y + h / 2, m[1], tone, -Math.atan2(q[1] - p[1], q[0] - p[0])) })
   const flat = (part: Point[], y: number, tone: string) => b.volume(part, y - .5, y, tone)
@@ -53,8 +66,8 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   const bars = (line: [number, number, number][], up = 1.15, tone = '#b9c1c2') => { for (let i = 1; i < line.length; i++) { const [a, c] = [line[i - 1], line[i]], d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(d / .24)); if (d < .1) continue; for (const u of [.08, up]) b.add(slab([a[0], a[1]], [c[0], c[1]], .05, [a[2] + u, c[2] + u], [a[2] + u + .05, c[2] + u + .05]), tone); for (let j = 0; j <= n; j++) { const f = j / n, post = j % 8 === 0; b.box(post ? .06 : .028, up, post ? .06 : .028, a[0] + (c[0] - a[0]) * f, a[2] + (c[2] - a[2]) * f + up / 2, a[1] + (c[1] - a[1]) * f, tone) } } }
   /** 벽 밖으로 내민 콘크리트 띠와 그 위 난간 */
   const ledge = (part: Point[], y: number, keep: (m: Point) => boolean, out = 1.5, rail = true) => { edge(part, y - 1.7, 1.75, out * 2, CON, keep); if (!rail) return; const c = middle(part); part.forEach((p, i) => { const q = part[(i + 1) % part.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]), m: Point = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (d < 1 || !keep(m)) return; let nx = -(q[1] - p[1]) / d, nz = (q[0] - p[0]) / d; if ((m[0] - c[0]) * nx + (m[1] - c[1]) * nz < 0) { nx = -nx; nz = -nz } const w = out - .15; bars([[p[0] + nx * w, p[1] + nz * w, y + .05], [q[0] + nx * w, q[1] + nz * w, y + .05]]) }) }
-  wall(high, street, roofW, 'mccdeck'); flat(high, roofW, '#b7a88f'); wall(front, street, roofF, 'mccdeck'); flat(front, roofF, '#a99c80')
-  for (const y of [L1, field, roofF, roofW]) { if (y < roofW) ledge(front, y, m => m[1] > 363, 1.5, y > L1); ledge(high, y, m => m[1] < 361, y === roofF ? .3 : 1.5, false) }
+  wall(high, street, roofW, 'mccdeck'); flat(high, roofW, '#b7a88f'); mccFront(b, { l1: L1, field, roof: roofF }, wall, bars, decks, solids); flat([[-408, 362], [-405.7, 397.7], [-388.1, 415.5], [-370.8, 414], [-371, 362]], roofF + .18, '#a99c80')
+  for (const y of [L1, field, roofF, roofW]) { ledge(high, y, m => m[1] < 361, y === roofF ? .3 : 1.5, false) }
   // 북서쪽 모서리: 창 없는 잿빛 돌벽
   for (const [z0, z1] of [[312.4, 319.2], [320.4, 322.6], [325.4, 333]]) b.box(.3, roofW - field, z1 - z0, -411.2 + (z0 - 312.6) * .028, (roofW + field) / 2 - .8, (z0 + z1) / 2, '#858a89', .028); b.box(3.4, roofW - field, .3, -409.6, (roofW + field) / 2 - .8, 312.4, '#858a89', .055)
   edge(east, field - .5, 1.25, 1.7, pale, m => m[1] < 330 && m[0] < -271.6); bars([[X0 + 1.35, 393.2, L1 + .05], [X0 + 1.35, 376, L1 + .05]]); bars([[X0 + 1.35, 371.8, L1 + .05], [X0 + 1.35, 362, L1 + .05]])
@@ -70,7 +83,7 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   for (const [z, x] of [[315.6, -388.6], [322.6, -388.4], [351, -387], [358, -387]]) { for (const [d, h] of [[-1.15, .5], [1.15, .5]]) { b.add(new THREE.BoxGeometry(19, .07, 2.3).rotateX(.24).translate(x, roofW + h + .25, z + d), '#2b3a52'); for (let i = 0; i <= 12; i++) b.add(new THREE.BoxGeometry(.05, .02, 2.3).rotateX(.24).translate(x - 9.5 + i * 19 / 12, roofW + h + .295, z + d), '#8d98a5'); b.add(new THREE.BoxGeometry(19, .02, .05).rotateX(.24).translate(x, roofW + h + .295, z + d), '#8d98a5'); for (let i = 0; i <= 4; i++) b.box(.08, .9, .08, x - 9 + i * 4.5, roofW + .4, z + d - .8, '#9aa2a6') } }
   b.box(8.4, 2.6, 3.6, -406.2, roofW + 1.3, 329.6, '#d5d8d6'); for (const x of [-408, -404.6]) b.add(new THREE.CylinderGeometry(1.1, 1.1, .3, 20).translate(x, roofW + 2.7, 329.6), '#8e9698'); b.box(1.6, 1, 15, -404.4, roofW + .6, 345.4, '#a7adae'); for (const z of [355.4, 357.8, 360.2]) b.box(4, 1.5, 1.6, -402.8, roofW + .75, z, '#dcdedb')
   for (let i = 0; i < 4; i++) { const x = -382.4 + i * 2.6, z = 400.9; b.box(2.3, .07, .5, x, roofF + .45, z, '#6d4a37'); for (const d of [-1, 1]) b.box(.08, .42, .46, x + d, roofF + .21, z, '#5a3d2e') }
-  solids.push({ ring: high, top: roofW }, { ring: front, top: roofF })
+  solids.push({ ring: high, top: roofW }, { ring: front, top: roofF, bottom: roofF - 1.2 })
 
   // 한 층짜리 앞쪽 가게와 그 위 마당
   for (const [part, foot] of [[shops, under], [corner, base]]) { wall(foot, street - .3, L1 - 1.6, 'mccshop'); b.volume(part, L1 - 1.7, L1, CON); solids.push({ ring: foot, top: L1 - .05 }); decks.push({ ring: part, at: () => L1 }) }
