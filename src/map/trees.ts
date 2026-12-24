@@ -29,7 +29,7 @@ export class Trees {
   private season: Season = 'summer'
   constructor(campus: CampusId, data: MapData, street: Street, private readonly ground: Ground, buildings: Point[][], private readonly blocked: (x: number, z: number) => boolean, private readonly light: boolean, private readonly level: (x: number, z: number) => number) {
     this.plant(campus, data, street, buildings)
-    const make = (kind: Kind, detail: boolean, count: number, look: THREE.Material, form: THREE.BufferGeometry) => { const mesh = new THREE.InstancedMesh(form, look, count); mesh.castShadow = detail || !light; mesh.receiveShadow = true; mesh.count = detail ? 0 : count; mesh.frustumCulled = !detail; mesh.userData.kind = kind; mesh.setColorAt(0, new THREE.Color()); if (detail) mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: sprig(), alphaTest: .4, side: THREE.DoubleSide }); this.group.add(mesh); return mesh }
+    const make = (kind: Kind, detail: boolean, count: number, look: THREE.Material, form: THREE.BufferGeometry) => { const mesh = new THREE.InstancedMesh(form, look, count); mesh.castShadow = detail || !light; mesh.receiveShadow = true; mesh.count = detail ? 0 : count; mesh.frustumCulled = !detail; mesh.userData.kind = kind; mesh.setColorAt(0, new THREE.Color()); const falls = ![3, 4, 5, 6].includes(kind); if (detail || falls) mesh.customDepthMaterial = shadow(detail, falls ? look.userData.thin : { value: 0 }); this.group.add(mesh); return mesh }
     const cells = new Map<string, number[]>(); const wild = (t: Tree) => (t.kind === 0 || t.kind === 3) && (t.deep || !inRing(t.x, t.z, data.site) && edgeDistance(t.x, t.z, data.site) > 90) // 숲속과 캠퍼스에서 먼 숲은 줄기 없이
     this.list.forEach((t, i) => { const key = [t.kind, wild(t) ? 1 : 0, Math.floor(t.x / CELL), Math.floor(t.z / CELL)].join(), have = cells.get(key); if (have) have.push(i); else cells.set(key, [i]) })
     const plain = leaves(false), forms = KINDS.map(kind => shape(kind, false)), close = leaves(true), rough: Partial<Record<Kind, THREE.BufferGeometry>> = { 0: shape(0, false, true), 3: shape(3, false, true) }
@@ -44,7 +44,7 @@ export class Trees {
     else if (season === 'autumn') { if (t.kind === 2 || t.kind === 9) c.setHSL(.125 + h * .02, .8, .47 + h * .06); else if (t.kind === 1) c.setHSL(.02 + h * .05, .6, .36 + h * .08); else c.setHSL(.04 + h * .13, .52, .34 + h * .08) }
     else if (t.kind === 8) c.setHSL(.245 + h * .035, .46, .33 + h * .08)
     else if (t.kind === 9) c.setHSL(.248 + h * .035, .48, .32 + h * .09)
-    else c.setHSL((t.kind === 2 ? .245 : t.kind === 7 ? .262 : .25) + h * .055, t.kind === 7 ? .4 : .47, (t.kind === 2 ? .3 : .262) + h * .1)
+    else c.setHSL((t.kind === 2 ? .245 : t.kind === 7 ? .262 : .25) + h * .055, t.kind === 7 ? .4 : .43, (t.kind === 2 ? .285 : .245) + h * .095)
     mesh.setColorAt(at, c)
   }
   setSeason(season: Season) {
@@ -133,7 +133,9 @@ function shape(kind: Kind, detail: boolean, rough = false): THREE.BufferGeometry
   if (rough) return kind === 3 ? mergeGeometries([blob(2.1, .1, 6.6, 0, .95, 1)]) : mergeGeometries([blob(2.7, .3, 4.6, 0, .95, 1.05)])
   if (kind === 4) return join(detail ? [blob(.95, 0, .75, 0, 1, .95), blob(.6, .5, .6, .4, .92), blob(.6, -.5, .55, -.35, .9)] : [blob(1, 0, .75, 0, 1)])
   if (kind === 5) return join([trunk(.12, .8), blob(.95, 0, 1.3, 0, .9, 1.1), blob(.8, 0, 2.4, 0, .97, 1.2), blob(.55, 0, 3.5, 0, 1.03, 1.35), blob(.28, 0, 4.4, 0, 1.08, 1.6)])
-  if (kind === 7) return join([trunk(.24, 9), blob(1.7, 0, 4, 0, .86, .95), blob(1.6, .2, 5.7, .1, .92, 1), blob(1.35, -.1, 7.6, 0, .98, 1.05), blob(1, .1, 9.4, 0, 1.04, 1.15), blob(.6, 0, 11, 0, 1.1, 1.4)])
+  if (kind === 7) return join(detail
+    ? [bent(.15, 11, .05), ...[2.6, 3.3, 4.1, 5, 6, 7, 8.1].flatMap((h, i) => [limb(0, h, 0, 1.7 - i * .16, 1.05, i * 2.4), limb(0, h + .3, 0, 1.6 - i * .15, 1, i * 2.4 + 2.7)]), blob(1, .5, 3.3, .3, .86, .8), blob(.95, -.6, 3.9, -.4, .9, .85), blob(1.05, .1, 5, .4, .94, .95), blob(.9, .4, 6.1, -.4, .97, 1), blob(.85, -.4, 7.1, .2, 1, 1.05), blob(.7, .15, 8.4, 0, 1.03, 1.2), blob(.5, 0, 9.8, 0, 1.08, 1.4), blob(.28, 0, 11, 0, 1.1, 1.8)]
+    : [mark(new THREE.CylinderGeometry(.08, .15, 6, 4, 1, true).translate(0, 3, 0), 0, 1), blob(1.4, 0, 4.3, 0, .88, 1.2), blob(1.1, .1, 6.6, 0, .97, 1.4), blob(.65, 0, 9.3, 0, 1.05, 2)])
   if (kind === 6) return join([trunk(.2, 3.2), ...(detail ? [limb(0, 1.7, 0, 2.6, 1.1, 0), limb(0, 1.9, 0, 2.5, 1, 2.1), limb(0, 2.1, 0, 2.4, 1, 4.2)] : []), blob(1.6, 0, 3.6, 0, 1, .42), blob(1.45, 2, 2.9, .3, .92, .36), blob(1.35, -1.2, 3, 1.7, .9, .38), blob(1.35, -1, 2.8, -1.8, .9, .38), blob(1, .9, 4.2, -.4, 1.05, .45)])
   if (kind === 3) { // 소나무: 붉은 줄기, 위쪽에 모인 잎
     if (detail) return join([bent(.15, 7.4, .35, 2), ...fork(5, 1.9, 1.05, .05, 5), blob(1.7, .3, 7.8, 0, 1.05, .45), blob(1.4, 1.6, 6.8, .6, .95, .38), blob(1.45, -1.4, 6.5, -.6, .92, .38), blob(1.2, .3, 5.7, -1.6, .85, .38), blob(1.05, -.5, 5.2, 1.6, .85, .36)])
@@ -158,6 +160,16 @@ function sprig() {
   c.fillStyle = '#d8d8d8'; c.clearRect(0, 0, 20, 256); c.fillRect(0, 0, 8, 256)
   spray = new THREE.CanvasTexture(paper); spray.colorSpace = THREE.SRGBColorSpace; spray.anisotropy = 4; return spray
 }
+/** 그림자. 겨울에는 진 잎의 그림자도 뺀다 */
+function shadow(detail: boolean, thin: { value: number }) {
+  const material = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, ...(detail ? { map: sprig(), alphaTest: .4, side: THREE.DoubleSide } : {}) })
+  material.onBeforeCompile = shader => {
+    shader.uniforms.thin = thin
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 leaf;varying vec2 vLeaf;varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLeaf=leaf;vP=position;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float thin;varying vec2 vLeaf;varying vec3 vP;').replace('#include <map_fragment>', `if(vLeaf.x>.5&&${detail ? 'thin>.1' : 'fract(sin(dot(floor(vP*3.),vec3(12.9,78.2,37.7)))*43758.5)<thin'})discard;\n#include <map_fragment>`)
+  }
+  material.customProgramCacheKey = () => `shade${detail}`; return material
+}
 /** 잎: 가까이서는 다발 그림을 오려 쓰고, 멀리서는 얼룩만 준다 */
 function leaves(detail: boolean) {
   const thin = { value: 0 }, material = new THREE.MeshStandardMaterial({ roughness: 1, side: detail ? THREE.DoubleSide : THREE.FrontSide, ...(detail ? { map: sprig(), alphaTest: .4 } : {}) }); material.userData.thin = thin
@@ -169,7 +181,7 @@ function leaves(detail: boolean) {
       .replace('#include <color_fragment>', `#include <color_fragment>\nif(vLeaf.x>.5){float bare=thin*(1.-step(max(vColor.r,vColor.b)*1.1,vColor.g));${detail ? 'float n=tn(vP*1.3);if(vLeaf.x>1.5&&fract(vLeaf.y*91.7)<bare||vLeaf.x<1.5&&bare>.1)discard;diffuseColor.rgb*=.78+n*.44;' : 'float n=tn(vP*1.7);if(n<bare*.85)discard;float m=tn(vP*5.);diffuseColor.rgb*=mix(vec3(1.),vec3(.95,1.,.84),step(max(vColor.r,vColor.b)*1.1,vColor.g))*(.23+n*.27+m*.28);'}}`)
   }
   // 잎은 빛이 비쳐 그늘 쪽도 노란 초록으로 밝다
-  { const compile = material.onBeforeCompile; material.onBeforeCompile = (shader, renderer) => { compile.call(material, shader, renderer); shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nif(vLeaf.x>.5){float green=smoothstep(1.,1.25,vColor.g/max(vColor.r,vColor.b));reflectedLight.indirectDiffuse*=mix(1.05+vColor*1.5,${detail ? 'vec3(1.7,1.95,1.1)' : 'vec3(1.45,1.65,1.)'},green);reflectedLight.directDiffuse*=mix(vec3(1.),vec3(1.02,1.08,.88),green);}`) } }
+  { const compile = material.onBeforeCompile; material.onBeforeCompile = (shader, renderer) => { compile.call(material, shader, renderer); shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nif(vLeaf.x>.5){float green=smoothstep(1.,1.25,vColor.g/max(vColor.r,vColor.b));reflectedLight.indirectDiffuse*=mix(1.05+vColor*1.5,${detail ? 'vec3(1.5,1.7,1.05)' : 'vec3(1.32,1.47,.98)'},green);reflectedLight.directDiffuse*=mix(vec3(1.),vec3(1.02,1.08,.88),green);}`) } }
   if (detail) { const compile = material.onBeforeCompile; material.onBeforeCompile = (shader, renderer) => { compile.call(material, shader, renderer); shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <alphatest_fragment>', 'if(diffuseColor.a<mix(.42,.2,clamp(log2(max(fwidth(vMapUv.x),fwidth(vMapUv.y))*256.)/4.,0.,1.)))discard;') } }
   material.customProgramCacheKey = () => `leaf${detail}`; return material
 }
