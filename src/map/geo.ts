@@ -11,7 +11,12 @@ export interface MapData {
 }
 export async function loadMap(campus: CampusId): Promise<MapData> {
   const file = campus === 'human' ? await import('./data/human.json') : await import('./data/nature.json')
-  return file.default as unknown as MapData
+  const data = file.default as unknown as MapData; return campus === 'nature' ? moved(data, [4.6, -5.5]) : data
+}
+/** 원본 지도의 자연캠퍼스 건물과 운동장은 항공사진·거리뷰보다 남서쪽으로 7m쯤 밀려 있다. 길은 맞다. */
+function moved(data: MapData, [dx, dz]: Point): MapData {
+  const line = <T extends { p: Point[] }>(one: T): T => ({ ...one, p: one.p.map(([x, z]): Point => [Math.round((x + dx) * 10) / 10, Math.round((z + dz) * 10) / 10]) })
+  return { ...data, buildings: data.buildings.map(line), areas: data.areas.map(a => ['pitch', 'track'].includes(a.k) ? line(a) : a) }
 }
 export function inRing(x: number, z: number, ring: Point[]) {
   let result = false

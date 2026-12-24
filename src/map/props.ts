@@ -3,7 +3,6 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Builder } from './builder'
 import type { CampusId, Point } from './campus'
 import { edgeDistance, inRing, middle, type Ground, type MapData } from './geo'
-import { plate } from './plate'
 import { shift, type Street } from './street'
 
 type Hit = (x: number, z: number) => boolean
@@ -45,18 +44,10 @@ export function furnish(campus: CampusId, data: MapData, street: Street, ground:
   // 말뚝: 큰길 횡단보도 앞
   const posts = campus === 'human' ? street.crossings.filter(c => c.w > 8 && inRing(c.x, c.z, [[-330, 260], [-90, 260], [-90, 470], [-330, 470]])).flatMap(c => { const v: Point = [-c.u[1], c.u[0]]; return [-1, 1].flatMap(s => [-1.5, 0, 1.5].map(k => { const x = c.x + v[0] * s * (c.w / 2 + 1.5) + c.u[0] * k, z = c.z + v[1] * s * (c.w / 2 + 1.5) + c.u[1] * k; return { x, y: at(x, z), z } })) }) : []
   if (posts.length) out.push(scatter([[rod(.09, .8), '#c9ccca'], [rod(.095, .1, 0, .6), '#e3b52f']], posts))
-  if (campus === 'nature') gate(b, at, out)
   if (campus === 'nature') { stands(b, at); stage(b, at); hanok(b, at) }
   const meshes = b.finish(); meshes.forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); void data; return [...out, ...meshes]
 }
 type At = (x: number, z: number) => number
-/** 자연캠퍼스 정문: 글자 기둥과 낮고 둥근 안내소 */
-function gate(b: Builder, at: At, out: THREE.Object3D[]) {
-  const x = 61, z = -358.5, y = at(x, z); b.box(1.5, 9, 1.1, x, y + 4.5, z, '#c4c3bd'); for (const [d, yaw] of [[-.57, Math.PI], [.57, 0]]) { const sign = plate('MYONGJI', 1, '#33383c'); sign.position.set(x, y + 5.8, z + d); sign.rotation.set(0, yaw, -Math.PI / 2, 'YXZ'); out.push(sign) }
-  const cx = 51, cz = -352, base = at(cx, cz), drum = (r: number, h: number, up: number, color: string) => b.add(new THREE.CylinderGeometry(r, r, h, 28).translate(cx, base + up + h / 2, cz), color)
-  drum(5.2, 1.6, -.6, '#dedcd4'); drum(4.9, 1.5, .9, '#4b6b70'); drum(6.2, 1, 2.4, '#e9e7e0'); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; b.box(.25, 1.5, .25, cx + Math.sin(a) * 4.95, base + 1.65, cz + Math.cos(a) * 4.95, '#dedcd4', a) }
-  for (const [px, pz, a] of [[112, -186, .6], [71, -186, 1]]) { const py = at(px, pz); b.box(1.3, 3, .3, px, py + 1.5, pz, '#2b6ba8', a); b.box(1.3, .5, .32, px, py + 2.8, pz, '#1c4b80', a) }
-}
 /** 운동장 서쪽 관중석. 단 수는 항공사진을 보고 어림. */
 function stands(b: Builder, at: At) {
   const a: Point = [277, -246], c: Point = [346, -141], d = Math.hypot(c[0] - a[0], c[1] - a[1]), u: Point = [(c[0] - a[0]) / d, (c[1] - a[1]) / d], out: Point = [-u[1], u[0]], angle = -Math.atan2(u[1], u[0]), y = at(333, -215), parts = 9

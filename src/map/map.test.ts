@@ -20,7 +20,7 @@ describe('건물 목록', () => {
   })
   it('직접 넣은 윤곽이 다른 건물과 겹치지 않는다', async () => {
     const data = await loadMap('nature'), manual = placesOf('nature').filter(place => place.rings)
-    const others = data.buildings.filter(b => !['778045609', '778045620'].includes(b.id))
+    const named = new Set(['778045609', '778045620', ...placesOf('nature').flatMap(place => place.osm ?? [])]), others = data.buildings.filter(b => !named.has(b.id))
     for (const place of manual) for (const b of others) expect(inRing(...middle(place.rings![0]), b.p), `${place.name} ${b.id}`).toBe(false)
   })
 })

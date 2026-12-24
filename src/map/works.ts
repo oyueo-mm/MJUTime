@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { CampusId, Point } from './campus'
 import { Builder } from './builder'
 import { edgeDistance, inRing, type Ground } from './geo'
+import { relevel } from './nature/heights'
 import { shift, type Street } from './street'
 
 const LOOK = { stone: ['#8f8a80', '#a29c90'], block: ['#cbb893', '#d8c8a6'], plain: ['#b9b6ac', '#c9c6bc'], brick: ['#85584a', '#8a8a86'], rock: ['#666a6c', '#7f9a58'] } as const
@@ -81,6 +82,7 @@ export function slab(a: Point, c: Point, thick: number, low: [number, number], h
 export function groundwork(campus: CampusId, ground: Ground, street: Street, built: Point[][]): Works {
   const b = new Builder(), blocks: Works['blocks'] = [], decks: Works['decks'] = [], free = (p: Point) => !built.some(ring => inRing(...p, ring) || edgeDistance(...p, ring) < 1)
   const onLane = (p: Point) => street.lanes.some(l => l.w >= 5 && l.p.some((q, i) => { if (!i) return false; const o = l.p[i - 1], dx = q[0] - o[0], dz = q[1] - o[1], t = Math.max(0, Math.min(1, ((p[0] - o[0]) * dx + (p[1] - o[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p[0] - o[0] - dx * t, p[1] - o[1] - dz * t) < l.w / 2 + .3 }))
+  if (campus === 'nature') relevel(ground)
   for (const pad of PADS[campus]) if ('spots' in pad) {
     const { ring, from, spots, soft = 3, plane } = pad, zero = ground.at(...from)
     for (let k = 0; k < ground.cols * ground.cols; k++) { const p = ground.point(k % ground.cols, Math.floor(k / ground.cols)), far = inRing(...p, ring) ? 0 : edgeDistance(...p, ring); if (far > soft) continue; const high = plane ? tilt(spots, p) : blend(spots, p), t = soft ? far / soft : 0; ground.heights[k] += (zero + high - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) }
