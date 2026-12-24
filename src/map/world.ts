@@ -198,11 +198,11 @@ function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string
 function rim(data: MapData, ground: Ground, position: Float32Array, color: string, campus: CampusId) {
   const n = ground.cols, line: number[] = [], [cx, cz] = [(data.box[0] + data.box[2]) / 2, (data.box[1] + data.box[3]) / 2], mean = ground.heights.reduce((s, v) => s + v, 0) / ground.heights.length
   for (let i = 0; i < n - 1; i++) line.push(i); for (let j = 0; j < n - 1; j++) line.push(j * n + n - 1); for (let i = n - 1; i > 0; i--) line.push((n - 1) * n + i); for (let j = n - 1; j > 0; j--) line.push(j * n)
-  const rows = far[campus], turns = rows[0].length, spots: number[] = [], tones: number[] = [], haze: number[] = [], index: number[] = [], tone = new THREE.Color(), plain = new THREE.Color(color), low = new THREE.Color(campus === 'human' ? '#b4b3a8' : '#8fa673'), wood = new THREE.Color('#3c5a33')
-  const put = (x: number, y: number, z: number, away: number, wooded: number, seam: number) => { spots.push(x, y, z); tone.copy(plain).lerp(low, 1 - seam).lerp(wood, wooded).toArray(tones, tones.length); haze.push(.06 + .84 * (1 - Math.exp(-away / 8500)), seam); return spots.length / 3 - 1 }
+  const rows = far[campus], turns = rows[0].length, spots: number[] = [], tones: number[] = [], haze: number[] = [], index: number[] = [], tone = new THREE.Color(), plain = new THREE.Color(color), low = new THREE.Color(campus === 'human' ? '#b4b3a8' : '#8fa673'), wood = new THREE.Color(campus === 'human' ? '#3c5a33' : '#2f4d2a')
+  const put = (x: number, y: number, z: number, away: number, wooded: number, seam: number) => { spots.push(x, y, z); tone.copy(plain).lerp(low, 1 - seam).lerp(wood, wooded).toArray(tones, tones.length); haze.push(.04 + .84 * (1 - Math.exp(-away / 11500)), seam); return spots.length / 3 - 1 }
   const ring = rows.map((row, i) => row.map((y, t) => {
     const r = far.rings[i], at = r > 2800 ? 2800 + (r - 2800) * .08 : r, a = t / turns * Math.PI * 2, floor = Math.min(...[-9, -6, -3, 0, 3, 6, 9].map(d => row[(t + d + turns) % turns]))
-    return put(cx + Math.sin(a) * at, mean + (y - mean) * at / r, cz - Math.cos(a) * at, r, Math.min(1, Math.max(0, (y - floor - 12) / 35)), Math.max(0, 1 - (r - 1100) / 700))
+    return put(cx + Math.sin(a) * at, mean + (y - mean) * at / r, cz - Math.cos(a) * at, r, Math.min(1, Math.max(0, (y - floor - (campus === 'human' ? 12 : 5)) / (campus === 'human' ? 35 : 20))), Math.max(0, 1 - (r - 1100) / 700))
   }))
   const edge = line.map(k => put(position[k * 3], position[k * 3 + 1] - .3, position[k * 3 + 2], 0, 0, 1)), near = (k: number) => { const a = Math.atan2(spots[edge[k] * 3] - cx, cz - spots[edge[k] * 3 + 2]); return Math.round(a / Math.PI / 2 * turns + turns) % turns }
   edge.forEach((k, i) => { const next = (i + 1) % edge.length, a = near(i), c = near(next); index.push(k, ring[0][a], edge[next]); if (a !== c) index.push(ring[0][a], ring[0][c], edge[next]) })

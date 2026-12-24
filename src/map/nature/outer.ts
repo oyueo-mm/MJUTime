@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { net } from './net'
 import type { Point } from '../campus'
 import type { Kit, Yard } from '../yards'
 import { grove, hump, kerb, row } from './draw'
@@ -33,9 +34,8 @@ export const outer: Partial<Yard> = {
     ...grove([[418, -138], [426, -147], [437, -137], [452, -134.5], [470, -139], [476, -128], [440, -124], [424, -130]], 3.6, [4, 4, 0], 1.3), ...grove([[474, -140], [486, -156], [484, -180], [468, -204], [476, -208], [500, -180], [498, -140]], 6, [0, 0, 8], 1.2),
   ],
   build: k => {
-    k.fence(beside(RING, -6.2), 1.6, '#e3e7e6', 2.4)
+    k.fence(beside(RING, -6.2), 1.7, '#c9cfcf', 2.8); net(k, [beside(RING, -6.2)], 1.7, '#7fb59a', .3)
     // 운동장 쪽 높은 그물
-    k.fence([[318, -290.6], [330, -289.4], [345, -283], [358, -268], [373, -243], [396, -207.4]], 4, '#6f8a83', 3)
     // 전광판 뒷면
     { const y = k.y(384.6, -236.4), yaw = -Math.atan2(16, 11); for (const o of [-3.4, 3.4]) { const x = 384.6 + Math.cos(yaw) * o, z = -236.4 - Math.sin(yaw) * o; k.b.box(.7, 5, .7, x, y + 2.5, z, '#7fb3ad', yaw); k.solid(x, z, .9, .9, yaw, y + 5, y) } k.b.box(11, 4.6, 1.3, 384.6, y + 7.2, -236.4, '#30363d', yaw) }
     k.fence(beside(NORTH, 4.6), 1.15, '#5d463a', 2)
