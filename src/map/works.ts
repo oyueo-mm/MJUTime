@@ -57,7 +57,7 @@ const PADS: Record<CampusId, (Pad | Survey)[]> = {
   ],
   nature: pads,
 }
-const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-233.6, 262.4], to: [-246.6, 263.2], w: 2.4 }, { from: [-279.6, 298], to: [-293.8, 298.2], w: 4.8 }], nature: [] }
+const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-233.6, 262.4], to: [-246.6, 263.2], w: 2.4 }, { from: [-279.6, 298], to: [-293.8, 298.2], w: 4.8 }], nature: [{ from: [353, -27.4], to: [341.6, -19.4], w: 5 }] }
 
 export interface Works { blocks: { ring: Point[]; top: number; bottom: number }[]; decks: { ring: Point[]; at: (x: number, z: number) => number }[]; build: () => ReturnType<Builder['finish']> }
 
