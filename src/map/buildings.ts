@@ -8,6 +8,7 @@ import { buildLibrary, TERRACE } from './library'
 import { adminArcade, adminColumns, adminFront, adminHeights, adminHigh, adminLane, adminLow } from './admin'
 import { intlEast, intlLane } from './intl'
 import { LANE } from './mirae'
+import { OUTLINES } from './nature/outline'
 import { buildNature } from './nature/buildings'
 import { plate } from './plate'
 
@@ -237,7 +238,7 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
   const materials: THREE.MeshStandardMaterial[] = []
   group.traverse(object => { if (object instanceof THREE.Mesh && !object.userData.net) { object.castShadow = object.receiveShadow = true; object.userData.place = place.id; materials.push(object.material as THREE.MeshStandardMaterial) } })
   const main = rings.reduce((a, c) => Math.abs(area(a)) >= Math.abs(area(c)) ? a : c), roof = roofAt ?? base + place.floors * F
-  return { place, group, materials, rings, center: middle(main), base, top, roof, decks, solids: solids.length ? solids : rings.map(ring => ({ ring, top: roof })) }
+  return { place, group, materials, rings: OUTLINES[place.id] ?? rings, center: middle(main), base, top, roof, decks, solids: solids.length ? solids : rings.map(ring => ({ ring, top: roof })) }
 }
 /** 짧은 쪽 t면이 바라보는 방향 */
 function dirOf(f: ReturnType<typeof frame>, t: number): Point { const a = f.at(.5, .5), c = f.at(.5, t); return [c[0] - a[0], c[1] - a[1]] }
