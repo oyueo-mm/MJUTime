@@ -53,15 +53,18 @@ export function chapel(t: Tools): Built {
 const stalls = (m0: number, m1: number, k0: number, k1: number) => Array.from({ length: Math.round((m1 - m0) / 2.55) + 1 }, (_, i) => line([bare.at(m0 + i * 2.55, k0), bare.at(m0 + i * 2.55, k1)], .12))
 /** 채플관 앞 주차장, 큰 계단, 언덕 */
 export const chapelYard: Partial<Yard> = {
-  floors: [{ ring: [bare.at(-7, -2.4), bare.at(69, -2.4), bare.at(69, -16.5), bare.at(24, -20), bare.at(-2, -20)], look: 'asphalt' }, { ring: bare.quad(-1, 65, -2.4, .2), look: 'brick' }, { ring: [bare.at(2, 0), bare.at(1.6, 17), bare.at(-7, 21), bare.at(-9.5, 12), bare.at(-9, -3), bare.at(-1, -3)], look: 'tan' }],
+  floors: [{ ring: [bare.at(-7, -2.4), bare.at(69, -2.4), bare.at(69, -16.5), bare.at(24, -20), bare.at(-2, -20)], look: 'asphalt' }, { ring: bare.quad(-1, 65, -2.4, .2), look: 'brick' }, { ring: [bare.at(2, 0), bare.at(1.6, 17), bare.at(-7, 21), bare.at(-9.5, 12), bare.at(-9, -3), bare.at(-1, -3)], look: 'tan' },
+    // 길과 주차장 사이 심은 띠
+    { ring: [bare.at(69.4, -17), bare.at(52, -18), bare.at(24, -21), bare.at(24, -23.4), bare.at(52, -20.6), bare.at(71, -19.4)], look: 'grass' }],
   lines: [kerb(bare.at(-1, -2.4), bare.at(69, -2.4)), kerb(bare.at(-1, -3), bare.at(-9, -3), bare.at(-9.6, 12)), ...stalls(3, 66.8, -3, -7.9), line([bare.at(3, -7.9), bare.at(66.8, -7.9)], .12), ...stalls(24, 66, -12.6, -16.2), line([bare.at(24, -12.6), bare.at(66, -12.6)], .12), line([bare.at(8, -17), bare.at(20, -17.4)], .14, YELLOW)],
   clear: [[bare.at(-9, -4), bare.at(72, -3), bare.at(72, -17.4), bare.at(24, -19), bare.at(-2, -18)], bare.quad(-9, 30, -3, 20), [[-8, -246], [4, -246], [22, -226], [16, -222], [-4, -232]], [[-46, -262], [-36, -240], [-20, -234], [2, -236], [12, -250], [10, -266], [0, -280], [18, -290], [16, -304], [-50, -268]]],
   trees: [
+    ...row(bare.at(67, -18.7), bare.at(27, -21.8), 7, 0, .8),
     ...grove([[13, -274], [30, -282], [48, -268], [46, -246], [34, -236], [22, -234], [14, -246]], 5, [3, 3, 0], 1), ...row([-46, -262], [-40, -252], 3, 0, .9), ...row([-53, -263], [-49, -252], 3, 0, 1),
     [-3, -223, 3, .75], [13, -231.4, 3, .8], [-12, -221, 3, .8], [-20, -217, 0, .6], [14, -238, 3, .85], [16.6, -229.6, 3, .8], [-27, -222, 3, .9], [-31, -216, 3, .85], [-50, -240, 3, .9], [-58, -232, 6, .9], [-64, -244, 6, .95], [-60, -222, 3, .9],
     [-46, -267.2, 5, .85], [-46.8, -269, 5, 1.05], [21, -283.6, 0, .55], [24.4, -285.6, 0, .55], [28, -287, 0, .5], [32, -288.6, 0, .55],
   ],
-  hedges: [{ line: [[20.4, -287.4], [27, -291], [38, -291]], size: .5 }, { line: [bare.at(68.3, -2.6), bare.at(68.3, -6.6)], size: .35 }, { line: [bare.at(68.3, -9.6), bare.at(68.3, -16), bare.at(54, -16.9), bare.at(40, -18.4)], size: .35 }],
+  hedges: [{ line: [[20.4, -287.4], [27, -291], [38, -291]], size: .5 }, { line: [bare.at(69, -19), bare.at(52, -19.8), bare.at(25, -22.6)], size: .6 }, { line: [bare.at(68.3, -2.6), bare.at(68.3, -6.6)], size: .35 }, { line: [bare.at(68.3, -9.6), bare.at(68.3, -16), bare.at(54, -16.9), bare.at(40, -18.4)], size: .35 }],
   build: k => {
     const G = k.y(...LOT), s = wallAt(G), yaw = Math.atan2(-s.u[0], -s.u[1]), stone = '#cfcdc4', mid = s.at(1.9, 7.9), rise = FLOOR / 28, base = G
     // 큰 계단 스물여덟 단, 가운데 참
@@ -72,7 +75,7 @@ export const chapelYard: Partial<Yard> = {
     // 주차장 서쪽 끝: 골진 콘크리트 옹벽 사이로 산으로 오르는 계단
     const e = side(s.at(69.4, -2), s.at(69.4, -16.6), s.at(75, -8), G), rib = '#a7a59b', cap = '#8f8d84', y = 2.55
     const ribs = (a: Point, c: Point, h0: number, h1: number) => { k.lean(a, c, .5, G + h0, G + h1, rib, undefined, { cap, from: G - 1.5 }); const d = Math.hypot(c[0] - a[0], c[1] - a[1]), w = side(a, c, [a[0] + e.n[0], a[1] + e.n[1]], G); for (let m = .3; m < d; m += .42) { const h = h0 + (h1 - h0) * m / d - .15; w.box(k.b, m - .07, m + .07, -.5, h, -.32, -.2, '#97958b') } }
-    ribs(e.at(-4.5), e.at(5.6), y, y); ribs(e.at(7.7), e.at(14.8), y, 5.9); ribs(e.at(14.8), s.at(52, -17.6), 5.9, 4.4); ribs(s.at(52, -17.6), s.at(30, -20.4), 4.4, 1.6)
+    ribs(e.at(-4.5), e.at(5.6), y, y); ribs(e.at(7.7), e.at(14.8), y, 4.1); ribs(e.at(14.8), s.at(52, -17.6), 4.1, 2.4); ribs(s.at(52, -17.6), s.at(30, -20.4), 2.4, .9)
     { const p = e.at(6.65, 0); k.tiers(p[0], p[1], 2, 15, .32, y / 15, Math.atan2(-e.n[0], -e.n[1]), '#8c897f', .8, G); for (const m of [5.6, 7.7]) k.lean(e.at(m, 0), e.at(m, 5.4), .35, G + y, G + y + .5, rib, undefined, { from: G - 1 }) }
     // 뒷문으로 내려가는 길과 검은 난간
     const h = k.y(18, -226); k.bridge([11.6, -226.6], [5.4, -231.6], 2.6, k.y(11.6, -226.6), h - 2.4, '#c9c4b4', '#c4c1b6')
