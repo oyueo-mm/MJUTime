@@ -84,7 +84,7 @@ export const arts: Partial<Yard> = {
     disc(k, 137.6, -133.4)
     // 체육관 마당에서 찻길로 내려가는 넓은 돌단
     { const lo: [Point, Point] = [[227.4, -14.6], [237.6, 1.6]], hi: [Point, Point] = [[232.4, -17.6], [242.6, -1.4]], n = 9, m = (i: number, e: number): Point => [lo[e][0] + (hi[e][0] - lo[e][0]) * i / n, lo[e][1] + (hi[e][1] - lo[e][1]) * i / n], h = (i: number, e: number) => { const a = k.y(...lo[e]) + .08, c = k.y(hi[e][0] + 3.4, hi[e][1] - 2.2) + .02; return a + (c - a) * i / (n - 1) }
-      for (let i = 0; i < n; i++) { const a = m(i + .5, 0), c = m(i + .5, 1); for (let j = 0; j < 4; j++) { const q = (f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f], p = q(j / 4), e = q((j + 1) / 4), t = (f: number, at: Point) => Math.max(h(i, 0) + (h(i, 1) - h(i, 0)) * f, k.y(...at) + .05); k.lean(p, e, .62, t(j / 4, p), t((j + 1) / 4, e), i % 2 ? '#b9a98f' : '#c6b69b') } } }
+      for (let i = 0; i < n; i++) { const a = m(i + .5, 0), c = m(i + .5, 1); for (let j = 0; j < 10; j++) { const q = (f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f], p = q(j / 10), e = q((j + 1) / 10), t = (f: number, at: Point) => Math.max(h(i, 0) + (h(i, 1) - h(i, 0)) * f, k.y(...at) + .05); k.lean(p, e, .62, t(j / 10, p), t((j + 1) / 10, e), i % 2 ? '#b9a98f' : '#c6b69b') } } }
     // 쉼터 의자
     for (const [x, z, t] of [[128, -178, -.98], [134, -169, -.98], [146, -157, -.98], [121.6, -187, -.98], [178, -112, .6], [172, -121, .6], [186, -124, .6], [194, -126, .6]]) k.bench(x, z, t)
     // 빨간 고깔
