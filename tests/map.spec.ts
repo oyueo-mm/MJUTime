@@ -76,6 +76,19 @@ test('점프를 누르고 있으면 이어서 뛴다', async ({ page }, info) =>
   const count = () => page.evaluate(async () => { let n = 0, was = window.__MAP__!().air; const end = performance.now() + 3500; while (performance.now() < end) { await new Promise(requestAnimationFrame); const { air } = window.__MAP__!(); if (air && !was) n++; was = air } return n })
   await hold(true); expect(await count()).toBeGreaterThan(1); await hold(false); await page.waitForTimeout(1500); expect(await count()).toBe(0)
 })
+test('날기를 켜면 떠올라 빠르게 가고, 끄면 내려온다', async ({ page }, info) => {
+  await open(page, '#nature'); await mode(page, '걷기'); await expect.poll(async () => (await state(page)).walking).toBe(true); const low = (await state(page)).level
+  const button = page.getByRole('button', { name: '날기' }), press = () => info.project.name === 'mobile' ? button.dispatchEvent('pointerdown', { pointerId: 1 }) : page.keyboard.press('KeyR')
+  await press(); await expect(button).toHaveAttribute('aria-pressed', 'true'); await expect.poll(async () => (await state(page)).level).toBeGreaterThan(low + 15)
+  const from = (await state(page)).camera; await page.keyboard.down('KeyW'); await expect.poll(async () => { const { camera } = await state(page); return Math.hypot(camera[0] - from[0], camera[2] - from[2]) }).toBeGreaterThan(45); await page.keyboard.up('KeyW')
+  await press(); await expect(button).toHaveAttribute('aria-pressed', 'false'); await expect.poll(async () => (await state(page)).air, { timeout: 10_000 }).toBe(false); expect((await state(page)).blocked).toBe(false)
+})
+test('지도에서 땅을 누르면 그 자리에서 걷는다', async ({ page }) => {
+  await open(page); const box = (await page.locator('.stage canvas').boundingBox())!, door = page.getByRole('button', { name: '여기서 걷기' })
+  await page.mouse.click(box.width / 2, box.height / 2)
+  await expect(door).toBeVisible(); const { view } = await state(page); await door.click(); await expect.poll(async () => (await state(page)).walking).toBe(true)
+  const now = await state(page); expect(now.blocked).toBe(false); expect(Math.hypot(now.camera[0] - view.x, now.camera[2] - view.z)).toBeLessThan(45)
+})
 test('계절과 조작법', async ({ page }) => {
   await open(page); await page.getByRole('button', { name: /^여름/ }).click(); expect((await state(page)).season).toBe('autumn')
   await page.getByRole('button', { name: '조작법' }).click(); const help = page.getByRole('dialog', { name: '조작법' }); await expect(help.getByText('East Asian Buildings')).toBeVisible()

@@ -20,14 +20,14 @@ export class Walker {
   put([x, z]: Point, world: Place3) { this.x = x; this.z = z; this.level = world.floor(x, z); this.eye = this.level + EYE; this.vx = this.vz = this.vy = this.dip = this.dipping = this.hops = 0; this.air = this.flying = false }
   /** 뛰어오르기. 공중에서 한 번 더 된다. */
   jump() { if (this.hops > 1 || this.air && !this.hops && this.vy < -4) return false; this.vy = this.hops ? AGAIN : HOP; this.hops++; this.air = true; return true }
-  soar(on: boolean) { this.flying = on; this.air = true; this.vy = on ? 9 : 0; this.hops = 2 }
-  /** 날아서 움직인다. 앞에 건물이나 언덕이 있으면 알아서 넘어간다. lift는 오르내리기 -1~1 */
+  soar(on: boolean) { this.flying = on; this.air = true; this.vy = on ? 9 : 0; this.hops = 2; if (on && this.wantPitch > -.16) this.wantPitch = -.16 }
+  /** 날아서 움직인다. 앞에 건물이나 언덕, 숲이 있으면 알아서 넘어간다. lift는 오르내리기 -1~1 */
   glide(dt: number, side: number, ahead: number, lift: number, speed: number, high: number, world: Place3) {
     const old = [this.x, this.z, this.eye, this.yaw, this.pitch], length = Math.hypot(side, ahead), k = (length > 1 ? 1 / length : 1) * speed, sin = Math.sin(this.wantYaw), cos = Math.cos(this.wantYaw), ease = 1 - Math.exp(-dt * 4)
     this.vx += ((side * cos - ahead * sin) * k - this.vx) * ease; this.vz += ((-side * sin - ahead * cos) * k - this.vz) * ease; if (!length && this.speed < .05) this.vx = this.vz = 0
     const parts = Math.max(1, Math.ceil(this.speed * dt / .4)); for (let i = 0; i < parts; i++) [this.x, this.z] = world.push(this.x + this.vx * dt / parts, this.z + this.vz * dt / parts, BODY, this.level)
-    const top = (t: number) => { const x = this.x + this.vx * t, z = this.z + this.vz * t; return Math.max(world.floor(x, z), world.roof(x, z) ?? -1e9) }, under = world.floor(this.x, this.z, this.level)
-    const need = this.speed > 1 ? Math.max(...[0, .25, .5, .8, 1.1].map(top)) + 3 : -1e9, rise = this.level < need ? Math.min(34, (need - this.level) * 4 + 4) : high > this.level && !lift ? Math.min(14, (high - this.level) * 2) : lift * 16
+    const top = (t: number) => { const x = this.x + this.vx * t, z = this.z + this.vz * t; return Math.max(world.floor(x, z) + (lift < 0 ? 3 : 18), (world.roof(x, z) ?? -1e9) + 3) }, under = world.floor(this.x, this.z, this.level)
+    const need = this.speed > 1 ? Math.max(...[0, .25, .5, .8, 1.1].map(top)) : -1e9, rise = this.level < need ? Math.min(34, (need - this.level) * 4 + 4) : high > this.level && !lift ? Math.min(14, (high - this.level) * 2) : lift * 16
     this.vy += (rise - this.vy) * (1 - Math.exp(-dt * 7)); this.level = Math.min(Math.max(under, this.level + this.vy * dt), world.floor(this.x, this.z) + 160)
     const down = lift < 0 && this.level <= under + .05; if (down) { this.flying = false; this.land() }
     this.eye = this.level + EYE; this.turnHead(dt); return { down, moved: old[0] !== this.x || old[1] !== this.z || Math.abs(old[2] - this.eye) > .0005 || old[3] !== this.yaw || old[4] !== this.pitch }
