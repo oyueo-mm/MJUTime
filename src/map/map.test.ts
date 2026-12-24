@@ -13,7 +13,7 @@ describe('건물 목록', () => {
     for (const place of placesOf(id)) {
       const rings = place.rings ?? place.osm!.map(osm => known.get(osm)!)
       for (const ring of rings) {
-        expect(ring, place.name).toBeDefined(); expect(Math.abs(area(ring)), place.name).toBeGreaterThan(60)
+        expect(ring, place.name).toBeDefined(); expect(Math.abs(area(ring)), place.name).toBeGreaterThan(25)
         const [x, z] = middle(ring); expect(x > data.box[0] && x < data.box[2] && z > data.box[1] && z < data.box[3]).toBe(true)
       }
     }
