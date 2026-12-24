@@ -1,63 +1,168 @@
 import * as THREE from 'three'
 import type { CampusId, Point } from './campus'
 import { inRing, middle, type MapData } from './geo'
+import { shift, type Street } from './street'
 
-export const ROAD: Record<string, number> = { trunk: 16, primary: 15, secondary: 12, tertiary: 9, residential: 6, unclassified: 6, service: 5, pedestrian: 5, living_street: 5, footway: 2.4, steps: 2.4, path: 1.8, track: 2.6, cycleway: 2.4 }
 const PALETTE = {
-  human: { land: '#dfddd2', site: '#bdd29c', wood: '#83aa68', grass: '#9cc27c' },
-  nature: { land: '#b5c68c', site: '#a8c47d', wood: '#7a9f61', grass: '#a3c479' },
+  human: { land: '#cfcdc4', site: '#cfcabd', wood: '#7f9d64', grass: '#95b06f' },
+  nature: { land: '#a9b884', site: '#a2ba75', wood: '#768f58', grass: '#9cbb6c' },
+}
+/** 인문캠퍼스의 풀밭. 항공사진을 보고 어림으로 나눴다. */
+const GREENS: Point[][] = [
+  [[-405, 291], [-300, 288], [-300, 297], [-405, 300]], [[-272, 310], [-262, 312], [-258, 356], [-300, 392], [-300, 388], [-268, 366]], [[-229, 318], [-205, 313], [-178, 305], [-163, 292], [-158, 297], [-180, 320], [-214, 344]],
+  [[-330, 236], [-292, 225], [-262, 195], [-250, 186], [-246, 246], [-290, 250], [-330, 252]], [[-206, 262], [-200, 243], [-160, 256], [-160, 268], [-185, 276], [-206, 278]], [[-425, 246], [-335, 250], [-335, 264], [-425, 270]], [[-140, 185], [-128, 185], [-122, 268], [-136, 262]],
+]
+/** 벽돌·돌로 깐 마당 */
+const PAVED: Record<CampusId, Point[][]> = {
+  human: [[[-300, 284], [-250, 281], [-232, 322], [-228, 344], [-257, 366], [-262, 330], [-275, 300], [-300, 300]], [[-388, 404], [-300, 404], [-306, 432], [-350, 470], [-385, 430]]],
+  nature: [[[100, -34], [146, -36], [148, -14], [122, -8], [104, -22]], [[146, -158], [166, -170], [184, -160], [172, -142], [158, -130]], [[96, 34], [104, 48], [96, 66], [86, 58]], [[228, 26], [236, 32], [212, 52], [204, 48]]],
 }
 export const trace = (ring: Point[], c: CanvasRenderingContext2D, close = true) => { c.beginPath(); ring.forEach(([x, z], i) => i ? c.lineTo(x, z) : c.moveTo(x, z)); if (close) c.closePath() }
+type Region = { x: number; z: number; size: number }
 
-/** 길·운동장·물은 지형 위에 그림으로 얹는다. 겹친 면이 깜빡이지 않고 그리기도 가볍다. */
-export function paint(campus: CampusId, data: MapData, pixels: number, skip: Point[][], buildings: Point[][], lamps: Point[]) {
-  const span = data.box[2] - data.box[0], p = PALETTE[campus]
-  const start = (size: number) => { const canvas = document.createElement('canvas'); canvas.width = canvas.height = size; const c = canvas.getContext('2d')!; c.scale(size / span, size / span); c.translate(-data.box[0], -data.box[1]); c.lineJoin = c.lineCap = 'round'; return c }
-  const c = start(pixels); c.fillStyle = p.land; c.fillRect(data.box[0], data.box[1], span, span)
-  const fill = (ring: Point[], color: string) => { trace(ring, c); c.fillStyle = color; c.fill() }
-  const line = (ring: Point[], width: number, color: string, close = false) => { trace(ring, c, close); c.lineWidth = width; c.strokeStyle = color; c.stroke() }
-  for (const a of data.areas) if (['wood', 'scrub'].includes(a.k)) fill(a.p, p.wood)
-  if (data.site) fill(data.site, p.site)
-  for (const a of data.areas) if (['park', 'garden', 'grass', 'grassland', 'playground', 'farmland', 'allotments'].includes(a.k)) fill(a.p, p.grass)
-  for (const a of data.areas) if (a.k === 'parking') { fill(a.p, '#b9bdbd'); line(a.p, .5, '#dfe2e0', true) }
-  for (const ring of buildings) { line(ring, 7, '#d3d0c433', true); line(ring, 5, '#d3d0c4aa', true) } // 건물 둘레 포장
-  const roads = [...data.roads].sort((a, b) => (ROAD[a.k] ?? 3) - (ROAD[b.k] ?? 3))
-  for (const pass of [0, 1]) for (const road of roads) {
-    const width = ROAD[road.k] ?? 3, walk = width < 3
-    line(road.p, width + (pass ? 0 : walk ? .8 : 2.4), pass ? walk ? '#e9dcc0' : width > 8 ? '#a9adae' : '#bcbfbd' : walk ? '#cdbf9f' : '#e4e1d6')
+/** 땅에 얹는 그림. 전체를 한 번 그려 두고, 보는 곳 둘레만 훨씬 촘촘하게 다시 그린다. */
+const TILE = 512
+export class Painter {
+  readonly map: THREE.CanvasTexture; readonly glow: THREE.CanvasTexture; readonly plan: HTMLCanvasElement; readonly land: string
+  /** 가까운 그림의 자리: x, z, 1/크기, 켜짐 */
+  readonly spot = new THREE.Vector4(0, 0, 1, 0)
+  readonly near: { value: THREE.Texture }
+  private readonly close: CanvasRenderingContext2D
+  private readonly piece: THREE.CanvasTexture
+  constructor(private readonly campus: CampusId, private readonly data: MapData, private readonly street: Street, private readonly skip: Point[][], private readonly buildings: Point[][], lamps: Point[], pixels: number, private readonly detail: number) {
+    const span = data.box[2] - data.box[0], whole = { x: data.box[0], z: data.box[1], size: span }, make = (size: number, often = false) => { const canvas = document.createElement('canvas'); canvas.width = canvas.height = size; return canvas.getContext('2d', { willReadFrequently: often })! }
+    this.land = PALETTE[campus].land
+    const base = make(pixels); this.draw(base, whole); this.close = make(TILE, true)
+    const texture = (c: CanvasRenderingContext2D) => { const map = new THREE.CanvasTexture(c.canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 12; map.flipY = false; return map }
+    this.map = texture(base); this.piece = texture(this.close); this.piece.generateMipmaps = false; this.piece.minFilter = THREE.LinearFilter
+    const target = () => { const t = new THREE.WebGLRenderTarget(detail, detail, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 12, colorSpace: THREE.SRGBColorSpace }); return t }
+    this.front = target(); this.back = target(); this.near = { value: this.front.texture }
+    const glow = make(1024); this.aim(glow, whole); glow.fillStyle = '#000'; glow.fillRect(whole.x, whole.z, span, span); glow.globalCompositeOperation = 'lighter'
+    for (const [x, z] of lamps) { const g = glow.createRadialGradient(x, z, 0, x, z, 13); g.addColorStop(0, '#a08a68'); g.addColorStop(.4, '#4a3f2e'); g.addColorStop(1, '#000'); glow.fillStyle = g; glow.fillRect(x - 13, z - 13, 26, 26) }
+    this.glow = texture(glow)
+    const m = make(1200); m.imageSmoothingQuality = 'high'; m.drawImage(base.canvas, 0, 0, 1200, 1200); this.aim(m, whole)
+    for (const ring of buildings) { trace(ring, m); m.fillStyle = '#f7f4ec'; m.fill(); m.lineWidth = .9; m.strokeStyle = '#8e8a7d'; m.stroke() }
+    this.plan = m.canvas
   }
-  for (const road of roads) if (road.k === 'steps') { c.lineCap = 'butt'; c.setLineDash([.45, .45]); line(road.p, 2.2, '#9c9078'); c.setLineDash([]); c.lineCap = 'round' }
-  c.lineCap = 'butt'
-  for (const road of roads) if ((ROAD[road.k] ?? 3) >= 9) { line(road.p, .35, '#f0c14e'); if ((ROAD[road.k] ?? 3) > 11) { c.setLineDash([4, 5]); for (const side of [-1, 1]) line(shift(road.p, side * 3), .28, '#f5f5f0'); c.setLineDash([]) } }
-  c.lineCap = 'round'
-  for (const a of data.areas) if (a.k === 'water') { fill(a.p, '#6fa3b5'); line(a.p, 2.5, '#c9c3a6', true) }
-  const open = data.areas.filter(a => a.k === 'pitch' && !skip.some(ring => inRing(...middle(a.p), ring)))
-  for (const a of open) if (!a.s) { fill(a.p, '#d3c19a'); line(a.p, .4, '#ffffff99', true) }
-  for (const a of data.areas) if (a.k === 'track') { fill(a.p, '#c26f54'); for (const k of [.98, .955, .93, .905]) { const m = middle(a.p); line(a.p.map(([x, z]): Point => [m[0] + (x - m[0]) * k, m[1] + (z - m[1]) * k]), .25, '#ffffff99', true) } }
-  for (const a of open) if (a.s) {
-    fill(a.p, a.s === 'soccer' ? '#62a35f' : a.s === 'tennis' ? '#4f7fa8' : '#c07f5e')
-    if (a.s === 'soccer') stripes(a.p, c)
-    line(a.p, .4, '#ffffffdd', true)
+  private job: { at: Region; left: Point[] } | null = null
+  private back: THREE.WebGLRenderTarget
+  private front: THREE.WebGLRenderTarget
+  get busy() { return this.job !== null }
+  /** 보는 곳을 옮긴다. 한꺼번에 그리면 화면이 멈칫하므로 조각으로 나눠 뒤에서 그리고, 다 되면 바꾼다. */
+  focus(x: number, z: number, size: number) {
+    const at = { x: x - size / 2, z: z - size / 2, size }, n = this.detail / TILE, left: Point[] = []
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) left.push([i, j])
+    this.job = { at, left }
   }
-  // 건물 발치의 그늘
-  for (const ring of buildings) for (const [width, alpha] of [[5, .05], [3, .07], [1.4, .1]]) line(ring, width, `rgba(40,45,40,${alpha})`, true)
-  const texture = (context: CanvasRenderingContext2D) => { const map = new THREE.CanvasTexture(context.canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; map.flipY = false; return map }
+  /** 조각을 몇 개 그린다. 다 그려 바꿨으면 true */
+  advance(renderer: THREE.WebGLRenderer, count: number) {
+    const { job } = this; if (!job) return false
+    const part = job.at.size * TILE / this.detail, target = this.back.texture; if (!this.ready.has(this.back)) { renderer.initRenderTarget(this.back); this.ready.add(this.back) }
+    for (let i = 0; i < count && job.left.length; i++) {
+      const [u, v] = job.left.pop()!; this.draw(this.close, { x: job.at.x + u * part, z: job.at.z + v * part, size: part }); this.piece.needsUpdate = true
+      target.generateMipmaps = !job.left.length; renderer.copyTextureToTexture(this.piece, target, null, new THREE.Vector2(u * TILE, v * TILE))
+    }
+    if (job.left.length) return false
+    target.generateMipmaps = true; [this.front, this.back] = [this.back, this.front]; this.near.value = this.front.texture; this.spot.set(job.at.x, job.at.z, 1 / job.at.size, 1); this.job = null; return true
+  }
+  private readonly ready = new Set<THREE.WebGLRenderTarget>()
+  private aim(c: CanvasRenderingContext2D, at: Region) { const k = c.canvas.width / at.size; c.setTransform(k, 0, 0, k, -at.x * k, -at.z * k); c.lineJoin = c.lineCap = 'round' }
 
-  const glow = start(1024); glow.fillStyle = '#000'; glow.fillRect(data.box[0], data.box[1], span, span); glow.globalCompositeOperation = 'lighter'
-  for (const [x, z] of lamps) { const g = glow.createRadialGradient(x, z, 0, x, z, 13); g.addColorStop(0, '#a08a68'); g.addColorStop(.4, '#4a3f2e'); g.addColorStop(1, '#000'); glow.fillStyle = g; glow.fillRect(x - 13, z - 13, 26, 26) }
+  private draw(c: CanvasRenderingContext2D, at: Region) {
+    const { data, street, campus } = this, p = PALETTE[campus], cell = at.size / c.canvas.width, fine = cell < .11
+    this.aim(c, at); c.globalAlpha = 1; c.fillStyle = p.land; c.fillRect(at.x, at.z, at.size, at.size)
+    const seen = (ring: Point[], m = 8) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of ring) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z } return x1 > at.x - m && x0 < at.x + at.size + m && z1 > at.z - m && z0 < at.z + at.size + m }
+    const pattern = (name: Paving) => { const made = c.createPattern(paving(name), 'repeat')!; made.setTransform(new DOMMatrix().scale(2.7 / 256)); return made }
+    const fill = (ring: Point[], color: string | CanvasPattern) => { if (!seen(ring)) return; trace(ring, c); c.fillStyle = color; c.fill() }
+    const line = (ring: Point[], width: number, color: string | CanvasPattern, close = false) => { trace(ring, c, close); c.lineWidth = width; c.strokeStyle = color; c.stroke() }
+    const stone = fine ? pattern('stone') : '#c9c5b9', brick = fine ? pattern('brick') : '#c3a392', pink = fine ? pattern('pink') : '#c9a79c'
+    for (const a of data.areas) if (['wood', 'scrub'].includes(a.k)) fill(a.p, p.wood)
+    fill(data.site, campus === 'human' && fine ? pattern('stone') : p.site)
+    for (const a of data.areas) if (['park', 'garden', 'grass', 'grassland', 'playground', 'farmland', 'allotments'].includes(a.k)) fill(a.p, p.grass)
+    if (campus === 'human') for (const ring of GREENS) { fill(ring, p.grass); if (fine && seen(ring)) line(ring, .28, '#a5a198', true) }
+    for (const ring of PAVED[campus]) fill(ring, campus === 'human' ? brick : stone)
+    for (const a of data.areas) if (a.k === 'parking' && seen(a.p)) { fill(a.p, '#8f9292'); slots(a.p, c) }
+    for (const ring of this.buildings) if (seen(ring)) { line(ring, 6, stone, true); if (fine) line(ring, 6.4, 'rgba(60,58,50,.06)', true) } // 건물 둘레 포장
+    const lanes = street.lanes.filter(l => l.box[2] > at.x && l.box[0] < at.x + at.size && l.box[3] > at.z && l.box[1] < at.z + at.size).sort((a, b) => a.w - b.w), drive = lanes.filter(l => l.w >= 5 && l.k !== 'pedestrian'), walk = lanes.filter(l => !drive.includes(l))
+    // 걷는 길
+    for (const l of walk) { const dirt = ['path', 'track'].includes(l.k); line(l.p, l.w + .5, dirt ? '#b7a57d55' : '#a9a498'); line(l.p, l.w, dirt ? '#bfac84' : l.k === 'pedestrian' ? stone : stone) }
+    for (const l of walk) if (l.k === 'steps') { c.lineCap = 'butt'; c.setLineDash([.32, .06]); line(l.p, l.w, '#c4bfb2'); c.setLineDash([.06, .32]); line(l.p, l.w, '#6d695f'); c.setLineDash([]); c.lineCap = 'round' }
+    // 보도, 연석, 아스팔트 순서로 겹친다
+    for (const l of drive) if (l.side) { line(l.p, l.w + l.side * 2 + .5, '#a39f94'); line(l.p, l.w + l.side * 2, stone); if (campus === 'human') line(l.p, l.w + 2.6, pink) }
+    for (const l of drive) { line(l.p, l.w + .9, '#8a877e'); line(l.p, l.w + .55, l.side || l.campus ? '#d2cfc6' : '#b8b5ab') }
+    for (const l of drive) line(l.p, l.w, l.side || l.campus ? '#74777a' : '#85878a')
+    // 차선. 교차로 안은 지운다.
+    c.lineCap = 'butt'; const yellow = '#d8a92c', white = '#eceae2'
+    for (const l of drive) {
+      if (l.edge) for (const s of [-1, 1]) line(shift(l.p, s * (l.w / 2 - .4)), .14, yellow)
+      if (l.mid) for (const s of l.w > 9 ? [-.13, .13] : [0]) line(shift(l.p, s), .13, yellow)
+      if (l.lanes > 2) { c.setLineDash([3, 5]); for (let k = 1; k < l.lanes; k++) { const s = -l.w / 2 + l.w * k / l.lanes; if (Math.abs(s) > .8 || !l.mid) line(shift(l.p, s), .14, white) } c.setLineDash([]) }
+    }
+    const joints = new Map<string, { p: Point; n: number; w: number }>(); for (const l of drive) l.p.forEach((q, i) => { const key = q.join(), have = joints.get(key) ?? { p: q, n: 0, w: 0 }; have.n += i && i < l.p.length - 1 ? 2 : 1; have.w = Math.max(have.w, l.w); joints.set(key, have) })
+    c.lineCap = 'round'; for (const l of drive) l.p.forEach((q, i) => { const j = joints.get(q.join())!; if (j.n < 3) return; const color = l.side || l.campus ? '#74777a' : '#85878a'; for (const n of [l.p[i - 1], l.p[i + 1]]) if (n) { const d = Math.hypot(n[0] - q[0], n[1] - q[1]) || 1, t = Math.min(1, (j.w / 2 + .6) / d); line([q, [q[0] + (n[0] - q[0]) * t, q[1] + (n[1] - q[1]) * t]], l.w - .02, color) } })
+    c.lineCap = 'butt'
+    for (const { x, z, u, w, depth, hump } of street.crossings) {
+      if (x < at.x - 12 || x > at.x + at.size + 12 || z < at.z - 12 || z > at.z + at.size + 12) continue
+      const v: Point = [-u[1], u[0]], spot = (a: number, b: number): Point => [x + u[0] * a + v[0] * b, z + u[1] * a + v[1] * b], n = Math.max(3, Math.round(w / 1.05))
+      if (hump) fill([spot(-depth / 2, -w / 2), spot(depth / 2, -w / 2), spot(depth / 2, w / 2), spot(-depth / 2, w / 2)], '#7d7a70')
+      for (let i = 0; i < n; i++) { const b = -w / 2 + w * (i + .5) / n, lean = hump ? depth * .22 : 0; if (hump && i % 2) continue; line([spot(-depth / 2, b - lean), spot(depth / 2, b + lean)], hump ? .75 : .5, hump ? '#e0b43a' : white) }
+      if (!hump && w > 7) for (const s of [-1, 1]) line([spot(s * (depth / 2 + 2), s > 0 ? -w / 2 + .5 : .3), spot(s * (depth / 2 + 2), s > 0 ? -.3 : w / 2 - .5)], .42, white) // 정지선
+      if (campus === 'human' && w > 7) for (const s of [-1, 1]) fill([spot(-depth / 2, s * (w / 2 + .5)), spot(depth / 2, s * (w / 2 + .5)), spot(depth / 2, s * (w / 2 + 1.1)), spot(-depth / 2, s * (w / 2 + 1.1))], '#e3b92f') // 점자블록
+    }
+    if (cell < .3) for (const { x, z, u, text } of street.words) { c.save(); c.translate(x, z); c.rotate(Math.atan2(u[1], u[0]) + Math.PI / 2); c.scale(1, 2.3); c.fillStyle = white; c.font = '700 1.7px "Malgun Gothic",sans-serif'; c.textAlign = 'center'; c.fillText(text, 0, 0); c.restore() }
+    c.lineCap = 'round'
+    if (fine) this.wear(c, drive.map(l => l.p))
+    if (street.median.length && seen(street.median)) { line(street.median, .9, '#c9c5bb', true); fill(street.median, p.grass) }
+    for (const a of data.areas) if (a.k === 'water' && seen(a.p)) { fill(a.p, '#5d7f7c'); line(a.p, 2.2, '#a39c82', true) }
+    const open = data.areas.filter(a => a.k === 'pitch' && seen(a.p) && !this.skip.some(ring => inRing(...middle(a.p), ring)))
+    for (const a of data.areas) if (a.k === 'track' && seen(a.p)) { fill(a.p, '#b4583f'); const m = middle(a.p); for (const k of [.985, .962, .939, .916, .893]) line(a.p.map(([x, z]): Point => [m[0] + (x - m[0]) * k, m[1] + (z - m[1]) * k]), .09 + cell * .5, '#f1ede4cc', true) }
+    for (const a of open) court(c, a.p, a.s)
+    // 건물 발치의 그늘
+    for (const ring of this.buildings) if (seen(ring)) for (const [width, alpha] of [[4, .06], [2, .09], [.8, .14]]) line(ring, width, `rgba(35,38,36,${alpha})`, true)
+  }
+  /** 바퀴 자국과 때운 자리 */
+  private wear(c: CanvasRenderingContext2D, roads: Point[][]) {
+    for (const road of roads) for (const s of [-1.6, 1.6]) { trace(shift(road, s), c, false); c.lineWidth = .5; c.strokeStyle = 'rgba(40,42,45,.07)'; c.stroke() }
+    let seed = 1; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }
+    for (const road of roads) if ((seed = Math.abs(Math.round(road[0][0] * 70 + road[0][1] * 130)) + 1)) for (let i = 1; i < road.length; i++) if (random() < .25) { const t = random(), x = road[i][0] * t + road[i - 1][0] * (1 - t), z = road[i][1] * t + road[i - 1][1] * (1 - t); c.beginPath(); c.arc(x + random() * 2 - 1, z + random() * 2 - 1, .36, 0, 7); c.fillStyle = '#5b5d5e'; c.fill(); c.lineWidth = .06; c.strokeStyle = '#4a4c4d'; c.stroke() }
+  }
+  dispose() { for (const map of [this.map, this.piece, this.glow, this.front, this.back]) map.dispose() }
+}
 
-  const small = document.createElement('canvas'); small.width = small.height = 1200; const m = small.getContext('2d')!; m.imageSmoothingQuality = 'high'; m.drawImage(c.canvas, 0, 0, 1200, 1200)
-  m.scale(1200 / span, 1200 / span); m.translate(-data.box[0], -data.box[1]); for (const ring of buildings) { trace(ring, m); m.fillStyle = '#f7f4ec'; m.fill(); m.lineWidth = .9; m.strokeStyle = '#8e8a7d'; m.stroke() }
-  return { land: p.land, map: texture(c), glow: texture(glow), plan: small }
+type Paving = 'stone' | 'brick' | 'pink'
+const made = new Map<Paving, HTMLCanvasElement>()
+/** 4m짜리 보도블록 무늬 */
+function paving(name: Paving) {
+  const have = made.get(name); if (have) return have
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256; const c = canvas.getContext('2d')!, colors = { stone: ['#cbc7bc', '#c3bfb4', '#d2cec4', '#bfbbb1'], brick: ['#b98f7c', '#ad8472', '#c49b88', '#a87d6b'], pink: ['#c9a196', '#bf968b', '#d1aba0', '#b98f85'] }[name], [w, h] = name === 'stone' ? [32, 32] : [32, 16]
+  c.fillStyle = '#8f8a80'; c.fillRect(0, 0, 256, 256); let seed = name.length * 31; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }
+  for (let j = 0; j < 256 / h; j++) for (let i = -1; i < 256 / w; i++) { c.fillStyle = colors[Math.floor(random() * 4)]; const x = i * w + (j % 2) * w / 2; c.fillRect(x + .8, j * h + .8, w - 1.6, h - 1.6); if (i < 0) c.fillRect(x + 256 + .8, j * h + .8, w - 1.6, h - 1.6) }
+  made.set(name, canvas); return canvas
 }
-function shift(line: Point[], by: number): Point[] {
-  return line.map(([x, z], i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [x - (b[1] - a[1]) / d * by, z + (b[0] - a[0]) / d * by] })
-}
-/** 축구장 잔디 결과 가운데 선 */
-function stripes(ring: Point[], c: CanvasRenderingContext2D) {
+/** 네모 윤곽의 긴 쪽을 가로로 놓는 자리 */
+function lay(ring: Point[]) {
   let best = 0, first = 0; ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d > best) { best = d; first = i } })
-  const a = ring[first], b = ring[(first + 1) % ring.length], m = middle(ring), ux = (b[0] - a[0]) / best, uz = (b[1] - a[1]) / best
-  c.save(); trace(ring, c); c.clip(); c.lineCap = 'butt'; c.strokeStyle = '#ffffff14'; c.lineWidth = best / 14
-  for (let k = -7; k < 7; k += 2) { const x = m[0] + ux * (k + .5) * best / 14, z = m[1] + uz * (k + .5) * best / 14; c.beginPath(); c.moveTo(x - uz * 90, z + ux * 90); c.lineTo(x + uz * 90, z - ux * 90); c.stroke() }
-  c.strokeStyle = '#ffffffdd'; c.lineWidth = .4; c.beginPath(); c.moveTo(m[0] - uz * 90, m[1] + ux * 90); c.lineTo(m[0] + uz * 90, m[1] - ux * 90); c.stroke(); c.beginPath(); c.arc(m[0], m[1], 9.15, 0, 7); c.stroke(); c.restore()
+  const a = ring[first], b = ring[(first + 1) % ring.length], u: Point = [(b[0] - a[0]) / best, (b[1] - a[1]) / best], v: Point = [-u[1], u[0]], us = ring.map(p => p[0] * u[0] + p[1] * u[1]), vs = ring.map(p => p[0] * v[0] + p[1] * v[1]), mu = (Math.min(...us) + Math.max(...us)) / 2, mv = (Math.min(...vs) + Math.max(...vs)) / 2
+  return { angle: Math.atan2(u[1], u[0]), x: u[0] * mu + v[0] * mv, z: u[1] * mu + v[1] * mv, w: Math.max(...us) - Math.min(...us), h: Math.max(...vs) - Math.min(...vs) }
+}
+function slots(ring: Point[], c: CanvasRenderingContext2D) {
+  const f = lay(ring); c.save(); trace(ring, c); c.clip(); c.translate(f.x, f.z); c.rotate(f.angle); c.strokeStyle = '#e4e2da'; c.lineWidth = .12; c.beginPath()
+  for (let z = -f.h / 2; z < f.h / 2; z += 16) for (const row of [z, z + 11]) for (let x = -f.w / 2; x <= f.w / 2; x += 2.5) { c.moveTo(x, row); c.lineTo(x, row + 5) }
+  c.stroke(); c.restore()
+}
+/** 경기장 선. 규격 크기를 그 자리 크기에 맞춘다. */
+export function court(c: CanvasRenderingContext2D, ring: Point[], sport?: string) {
+  const f = lay(ring), { w, h } = f, box = (x: number, z: number, a: number, b: number) => c.strokeRect(x, z, a, b), row = (x0: number, z0: number, x1: number, z1: number) => { c.beginPath(); c.moveTo(x0, z0); c.lineTo(x1, z1); c.stroke() }, ringAt = (x: number, z: number, r: number, from = 0, to = 7) => { c.beginPath(); c.arc(x, z, r, from, to); c.stroke() }
+  c.save(); trace(ring, c); c.fillStyle = sport === 'soccer' ? '#4f8f46' : sport === 'tennis' ? '#4f8a63' : sport === 'basketball' ? '#5f8d6a' : '#c9b58c'; c.fill(); c.clip(); c.translate(f.x, f.z); c.rotate(f.angle); c.strokeStyle = '#f3f2ec'; c.lineWidth = .12; c.lineCap = 'butt'
+  if (sport === 'soccer') {
+    c.fillStyle = '#ffffff12'; for (let i = 0; i < 12; i += 2) c.fillRect(-w / 2 + w * i / 12, -h / 2, w / 12, h)
+    const a = w / 2 - 1.5, b = h / 2 - 1.5, k = Math.min(1, w / 100), r = 9.15 * k; box(-a, -b, a * 2, b * 2); row(0, -b, 0, b); ringAt(0, 0, r); ringAt(0, 0, .2)
+    for (const s of [-1, 1]) { box(s > 0 ? a - 16.5 * k : -a, -20 * k, 16.5 * k, 40 * k); box(s > 0 ? a - 5.5 * k : -a, -9 * k, 5.5 * k, 18 * k); ringAt(s * (a - 11 * k), 0, r, s > 0 ? Math.PI - .92 : -.92, s > 0 ? Math.PI + .92 : .92) }
+  } else if (sport === 'tennis') {
+    const n = Math.max(1, Math.round(w / 17)); if (h > 30 && w > 14) for (let i = 0; i < n; i++) { const x = -w / 2 + w * (i + .5) / n; c.fillStyle = '#3f6fa3'; c.fillRect(x - 5.5, -11.9, 11, 23.8); box(x - 5.5, -11.9, 11, 23.8); row(x - 4.1, -11.9, x - 4.1, 11.9); row(x + 4.1, -11.9, x + 4.1, 11.9); row(x - 4.1, -6.4, x + 4.1, -6.4); row(x - 4.1, 6.4, x + 4.1, 6.4); row(x, -6.4, x, 6.4) }
+    else { const m = Math.max(1, Math.round(w / 34)); for (let i = 0; i < m; i++) { const x = -w / 2 + w * (i + .5) / m; c.fillStyle = '#3f6fa3'; c.fillRect(x - 11.9, -5.5, 23.8, 11); box(x - 11.9, -5.5, 23.8, 11); row(x - 11.9, -4.1, x + 11.9, -4.1); row(x - 11.9, 4.1, x + 11.9, 4.1); row(x - 6.4, 0, x + 6.4, 0); row(x - 6.4, -4.1, x - 6.4, 4.1); row(x + 6.4, -4.1, x + 6.4, 4.1) } }
+  } else if (sport === 'basketball') {
+    const a = w / 2 - 1, b = h / 2 - 1; box(-a, -b, a * 2, b * 2); row(0, -b, 0, b); ringAt(0, 0, 1.8); for (const s of [-1, 1]) { c.fillStyle = '#a9573f'; c.fillRect(s > 0 ? a - 5.8 : -a, -2.45, 5.8, 4.9); box(s > 0 ? a - 5.8 : -a, -2.45, 5.8, 4.9); ringAt(s * (a - 5.8), 0, 1.8); ringAt(s * (a - 1.6), 0, Math.min(b - .4, 6.75), s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : Math.PI / 2) }
+  } else box(-w / 2 + .6, -h / 2 + .6, w - 1.2, h - 1.2)
+  c.restore()
 }

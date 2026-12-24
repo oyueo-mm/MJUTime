@@ -2,9 +2,11 @@ import type { CampusId, Point } from './campus'
 
 export interface MapData {
   origin: number[]; box: number[]; site: Point[]
-  terrain: { size: number; heights: number[] }
+  /** 4m 격자. 5cm 단위로 앞 칸과의 차이만 담는다. */
+  terrain: { size: number; step: number; delta: number[] }
+  marks: { cross: [number, number, number][]; signal: Point[]; bus: [number, number, string][] }
   buildings: { id: string; p: Point[]; h?: number }[]
-  roads: { k: string; p: Point[] }[]
+  roads: { k: string; one?: 1; p: Point[] }[]
   areas: { k: string; s?: string; p: Point[] }[]
 }
 export async function loadMap(campus: CampusId): Promise<MapData> {
@@ -42,51 +44,15 @@ export function clip(ring: Point[], axis: 0 | 1, bound: number, greater: boolean
   return out
 }
 
-interface Pad { ring: Point[]; y: number; blend: number; box: number[] }
-/** 10m 고도 격자를 4m 격자로 풀고, 운동장·주차장·연못은 평평하게 고른다. */
+/** 땅. 길과 터를 고르는 일은 scripts/map/build.py에서 미리 한다. */
 export class Ground {
-  readonly step = 4
+  readonly step: number
   readonly cols: number
   readonly heights: Float32Array
   private readonly min: Point
-  private readonly dem: Float32Array
-  constructor(private readonly data: MapData) {
-    const { size, heights } = data.terrain
-    this.dem = new Float32Array(heights.length)
-    for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) { // 가벼운 3x3 평활화
-      let sum = 0, weight = 0
-      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-        const x = i + di, z = j + dj
-        if (x < 0 || z < 0 || x >= size || z >= size) continue
-        const w = (di ? 1 : 2) * (dj ? 1 : 2); sum += heights[z * size + x] * w; weight += w
-      }
-      this.dem[j * size + i] = sum / weight
-    }
-    this.min = [data.box[0], data.box[1]]
-    this.cols = Math.floor((data.box[2] - data.box[0]) / this.step) + 1
-    this.heights = new Float32Array(this.cols * this.cols)
-    const tracks = data.areas.filter(a => a.k === 'track').map(a => a.p)
-    const pads: Pad[] = data.areas.filter(a => ['track', 'pitch', 'water', 'parking'].includes(a.k))
-      .filter(a => a.k === 'track' || !tracks.some(ring => inRing(...middle(a.p), ring)))
-      .map(a => {
-        const levels = a.p.map(([x, z]) => this.raw(x, z)), xs = a.p.map(p => p[0]), zs = a.p.map(p => p[1])
-        const y = a.k === 'water' ? Math.min(...levels) : levels.reduce((s, v) => s + v, 0) / levels.length
-        return { ring: a.p, y, blend: 12, box: [Math.min(...xs) - 12, Math.min(...zs) - 12, Math.max(...xs) + 12, Math.max(...zs) + 12] }
-      })
-    for (let j = 0; j < this.cols; j++) for (let i = 0; i < this.cols; i++) {
-      const x = this.min[0] + i * this.step, z = this.min[1] + j * this.step
-      let y = this.raw(x, z)
-      for (const pad of pads) {
-        if (x < pad.box[0] || x > pad.box[2] || z < pad.box[1] || z > pad.box[3]) continue
-        const t = inRing(x, z, pad.ring) ? 1 : Math.max(0, 1 - edgeDistance(x, z, pad.ring) / pad.blend)
-        y += (pad.y - y) * t * t * (3 - 2 * t)
-      }
-      this.heights[j * this.cols + i] = y
-    }
-  }
-  private raw(x: number, z: number) {
-    const { size } = this.data.terrain, span = this.data.box[2] - this.data.box[0]
-    return sample(this.dem, size, (x - this.min[0]) / span * (size - 1), (z - this.min[1]) / span * (size - 1))
+  constructor(data: MapData) {
+    const { size, step, delta } = data.terrain; let level = 0
+    this.min = [data.box[0], data.box[1]]; this.step = step; this.cols = size; this.heights = Float32Array.from(delta, d => (level += d) / 20)
   }
   at(x: number, z: number) { return sample(this.heights, this.cols, (x - this.min[0]) / this.step, (z - this.min[1]) / this.step) }
   /** MCC처럼 땅을 파고 앉은 건물: 윤곽 안쪽 땅만 낮춘다. */

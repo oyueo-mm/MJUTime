@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { BookOpen, Building2, ChevronLeft, ChevronRight, Coffee, Compass, Footprints, History, Home, Landmark, Layers, Map as MapIcon, Minus, Moon, Navigation, Pause, Play, Plus, Printer, BedDouble, Route, Search, Store, Sun, Sunset, Utensils, X } from 'lucide-react'
+import { BookOpen, Building2, Camera, CircleHelp, Flower2, Leaf, MousePointer2, Rotate3d, Snowflake, TreeDeciduous, ChevronLeft, ChevronRight, Coffee, Compass, Footprints, History, Home, Landmark, Layers, Map as MapIcon, Minus, Moon, Navigation, Pause, Play, Plus, Printer, BedDouble, Route, Search, Store, Sun, Sunset, Utensils, X } from 'lucide-react'
 import { byId, campuses, collect, kinds, openedYear, placesOf, search, stateAt, type CampusId } from './map/campus'
 import { Engine } from './map/engine'
 import type { Path } from './map/route'
 import type { Time } from './map/sky'
+import type { Season } from './map/trees'
 import { events as historyEvents } from './history/data/history'
 import { Card } from './ui/Card'
+import { Help } from './ui/Help'
 import { MiniMap, type Pose } from './ui/MiniMap'
 import { RouteSheet, type Trip } from './ui/RouteSheet'
 import { Stick } from './ui/Stick'
@@ -13,6 +15,7 @@ import { Stick } from './ui/Stick'
 type Mode = 'map' | 'route' | 'walk' | 'course' | 'time'
 const MODES = [['map', '지도', MapIcon], ['route', '길찾기', Navigation], ['walk', '걷기', Footprints], ['course', '코스', Route], ['time', '시간여행', History]] as const
 const TIMES: [Time, string, typeof Sun][] = [['day', '낮', Sun], ['dusk', '노을', Sunset], ['night', '밤', Moon]]
+const SEASONS: [Season, string, typeof Sun][] = [['spring', '봄', Flower2], ['summer', '여름', TreeDeciduous], ['autumn', '가을', Leaf], ['winter', '겨울', Snowflake]]
 const ICONS: Record<string, typeof Sun> = { food: Utensils, cafe: Coffee, store: Store, read: BookOpen, bank: Landmark, copy: Printer, dorm: BedDouble }
 const FIRST = 1971, NOW = new Date().getFullYear(), touch = matchMedia('(pointer: coarse)').matches
 declare global { interface Window { __MAP__?: () => ReturnType<Engine['debug']> } }
@@ -36,6 +39,7 @@ export default function App() {
   const [stop, setStop] = useState(0), [year, setYear] = useState(NOW), [playing, setPlaying] = useState(false), [touring, setTouring] = useState<number | null>(null)
   const [time, setTime] = useState<Time>(() => TIMES.find(item => item[0] === saved('mju-time'))?.[0] ?? 'day'), [guide, setGuide] = useState(() => !saved('mju-guide')), [toast, setToast] = useState('')
   const [trip, setTrip] = useState<Trip>(start.trip ?? { from: 'gate', to: '' }), [path, setPath] = useState<Path | null>(null), [tourPath, setTourPath] = useState<Path | null>(null)
+  const [season, setSeason] = useState<Season>(() => SEASONS.find(item => item[0] === saved('mju-season'))?.[0] ?? 'summer'), [help, setHelp] = useState(false), [locked, setLocked] = useState(false), [turning, setTurning] = useState(false), [walked, setWalked] = useState(false)
   const info = campuses[campus], place = selected ? byId.get(selected) ?? null : null, results = useMemo(() => search(query, campus), [query, campus])
   const walkFrom = useRef<string | undefined>(undefined), walkPath = useRef<Path | null>(null), pending = useRef<string | null>(start.place), modeNow = useRef(mode), drawMini = useRef<((pose: Pose) => void) | null>(null)
   modeNow.current = mode
@@ -46,9 +50,9 @@ export default function App() {
       const created = engine.current = new Engine(host.current!, layer.current!, {
         onSelect: id => { if (modeNow.current === 'route') { if (id) setTrip(value => ({ ...value, to: id })) } else if (modeNow.current !== 'walk') setSelected(id) },
         onNear: setNear, onHeading: degrees => { if (needle.current) needle.current.style.transform = `rotate(${-degrees}deg)` },
-        onPose: (x, z, yaw) => drawMini.current?.({ x, z, yaw }), onTour: left => setTouring(left === null ? null : Math.ceil(left / 10) * 10), onTouch: () => { setGuide(false); save('mju-guide', '1') },
+        onPose: (x, z, yaw) => drawMini.current?.({ x, z, yaw }), onTour: left => setTouring(left === null ? null : Math.ceil(left / 10) * 10), onTouch: () => { if (modeNow.current === 'walk') setWalked(true); else { setGuide(false); save('mju-guide', '1') } }, onLock: setLocked,
       })
-      window.__MAP__ = () => created.debug()
+      window.__MAP__ = () => created.debug(); if (import.meta.env.DEV) Object.assign(window, { __ENGINE__: created })
       return () => { created.dispose(); engine.current = null; delete window.__MAP__ }
     } catch { setStatus('failed') }
   }, [])
@@ -64,6 +68,8 @@ export default function App() {
   const spot = mode === 'route' && trip.to ? `/${trip.from}>${trip.to}` : selected ? `/${selected}` : ''
   useEffect(() => { history.replaceState(null, '', `#${campus}${spot}`) }, [campus, spot])
   useEffect(() => { engine.current?.setTime(time); save('mju-time', time) }, [time])
+  useEffect(() => { engine.current?.setSeason(season); save('mju-season', season) }, [season])
+  useEffect(() => { engine.current?.setDrag(turning ? 'turn' : 'pan') }, [turning])
   useEffect(() => { if (status === 'ready' && mode !== 'course') engine.current?.select(selected, true) }, [selected, status, mode])
   useEffect(() => { if (status === 'ready' && mode === 'course') engine.current?.select(info.course.stops[stop].place, true, true) }, [mode, stop, status, info])
   useEffect(() => { if (status === 'ready') engine.current?.setYear(mode === 'time' ? year : null) }, [mode, year, status])
@@ -92,7 +98,7 @@ export default function App() {
   const panel = Boolean(place) && mode === 'map'
   useEffect(() => { const narrow = innerWidth < 760, sheet = mode === 'course' || mode === 'time' || mode === 'route'; engine.current?.setInset(panel && !narrow ? 330 : 0, sheet ? 200 : panel && narrow ? 260 : 0) }, [panel, mode])
 
-  const change = useCallback((next: Mode, from?: string, along: Path | null = null) => { walkFrom.current = from; walkPath.current = along; setMode(next); setListing(false); setPlaying(false); setFlat(false); setStop(0); setTouring(null); if (next !== 'map') { setSelected(null); setKind(null) } if (next === 'time') setYear(NOW) }, [])
+  const change = useCallback((next: Mode, from?: string, along: Path | null = null) => { walkFrom.current = from; walkPath.current = along; setMode(next); setListing(false); setPlaying(false); setFlat(false); setStop(0); setTouring(null); setWalked(false); if (next !== 'map') { setSelected(null); setKind(null) } if (next === 'time') setYear(NOW) }, [])
   const go = (id: string) => {
     const target = byId.get(id)!; setListing(false); setQuery('')
     if (mode !== 'map') change('map')
@@ -105,17 +111,26 @@ export default function App() {
     try { await navigator.clipboard.writeText(location.href); setToast('링크 복사됨') } catch { setToast('주소창의 링크를 복사하세요') }
   }
   const back = useCallback(() => change(walkPath.current ? 'route' : 'map'), [change])
+  const photo = async () => {
+    const blob = await engine.current?.photo(); if (!blob) return
+    const file = new File([blob], `명지대-${info.name}.png`, { type: 'image/png' })
+    if (touch && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }) } catch { /* 취소 */ } return }
+    const link = document.createElement('a'), url = URL.createObjectURL(blob); link.href = url; link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); setToast('사진 저장됨')
+  }
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
+      if (event.key === '?' && !(event.target instanceof HTMLInputElement)) setHelp(value => !value)
+      if (event.code === 'KeyF' && mode === 'walk' && !event.repeat) engine.current?.lock()
       if (event.key === '/' && !(event.target instanceof HTMLInputElement) && field.current?.offsetParent) { event.preventDefault(); field.current.focus() }
       if (event.key !== 'Escape') return
-      if (listing) { setListing(false); field.current?.blur() } else if (mode === 'walk') back(); else if (mode !== 'map') change('map'); else if (selected) setSelected(null); else setKind(null)
+      if (help) setHelp(false); else if (listing) { setListing(false); field.current?.blur() } else if (mode === 'walk') back(); else if (mode !== 'map') change('map'); else if (selected) setSelected(null); else setKind(null)
     }
     addEventListener('keydown', keys); return () => removeEventListener('keydown', keys)
-  }, [listing, mode, change, selected, back])
+  }, [listing, mode, change, selected, back, help])
 
   const stops = info.course.stops, yearEvents = historyEvents.filter(event => event.year === year && (event.campus === 'all' || event.campus === (campus === 'human' ? 'humanities' : 'nature')))
   const built = placesOf(campus).filter(item => stateAt(item, year) === 'built'), fresh = built.filter(item => openedYear(item) === year)
+  const now = SEASONS.findIndex(item => item[0] === season), [, seasonName, SeasonIcon] = SEASONS[now]
   const at = TIMES.findIndex(item => item[0] === time), [, timeName, TimeIcon] = TIMES[at], nearPlace = near ? byId.get(near)! : null
 
   return <main className={`app mode-${mode} time-${time}${panel ? ' has-card' : ''}`} data-status={status}>
@@ -144,17 +159,24 @@ export default function App() {
       {mode !== 'walk' && <>
         <button aria-label="확대" onClick={() => engine.current?.zoom(.7)}><Plus size={18} /></button>
         <button aria-label="축소" onClick={() => engine.current?.zoom(1.4)}><Minus size={18} /></button>
+        {!touch && <button aria-label="끌어서 돌리기" title="끌어서 돌리기" aria-pressed={turning} onClick={() => setTurning(!turning)}><Rotate3d size={18} /></button>}
         <button aria-label="위에서 보기" aria-pressed={flat} onClick={() => { engine.current?.flat(!flat); setFlat(!flat) }}><Layers size={18} /></button>
         <button aria-label="북쪽을 위로" onClick={() => engine.current?.north()}><span ref={needle} className="needle"><Compass size={18} /></span></button>
         <button aria-label="처음 화면" onClick={() => { setFlat(false); setSelected(null); setKind(null); engine.current?.home() }}><Home size={17} /></button>
       </>}
       <button aria-label={`${timeName}. 눌러서 바꾸기`} title={timeName} onClick={() => { const next = TIMES[(at + 1) % 3]; setTime(next[0]); setToast(next[1]) }}><TimeIcon size={18} /></button>
+      <button aria-label={`${seasonName}. 눌러서 계절 바꾸기`} title={seasonName} onClick={() => { const next = SEASONS[(now + 1) % 4]; setSeason(next[0]); setToast(next[1]) }}><SeasonIcon size={18} /></button>
+      <button aria-label="사진 저장" title="사진 저장" onClick={photo}><Camera size={18} /></button>
+      <button aria-label="조작법" title="조작법" onClick={() => setHelp(true)}><CircleHelp size={18} /></button>
     </div>
 
     {mode === 'walk' && <>
       <div className="near">{touring !== null ? <b>도착까지 {touring}m</b> : nearPlace ? <><b>{nearPlace.name}</b> 앞{nearPlace.inside && <span>{nearPlace.inside.slice(0, 2).join(' · ')}</span>}</> : info.name}<button aria-label="걷기 끝내기" onClick={back}><X size={16} /></button></div>
       {status === 'ready' && engine.current && <MiniMap engine={engine.current} path={walkPath.current} listen={listen} onJump={(x, z) => engine.current?.jump(x, z)} />}
-      <p className="hint">{touch ? '바닥을 눌러 이동 · 끌어서 둘러보기' : 'W A S D나 바닥 클릭으로 이동 · 끌어서 둘러보기 · Shift 빠르게'}</p>
+{locked ? <><i className="cross" aria-hidden /><p className="hint">Esc로 마우스 풀기</p></> : <>
+        {!walked && <p className="hint">{touch ? '왼쪽 스틱으로 걷기 · 화면을 끌어 둘러보기' : 'W A S D 걷기 · 끌어서 둘러보기 · Shift 뛰기'}</p>}
+        {!touch && <button className="look" onClick={() => engine.current?.lock()}><MousePointer2 size={15} />마우스로 둘러보기<kbd>F</kbd></button>}
+      </>}
       <Stick onMove={(x, y) => engine.current?.setStick(x, y)} />
     </>}
 
@@ -176,10 +198,11 @@ export default function App() {
     </section>}
 
     {guide && !kind && mode === 'map' && status === 'ready' && !panel && <p className="hint">{touch ? '한 손가락 이동 · 두 손가락 돌리기와 확대' : '끌어서 이동 · 오른쪽 버튼으로 돌리기 · 휠로 확대'}</p>}
+    {help && <Help touch={touch} onClose={() => setHelp(false)} />}
     <p className="toast" role="status" data-on={Boolean(toast)}>{toast}</p>
 
     <nav className="modes" aria-label="보기 방식">{MODES.map(([id, name, Icon]) => <button key={id} aria-pressed={mode === id} onClick={() => mode !== id && change(id)}><Icon size={18} aria-hidden />{name}</button>)}</nav>
-    <footer>지도 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · 고도 <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer">Terrain Tiles</a> · 비공식</footer>
+    <footer><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · <button onClick={() => setHelp(true)}>자료 출처</button> · 비공식</footer>
 
     {status === 'loading' && <p className="loading" role="status">{info.name} 불러오는 중</p>}
     {status === 'failed' && <section className="fallback"><h2>3D 화면을 열 수 없어요</h2><p>브라우저의 하드웨어 가속을 켜면 보일 수 있어요. 건물 정보는 아래에서 볼 수 있어요.</p>{placesOf(campus).map(item => <details key={item.id}><summary>{item.name}</summary><p>{[item.use, ...(item.inside ?? [])].join(' · ')}</p></details>)}</section>}

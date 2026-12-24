@@ -1,11 +1,14 @@
-import { useState, type PointerEvent } from 'react'
+import { useRef, useState, type PointerEvent } from 'react'
 
+/** 왼쪽 아래 어디든 누르면 거기서 스틱이 나온다. */
 export function Stick({ onMove }: { onMove: (x: number, y: number) => void }) {
-  const [at, setAt] = useState<[number, number]>([0, 0])
+  const from = useRef<[number, number] | null>(null), [at, setAt] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null), R = 46
+  const down = (event: PointerEvent<HTMLDivElement>) => { event.currentTarget.setPointerCapture(event.pointerId); const rect = event.currentTarget.getBoundingClientRect(); from.current = [event.clientX, event.clientY]; setAt({ x: event.clientX - rect.left, y: event.clientY - rect.top, dx: 0, dy: 0 }) }
   const move = (event: PointerEvent<HTMLDivElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect(), x = (event.clientX - rect.left) / rect.width * 2 - 1, y = (event.clientY - rect.top) / rect.height * 2 - 1, k = 1 / Math.max(1, Math.hypot(x, y))
-    setAt([x * k, y * k]); onMove(x * k, y * k)
+    if (!from.current) return
+    const x = (event.clientX - from.current[0]) / R, y = (event.clientY - from.current[1]) / R, d = Math.hypot(x, y), k = 1 / Math.max(1, d), dead = d < .14 ? 0 : 1
+    setAt(old => old && { ...old, dx: x * k, dy: y * k }); onMove(x * k * dead, y * k * dead)
   }
-  const end = () => { setAt([0, 0]); onMove(0, 0) }
-  return <div className="stick" aria-hidden onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); move(event) }} onPointerMove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) move(event) }} onPointerUp={end} onPointerCancel={end}><i style={{ transform: `translate(${at[0] * 34}px,${at[1] * 34}px)` }} /></div>
+  const end = () => { from.current = null; setAt(null); onMove(0, 0) }
+  return <div className="stick" aria-hidden onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end}><span style={at ? { left: at.x, top: at.y, bottom: 'auto' } : undefined} data-on={Boolean(at)}><i style={{ transform: `translate(${(at?.dx ?? 0) * 34}px,${(at?.dy ?? 0) * 34}px)` }} /></span></div>
 }

@@ -57,6 +57,22 @@ test('작은 지도와 바닥을 눌러 움직인다', async ({ page }) => {
   expect((await state(page)).blocked).toBe(false)
   const next = (await state(page)).camera, box = (await page.locator('.stage canvas').boundingBox())!; await page.mouse.click(box.width * .55, box.height * .72); await expect.poll(() => away(next)).toBeGreaterThan(1)
 })
+test('앞으로 걸어도 벽을 뚫지 않는다', async ({ page }) => {
+  await open(page); await mode(page, '걷기'); await expect.poll(async () => (await state(page)).walking).toBe(true)
+  await page.getByRole('img', { name: '작은 지도' }).waitFor(); const level = (await state(page)).level
+  await page.keyboard.down('KeyW'); await page.waitForTimeout(6000); await page.keyboard.up('KeyW')
+  const now = await state(page); expect(now.blocked).toBe(false); expect(Math.abs(now.level - level)).toBeLessThan(15)
+})
+test('계절과 조작법', async ({ page }) => {
+  await open(page); await page.getByRole('button', { name: /^여름/ }).click(); expect((await state(page)).season).toBe('autumn')
+  await page.getByRole('button', { name: '조작법' }).click(); const help = page.getByRole('dialog', { name: '조작법' }); await expect(help.getByText('East Asian Buildings')).toBeVisible()
+  await page.keyboard.press('Escape'); await expect(help).toHaveCount(0)
+})
+test('끌면 옮겨지고 휠로 확대된다', async ({ page }) => {
+  await open(page); const start = (await state(page)).view, { width, height } = page.viewportSize()!; await page.mouse.move(width * .4, height * .5); await page.mouse.down(); await page.mouse.move(width * .6, height * .58, { steps: 8 }); await page.mouse.up()
+  await expect.poll(async () => { const { view } = await state(page); return Math.hypot(view.x - start.x, view.z - start.z) }).toBeGreaterThan(5)
+  await page.mouse.wheel(0, -500); await expect.poll(async () => (await state(page)).view.distance).toBeLessThan(start.distance * .8)
+})
 test('모아 보기와 밤 화면', async ({ page }) => {
   await open(page, '#nature'); await page.getByRole('button', { name: '카페' }).click(); await expect(page.locator('.map-label.is-mark')).toHaveCount(6); await expect(page.locator('.map-label', { hasText: '파리바게뜨 4층' })).toBeVisible()
   for (const name of [/^낮/, /^노을/]) await page.getByRole('button', { name }).click(); expect((await state(page)).time).toBe('night')

@@ -12,4 +12,6 @@ async function save(name, url) {
 }
 for (const [name, box] of Object.entries(osm)) await save(name, `https://api.openstreetmap.org/api/0.6/map?bbox=${box}`)
 await Promise.all(tiles.map(([x, y]) => save(`dem-${x}-${y}.png`, `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/${x}/${y}.png`)))
+await mkdir('.preview/dem', { recursive: true })
+for (const east of [126, 127]) { const name = `Copernicus_DSM_COG_10_N37_00_E${east}_00_DEM`; await save(`../dem/${name}.tif`, `https://copernicus-dem-30m.s3.amazonaws.com/${name}/${name}.tif`) }
 console.log('ok: .preview/geo')
