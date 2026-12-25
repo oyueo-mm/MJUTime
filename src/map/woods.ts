@@ -10,7 +10,7 @@ const RAIL = '#a9b1b3', STEP = '#b9b2a4', rect = (x0: number, z0: number, x1: nu
 /** 국제관에서 건너온 통로가 생활관 옆 마당에 닿는 자리. 마당 난간이 여기서만 트인다 */
 export const LINK = { x: -274.5, z0: 199.4, z1: 202.6 }
 
-/** 국제관 4·5층 사이에서 생활관 동쪽 마당으로 건너는 통로와 계단, 숲속 양호거사비. 통로 자리는 항공사진, 계단의 꺾임과 칸수은 어림 */
+/** 국제관 4·5층 사이에서 생활관 동쪽 마당으로 건너는 통로와 계단, 숲속 양호거사비. 통로 자리는 항공사진, 계단의 꺾임과 칸수는 어림 */
 export function humanWoods(k: Kit) {
   const b = k.b, y0 = terrace(k.y) + 1.2 + 1.5, { z0, z1 } = LINK, mid = (z0 + z1) / 2, w = z1 - z0, end = k.y(LINK.x - .8, mid) + .02, n = Math.max(14, Math.min(26, Math.round((end - y0) / .17))), rise = (end - y0) / n, run = Math.min(.36, 11.6 / n)
   const rail = (x0: number, x1: number, ya: number, yb: number) => { const m = Math.max(1, Math.round((x0 - x1) / 1.5)); for (const z of [z0 + .08, z1 - .08]) { for (let i = 0; i <= m; i++) { const f = i / m; b.box(.06, 1.05, .06, x0 + (x1 - x0) * f, ya + (yb - ya) * f + .52, z, RAIL) } for (const u of [.3, .55, .8, 1.05]) b.add(slab([x0, z], [x1, z], u > 1 ? .07 : .035, [ya + u - .05, yb + u - .05], [ya + u, yb + u]), RAIL); k.solid((x0 + x1) / 2, z, x0 - x1, .12, 0, Math.max(ya, yb) + 1.05, Math.min(ya, yb) - .5) } }
