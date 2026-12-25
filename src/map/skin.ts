@@ -47,9 +47,9 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   intleast: { ...strip, wall: '#f1f1ee', band: '#f8f8f6', glass: '#8ea6ae', roof: '#dfe1e0', surface: 'plain', spandrel: '#e8eae9', bay: 4.2, pier: 1.2, sill: .92, tall: 1.62, deep: .24, split: [4, 1], floor: 3.05 },
   intltop: { ...punch, wall: '#f0f1ee', band: '#f7f7f5', glass: '#4f6068', roof: '#dfe1e0', surface: 'plain', bay: 1.7, wide: .5, sill: 1.1, tall: 1.75, deep: .16, split: [1, 1], floor: 3.55 },
   'h-admin': { ...strip, wall: '#d8d4d4', band: '#dedad9', glass: '#a3b8b1', roof: '#8fb596', surface: 'plain', spandrel: '#6a8593', bay: 4.5, wide: .84, sill: 1.35, tall: 1.8, deep: .3, pier: .74, slab: .3, split: [3, 2], floor: 3.65, frame: '#5d6663' },
-  redblankwall: { ...punch, wall: '#b57c6b', band: '#b57c6b', glass: sky, roof: '#d8d6cf', surface: 'brick', wide: 0 },
-  'h-dorm': { ...punch, wall: '#b57c6b', band: '#b57c6b', glass: '#74a5a0', roof: '#d8d6cf', surface: 'brick', bay: 4.72, wide: .5, sill: .8, tall: 1.64, deep: .16, split: [3, 1], frame: '#e6e5de', floor: 3.1 },
-  dormwhite: { ...punch, wall: '#d9d5cb', band: '#dedad0', glass: '#74a5a0', roof: '#d8d6cf', surface: 'panel', bay: 4.72, wide: .5, sill: .95, tall: 1.64, deep: .16, split: [3, 1], frame: '#e6e5de', floor: 3.4 },
+  redblankwall: { ...punch, wall: '#c8937a', band: '#c8937a', glass: sky, roof: '#d8d6cf', surface: 'brick', wide: 0 },
+  'h-dorm': { ...punch, wall: '#c8937a', band: '#c8937a', glass: '#7fbdb8', roof: '#d8d6cf', surface: 'brick', bay: 4.72, wide: .5, sill: .8, tall: 1.64, deep: .16, split: [3, 1], frame: '#e6e5de', floor: 3.1 },
+  dormwhite: { ...punch, wall: '#d9d5cb', band: '#dedad0', glass: '#7fbdb8', roof: '#d8d6cf', surface: 'panel', bay: 4.72, wide: .5, sill: .95, tall: 1.64, deep: .16, split: [3, 1], frame: '#e6e5de', floor: 3.4 },
   blank: { ...punch, wall: '#f1f2f0', band: '#fafaf8', glass: sky, roof: '#d9dad8', surface: 'panel', wide: 0 },
   adminback: { ...strip, wall: '#eceae5', band: '#f3f1ec', glass: '#6d8b90', roof: '#8fb596', surface: 'plain', spandrel: '#66868b', bay: 4.5, wide: .84, sill: 1.5, tall: 1.85, deep: .3, pier: .8, slab: .82, split: [2, 2], frame: '#3b454a', floor: 3.4 },
   greywall: { ...punch, wall: '#d9d7d5', band: '#dfdddb', glass: sky, roof: '#c9ccca', surface: 'plain', wide: 0 },
@@ -222,8 +222,8 @@ vec3 wall=kFace(kWall,p,e);
     }
     if(store&&q.y>2.72&&q.y<3.5){ // 간판
       float unit=floor(p.x/max(W,3.5)),k=kh(vec2(unit,id*1.3));vec3 sign=k<.2?vec3(.09,.17,.4):k<.36?vec3(.62,.1,.09):k<.5?vec3(.93,.92,.88):k<.64?vec3(.1,.3,.19):k<.8?vec3(.13,.13,.14):vec3(.86,.6,.1);
-      vec2 f=vec2(fract(p.x/max(W,3.5)),(q.y-2.72)/.78);float n=kh(floor(vec2(p.x*7.,q.y*9.))+id),ink=step(.45,n)*step(.2,f.x)*step(f.x,.78)*step(.26,f.y)*step(f.y,.74)*step(fract(p.x*1.75),.8)*(1.-smoothstep(.03,.1,e));
-      vec3 text=dot(sign,vec3(.33))>.6?vec3(.12,.16,.3):vec3(.95);sign=mix(sign,text,ink);c=sign*(f.x<.02||f.x>.98?.5:1.);tint=vec3(1.);kGlow=sign*kLamp*.55;
+      vec2 f=vec2(fract(p.x/max(W,3.5)),(q.y-2.72)/.78);float n=kh(floor(vec2(p.x*7.,q.y*9.))+id),ink=step(.45,n)*step(.2,f.x)*step(f.x,.78)*step(.26,f.y)*step(f.y,.74)*step(fract(p.x*1.75),.8)*step(id,500.)*(1.-smoothstep(.03,.1,e));
+      vec3 text=dot(sign,vec3(.33))>.6?vec3(.12,.16,.3):vec3(.95);sign=mix(sign,text,ink);c=sign*(f.x<.02||f.x>.98?.5:1.);tint=vec3(1.);kGlow=sign*kLamp*.55; // 번호가 500을 넘는 집은 글씨 없는 띠만
     }
   }
   c*=mix(.74,1.,low);c*=1.-.14*smoothstep(top-.5,top,p.y)*step(1.5,top)*(1.-cover);

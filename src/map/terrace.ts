@@ -19,8 +19,8 @@ const BAYS: [number, number, number, number, Low][] = [[-361.3, -348.1, -361.3, 
 const CLIMBS: [number, number, number, number, boolean][] = [[-348.1, -345.7, -347.8, -345.3, false], [-342.7, -340.2, -342.3, -339.9, true], [-329.6, -327, -329.2, -327, false], [-319, -316.6, -318.4, -316.4, false], [-306, -303.7, -305.9, -303.2, true], [-300.7, -298.2, -300.2, -297.7, false]]
 /** 동쪽 끝은 모서리를 두 번 꺾어 계단 옆으로 감는다. 안쪽 선부터 */
 const END: Record<'top' | 'five' | 'north' | 'south' | 'three' | 'two' | 'kerb', Point[]> = {
-  top: [P(-298.2, 0), [-293.6, 303.8], [-292.6, 302.6], [-292.6, 300.7]], five: [P(-298.1, 1.85), [-292.3, 305.5], [-290.9, 303.9], [-290.9, 300.7]],
-  north: [P(-298, 3.5), [-291.6, 307], [-289.2, 304.3], [-289.2, 300.7]], south: [P(-297.8, 5.3), [-290.4, 308.7], [-287.4, 305.2], [-287.4, 300.7]],
+  top: [P(-298.2, 0), [-293.6, 303.8], [-292.6, 302.6], [-292.6, 300.7]], five: [P(-298.24, 1.85), [-292.3, 305.5], [-290.9, 303.9], [-290.9, 300.7]],
+  north: [P(-298.24, 3.5), [-291.6, 307], [-289.2, 304.3], [-289.2, 300.7]], south: [P(-297.8, 5.3), [-290.4, 308.7], [-287.4, 305.2], [-287.4, 300.7]],
   three: [P(-297.7, 6.35), [-289.9, 309.9], [-286.1, 305.6], [-286.1, 300.7]], two: [P(-297.7, 7.55), [-289.4, 311.1], [-285, 306], [-285, 300.7]], kerb: [P(-297.7, 8.9), [-288.9, 312.3], [-284, 306.5], [-284, 300.7]],
 }
 const mix = (a: Point[], c: Point[], t: number) => a.map((p, i): Point => [p[0] + (c[i][0] - p[0]) * t, p[1] + (c[i][1] - p[1]) * t])
@@ -82,7 +82,7 @@ export function buildTerrace(b: Builder, field: number, ground: (x: number, z: n
   UPPER.forEach(([s, n], k) => k % 2 ? bed(s, n, mid, high) : bed(s, n, W, mid)); LOWER.forEach(([s, n], k) => bed(s, n, k % 3 ? tops[k % 3 - 1] : F, tops[k % 3]))
   for (const [s, n] of [...BAYS.map(([x0, x1]) => [row(x0, x1, .25), row(x0, x1, 0)]), [mix(END.top, END.five, .14), END.top]]) { cells(s, n, ring => { lump(ring, brow, CAP); solids.push({ ring, top: T(ring[0][0]) + .8, bottom: field }) }); face(s, high, brow) }
   // 가운데 산책로와 북쪽 턱
-  cells([P(-361.3, 5.3), P(-329, 5.3), P(-297.8, 5.3), ...END.south.slice(1)], [P(-361.3, 3.6), P(-329, 3.6), P(-297.8, 3.6), ...END.north.slice(1)], ring => { lump(ring, W, WALK); hold(ring, W) })
+  cells([P(-361.3, 5.3), P(-329, 5.3), P(-297.8, 5.3), ...END.south.slice(1)], [P(-361.3, 3.46), P(-329, 3.46), P(-297.8, 3.46), ...END.north.slice(1)], ring => { lump(ring, W, WALK); hold(ring, W) })
   for (const [x0, x1] of BAYS) lump([...row(x0, x1, 3.85), ...row(x0, x1, 3.6).reverse()], x => W(x) + .1, CAP); cells(mix(END.north, END.south, .14), END.north, ring => lump(ring, x => W(x) + .1, CAP))
   for (let x = -360; x < -298; x += 3) b.add(slab(P(x, 3.85), P(x, 5.3), .03, [W(x), W(x)], [W(x) + .008, W(x) + .008]), '#a7a297')
   // 계단
