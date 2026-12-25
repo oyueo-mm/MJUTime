@@ -202,7 +202,7 @@ export default function App() {
     <div className="labels" ref={layer} />
 
     <header className="top">
-      <h1>명지대 캠퍼스 탐방</h1>
+      <h1>명지대학교 3D 캠퍼스</h1>
       <div className="switch" role="group" aria-label="캠퍼스">{Object.values(campuses).map(item => <button key={item.id} aria-pressed={item.id === campus} onClick={() => switchTo(item.id)}>{item.name.slice(0, 2)}<span>{item.city}</span></button>)}</div>
       <div className="search">
         <Search size={17} aria-hidden />

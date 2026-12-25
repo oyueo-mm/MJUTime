@@ -1,7 +1,7 @@
 {
-  "name": "명지대 캠퍼스 탐방",
-  "short_name": "캠퍼스 탐방",
-  "description": "명지대 인문·자연 캠퍼스를 3D로 둘러보는 비공식 온라인 탐방",
+  "name": "명지대학교 3D 캠퍼스",
+  "short_name": "명지대 3D",
+  "description": "명지대학교 인문·자연 캠퍼스를 웹에서 걸어 보는 비공식 3D 캠퍼스",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
