@@ -111,7 +111,7 @@ export class Painter {
     // 차선. 교차로 안은 지운다.
     c.lineCap = 'butt'; const yellow = '#d8a92c', white = '#eceae2'
     for (const l of drive) {
-      if (l.edge) for (const s of l.edge === true ? [-1, 1] : [l.edge]) line(shift(l.p, s * (l.w / 2 - .4)), .14, yellow)
+      if (l.edge) for (const s of l.edge === true ? [-1, 1] : [l.edge]) line(shift(l.p, s * (l.w / 2 - (l.inset ?? .4))), .14, yellow)
       if (l.mid) for (const s of l.w > 9 ? [-.13, .13] : [0]) line(shift(l.p, s), .13, yellow)
       if (l.lanes > 2) { c.setLineDash([3, 5]); for (let k = 1; k < l.lanes; k++) { const s = -l.w / 2 + l.w * k / l.lanes; if (Math.abs(s) > .8 || !l.mid) line(shift(l.p, s), .14, white) } c.setLineDash([]) }
     }
