@@ -2,20 +2,21 @@ import * as THREE from 'three'
 import { Line2 } from 'three/addons/lines/Line2.js'
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js'
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
-import { byId, campuses, type CampusId, type Point } from './campus'
+import { byId, campuses, placesOf, type CampusId, type Point } from './campus'
 import { FAR, Rig, type View } from './controls'
 import { edgeDistance, heart, loadMap, type MapData } from './geo'
 import type { Path } from './route'
 import { MOODS, Sky, type Time } from './sky'
+import { VIEWS } from './tour'
 import type { Season } from './trees'
 import { Walker } from './walker'
-import { buildWorld, type Model, type World } from './world'
+import { buildWorld, type Model, type Spot as Ground, type World } from './world'
 
-export interface EngineEvents { onSelect: (id: string | null) => void; onNear: (id: string | null) => void; onHeading: (degrees: number) => void; onPose: (x: number, z: number, yaw: number) => void; onTour: (left: number | null) => void; onTouch: () => void; /** 마우스가 시선에 묶였는지 */ onLock: (on: boolean) => void; /** 달리기를 켜거나 껐을 때 */ onRun: (on: boolean) => void; onFly: (on: boolean) => void; /** 지도에서 고른 자리로 걸으러 갈 때 */ onDrop: (at: Point) => void; /** 그래픽 장치가 끊겼을 때 */ onLost: () => void }
+export interface EngineEvents { onSelect: (id: string | null) => void; onNear: (id: string | null) => void; onHeading: (degrees: number) => void; onPose: (x: number, z: number, yaw: number) => void; onTour: (left: number | null) => void; /** 따라가던 길 끝에 닿았을 때 */ onArrive: () => void; onTouch: () => void; /** 마우스가 시선에 묶였는지 */ onLock: (on: boolean) => void; /** 달리기를 켜거나 껐을 때 */ onRun: (on: boolean) => void; onFly: (on: boolean) => void; /** 지도에서 고른 자리로 걸으러 갈 때 */ onDrop: (at: Point) => void; /** 그래픽 장치가 끊겼을 때 */ onLost: () => void }
 /** 다시 열 때 돌아갈 자리 */
 export type Spot = { walk: true; x: number; z: number; yaw: number; pitch: number; up?: number } | { walk: false; pose: Partial<Pose> }
 type Pose = View & { lift: number }
-const TOUR = 7.5, WALK = 4.6, RUN = 11, FLY = 30, DASH = 62, UP = 26, RAD = Math.PI / 180
+const SWAY = 24, TOUR = 7.5, WALK = 4.6, RUN = 11, FLY = 30, DASH = 62, UP = 26, RAD = Math.PI / 180
 const turn = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -87,7 +88,7 @@ export class Engine {
     this.scene.fog = new THREE.Fog('#dcebf3', 800, 2500); this.spot.visible = false; this.spot.renderOrder = 5
     this.scene.add(this.fill, this.sun, this.sun.target, this.sky.mesh, this.line, this.edge, this.spot)
     this.sun.castShadow = true; this.sun.shadow.mapSize.setScalar(this.light ? 2048 : 3072); this.sun.shadow.bias = -.0006; this.sun.shadow.normalBias = .8
-    this.rig = new Rig(this.camera, this.renderer.domElement, reduced(), () => { this.spin = false; this.events.onTouch() })
+    this.rig = new Rig(this.camera, this.renderer.domElement, reduced(), () => { this.spin = false; this.sway = 0; this.events.onTouch() })
     this.door.type = 'button'; this.door.className = 'map-door'; this.door.textContent = '여기서 걷기'; this.door.style.visibility = 'hidden'; this.layer.append(this.door)
     this.door.addEventListener('click', () => { if (this.doorAt) this.events.onDrop([this.doorAt.x, this.doorAt.z]) })
     this.listen()
@@ -143,7 +144,9 @@ export class Engine {
     for (const id of this.world?.models.keys() ?? []) this.paintSelection(id, id === this.selected); this.dirty = true
     if (marks?.size && this.world) this.fit([...marks.keys()].map(id => this.world!.models.get(id)!.center), 42)
   }
-  route(from: string, to: string) { return this.world?.route(from, to) ?? null }
+  route(from: string | Ground, to: string | Ground) { return this.world?.route(from, to) ?? null }
+  /** 지금 걷는 자리 */
+  here(): Ground { const { x, z, level } = this.walker; return { at: [x, z], low: level < this.world!.floor(x, z) - 1 } }
   showRoute(path: Path | null, ends: [string, string] = ['', ''], frame = true) {
     for (const child of [...this.line.children] as Line2[]) { child.geometry.dispose(); child.material.dispose(); this.line.remove(child) }
     this.pins.splice(0).forEach(pin => pin.el.remove()); this.dirty = true; if (!path || !this.world) return
@@ -178,8 +181,18 @@ export class Engine {
   }
   private pose(at: Point, distance: number, heading: number, tilt: number, lift = 6): Pose { return { x: at[0], z: at[1], distance, heading: heading * RAD, tilt: tilt * RAD, lift } }
   private fly(to: Partial<Pose>, instant = false) { this.rig.fly(to, instant ? 0 : 1100); this.dirty = true }
+  /** 장소의 앞모습이 보이는 낮은 자리로 간다. 테두리는 그리지 않고, 도착하면 아주 조금씩 좌우로 흔들며 보여 준다 */
+  visit(id: string, sway = false) {
+    const view = VIEWS[id]; if (!view || !this.world) { this.select(id); return }
+    this.paintSelection(this.selected, false); this.selected = null; this.trace(null); this.labels.forEach((label, key) => label.classList.toggle('is-selected', key === id)); this.spin = false; this.sway = 0; this.dirty = true; if (this.walking) return
+    const [x, z, distance, heading, tilt, lift] = view.look, now = this.rig.now, far = Math.hypot(x - now.x, z - now.z), long = this.camera.aspect < 1 ? 1.5 : 1
+    this.rig.fly(this.pose([x, z], distance * long, heading, tilt, lift), Math.min(3200, 1300 + far * 6), now.distance > 250 ? 0 : Math.min(150, 30 + far * .5)); if (sway && !reduced()) this.sway = SWAY
+  }
+  private sway = 0
   select(id: string | null, move = true, spin = false) {
+    if (id && VIEWS[id] && this.world && !this.world.models.has(id)) { if (move) this.visit(id); return }
     if (id && this.trod?.id !== id) this.trod = null
+    this.sway = 0; this.labels.forEach(label => label.classList.remove('is-selected'))
     this.paintSelection(this.selected, false); this.selected = id; this.paintSelection(id, true); this.dirty = true; this.spin = false
     const model = id ? this.world?.models.get(id) : null
     if (!model || !move || this.walking) return
@@ -202,7 +215,7 @@ export class Engine {
     }
   }
   setYear(year: number | null) { this.world?.setYear(year); this.shadows() }
-  zoom(factor: number) { this.spin = false; this.rig.zoom(factor, undefined, undefined, true) }
+  zoom(factor: number) { this.spin = false; this.sway = 0; this.rig.zoom(factor, undefined, undefined, true) }
   /** 위에서 보기 ↔ 비스듬히 보기 */
   flat(on: boolean) { this.fly({ tilt: (on ? 89.5 : 38) * RAD, heading: on ? 0 : campuses[this.campus].view.heading * RAD }) }
   north() { this.fly({ heading: 0 }) }
@@ -222,16 +235,32 @@ export class Engine {
     let level: number | undefined; if (model && this.trod?.id === id) { ({ at, level } = this.trod); const yaw = view.heading; look = [at[0] - Math.sin(yaw), at[1] - Math.cos(yaw)] } else if (model) { const entry = this.world.entry(id!), spot = entry ?? this.spotNear(model.center, model.rings); if (spot === entry && entry) { at = entry.at; level = entry.level; look = entry.look } else if (spot) { at = spot as Point; look = model.center } }
     const near = this.rig.now.distance < 900 && !reduced(); this.drop = near ? { from: this.camera.position.clone(), turn: this.camera.quaternion.clone(), at: 0 } : null
     this.spin = false; this.walking = true; this.rig.enabled = false; this.rig.keys.clear(); this.camera.near = .12; this.setFov()
-    this.walker.face(Math.atan2(-(look[0] - at[0]), -(look[1] - at[1])), model ? .1 : .02); this.put(at, level)
+    if (id && !model) { const entry = this.world.entry(id); if (entry) ({ at, level, look } = entry) }
+    this.walker.face(Math.atan2(-(look[0] - at[0]), -(look[1] - at[1])), id ? .1 : .02); this.put(at, level)
     if (spot) { this.walker.face(view.heading, .02); this.settle(...spot) }
   }
   /** 세로 화면에서는 위아래로 더 넓게 본다 */
   private setFov() { this.camera.fov = this.camera.aspect < 1 ? Math.min(82, this.wide + 12) : this.wide; this.camera.fov *= 1 + this.rush * .1; this.camera.updateProjectionMatrix() }
+  /** 코스가 멈추는 자리에 서서 장소를 본다. here면 지금 자리에서 고개만 돌린다 */
+  stand(id: string, here = false) {
+    const view = VIEWS[id]; if (!view || !this.world) return
+    if (!this.walking) this.walk(true, view.stand); else if (!here) this.drop = null
+    this.stop()
+    if (this.walker.flying) { this.walker.flying = false; this.events.onFly(false) }
+    const { floor, push } = this.world, [x, z] = here ? [this.walker.x, this.walker.z] : push(...view.stand, .6, floor(...view.stand)), eye = floor(x, z) + 1.62, [fx, fz, up] = view.face
+    const yaw = Math.atan2(-(fx - x), -(fz - z)), pitch = Math.max(-.2, Math.min(.3, Math.atan2(floor(...view.stand) + up - eye, Math.hypot(fx - x, fz - z))))
+    if (here) { this.gaze = { yaw, pitch }; this.dirty = true } else { this.walker.face(yaw, pitch); this.put([x, z]) }
+  }
+  /** 따라가기를 잠깐 멈춘다 */
+  hold() { this.stop(); this.dirty = true }
+  /** 도착해서 천천히 돌아볼 쪽 */
+  private gaze: { yaw: number; pitch: number } | null = null
   /** 찾은 길을 눈높이로 따라간다. 직접 움직이면 멈춘다. */
   follow(path: Path) {
     if (!this.world || path.points.length < 2) return
     if (!this.walking) this.walk(true)
-    const [a, b] = path.points; this.walker.face(Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])), .02); this.tour = { points: path.points, levels: path.levels, next: 1 }; this.put(a, path.levels[0]); this.events.onTour(path.meters)
+    const [a, b] = path.points, on = Math.hypot(a[0] - this.walker.x, a[1] - this.walker.z) < 2.5 && !this.walker.flying; this.stop() // 그 자리에 서 있으면 이어서 걷는다
+    if (!on) this.walker.face(Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])), .02); this.tour = { points: path.points, levels: path.levels, next: on ? 0 : 1 }; if (!on) this.put(a, path.levels[0]); this.events.onTour(path.meters)
   }
   /** 작은 지도나 바닥을 눌러 간다. */
   jump(x: number, z: number) {
@@ -249,7 +278,7 @@ export class Engine {
     const { yaw } = this.walker; if (open(yaw) < 14) this.walker.face(around.map(a => yaw + a).reduce((best, next) => open(next) > open(best) ? next : best), .02)
     if (this.walker.flying) { this.walker.flying = false; this.events.onFly(false) } this.put(spot)
   }
-  private stop() { this.goal = null; this.spot.visible = false; if (this.tour) { this.tour = null; this.events.onTour(null) } }
+  private stop() { this.goal = null; this.gaze = null; this.spot.visible = false; if (this.tour) { this.tour = null; this.events.onTour(null) } }
   private spotNear(center: Point, rings: Point[][]): Point | null {
     const gate = campuses[this.campus].gate.at, first = Math.atan2(gate[1] - center[1], gate[0] - center[0])
     for (let turn = 0; turn < 24; turn++) {
@@ -296,7 +325,7 @@ export class Engine {
 
   private listen() {
     const canvas = this.renderer.domElement, signal = this.abort.signal; let down: { x: number; y: number; id: number; moved: number; at: number } | null = null
-    const look = (dx: number, dy: number, touch: boolean) => { const k = (touch ? .0052 : .0032) * this.camera.fov / 62; this.walker.look(-dx * k, -dy * k * (touch ? .8 : 1)); this.dirty = true }
+    const look = (dx: number, dy: number, touch: boolean) => { this.gaze = null; const k = (touch ? .0052 : .0032) * this.camera.fov / 62; this.walker.look(-dx * k, -dy * k * (touch ? .8 : 1)); this.dirty = true }
     canvas.addEventListener('pointerdown', event => { if (this.walking) this.events.onTouch(); if (down || this.locked) return; down = { x: event.clientX, y: event.clientY, id: event.pointerId, moved: 0, at: event.timeStamp }; if (this.walking) { canvas.setPointerCapture(event.pointerId); canvas.style.cursor = 'grabbing' } }, { signal })
     canvas.addEventListener('pointerdown', event => { if (down && down.id !== event.pointerId) down.moved = 99 }, { signal }) // 두 손가락은 누르기가 아니다
     canvas.addEventListener('pointermove', event => {
@@ -344,7 +373,7 @@ export class Engine {
     const dt = Math.min(.05, (now - this.last) / 1000); this.last = now
     if (!this.world || document.hidden) return
     if (this.walking) this.step(dt)
-    else { if (this.spin) this.rig.spin(dt * .07); if (this.rig.update(dt) || this.spin) this.dirty = true }
+    else { if (this.sway > 0 && !this.rig.flying) { this.sway -= dt; this.rig.spin(dt * .026 * Math.sin(this.sway * Math.PI * 2 / SWAY)) } if (this.spin) this.rig.spin(dt * .07); if (this.rig.update(dt) || this.spin) this.dirty = true }
     // 멈추면 그 자리를 자세히. 걷는 동안에는 바로바로.
     if (this.dirty) this.rested = now
     if (this.walking || now - this.rested > 140 && !this.rig.flying) this.refine()
@@ -374,7 +403,8 @@ export class Engine {
     const { walker } = this, world = this.world!, has = (...codes: string[]) => codes.some(code => this.keys.has(code)) ? 1 : 0
     if (this.drop && (this.drop.at += dt) >= .95) { this.drop = null; this.seen() }
     if (this.springy && !walker.air && !walker.flying) this.hop()
-    const spin = has('KeyQ', 'ArrowLeft') - has('KeyE', 'ArrowRight'); if (spin) walker.look(spin * dt * 1.9, 0)
+    const spin = has('KeyQ', 'ArrowLeft') - has('KeyE', 'ArrowRight'); if (spin) { this.gaze = null; walker.look(spin * dt * 1.9, 0) }
+    if (this.gaze) { const { yaw, pitch } = this.gaze, k = Math.min(1, dt * 2.6), a = turn(walker.yaw, yaw), b = pitch - walker.pitch; if (Math.abs(a) + Math.abs(b) < .01) this.gaze = null; else walker.look(a * k, b * k) }
     const side = has('KeyD') - has('KeyA') + this.stick[0], ahead = has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown') - this.stick[1], push = Math.hypot(side, ahead); let moved: boolean
     if (walker.flying) {
       const { lift } = this; if (lift || walker.level > this.high - .3) this.high = -1e9
@@ -391,7 +421,7 @@ export class Engine {
     while (tour.next < tour.points.length) { const p = tour.points[tour.next], d = Math.hypot(p[0] - at[0], p[1] - at[1]); if (d > left) { at = [at[0] + (p[0] - at[0]) * left / d, at[1] + (p[1] - at[1]) * left / d]; break } at = p; left -= d; tour.next++ }
     let ahead = 14, aim = at; for (let i = tour.next, from = at; i < tour.points.length; i++) { const p = tour.points[i], d = Math.hypot(p[0] - from[0], p[1] - from[1]); aim = p; if (d > ahead) { aim = [from[0] + (p[0] - from[0]) * ahead / d, from[1] + (p[1] - from[1]) * ahead / d]; break } ahead -= d; from = p }
     if (aim !== at) this.walker.toward(...aim, dt); this.walker.x = at[0]; this.walker.z = at[1]; this.walker.level = this.world!.floor(...at, this.walker.level); this.walker.move(dt, 0, 0, this.world!)
-    if (tour.next >= tour.points.length) { this.stop(); return true }
+    if (tour.next >= tour.points.length) { this.stop(); this.events.onArrive(); return true }
     let rest = 0, from = at; for (let i = tour.next; i < tour.points.length; i++) { rest += Math.hypot(tour.points[i][0] - from[0], tour.points[i][1] - from[1]); from = tour.points[i] } this.events.onTour(rest); return true
   }
   /** 누른 곳까지 걸어간다. 막히면 멈춘다. */
@@ -451,7 +481,7 @@ export class Engine {
   async climb() { const { climbAll } = await import('./climb'), { data } = this; const world = this.world!; world.thin(this.camera.position); const out = climbAll(world, this.renderer, data!.site, world.scene.children.filter(o => o.name === 'trees'), campuses[this.campus].gate.at); this.shadows(); return out }
   debug() {
     const w = this.walker, p = this.walking ? new THREE.Vector3(w.x, w.eye, w.z) : this.camera.position
-    return { campus: this.campus, models: [...this.world?.models ?? []].filter(([, m]) => m.group.visible).map(([id]) => id), missing: this.world ? [...byId.values()].filter(place => place.campus === this.campus && !this.world!.models.has(place.id)).map(place => place.id) : [], camera: [p.x, p.y, p.z], walking: this.walking, flying: this.rig.flying, yaw: w.yaw, level: w.level, air: w.air, soaring: w.flying, view: { ...this.rig.now }, season: this.season, near: this.near, touring: Boolean(this.tour), time: this.time, ratio: this.renderer.getPixelRatio(), pace: this.pace, route: this.line.children.length > 0, blocked: this.walking && this.world?.blocked(p.x, p.z, w.level), frames: this.renderer.info.render.frame, calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles }
+    return { campus: this.campus, models: [...this.world?.models ?? []].filter(([, m]) => m.group.visible).map(([id]) => id), missing: this.world ? placesOf(this.campus).filter(place => !this.world!.models.has(place.id)).map(place => place.id) : [], camera: [p.x, p.y, p.z], walking: this.walking, flying: this.rig.flying, yaw: w.yaw, level: w.level, air: w.air, soaring: w.flying, view: { ...this.rig.now }, season: this.season, near: this.near, touring: Boolean(this.tour), time: this.time, ratio: this.renderer.getPixelRatio(), pace: this.pace, route: this.line.children.length > 0, blocked: this.walking && this.world?.blocked(p.x, p.z, w.level), frames: this.renderer.info.render.frame, calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles }
   }
   dispose() { cancelAnimationFrame(this.frame); this.ticket++; this.abort.abort(); this.observer.disconnect(); this.clear(); this.sky.dispose(); this.airs.forEach(air => air.dispose()); this.pmrem.dispose(); this.rig.dispose(); this.door.remove(); this.renderer.dispose(); this.renderer.domElement.remove() }
 }

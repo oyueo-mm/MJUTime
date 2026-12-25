@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { campuses, placesOf, places, search, stateAt, byId, type CampusId } from './campus'
+import { ABOUT, WORDS } from './about'
+import { campuses, placesOf, places, search, spots, stateAt, byId, type CampusId } from './campus'
+import { VIEWS } from './tour'
 import { area, Ground, inRing, loadMap, middle } from './geo'
 
 const ids: CampusId[] = ['human', 'nature']
 describe('건물 목록', () => {
   it('id가 겹치지 않고 코스의 건물이 모두 있다', () => {
-    expect(byId.size).toBe(places.length)
-    for (const id of ids) for (const stop of campuses[id].course.stops) expect(byId.get(stop.place)?.campus).toBe(id)
+    expect(byId.size).toBe(places.length + spots.length); for (const id of [...Object.keys(ABOUT), ...Object.keys(WORDS), ...Object.keys(VIEWS)]) expect(byId.has(id), id).toBe(true)
+    for (const spot of spots) expect(VIEWS[spot.id], spot.id).toBeDefined()
+    for (const id of ids) for (const stop of campuses[id].course.stops) { expect(byId.get(stop.place)?.campus).toBe(id); expect(VIEWS[stop.place], stop.place).toBeDefined() }
   })
   it.each(ids)('%s: 모든 건물에 윤곽이 있고 캠퍼스 지도 안에 있다', async id => {
     const data = await loadMap(id), known = new Map(data.buildings.map(b => [b.id, b.p]))
@@ -25,7 +28,10 @@ describe('건물 목록', () => {
   })
 })
 describe('찾기', () => {
-  it.each([['명진당', 'nature', 'n-myeongjin'], ['3공학관', 'nature', 'n-eng3'], ['본관', 'human', 'h-main'], ['파리바게뜨', 'nature', 'n-create'], ['도서관', 'human', 'h-library'], ['60주년 채플관', 'human', 'n-chapel']] as const)('%s', (query, campus, expected) => {
+  it.each([['명진당', 'nature', 'n-myeongjin'], ['3공학관', 'nature', 'n-eng3'], ['본관', 'human', 'h-main'], ['파리바게뜨', 'nature', 'n-create'], ['도서관', 'human', 'h-library'], ['60주년 채플관', 'human', 'n-chapel'],
+    ['학관', 'human', 'h-student'], ['학관', 'nature', 'n-student'], ['학식', 'human', 'h-student'], ['복지관', 'nature', 'n-welfare'], ['차과관', 'nature', 'n-science'], ['5공', 'nature', 'n-eng5'], ['3공', 'human', 'n-eng3'], ['19', 'nature', 'n-eng3'],
+    ['중도', 'nature', 'n-myeongjin'], ['도서관', 'nature', 'n-myeongjin'], ['기숙사', 'human', 'h-dorm'], ['긱사', 'human', 'h-dorm'], ['셔틀', 'nature', 'n-chapel'], ['백마상', 'human', 'n-horse'], ['명원', 'nature', 'n-garden'], ['운동장', 'human', 'h-mcc'], ['운동장', 'nature', 'n-stadium'], ['정문', 'nature', 'n-gate'],
+    ['함박관 편의점', 'nature', 'n-hambak'], ['명지대 종합관', 'human', 'h-main'], ['자연캠 도서관', 'human', 'n-myeongjin'], ['경영대', 'human', 'h-mcc'], ['토목', 'nature', 'n-eng4'], ['건축대학', 'nature', 'n-design'], ['헬스장', 'human', 'h-mcc'], ['박물관', 'human', 'n-myeongjin']] as const)('%s', (query, campus, expected) => {
     expect(search(query, campus)[0].id).toBe(expected)
   })
   it('빈 검색은 지금 캠퍼스 전체, 없는 말은 빈 목록', () => { expect(search(' ', 'human')).toHaveLength(8); expect(search('없는건물', 'human')).toHaveLength(0) })

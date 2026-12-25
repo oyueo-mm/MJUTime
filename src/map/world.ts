@@ -12,6 +12,7 @@ import { entryOf } from './doors'
 import { furnish, lampMeshes, lampSpots, parkCars } from './props'
 import { Paths, type Path, type Target } from './route'
 import { gables } from './park'
+import { VIEWS } from './tour'
 import { buildShops, SHOP_LOTS } from './shops'
 import { lamp, skin, SKINS } from './skin'
 import { readStreet } from './street'
@@ -20,6 +21,8 @@ import { groundwork } from './works'
 import { furnishYards, YARDS } from './yards'
 
 export type { Model }
+/** 땅 위 한 점. low면 다리나 처마 아래 */
+export interface Spot { at: Point; low?: boolean }
 export interface World {
   scene: THREE.Group; blocks: Block[]; decks: (Deck & { box: number[]; model?: Model })[]; ground: Ground; land: THREE.Group; models: Map<string, Model>; box: number[]
   /** 작은 지도에 쓰는 그림 */
@@ -40,7 +43,8 @@ export interface World {
   /** 다 연 뒤에 한 번: 이제 안 쓰는 그림 사본을 버린다 */
   settle: (renderer: THREE.WebGLRenderer) => void
   busy: () => boolean; advance: (renderer: THREE.WebGLRenderer, count: number) => boolean
-  route: (from: string, to: string) => Path | null
+  /** 건물이나 장소 id, 또는 서 있는 자리에서 */
+  route: (from: string | Spot, to: string | Spot) => Path | null
   /** 건물 앞에 서는 자리와 바라볼 문 */
   entry: (id: string) => { at: Point; level: number; look: Point } | null
   setYear: (year: number | null) => void; setLights: (level: number) => void; setSeason: (season: Season) => void; dispose: () => void
@@ -171,7 +175,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
   }
 
   let paths: Paths | null = null
-  const target = (id: string): Target => { const entry = entryOf(id), rings = models.get(id)?.rings; return entry ? { at: entry.front, low: entry.low, rings } : { at: rings ? models.get(id)!.center : campuses[campus].gate.at, rings } }
+  const target = (id: string | Spot): Target => { if (typeof id !== 'string') return id; if (!models.has(id) && VIEWS[id]) return { at: VIEWS[id].stand }; const entry = entryOf(id), rings = models.get(id)?.rings; return entry ? { at: entry.front, low: entry.low, rings } : { at: rings ? models.get(id)!.center : campuses[campus].gate.at, rings } }
   /** 1m 칸마다 걷기 좋은 정도: 포장 1, 큰찻길과 풀밭은 더 크게 */
   const footing = () => {
     const [x0, z0, x1] = data.box, n = Math.ceil(x1 - x0), out = Float32Array.from(painter.lawn(n), v => v ? 4 : 1), sheet = document.createElement('canvas'); sheet.width = sheet.height = n; const c = sheet.getContext('2d', { willReadFrequently: true })!
@@ -189,7 +193,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
     focus(x, z, size, walking) { painter.focus(x, z, size); close = walking || size < 400; trees.focus(x, z, close) },
     route: (from, to) => (paths ??= new Paths({ box: data.box, floor, soil: (x, z) => ground.at(x, z), push, clear, cost: footing() })).find(target(from), target(to)),
     entry(id) { // 문에서 바깥으로, 막히지 않는 데까지 열 걸음쯤 물러선다
-      const e = entryOf(id); if (!e) return null
+      const e = entryOf(id), view = VIEWS[id]; if (!e) return view ? { at: view.stand, level: floor(...view.stand), look: [view.face[0], view.face[1]] } : null
       const dx = e.front[0] - e.door[0], dz = e.front[1] - e.door[1], d = Math.hypot(dx, dz); let at = e.front, level = floor(...at, e.low ? ground.at(...at) : undefined)
       for (let m = 1; m <= e.back; m++) { const p: Point = [e.front[0] + dx / d * m, e.front[1] + dz / d * m], y = floor(...p, level), q = push(...p, .6, y); if (Math.abs(y - level) > .75 || Math.hypot(q[0] - p[0], q[1] - p[1]) > .02) break; at = p; level = y }
       return { at: push(...at, .6, level), level, look: e.door }

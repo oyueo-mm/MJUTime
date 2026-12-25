@@ -58,11 +58,14 @@ export const AVENUE_LINES: Mark[] = [
 ]
 /** 어린이 보호구역 제한 속도 */
 export const AVENUE_WORDS: { at: Point; u: Point; text: string }[] = [[87.4, -1.8, 1], [137.2, -2, 1], [144, -5.2, -1], [32, -4.5, -1], [195, -3, -1], [258.5, -3.4, -1]].map(([s, o, way]) => ({ at: avenue(s, o), u: [U[0] * way, U[1] * way], text: '30' }))
+const WALKS: [number, number, number][] = [[72, 112.3, 8.4], [119, 146.3, 8.6], [150.5, 202, 7.6], [204.7, 227.8, 7.2], [232.4, 276, 7]]
+for (const [a, c] of WALKS) AVENUE_LINES.push(run(a + .4, c - .4, 5.7, .32, '#b99b45')) // 점자 띠
 /** 정문 모퉁이의 둥근 턱과 상가 쪽 보도 */
-export const AVENUE_FLOORS: { ring: Point[]; look: 'asphalt' | 'stone' }[] = [
+export const AVENUE_FLOORS: { ring: Point[]; look: 'asphalt' | 'stone' | 'sage' }[] = [
   { ring: [[-231.4, 354.6], [-229.6, 352.6], [-228.7, 350.4], [-228.5, 348], [-229, 345.4], [-230.2, 343], [-224, 342], [-221, 349], [-226, 355]], look: 'asphalt' },
   { ring: [[-223, 338.2], [-220.8, 339.6], [-217.6, 340.6], [-213.4, 340.2], [-209.4, 337.9], [-206, 339], [-213, 345], [-222, 344]], look: 'asphalt' },
-  { ring: [avenue(157, 3.9), avenue(179, 3.9), avenue(179, 6.8), avenue(157, 6.8)], look: 'stone' },
+  // 상가 앞 풀빛 블록 보도. 골목에서 끊긴다
+  ...WALKS.map(([a, c, o]): { ring: Point[]; look: 'sage' } => ({ ring: [avenue(a, 3.7), avenue(c, 3.7), avenue(c, o), avenue(a, o)], look: 'sage' })),
 ]
 AVENUE_LINES.push({ p: [[-233.6, 355.2], [-231.4, 353.4], [-230.1, 350.6], [-229.9, 348], [-230.5, 345.4], [-231.8, 343]], w: .6, tone: '#dba53a' })
 /** MCC관 앞 어린 대왕참나무. 거리뷰 다섯 자리에서 잰 줄. 이 구간은 길가 나무를 따로 심지 않는다 */
