@@ -438,7 +438,6 @@ export class Engine {
     const { buses, cats, koi } = this.world!, { walker } = this, afoot = this.walking && !walker.flying && !walker.landing, guest = afoot ? walker : null
     const met = cats.advance(dt, this.camera.position, this.view, guest, this.still), swum = koi?.advance(dt, this.camera.position, this.view, guest, this.still); if (met.hello) this.hello(met.hello)
     if (this.saying && performance.now() > this.saying.until) this.hush()
-    if (!buses) return met.moved || Boolean(swum)
     const moved = buses.advance(dt, this.camera.position, this.view, this.sun.position.clone().sub(this.sun.target.position), afoot ? walker : null), out = afoot ? buses.shove(walker.x, walker.z, .45, walker.level) : null
     if (out) { [walker.x, walker.z] = this.world!.push(...out, .5, walker.level); this.seen() }
     return moved || met.moved || Boolean(swum)
@@ -475,7 +474,7 @@ export class Engine {
     const tour = this.tour!, { x, z } = this.walker; let left = TOUR * dt, at: Point = [x, z]
     while (tour.next < tour.points.length) { const p = tour.points[tour.next], d = Math.hypot(p[0] - at[0], p[1] - at[1]); if (d > left) { at = [at[0] + (p[0] - at[0]) * left / d, at[1] + (p[1] - at[1]) * left / d]; break } at = p; left -= d; tour.next++ }
     let ahead = 14, aim = at; for (let i = tour.next, from = at; i < tour.points.length; i++) { const p = tour.points[i], d = Math.hypot(p[0] - from[0], p[1] - from[1]); aim = p; if (d > ahead) { aim = [from[0] + (p[0] - from[0]) * ahead / d, from[1] + (p[1] - from[1]) * ahead / d]; break } ahead -= d; from = p }
-    if (this.world!.buses?.holds(...at, this.walker.level)) return false // 버스가 지나가기를 기다린다
+    if (this.world!.buses.holds(...at, this.walker.level)) return false // 버스가 지나가기를 기다린다
     if (aim !== at) this.walker.toward(...aim, dt); this.walker.x = at[0]; this.walker.z = at[1]; this.walker.level = this.world!.floor(...at, this.walker.level); this.walker.move(dt, 0, 0, this.world!)
     if (tour.next >= tour.points.length) { this.stop(); this.events.onArrive(); return true }
     let rest = 0, from = at; for (let i = tour.next; i < tour.points.length; i++) { rest += Math.hypot(tour.points[i][0] - from[0], tour.points[i][1] - from[1]); from = tour.points[i] } this.events.onTour(rest); return true

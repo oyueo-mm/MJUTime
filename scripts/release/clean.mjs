@@ -24,7 +24,7 @@ for (const path of [...OLD, ...NOTES]) if (count(path)) git('rm', '-r', '-q', '-
 const edit = (file, ...pairs) => { let text = readFileSync(file, 'utf8'); for (const [from, to] of pairs) { if (!text.includes(from)) throw new Error(`${file}: 바꿀 글이 없음: ${from.slice(0, 60)}`); text = text.replace(from, to) } writeFileSync(file, text) }
 /** 저장소 이름을 바꾸는 때에 같이 돌린다 */
 const [WAS, NOW] = ['MJUTime', 'mju-3d-campus']
-for (const file of ['README.md', 'index.html', 'vite.config.ts', 'playwright.config.ts', 'tests/map.spec.ts', 'scripts/shot.mjs']) { const text = readFileSync(file, 'utf8'); if (!text.includes(WAS)) throw new Error(`${file}: ${WAS} 없음`); writeFileSync(file, text.replaceAll(WAS, NOW)); git('add', '--', file) }
+for (const file of ['README.md', 'index.html', 'vite.config.ts', 'playwright.config.ts', 'scripts/shot.mjs']) { const text = readFileSync(file, 'utf8'); if (!text.includes(WAS)) throw new Error(`${file}: ${WAS} 없음`); writeFileSync(file, text.replaceAll(WAS, NOW)); git('add', '--', file) }
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
 for (const name of Object.keys(pkg.scripts)) if (/^restore:|:geo$/.test(name)) delete pkg.scripts[name]
 delete pkg.dependencies['@react-three/drei']; delete pkg.dependencies['@react-three/fiber']

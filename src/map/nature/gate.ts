@@ -8,6 +8,7 @@ import { slab } from '../works'
 import { edgeDistance } from '../geo'
 import { path } from './quad'
 import { bars, dashes, grove, hump, kerb, line, row, WHITE, YELLOW, type Tree } from './draw'
+import { ARMS } from '../busline'
 
 /** 정문 돌기둥: 원을 이룬 열하나. x, z, 높이 */
 const PILLARS: [number, number, number][] = [[79.4, -360.6, 10.7], [83.8, -354.3, 10.6], [84.9, -346.9, 10.7], [83.6, -339, 10.4], [76.1, -330.5, 9.1], [67.6, -327.6, 8.1], [60.1, -328.5, 7.1], [54.1, -332.4, 7.4], [49.5, -339.3, 8.4], [47.7, -347.4, 9.4], [49.4, -354.9, 10.2]]
@@ -120,7 +121,7 @@ export const gate: Partial<Yard> = {
       const yaw = -Math.atan2(u[1], u[0]); for (const v of [-3.1, 0, 3.1]) { const m = at(2.83, v, v ? 4.6 : 3.56); k.b.box(5.8, .12, .14, m[0], m[1], m[2], '#8f989d', yaw) } for (const s of [.5, 2.8, 5.1]) for (const v of [-.16, .16]) { const m = at(s, v, 1.75); k.b.box(.08, 3.6, .08, m[0], m[1], m[2], '#a3abaf', yaw) }
       const island: Point[] = [[76, -327.4], [79.2, -327.8], [79.8, -321], [79.4, -319], [78.2, -318.2], [77, -318.8], [76.4, -321]]; k.b.volume(island, y - .8, y + .16, '#c4c1b8'); k.b.volume(island.map(([x, z]): Point => [78 + (x - 78) * .86, -323 + (z + 323) * .92]), y + .1, y + .2, '#a58a76'); k.b.box(1.5, .22, 1, 77.7, y + .3, -326.3, '#b9b4a8', .14); k.b.box(1.3, .06, .8, 77.7, y + .42, -326.3, '#5d4c39', .14); for (let i = 0; i < 10; i++) k.b.box(.2, .16, .2, 77.2 + i % 5 * .25, y + .5, -326.5 + (i > 4 ? .4 : 0), ['#c8455e', '#e2b53c', '#d9d3e0'][i % 3], i); k.box(77.2, -320.2, .5, 1.35, .4, '#d9dcda', .14, .16, true); k.b.box(.3, .25, .42, 77.2, y + 1.2, -320.2, '#2f5f9c', .14)
       k.box(78.9, -323.6, 1.5, 2.3, 2.6, '#c9cdce', .14, .16, true); k.box(78.9, -323.6, 1.56, .95, 2.3, '#2b3438', .14, 1.15); k.box(78.9, -324, .8, .5, .7, '#dfe2e1', .14, 2.46); k.bollards([[78.8, -318.6], [79.3, -318.7]], .5, '#c9ccca') }
-    for (const [x, z, reach] of [[69, -320, 1], [69, -322.2, 1], [80.4, -324, 1]]) { k.box(x, z, .36, 1.2, .36, '#26292b', .15, 0, true); for (let i = 0; i < 6; i++) { const o = i * .5 - 1.25; k.box(x + o * .1, z - .9 + o, .5, .2, .51, i % 2 ? '#2a2c2e' : '#e0b432', .1) } const y = k.y(x, z); for (let i = 0; i < 5; i++) k.b.box(.56, .09, .05, x + reach * (.4 + i * .56), y + .9, z + (.4 + i * .56) * .1, i % 2 ? '#c8382e' : '#f0efea', -.1) }
+    for (const [x, z] of ARMS) { k.box(x, z, .36, 1.2, .36, '#26292b', .15, 0, true); for (let i = 0; i < 6; i++) { const o = i * .5 - 1.25; k.box(x + o * .1, z - .9 + o, .5, .2, .51, i % 2 ? '#2a2c2e' : '#e0b432', .1) } }
     // 산책로로 오르는 돌계단과 옆 낮은 벽
     { const a: Point = [60, -298.2], y = k.y(...a), up = k.y(62, -292.6), n = Math.max(4, Math.round((up - y) / .17)), yaw = Math.atan2(-.34, -.94); k.tiers(a[0], a[1], 3.6, n, .4, (up - y) / n, yaw, '#b6ab98', .6, y); for (const s of [-2.1, 2.1]) { const o = (m: number): Point => [a[0] + .34 * m + .94 * s, a[1] + .94 * m - .34 * s]; k.lean(o(-.2), o(n * .4 - .3), .3, y + .35, up + .2, '#a9a091', undefined, { cap: '#c2baab' }) } }
     k.fence([[64.4, -297.4], [66.6, -294.4], [69.2, -289], [70.6, -284.4]], .85, '#7a5c42', 1.1); for (const [x, z] of [[61.4, -286], [64.4, -270.6], [68.4, -252], [62.8, -237], [67.2, -222]]) k.globe(x, z)
