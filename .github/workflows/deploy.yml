@@ -28,6 +28,7 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+          CATS: 'off' # 명지공방의 허락을 받으면 이 줄과 guard.mjs의 확인을 뺀다
       - run: node scripts/release/guard.mjs dist
       # 풀 리퀘스트에서는 이 묶음을 받아 `npx vite preview`로 미리 볼 수 있다
       - uses: actions/upload-artifact@v4

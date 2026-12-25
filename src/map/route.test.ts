@@ -5,7 +5,7 @@ import { Paths, type Path, type Space } from './route'
 
 const ids: CampusId[] = ['human', 'nature']
 /** 작은 세상: 벽은 네모, 높이는 함수. 벽에서는 바깥으로 밀려난다 */
-const world = (walls: number[][], height: (x: number, z: number) => number = () => 0, cost: (x: number, z: number) => number = () => 1): Space => ({
+const world = (walls: number[][], height: (x: number, z: number) => number = () => 0, cost: (x: number, z: number, level?: number) => number = () => 1): Space => ({
   clear: (x, z, r) => !walls.some(([x0, z0, x1, z1]) => x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r),
   box: [-50, -50, 50, 50], floor: height, soil: height, cost,
   push: (x, z, r) => { for (const [x0, z0, x1, z1] of walls) if (x > x0 - r && x < x1 + r && z > z0 - r && z < z1 + r) return [x0 - r - .01, z]; return [x, z] },
