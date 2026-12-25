@@ -23,11 +23,12 @@ export function buildExit(b: Builder, field: number, ground: (x: number, z: numb
   const meshes: THREE.Mesh[] = [], foot = ground(-273.8, FOOT) + .04, at = (_: number, z: number) => foot + (field + .03 - foot) * Math.max(0, Math.min(1, (z - FOOT) / (TOP - FOOT))), base = foot - .6
   const sheet = (v: number[], uv: number[], look: THREE.Material) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); const mesh = new THREE.Mesh(g, look); mesh.receiveShadow = mesh.castShadow = true; meshes.push(mesh) }
   // 붉은 바닥
-  { const p = RAMP.map(([x, z]) => [x, at(x, z), z]), order = [0, 2, 1, 0, 3, 2]; sheet(order.flatMap(i => p[i]), order.flatMap(i => [p[i][0] / 2.7, p[i][2] / 2.7]), looks.floor); decks.push({ ring: RAMP, at }) }
+  { const p = RAMP.map(([x, z]) => [x, at(x, z), z]), order = [0, 2, 1, 0, 3, 2]; sheet(order.flatMap(i => p[i]), order.flatMap(i => [p[i][0] / 2.7, p[i][2] / 2.7]), looks.floor); decks.push({ ring: [[-276.5, FOOT], RAMP[1], RAMP[2], [-280.8, TOP]], at }) } // 디디는 바닥은 돌벽 밑까지
   b.box(8.9, .06, .5, -276, field + .035, TOP + .28, '#54595a'); for (let x = -280.3; x < -271.7; x += .16) b.box(.05, .02, .44, x, field + .07, TOP + .28, '#8a9092')
   // 흙길과 화단
-  b.volume(SAND, field - 3, field + .02, '#c2b292'); decks.push({ ring: SAND, at: () => field }); solids.push({ ring: SAND, top: field - .05, bottom: field - 3 })
-  b.volume(BED, base, field + .12, '#7f9450'); solids.push({ ring: BED, top: field + .5, bottom: base })
+  b.volume(SAND, field - 3, field + .02, '#c2b292'); decks.push({ ring: SAND, at: () => field }, { ring: [[-280.9, 312.7], [-279.5, 312.7], [-279.5, 314.2], [-280.9, 314.2]], at: () => field }); // 뒤 네모는 비탈길과 흙길 사이 틈을 메운 발판
+  solids.push({ ring: SAND, top: field - .05, bottom: field - 3 })
+  b.volume(BED, base, field + .12, '#7f9450'); solids.push({ ring: BED, top: field + 1.27, bottom: base })
   // 돌 붙인 벽과 갓돌, 그 위 살 난간
   for (let i = 1, run = 0; i <= BED.length; i++) { const p = BED[i - 1], q = BED[i % BED.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = (q[1] - p[1]) / d * .06, nz = (q[0] - p[0]) / d * -.06, h = field + .12
     if (i > 1) { const ux = (q[0] - p[0]) / d * .06, uz = (q[1] - p[1]) / d * .06, a = [p[0] + nx - ux, p[1] + nz - uz], c = [q[0] + nx + ux, q[1] + nz + uz], v = [[...a, base], [...c, base], [...c, h], [...a, h]].map(([x, z, y]) => [x, y, z]), u = [run, run + d, run + d, run].map((s, k) => [s / 1.9, (k < 2 ? 0 : h - base) / 1.9]), order = [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]; sheet(order.flatMap(k => v[k]), order.flatMap(k => u[k]), looks.stone); run += d }
