@@ -96,7 +96,7 @@ function blockWall(k: Kit) {
       for (let r = 0; r < rows; r++) { if ((col + r) % 2) continue; const h = -.04 - (r + 1) * high; if (h < low - high) break
         // 두 줄이 글자 한 줄
         const m = col - start, letter = LETTERS[word[Math.floor(m / 7)]], u = m % 7, v = Math.floor((r - 2) / 1.7), red = m >= 0 && letter && u < 5 && v >= 0 && v < 7 && letter[v * 5 + u] === '1'
-        f.box(k.b, j * w, (j + 1) * w, h, h + high, -.42, -.1, red ? '#8c594e' : (col * 7 + r * 3) % 5 ? '#a19e94' : '#959289') } }
+        f.box(k.b, j * w, (j + 1) * w, h, h + high, -.42, -.1, red ? '#8f6a5f' : (col * 7 + r * 3) % 5 ? '#a19e94' : '#959289') } }
     // 옹벽 위로 넘어온 덩굴
     for (let m = .4; m < d; m += .8) { const [x, z] = f.at(m, -.1); if ((i * 7 + Math.floor(m / .8) * 3) % 5) k.grow(x, y0 - .22, z, 4, .42 + (Math.floor(m / .8) * 5 + i) % 3 * .08) }
     run += d }
