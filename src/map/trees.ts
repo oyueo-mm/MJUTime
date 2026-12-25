@@ -108,13 +108,16 @@ const lean = (t: Tree) => (t.kind === 4 || t.kind === 5 || t.kind === 7 || t.kin
 function near(line: Point[], p: Point) { let best = 1e9; for (let i = 1; i < line.length; i++) { const [ax, az] = line[i - 1], [bx, bz] = line[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - az) * dz) / (dx * dx + dz * dz || 1))); best = Math.min(best, Math.hypot(p[0] - ax - dx * t, p[1] - az - dz * t)) } return best }
 
 /** 잎은 흰색으로 두고 나무마다 색을 곱한다. 줄기는 leaf 값 0으로 구분. */
-/** 땅에 묻혀 보이지 않는 아랫면을 뺀다. 떨기나무는 수가 많아 이것만으로 삼각형이 크게 준다 */
+/** 떨기나무: 땅에 묻힌 아랫면을 빼고 밑동을 땅속까지 내린다. 수가 많아 이것만으로 삼각형이 크게 준다 */
 function bare(g: THREE.BufferGeometry) {
+  // 꼭짓점이 바로 위를 보게 세우면 아랫면 다섯을 뺀 자리가 고른 오각형이 된다
+  g.translate(0, -.75, 0).rotateY(-.75).rotateX(-Math.atan((1 + Math.sqrt(5)) / 2))
   const p = g.getAttribute('position'), low: number[] = [], out = new THREE.BufferGeometry()
   for (let i = 0; i < p.count; i += 3) low.push((p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3)
   const line = [...low].sort((a, b) => a - b)[4], keep = low.flatMap((y, i) => y > line ? [i * 3, i * 3 + 1, i * 3 + 2] : [])
+  for (const i of keep) if (p.getY(i) < 0) p.setXYZ(i, p.getX(i) * .66, -.95, p.getZ(i) * .66)
   for (const [name, a] of Object.entries(g.attributes)) out.setAttribute(name, new THREE.Float32BufferAttribute(keep.flatMap(i => Array.from({ length: a.itemSize }, (_, j) => a.getComponent(i, j))), a.itemSize))
-  return out
+  return out.translate(0, .75, 0)
 }
 function shape(name: Kind, detail: boolean, rough = false): THREE.BufferGeometry {
   const plane = name === 10, kind = plane ? 0 : name === 11 ? 1 : name, bark = plane ? 3 : 1 // 버즘나무: 넓은잎나무에 희끗한 굵은 줄기. 11은 여름에도 붉은 단풍나무
