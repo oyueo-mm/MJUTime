@@ -10,7 +10,7 @@ const LOOK = { stone: ['#8f8a80', '#a29c90'], block: ['#cbb893', '#d8c8a6'], pla
 /** 길 옆 축대. 길 위 두 점 사이에서 up이 있는 쪽이 높다. 거리뷰를 보고 놓았고 높이는 어림. */
 interface Wall { span: [Point, Point]; up: Point; h: number; look: keyof typeof LOOK; rail?: boolean }
 /** 바깥 계단. from이 아래, to가 위 */
-interface Stair { from: Point; to: Point; w: number }
+interface Stair { from: Point; to: Point; w: number; wood?: true }
 const WALLS: Record<CampusId, Wall[]> = {
   human: [
   ],
@@ -91,7 +91,7 @@ const PADS: Record<CampusId, (Pad | Survey)[]> = {
   ],
   nature: pads,
 }
-const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-233.6, 262.4], to: [-246.6, 263.2], w: 2.4 }, { from: [-279.6, 298], to: [-293.8, 298.2], w: 4.8 }], nature: [{ from: [353, -27.4], to: [341.6, -19.4], w: 5 }, { from: [-206.4, 186.4], to: [-213.6, 196.6], w: 1.8 }] }
+const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-233.6, 262.4], to: [-246.6, 263.2], w: 2.4 }, { from: [-279.6, 298], to: [-293.8, 298.2], w: 4.8 }], nature: [{ from: [353, -27.4], to: [341.6, -19.4], w: 5 }, { from: [-206.4, 186.4], to: [-213.6, 196.6], w: 1.8 }, { from: [-55, -26.2], to: [-50.8, -13.4], w: 1.7, wood: true }] }
 
 export interface Works { blocks: { ring: Point[]; top: number; bottom: number }[]; decks: { ring: Point[]; at: (x: number, z: number) => number }[]; build: () => ReturnType<Builder['finish']> }
 
@@ -156,14 +156,14 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
     const ring: Point[] = [a, c, back[i], back[i - 1]]; const e = back[i - 1], f = back[i], lift = (p: Point, y: number) => [p[0], y, p[1]], bed = new THREE.BufferGeometry(), quad = side > 0 ? [lift(a, ya), lift(e, ya), lift(c, yc), lift(c, yc), lift(e, ya), lift(f, yc)] : [lift(a, ya), lift(c, yc), lift(e, ya), lift(c, yc), lift(f, yc), lift(e, ya)]; bed.setAttribute('position', new THREE.Float32BufferAttribute(quad.flat(), 3)); bed.computeVertexNormals(); b.add(bed, '#86a35c')
      blocks.push({ ring, top, bottom: low })
   }
-  for (const { from, to, w } of STAIRS[campus]) {
+  for (const { from, to, w, wood } of STAIRS[campus]) {
     const L = Math.hypot(to[0] - from[0], to[1] - from[1]), ux = (to[0] - from[0]) / L, uz = (to[1] - from[1]) / L, y0 = ground.at(...from), y1 = ground.at(...to), rise = y1 - y0; if (rise < .6) continue
     const n = Math.round(rise / .16), run = L / n, turn = -Math.atan2(uz, ux), spot = (t: number, s: number): Point => [from[0] + ux * t - uz * s, from[1] + uz * t + ux * s], half = w / 2
     const at = (x: number, z: number) => y0 + rise * Math.max(0, Math.min(1, ((x - from[0]) * ux + (z - from[1]) * uz) / L)); decks.push({ ring: [spot(0, -half), spot(L, -half), spot(L, half), spot(0, half)], at })
-    for (let i = 0; i < n; i++) { const y = y0 + rise * (i + 1) / n, p = spot((i + .5) * run, 0); b.box(run + .02, 1.6, w, p[0], y - .8, p[1], i % 2 ? '#c6c2b8' : '#cfcbc1', turn); const e = spot(i * run + .05, 0); b.box(.06, .02, w, e[0], y + .005, e[1], '#8d897f', turn) }
-    for (const s of [-half - .2, half + .2]) { const p = spot(0, s), q = spot(L, s), low = Math.min(y0, y1) - 1; b.add(slab(p, q, .35, [low, low], [y0 + .35, y1 + .35]), '#d9d7d0'); for (const h of [.75, 1.2]) b.add(slab(p, q, .06, [y0 + h, y1 + h], [y0 + h + .06, y1 + h + .06]), '#9aa3a4') } // 양옆 낮은 벽과 난간
+    for (let i = 0; i < n; i++) { const y = y0 + rise * (i + 1) / n, p = spot((i + .5) * run, 0); b.box(run + .02, 1.6, w, p[0], y - .8, p[1], wood ? (i % 2 ? '#7d6a58' : '#87735f') : i % 2 ? '#c6c2b8' : '#cfcbc1', turn); const e = spot(i * run + .05, 0); b.box(.06, .02, w, e[0], y + .005, e[1], '#8d897f', turn) }
+    for (const s of [-half - .2, half + .2]) { const p = spot(0, s), q = spot(L, s), low = Math.min(y0, y1) - 1; b.add(slab(p, q, .35, [low, low], [y0 + .35, y1 + .35]), wood ? '#7b7a73' : '#d9d7d0'); for (const h of [.75, 1.2]) b.add(slab(p, q, .06, [y0 + h, y1 + h], [y0 + h + .06, y1 + h + .06]), wood ? '#a4532f' : '#9aa3a4') } // 양옆 낮은 벽과 난간
     for (const s of [-half - .2, half + .2]) for (let i = 0; i < L; i += 1.5) {
-      const t = Math.min(L, i + .75), p = spot(t, s), y = y0 + rise * t / L; b.box(.05, .9, .05, p[0], y + .8, p[1], '#9aa3a4')
+      const t = Math.min(L, i + .75), p = spot(t, s), y = y0 + rise * t / L; b.box(.05, .9, .05, p[0], y + .8, p[1], wood ? '#a4532f' : '#9aa3a4')
       const q = (dt: number, ds: number) => spot(t + dt, s + ds); blocks.push({ ring: [q(-.76, -.18), q(.76, -.18), q(.76, .18), q(-.76, .18)], top: y + 1.5, bottom: y - 2 })
     }
   }

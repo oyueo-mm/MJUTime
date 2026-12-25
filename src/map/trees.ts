@@ -6,13 +6,15 @@ import { trace } from './paint'
 import { walkAlong } from './props'
 import { shift, type Street } from './street'
 import { YARDS } from './yards'
+import { local, OAK_SPAN } from './avenue'
 import { CHERRY, WOODS } from './nature/woods'
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
-/** 나무 종류: 잎나무, 벚나무, 은행나무, 소나무, 낮은 덤불, 향나무, 옆으로 퍼진 소나무, 메타세쿼이아, 성긴 길가 나무, 좁고 높은 은행나무 */
-export type Kind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11
-const KINDS: Kind[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+/** 나무 종류: 잎나무, 벚나무, 은행나무, 소나무, 낮은 덤불, 향나무, 옆으로 퍼진 소나무, 메타세쿼이아, 성긴 길가 나무, 좁고 높은 은행나무, 버즘나무, 붉은 단풍나무, 층층이 뾰족한 대왕참나무 */
+export type Kind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
+const KINDS: Kind[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 interface Tree { x: number; y: number; z: number; s: number; h: number; turn: number; kind: Kind; hue: number; deep?: boolean }
+const inOaks = (p: Point) => { const [s] = local(p); return s > OAK_SPAN[0] && s < OAK_SPAN[1] }
 const REACH = 115, FULL = 360, CELL = 200, PATCH = 18 / 256
 
 /** 멀리 있는 나무는 가볍게, 걷는 사람 둘레만 자세히 그린다. 길가 나무 말고는 자리를 어림한 장식. */
@@ -43,7 +45,7 @@ export class Trees {
     else if (t.kind === 11) c.setHSL((season === 'autumn' ? .985 : .02) + h * .055, season === 'autumn' ? .66 : .4, (season === 'autumn' ? .36 : .23) + h * .07)
     else if (season === 'spring') { if (t.kind === 1) c.setHSL(.95 + h * .02, .62, .84 + h * .06); else c.setHSL(.23 + h * .04, .42, .4 + h * .08) }
     else if (season === 'autumn') { if (t.kind === 2 || t.kind === 9) c.setHSL(.125 + h * .02, .8, .47 + h * .06); else if (t.kind === 1) c.setHSL(.02 + h * .05, .6, .36 + h * .08); else c.setHSL(.04 + h * .13, .52, .34 + h * .08) }
-    else if (t.kind === 8) c.setHSL(.245 + h * .035, .46, .33 + h * .08)
+    else if (t.kind === 8 || t.kind === 12) c.setHSL(.245 + h * .035, .46, .33 + h * .08)
     else if (t.kind === 9) c.setHSL(.248 + h * .035, .48, .32 + h * .09)
     else c.setHSL((t.kind === 2 ? .245 : t.kind === 7 ? .262 : .25) + h * .055, t.kind === 7 ? .36 : .43, (t.kind === 2 ? .285 : t.kind === 7 ? .205 : .245) + h * .095)
     mesh.setColorAt(at, c)
@@ -74,8 +76,8 @@ export class Trees {
     for (const h of yard.hedges) for (const p of walkAlong(h.line, h.gap ?? h.size * 1.15, .1)) own(p[0] + random() * .1, p[1] + random() * .1, 4, h.size * (.9 + random() * .25))
     const gate = campuses[campus].gate.at, add = (x: number, z: number, kind: Kind, s = .8 + random() * .5) => { if (!this.blocked(x, z) && !yard.clear.some(ring => inRing(x, z, ring)) && Math.hypot(x - gate[0], z - gate[1]) > 9) list.push({ x, y: ground.at(x, z), z, s, h: .9 + random() * .25, turn: random() * 6.3, kind, hue: random() }) }
     // 길가 나무
-    const row = (line: Point[], gap: number, kind: Kind, s: number) => { for (const p of walkAlong(line, gap, 4)) if (!(campus === 'human' && street.stops.some(o => Math.hypot(o.x - p[0], o.z - p[1]) < 2.9)) && !street.crossings.some(c => Math.hypot(c.x - p[0], c.z - p[1]) < c.w / 2 + 4) && !street.lanes.some(l => l.w >= 5 && l.box[0] < p[0] && l.box[2] > p[0] && l.box[1] < p[1] && l.box[3] > p[1] && near(l.p, p) < l.w / 2 + .5)) add(...p, kind, s * (.9 + random() * .25)) }
-    for (const l of street.lanes) { if (campus === 'human' && l.k === 'tertiary') for (const s of [-1, 1]) row(shift(l.p, s * (l.w / 2 + 1.5)), 8.5, l.drawn && (s > 0 || l.w < 9) ? 10 : 8, l.drawn ? 1 : .95); if (campus === 'nature' && l.campus && l.w >= 9) for (const s of [-1, 1]) row(shift(l.p, s * (l.w / 2 + l.side + .8)), 7.5, 1, .95) }
+    const row = (line: Point[], gap: number, kind: Kind, s: number) => { for (const p of walkAlong(line, gap, 4)) if (!(kind === 12 && inOaks(p)) && !(campus === 'human' && street.stops.some(o => Math.hypot(o.x - p[0], o.z - p[1]) < 2.9)) && !street.crossings.some(c => Math.hypot(c.x - p[0], c.z - p[1]) < c.w / 2 + 4) && !street.lanes.some(l => l.w >= 5 && l.box[0] < p[0] && l.box[2] > p[0] && l.box[1] < p[1] && l.box[3] > p[1] && near(l.p, p) < l.w / 2 + .5)) add(...p, kind, s * (.9 + random() * .25)) }
+    for (const l of street.lanes) { if (campus === 'human' && l.k === 'tertiary') for (const s of [-1, 1]) row(shift(l.p, s * (l.w / 2 + 1.5)), 8.5, l.drawn ? s > 0 || l.w < 9 ? 10 : 12 : 8, l.drawn ? 1 : .95); if (campus === 'nature' && l.campus && l.w >= 9) for (const s of [-1, 1]) row(shift(l.p, s * (l.w / 2 + l.side + .8)), 7.5, 1, .95) }
     if (campus === 'nature') for (const l of street.lanes) if (l.w >= 5 && l.w < 9) for (const s of [-1, 1]) for (const p of walkAlong(shift(l.p, s * (l.w / 2 + l.side + 2.4)), 6.8, 3)) if (CHERRY.some(ring => inRing(p[0], p[1], ring)) && !street.lanes.some(o => o.box[0] - 2 < p[0] && o.box[2] + 2 > p[0] && o.box[1] - 2 < p[1] && o.box[3] + 2 > p[1] && near(o.p, p) < o.w / 2 + 1)) { const pine = p[0] < -122 && p[1] < -100 && inRing(p[0], p[1], CHERRY[1]) && [[-5, 5.6], [-3.4, 7]].some(([a, c]) => near(l.p, [p[0] + a, p[1] + c]) < 2.6); add(...p, pine ? 3 : 1, (pine ? 1.3 : 1.05) + random() * .3) }
     if (campus === 'human') { for (const [x, z] of [[-232, 311], [-229, 315], [-225, 325], [-219, 328], [-228, 322], [-222, 331], [-209, 320], [-203, 317], [-234, 304]]) add(x, z, 3, 1.05); for (let x = -392; x < -304; x += 8.5) add(x, 294.5, 2, .85); for (const [x, z] of [[-342, 428], [-334, 425], [-318, 427], [-346, 440], [-336, 446], [-322, 443], [-264, 336], [-265, 346], [-265, 356], [-272, 374], [-284, 380]]) add(x, z, 0, .7) }
     else for (const [x, z] of [[122, -44], [130, -38], [138, -48], [146, -42], [88, -52], [92, -44], [84, -60], [98, -58], [30, -60], [38, -52], [18, -50], [26, -40], [54, -26], [44, -20], [150, -22], [156, -30], [160, -12], [92, -20]]) add(x, z, random() < .4 ? 3 : 1, .9)
@@ -117,7 +119,7 @@ function shape(name: Kind, detail: boolean, rough = false): THREE.BufferGeometry
     if (!detail) { const q = made.getAttribute('position'), m = made.getAttribute('normal'), v = new THREE.Vector3(), o = new THREE.Vector3(); for (let i = 0; i < q.count; i++) { o.set(q.getX(i) - x, (q.getY(i) - y) / flat + r * .25, q.getZ(i) - z).normalize(); v.fromBufferAttribute(m, i).lerp(o, .8).normalize(); m.setXYZ(i, v.x, v.y, v.z) } } // 멀리서도 각져 보이지 않게
     return made
   }
-  const size = [1.15, 1.1, .95, .95, .62, .6, .9, .95, .8, .78][kind], sprays = () => {
+  const size = [1.15, 1.1, .95, .95, .62, .6, .9, .95, .8, .78, 1, 1, .66][kind], sprays = () => {
     if (!detail) return []; const position: number[] = [], normal: number[] = [], uv: number[] = [], leaf: number[] = [], low = Math.min(...lumps.map(l => l[2] - l[0] * l[5])), high = Math.max(...lumps.map(l => l[2] + l[0] * l[5])), mid = lumps.reduce((m, l) => m + l[2] / lumps.length, 0)
     for (const [r, x, y, z, tone, flat] of lumps) for (let i = 0, count = Math.round((kind >= 8 ? 13 : 21) * r * r * (.4 + .6 * flat) / size / size); i < count; i++) {
       const up = 1 - 2 * (i + .5) / count, a = i * 2.39996 + random(), d = Math.sqrt(1 - up * up), out = new THREE.Vector3(Math.cos(a) * d, up, Math.sin(a) * d), k = r * (kind < 3 ? .5 + random() * .68 : .7 + random() * .36), c = new THREE.Vector3(x + out.x * k, y + out.y * k * flat, z + out.z * k)
@@ -146,6 +148,8 @@ function shape(name: Kind, detail: boolean, rough = false): THREE.BufferGeometry
   }
   // 가늘고 성긴 길가 나무
   if (kind === 8) return join(detail ? [trunk(.13, 5.6), ...twigs, limb(0, 3.9, 0, 1.5, .5, 1), limb(0, 4.3, 0, 1.4, .5, 3.4), blob(1.15, .3, 4, .2, .9, .9), blob(1.05, -.6, 4.9, -.4, .95, .9), blob(1, .6, 5.6, -.3, 1, .95), blob(.8, -.1, 6.7, .2, 1.05, 1.1), blob(.75, -.8, 3.6, .7, .88, .8), blob(.7, .9, 4.6, .8, .95, .8)] : [trunk(.15, 4), blob(1.15, 0, 4.4, 0, .95, 1.2), blob(.8, .1, 6.1, 0, 1.03, 1.3)])
+  // 대왕참나무: 곧은 줄기에 옆으로 뻗은 가지가 층층이, 위로 갈수록 좁다
+  if (kind === 12) { const tiers = [[1.1, 2.7], [1.25, 3.4], [1.12, 4.1], [.98, 4.8], [.8, 5.5], [.6, 6.2], [.4, 6.8]]; return join(detail ? [trunk(.1, 6.9), ...tiers.slice(0, 6).flatMap(([r, y], i) => [0, 1, 2].map(j => limb(0, y - .25, 0, r * 1.25, 1.25, i * 1.3 + j * 2.1))), ...tiers.flatMap(([r, y], i) => i > 4 ? [blob(r, 0, y, 0, .92 + i * .03, .8)] : [0, 1].map(j => { const a = i * 1.7 + j * 3.14; return blob(r * .8, Math.cos(a) * r * .5, y + j * .2, Math.sin(a) * r * .5, .84 + i * .035, .5) }))] : [trunk(.12, 4), mark(new THREE.ConeGeometry(1.35, 2.6, 7, 1, true).translate(0, 3.5, 0), 1, .84), mark(new THREE.ConeGeometry(1, 3.2, 7, 1, true).rotateY(.6).translate(0, 5.5, 0), 1, .96)]) }
   if (kind === 9) return join(detail ? [bent(.14, 9.6, .14), limb(0, 2.7, 0, 1.9, .75, .4), limb(0, 3.2, 0, 1.8, .7, 2.5), limb(0, 3.9, 0, 1.7, .65, 4.4), limb(0, 5, 0, 1.5, .5, 1.3), limb(0, 6, 0, 1.4, .5, 3.6), blob(1.2, .2, 3.7, .2, .86, 1), blob(.95, 1.1, 4.3, -.3, .92, .9), blob(.95, -.9, 4.1, .7, .9, .9), blob(.9, -.4, 4.6, -1.05, .9, .9), blob(1.1, .1, 5.6, .1, .96, 1.1), blob(.8, -.8, 6, -.3, .98, 1), blob(.8, .75, 6.3, .5, 1, 1), blob(.95, 0, 7.4, 0, 1.03, 1.2), blob(.7, .1, 8.9, -.1, 1.07, 1.3), blob(.42, 0, 10, 0, 1.1, 1.5)] : [trunk(.18, 4), blob(1.6, 0, 4.4, 0, .9, 1.05), blob(1.25, .1, 6.7, 0, 1, 1.25), blob(.7, 0, 9, 0, 1.06, 1.6)])
   if (kind === 2) return join(detail ? [bent(.13, 6, .1), ...twigs, blob(1.9, 0, 4.2, 0, .88, 1.05), blob(1.6, .3, 5.9, .2, 1, 1.1), blob(1.15, -.2, 7.5, 0, 1.05, 1.2), blob(1.35, 1.25, 4, -.6, .9), blob(1.35, -1.2, 4.3, .7, .92), blob(1.3, -.3, 3.7, 1.3, .86), blob(1.3, .2, 3.8, -1.35, .86), blob(1, .9, 5.7, .7, .98), blob(1, -.8, 6, -.6, 1)] : [trunk(.22, 3), blob(2, 0, 4.4, 0, .9, 1.1), blob(1.4, .1, 6.7, 0, 1.03, 1.3)])
   if (kind === 1) return join(detail // 벚나무: 낮게 갈라져 옆으로 벌어진다

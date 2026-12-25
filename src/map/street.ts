@@ -14,7 +14,7 @@ const SPECIAL: Record<CampusId, { near: Point; w: number; side?: number; mid?: b
   human: [{ near: [-380, 494.8], w: 14, side: 4.6, mid: true }, { near: [-241, 319.5], w: 12.5 }, { near: [-234.6, 297], w: 8, edge: true }, { near: [-226.3, 295], w: 6.5, edge: true }, { near: [-252, 270], w: 5.8, mid: false }, { near: [-284.4, 235], w: 8.4 }, { near: [-219.4, 225], w: 7.2, mid: false, edge: false }, { near: [-355, 297.3], w: 5, edge: -1 }, { near: [-447.5, 340], w: 8, side: 3, mid: true, edge: true }, { near: [-183.9, 303], w: 5.9, edge: true }],
   nature: [
     { near: [76, -320], w: 16, side: 3, mid: false, edge: true }, { near: [171, -91.5], w: 14, side: 2.4, mid: true }, { near: [51, 28.8], w: 14, side: 1.6, mid: true }, { near: [381, -109], w: 9, side: 1.6, mid: true },
-    { near: [5, -144], w: 10, side: 2, mid: true }, { near: [105, 124], w: 8, mid: true }, { near: [-23, 87], w: 6 }, { near: [-260, -163], w: 7, mid: true }, { near: [-238.7, 204.9], w: 7, side: 2.2, mid: false }, { near: [-112.7, 203.6], w: 6.4, mid: true },
+    { near: [5, -144], w: 10, side: 2, mid: true }, { near: [105, 124], w: 8, mid: true }, { near: [-23, 87], w: 6 }, { near: [-260, -163], w: 7, mid: true }, { near: [-238.7, 204.9], w: 7, side: 2.2, mid: false }, { near: [-112.7, 203.6], w: 6.4 },
   ],
 }
 /** 원본 지도에 없는 자연캠퍼스 횡단보도. 항공사진과 거리뷰를 보고 놓았다. */

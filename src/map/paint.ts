@@ -101,7 +101,7 @@ export class Painter {
     for (const l of walk) { const dirt = ['path', 'track'].includes(l.k); line(l.p, l.w + .5, dirt ? '#b7a57d55' : '#a9a498'); line(l.p, l.w, dirt ? '#bfac84' : l.k === 'pedestrian' ? stone : stone) }
     for (const l of walk) if (l.k === 'steps') { c.lineCap = 'butt'; c.setLineDash([.32, .06]); line(l.p, l.w, '#c4bfb2'); c.setLineDash([.06, .32]); line(l.p, l.w, '#6d695f'); c.setLineDash([]); c.lineCap = 'round' }
     // 보도, 연석, 아스팔트 순서로 겹친다
-    for (const l of drive) if (l.side) { line(l.p, l.w + l.side * 2 + .5, '#a39f94'); line(l.p, l.w + l.side * 2, campus === 'nature' ? brick : stone); if (campus === 'human') { if (l.drawn) { if (l.w > 9) line(shift(l.p, -l.w / 2 - 1.4), 2.4, pink) } else line(l.p, l.w + 2.6, pink) } }
+    for (const l of drive) if (l.side) { line(l.p, l.w + l.side * 2 + .5, '#a39f94'); line(l.p, l.w + l.side * 2, campus === 'nature' ? brick : stone); if (campus === 'human') { if (l.drawn) { if (l.w > 9) line(shift(l.p, -l.w / 2 - 1.9), 2.9, pink) } else line(l.p, l.w + 2.6, pink) } }
     for (const l of drive) { line(l.p, l.w + .9, '#8a877e'); line(l.p, l.w + .55, l.side || l.campus ? '#d2cfc6' : '#b8b5ab') }
     const tar = campus === 'nature' ? '#96918a' : '#74777a' // 자연캠 길은 오래 바래 밝은 회색이다
     for (const l of drive) line(l.p, l.w, l.side || l.campus ? tar : campus === 'nature' ? '#949390' : '#85878a')
@@ -118,7 +118,7 @@ export class Painter {
     const bowl = open.filter(a => !a.s && a.p.length > 6); for (const a of bowl) fill(a.p, '#a79f8b') // 트랙을 품은 운동장 터
     c.lineCap = 'round'
     for (const { ring, look } of YARDS[campus].floors) if (seen(ring)) { if (look !== 'asphalt' && look !== 'lot') line(ring, .3, look === 'grass' ? '#d2cfc6' : look === 'shade' ? '#7e8653' : '#a9a498', true); fill(ring, look === 'grass' ? p.grass : look === 'asphalt' ? tar : look === 'lot' ? campus === 'nature' ? '#a29f99' : '#969893' : fine ? pattern(look) : FLAT[look]) }
-    if (campus === 'human' && fine) for (const [x, z, kind] of YARDS.human.trees) if (kind === 8) { const ring = grate([x, z]); if (ring && seen(ring)) { line(ring, .16, '#8f918e', true); fill(ring, '#55585a') } }
+    if (campus === 'human' && fine) for (const [x, z, kind] of YARDS.human.trees) if (kind === 8 || kind === 12) { const ring = grate([x, z]); if (ring && seen(ring)) { line(ring, .16, '#8f918e', true); fill(ring, '#55585a') } }
     c.lineCap = 'butt'
     for (const { x, z, u, w, depth, hump, drawn } of street.crossings) {
       if (x < at.x - 12 || x > at.x + at.size + 12 || z < at.z - 12 || z > at.z + at.size + 12) continue
@@ -153,7 +153,7 @@ export class Painter {
 }
 
 type Paving = Exclude<Floor, 'grass' | 'asphalt' | 'lot'>
-const FLAT: Record<Paving, string> = { stone: '#c9c5b9', brick: '#c3a392', pink: '#c9a79c', sand: '#cdb896', wood: '#8a6a50', check: '#c79c6c', clay: '#a5765a', turf: '#a3a486', soil: '#7d6853', tan: '#ada08c', shade: '#7e8653' }
+const FLAT: Record<Paving, string> = { stone: '#c9c5b9', brick: '#c3a392', pink: '#c99e8c', sand: '#cdb896', wood: '#8a6a50', check: '#c79c6c', clay: '#a5765a', turf: '#a3a486', soil: '#7d6853', tan: '#ada08c', shade: '#7e8653', grey: '#a09c94' }
 const made = new Map<Paving, HTMLCanvasElement>()
 /** 4m짜리 보도블록 무늬 */
 /** 금이 간 돌무늬 한 장(이어 붙여도 티가 안 난다). n은 한 변의 칸 수 */
@@ -174,7 +174,7 @@ export function paving(name: Paving) {
   if (['sand', 'soil', 'shade'].includes(name)) { c.fillStyle = FLAT[name]; c.fillRect(0, 0, 256, 256); let s = 9; const r = () => { s = s * 16807 % 2147483647; return s / 2147483647 }; for (let i = 0; i < 2600; i++) { c.fillStyle = r() < .5 ? '#ffffff1c' : '#3a28181c'; const k = 1 + r() * 3; c.fillRect(r() * 256, r() * 256, k, k) } made.set(name, canvas); return canvas }
   if (name === 'turf') { c.fillStyle = '#b3b0a0'; c.fillRect(0, 0, 256, 256); for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { c.fillStyle = ['#8d9b63', '#97a26c', '#849259'][(i * 7 + j * 5) % 3]; c.fillRect(i * 16 + 3, j * 16 + 3, 10, 10) } made.set(name, canvas); return canvas }
   if (name === 'check') { for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { c.fillStyle = (i + j) % 2 ? '#ad7341' : '#dfc39a'; c.fillRect(i * 128, j * 128, 128, 128); c.strokeStyle = '#6d4f3255'; for (let k = 0; k <= 4; k++) { c.beginPath(); c.moveTo(i * 128 + k * 32, j * 128); c.lineTo(i * 128 + k * 32, j * 128 + 128); c.moveTo(i * 128, j * 128 + k * 32); c.lineTo(i * 128 + 128, j * 128 + k * 32); c.stroke() } } made.set(name, canvas); return canvas }
-  const colors = { stone: ['#cbc7bc', '#c3bfb4', '#d2cec4', '#bfbbb1'], brick: ['#b98f7c', '#ad8472', '#c49b88', '#a87d6b'], pink: ['#c9a196', '#bf968b', '#d1aba0', '#b98f85'], wood: ['#8a6a50', '#7d5f47', '#94745a', '#84654c'], tan: ['#b3a691', '#a89b87', '#bbae9a', '#a19480'] }[name as 'stone' | 'brick' | 'pink' | 'wood' | 'tan'], [w, h] = name === 'stone' ? [32, 32] : name === 'wood' ? [128, 16] : [32, 16]
+  const colors = { stone: ['#cbc7bc', '#c3bfb4', '#d2cec4', '#bfbbb1'], brick: ['#b98f7c', '#ad8472', '#c49b88', '#a87d6b'], pink: ['#caa08e', '#c29684', '#d1a998', '#bc8f7d'], wood: ['#8a6a50', '#7d5f47', '#94745a', '#84654c'], tan: ['#b3a691', '#a89b87', '#bbae9a', '#a19480'], grey: ['#a5a199', '#9c9890', '#aeaaa2', '#94908a'] }[name as 'stone' | 'brick' | 'pink' | 'wood' | 'tan' | 'grey'], [w, h] = name === 'stone' || name === 'grey' ? [32, 32] : name === 'wood' ? [128, 16] : [32, 16]
   c.fillStyle = '#8f8a80'; c.fillRect(0, 0, 256, 256); let seed = name.length * 31; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }
   for (let j = 0; j < 256 / h; j++) for (let i = -1; i < 256 / w; i++) { c.fillStyle = colors[Math.floor(random() * 4)]; const x = i * w + (j % 2) * w / 2; c.fillRect(x + .8, j * h + .8, w - 1.6, h - 1.6); if (i < 0) c.fillRect(x + 256 + .8, j * h + .8, w - 1.6, h - 1.6) }
   made.set(name, canvas); return canvas
