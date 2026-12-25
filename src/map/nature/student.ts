@@ -97,7 +97,7 @@ export const student: Partial<Yard> = {
       // 문 앞 난간과 세운 알림판
       for (const m of [6.7, 10.2]) rail(k, q(m, 4.6), q(m, 7), k.y(...q(m, 4.6)), k.y(...q(m, 7))); for (const [m, tone] of [[9.7, '#7a4f9e'], [10.1, '#2d3f86']] as [number, string][]) { const [x, z] = q(m, 2); k.box(x, z, .5, 1.6, .1, tone, yaw, 0, true) } }
     // 1공학관 앞 늘어진 벚나무 셋: 가지가 사람 키까지 내려온다
-    weep(k, [[-31.4, -104, 4.3, 3.9, 2.7], [-26.4, -107.6, 4.1, 3.9, 2.7], [-29, -98.6, 3.6, 3.9, 2.7]])
+    weep(k, [[-31.4, -104, 4.2, 4.7, 3.3], [-26.4, -107.6, 4, 4.7, 3.3], [-29, -98.6, 3.4, 4.5, 3], [-20.8, -111.2, 3.4, 4.4, 3.1]])
     // 갈림길 모퉁이의 둥근 화분과 주황 안내대
     { const [x, z] = [-47.2, -101.9], y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.62, .5, .45, 14).translate(x, y + .2, z), '#77736a'); k.grow(x, y + .3, z, 4, .5); k.solid(x, z, 1.1, 1.1, 0, y + .5, y - .5) }
     { const [x, z] = [-46.8, -103.7], y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.13, .24, .9, 12).translate(x, y + .45, z), '#e2562b'); k.b.box(.34, .3, .26, x, y + 1.05, z, '#e2562b', .7); k.b.box(.36, .1, .28, x, y + 1.05, z, '#f0efea', .7) }

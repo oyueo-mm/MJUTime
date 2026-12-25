@@ -3,6 +3,7 @@ import { hanokPads } from './hanok'
 import { hillPads } from './hill'
 import { lotPads } from './lot'
 import { climbPad } from './climb'
+import { designPad } from './mound'
 import { eng3Pad } from './eng3'
 import { fieldPads } from './field'
 import { stepPad } from './steps'
@@ -43,5 +44,5 @@ export const pads: (Pad | Survey)[] = [
   { ring: [[86, 109], [97, 104.6], [106, 109], [112, 112.6], [108, 121], [99, 125], [92, 129], [84, 124]], from: [124, 117], soft: 1.5, spots: [[100, 123, -.6], [92, 122, -.4], [86, 114, -.1], [106, 110, -.1], [97, 105, .1], [109, 118, -.35], [92, 129, -.4]] }, // 함박관 주차장 들머리
   eng3Pad, ...grounds,
   stepPad, ...hillPads, ...lotPads, ...hanokPads, ...theatrePads,
-  climbPad, ...fieldPads,
+  designPad, climbPad, ...fieldPads,
 ]

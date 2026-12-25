@@ -17,6 +17,9 @@ function leaves(name: 'sheet' | 'drape') {
 }
 const mesh = (k: Kit, at: number[], uv: number[], name: 'sheet' | 'drape') => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); const m = new THREE.Mesh(g, leaves(name)); m.castShadow = name === 'sheet'; m.receiveShadow = true; k.out.push(m) }
 
+/** 빈틈없는 잎 그림에 빛깔을 입힌 재질. 다듬은 나무에 쓴다 */
+export function clipped(tone: string, bright = 1) { const key = 'clip' + tone + bright, have = looks.get(key); if (have) return have; const made = leaves('sheet').clone(); made.color.set(tone).multiplyScalar(bright); looks.set(key, made); return made }
+
 /** 가파른 비탈을 덮은 덩굴. 상자 안에서 기울기가 steep보다 큰 자리에만 깔고, 울퉁불퉁하게 부풀린다 */
 export function ivySheet(k: Kit, [x0, z0, x1, z1]: number[], steep: number, keep: (x: number, z: number) => boolean = () => true) {
   const S = .8, W = Math.round((x1 - x0) / S), H = Math.round((z1 - z0) / S), id = new Map<number, number>(), at: number[] = [], uv: number[] = [], index: number[] = []
