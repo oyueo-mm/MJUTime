@@ -59,8 +59,8 @@ export class Trees {
     if (t.kind === 4 || t.kind === 17) c.setHSL(.268 + h * .05, .34, .16 + h * .065); else if (t.kind === 14) c.setHSL(.3 + h * .03, .33, .19 + h * .05); else if (t.kind === 13) c.setHSL(.39 + h * .05, .15, .27 + h * .06); else if (t.kind === 5) c.setHSL(.33 + h * .05, .28, .165 + h * .05); else if (t.kind === 3 || t.kind === 6 || t.kind === 16) c.setHSL(.275 + h * .05, .27, .155 + h * .06); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
     else if (t.kind === 11) season === 'autumn' ? c.setHSL(.985 + h * .055, .66, .36 + h * .06) : c.setHSL(h < .25 ? .04 + h * .1 : .085 + h * .045, .34, .185 + h * .05)
     else if (season === 'spring') { if (t.kind === 1) c.setHSL(.95 + h * .02, .62, .84 + h * .06); else c.setHSL(.23 + h * .04, .42, .4 + h * .08) }
-    else if (season === 'autumn') { if (t.kind === 2 || t.kind === 9) c.setHSL(.125 + h * .02, .8, .47 + h * .06); else if (t.kind === 1) c.setHSL(.02 + h * .05, .6, .36 + h * .08); else c.setHSL(.04 + h * .13, .52, .34 + h * .08) }
-    else if (t.kind === 8 || t.kind === 12 || t.kind === 15) c.setHSL(.25 + h * .04, .46, .37 + h * .09)
+    else if (season === 'autumn') { if (t.kind === 2 || t.kind === 9 || t.kind === 18) c.setHSL(.125 + h * .02, .8, .47 + h * .06); else if (t.kind === 1) c.setHSL(.02 + h * .05, .6, .36 + h * .08); else c.setHSL(.04 + h * .13, .52, .34 + h * .08) }
+    else if (t.kind === 8 || t.kind === 12 || t.kind === 15 || t.kind === 18) c.setHSL(.25 + h * .04, .46, .37 + h * .09)
     else if (t.kind === 9) c.setHSL(.248 + h * .035, .48, .32 + h * .09)
     else c.setHSL((t.kind === 2 ? .262 : t.kind === 7 ? .262 : .25) + h * .055, t.kind === 7 ? .34 : .39, (t.kind === 2 ? .185 : t.kind === 7 ? .205 : .205) + h * .085)
     if (this.summer && season === 'summer' && t.kind !== 11) { if (EVERGREEN.includes(t.kind)) { c.r *= 1.08; c.b *= 1.1 } else { const l = .88 + (h * 7.3 % 1) * .3; c.r *= .92 * l; c.g *= .87 * l; c.b *= 1.12 * l } }

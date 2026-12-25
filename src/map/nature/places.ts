@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Point } from '../campus'
+import { slab } from '../works'
 import type { Kit, Yard } from '../yards'
 import { row } from './draw'
 import { curve, ribbon } from './myeongwon'
@@ -14,11 +15,25 @@ const steel = (k: Kit, a: Point, c: Point, w: number, h: number) => {
   k.deck([at(-.4, -w / 2), at(d + .3, -w / 2), at(d + .3, w / 2), at(-.4, w / 2)], () => h)
 }
 
+/** 차세대과학관 다리: 회색 쇠보 위에 난간, 난간에 건 현수막. 마당에서 건물 쪽으로 오른다. 2025년 거리뷰 네 자리로 쟀다 */
+function gangway(k: Kit, a: Point, c: Point, w: number, y0: number, y1: number) {
+  const d = Math.hypot(c[0] - a[0], c[1] - a[1]), u: Point = [(c[0] - a[0]) / d, (c[1] - a[1]) / d], yaw = -Math.atan2(u[1], u[0]), at = (m: number, o: number): Point => [a[0] + u[0] * m - u[1] * o, a[1] + u[1] * m + u[0] * o], y = (m: number) => y0 + (y1 - y0) * m / d
+  const beam = (m0: number, m1: number, o: number, low: number, high: number, thick: number, tone: string) => k.b.add(slab(at(m0, o), at(m1, o), thick, [y(m0) + low, y(m1) + low], [y(m0) + high, y(m1) + high]), tone)
+  beam(0, d, 0, -.18, 0, w, '#c4c2b9'); for (const s of [-1, 1]) { const o = s * w / 2; beam(0, d, o, -.75, .08, .16, '#59626a'); beam(0, d, o, -.2, -.12, .3, '#69737b'); beam(0, d, o * .5, -.6, -.15, .2, '#454c52'); for (const h of [.35, .62, .89]) beam(0, d, o, h, h + .035, .035, '#a3abae'); beam(0, d, o, 1.1, 1.17, .07, '#b9c0c2'); for (let m = 0; m <= d; m += 1.5) { const [x, z] = at(Math.min(m, d), o); k.b.box(.06, 1.1, .08, x, y(m) + .55, z, '#8d969a', yaw) } for (let m = 0; m < d; m += 4) { const e = Math.min(4, d - m), [x, z] = at(m + e / 2, o); k.solid(x, z, e, .2, yaw, y(m + e / 2) + 1.15, y(m + e / 2) - .8) } }
+  for (let m = 3; m < d; m += 4) { const [x, z] = at(m, 0); k.b.box(.14, .4, w, x, y(m) - .4, z, '#454c52', yaw) }
+  // 길 쪽 난간의 현수막 두 장
+  for (const [m0, m1, tone] of [[13, 17.4, '#e9e4e6'], [17.8, 22, '#efeeec']] as const) { beam(m0, m1, w / 2 + .06, .3, 1.05, .02, tone); beam(m0 + .2, m1 - .2, w / 2 + .075, .42, .58, .01, '#c2546a'); beam(m0 + .5, m1 - 1, w / 2 + .075, .7, .86, .01, '#46567f') }
+  for (const o of [-1.2, 1.2]) { const [x, z] = at(d * .5, o), low = k.soil(x, z); if (y(d * .5) - low > 1.4) { k.b.box(.3, y(d * .5) - low, .3, x, (y(d * .5) + low) / 2 - .5, z, '#69737b', yaw); k.solid(x, z, .3, .3, yaw, y(d * .5) - .5, low - 1) } }
+  k.way([at(-.2, -w / 2), at(d + .2, -w / 2), at(d + .2, w / 2), at(-.2, w / 2)], (x, z) => y(Math.max(0, Math.min(d, (x - a[0]) * u[0] + (z - a[1]) * u[1]))))
+}
+
 /** 방목기념관 뒤 벽돌 오솔길 둘: 언덕에서 내려오는 길과 산학협력관 마당으로 이어진 길 */
 const YARDWAYS: Point[][] = [curve([[20.6, 74], [29, 76], [38, 78], [46, 81], [52, 86], [56.4, 92], [61, 97]]), curve([[59, 97.6], [64, 97.6], [70, 95.4], [78, 92.2]])]
 
 export const places: Partial<Yard> = {
   floors: [
+    // 차세대과학관 다리 밑 풀비탈
+    { ring: [[177, -38], [187, -37], [197, -30], [206, -20], [200, -12], [190, -8], [185, -13]], look: 'shade' },
     // 방목기념관 뒤 잔디 언덕의 오솔길과 뜰
 ...YARDWAYS.map(way => ({ ring: ribbon(way, 1.9), look: 'tan' as const })), { ring: [[69.4, 66], [72, 66], [82.6, 88.6], [84, 92.6], [76, 93.4]], look: 'tan' },
     { ring: [[18, 52], [70, 23], [71.4, 30], [58, 38], [44, 45.4], [38.8, 47.8], [22, 58.6]], look: 'asphalt' }, { ring: [[20, 68], [26.6, 66], [31, 73.6], [28.6, 76.4], [21, 75]], look: 'brick' },
@@ -26,18 +41,14 @@ export const places: Partial<Yard> = {
     
   ],
   cross: [],
-  clear: [[[4, 56], [24, 60], [46, 70], [70, 64], [84, 92], [60, 100], [4, 98]], [[18, 50], [46, 34], [72, 22], [80, 40], [76, 66], [52, 60], [20, 72]], [[86, 40], [160, -4], [172, 14], [100, 62]], [[119, -22], [136, -26], [140, -8], [152, 18], [134, 24]], [[160, -40], [176, -46], [192, -4], [180, -4]]],
+  clear: [[[184, -32], [200, -28], [203, -17], [190, -6]], [[4, 56], [24, 60], [46, 70], [70, 64], [84, 92], [60, 100], [4, 98]], [[18, 50], [46, 34], [72, 22], [80, 40], [76, 66], [52, 60], [20, 72]], [[86, 40], [160, -4], [172, 14], [100, 62]], [[119, -22], [136, -26], [140, -8], [152, 18], [134, 24]], [[160, -40], [176, -46], [192, -4], [180, -4]]],
   trees: [
     
-    ...row([180, -34], [196, -12], 5, 3, .9), ...row([176.6, -40], [184, -28], 3, 7, 1),
+    ...row([180, -36], [190, -30], 2, 3, .9), [176.6, -40, 7, 1],
       [71.6, 38.4, 3, .8], [75, 44, 3, .9], [20.4, 57, 5, .8], ...[[64, 88.8, 1.9], [62, 88, 1.45], [66, 88, 1.5], [61.6, 90, 1.3], [64, 91, 1.4], [66.4, 90, 1.35], [64.2, 86.8, 1.35]].map(([x, z, r]): [number, number, 4, number] => [x, z, 4, r]), [50.4, 91, 1, .62], [48.8, 67.8, 0, .72], [52.2, 65.4, 1, .85], [55.6, 62.6, 0, .85], [58.4, 58.8, 1, .75], [43.8, 73, 8, .42], [9, 62, 3, 1.1], [14, 66, 3, 1.15], [17, 71, 0, 1], [7, 72, 3, 1.1], [12, 78, 3, 1.05], [18, 82, 3, .95], [6, 84, 0, 1.1], [10, 92, 3, 1], [133.4, -13.6, 0, .9], [137, -9.6, 0, .85],
   ],
-  hedges: [{ line: [[63, 75.6], [69.8, 71.6]], size: .8 }, { line: [[132, -12.6], [138.6, -7]], size: .8, gap: 1.6 }, { line: [[167.2, -31.6], [174.4, -19.6]], size: .6 }, { line: [[172.6, -34.4], [179.6, -22.6]], size: .6 }],
+  hedges: [{ line: [[63, 75.6], [69.8, 71.6]], size: .8 }, { line: [[132, -12.6], [138.6, -7]], size: .8, gap: 1.6 }, { line: [[167.2, -31.6], [174.4, -19.6]], size: .6 }],
   build: k => {
-    // 체육관 옆 흰 경사로 둘: 땅에서 오르내려 2층 문에서 만난다
-    { const g = k.y(240, -50), tone = '#d9d3bf', side = '#e4dfcd', run = (line: Point[], h0: number, h1: number) => { const all = line.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - line[i][0], p[1] - line[i][1]), 0); let gone = 0; for (let i = 1; i < line.length; i++) { const d = Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]); k.bridge(line[i - 1], line[i], 2.5, g + h0 + (h1 - h0) * gone / all, g + h0 + (h1 - h0) * (gone + d) / all, tone, side); gone += d } }
-      run([[243.6, -17.4], [238.6, -25.4], [242.8, -41.4]], k.y(243.6, -17.4) - g + .05, 2.5); k.platform([[241.4, -41], [241.8, -43.4], [244, -44.6], [246.6, -43.6], [247, -41]], g + 2.5, 'stone', side, 1.2); run([[245.6, -41.4], [241.8, -26], [250.8, -11.6]], 2.5, 4.4)
-      run([[251.6, -5.4], [257.4, 3.4], [272.6, 6.4]], k.y(251.6, -5.4) - g + .05, 2.5); k.platform([[272, 7.8], [274.6, 6.8], [275, 4.4], [273.4, 2]], g + 2.5, 'stone', side, 1.2); run([[272.8, 3], [259, .2], [252.4, -9.6]], 2.5, 4.4); k.platform([[249.4, -12.6], [253.6, -8.6], [256.4, -10.6], [252, -16.6]], g + 4.4, 'stone', side, .9) }
     // 방목기념관 앞: 넓은 계단은 동쪽으로 갈수록 찻길에 묻히고, 동쪽 끝은 비탈길로 오른다. 마당, 난간, 깃대, 산학협력관으로 가는 다리
     const road = k.y(53.5, 28.7), top = road + 1.7, u: Point = [.9, -.435], v0: Point = [.435, .9], O: Point = [41, 44.3], n = 15, stone = '#d2c8b0'
     // 난간 줄: 동쪽 담 끝에서 다리 앞까지. 디딤판은 이 줄에서 끝난다
@@ -60,9 +71,9 @@ export const places: Partial<Yard> = {
     k.box(57, 80, 1.7, 2.2, 1.3, '#dfe3e3', .2, 0, true); { const a: Point = [63.4, 76.6], c: Point = [70.6, 72.4], yaw = Math.atan2(4.2, 7.2), g = k.y(67, 75); k.wall([a, c], 0, '#d9c892', { top: g + 1.7, cap: '#e3d6ab', thick: .4 }); for (const m of [.12, .3, .42]) { const x = a[0] + (c[0] - a[0]) * m + .12, z = a[1] + (c[1] - a[1]) * m + .2; k.b.box(1.15, 1.4, .06, x, g + .85, z, '#eceeea', yaw); k.b.box(.4, .7, .08, x, g + .9, z, '#3f454c', yaw) } k.bench(68.8, 74.8, yaw) } k.table(48.6, 104.4, 0, '#8a5f3e', '#5d4029', '#94683f'); k.table(46, 101.4, 1, '#8a5f3e', '#5d4029', '#94683f')
     for (const [o, r] of [[0, .6], [-1.5, .5]]) k.rocks([[48.6, 70.4 + o], [54, 68.6 + o], [60, 66.6 + o], [67.4, 65.6 + o]], r, '#a3a098')
     // 차세대과학관으로 건너는 길
-    const s0 = k.y(169, -34.6); k.bridge([169.6, -33.4], [185.4, -6.9], 4.6, s0 + .02, s0 + .6, '#c8c4b8')
+    const s0 = k.y(169, -34.6), RISE = 1.9; gangway(k, [169.6, -33.4], [185.4, -6.9], 4, s0 + .02, s0 + RISE)
     // 다리 끝 유리 문간과 처마
-    { const yaw = -Math.atan2(26.5, 15.8), y = s0 + .6, at = (m: number, o: number): Point => [185.8 + .512 * m - .859 * o, -6.2 + .859 * m + .512 * o]; const put = (m: number, o: number, w: number, h: number, d: number, up: number, tone: string) => { const [x, z] = at(m, o); k.b.box(w, h, d, x, y + up + h / 2, z, tone, yaw) }
+    { const yaw = -Math.atan2(26.5, 15.8), y = s0 + RISE, at = (m: number, o: number): Point => [185.8 + .512 * m - .859 * o, -6.2 + .859 * m + .512 * o]; const put = (m: number, o: number, w: number, h: number, d: number, up: number, tone: string) => { const [x, z] = at(m, o); k.b.box(w, h, d, x, y + up + h / 2, z, tone, yaw) }
       put(-1.2, 0, 3.4, .14, 5.2, 2.75, '#d8cfa8'); for (const o of [-2.4, 2.4]) { put(-1.1, o, 3, 2.7, .05, .05, '#9fb9b8'); for (const m of [-2.6, -1.1, .3]) put(m, o, .1, 2.75, .12, 0, '#d5dadb') } put(.35, 0, .1, 2.7, 4.6, 0, '#3a464b'); for (const o of [-1.6, -.5, .5, 1.6]) put(.28, o, .08, 2.7, .08, 0, '#cfd6d7') }
     for (const [x, z] of [[133, -11.4], [135.6, -9.6]]) k.box(x, z, 1.2, 2.2, .25, '#2b6ba8', .515, 0, true)
   },

@@ -2,11 +2,11 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 // 나무와 떨기의 모양, 잎 그림, 재질. 어디에 심는지는 trees.ts
-/** 나무 종류: 잎나무, 벚나무, 은행나무, 소나무, 낮은 덤불, 향나무, 옆으로 퍼진 소나무, 메타세쿼이아, 성긴 길가 나무, 좁고 높은 은행나무, 버즘나무, 붉은 단풍나무, 층층이 뾰족한 대왕참나무, 좁고 뾰족한 푸른 향나무 …, 16은 줄기가 곧고 높은 소나무 */
-export type Kind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17
-export const KINDS: Kind[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+/** 나무 종류: 잎나무, 벚나무, 은행나무, 소나무, 낮은 덤불, 향나무, 옆으로 퍼진 소나무, 메타세쿼이아, 성긴 길가 나무, 좁고 높은 은행나무, 버즘나무, 붉은 단풍나무, 층층이 뾰족한 대왕참나무, 좁고 뾰족한 푸른 향나무 …, 16은 줄기가 곧고 높은 소나무, 18은 줄기가 흰 자작나무 */
+export type Kind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18
+export const KINDS: Kind[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
 /** 종류마다 쓰는 잎 그림 칸: 0 넓은 잎, 1 갈라진 잎, 2 솔잎, 3 잔잎, 4 은행잎, 5 깃꼴 잎, 6 향나무, 7 겨울 잔가지 */
-const CELLS = [0, 0, 4, 2, 3, 6, 2, 5, 0, 4, 1, 1, 1, 6, 6, 0, 2, 3]
+const CELLS = [0, 0, 4, 2, 3, 6, 2, 5, 0, 4, 1, 1, 1, 6, 6, 0, 2, 3, 3]
 const pick = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('tree')
 /** 재어 보고 고르는 설정(주소의 ?tree=): 없으면 650m 밖의 나무를 오려 내지 않는 판으로 그리고, 나무를 땅과 건물보다 먼저 그린다. 'cut'이면 먼 나무도 오려 내고, 'late'면 나무를 나중에 그린다 */
 export const SOLID = pick !== 'cut', EARLY = pick !== 'late'
@@ -15,7 +15,7 @@ export const EVER = { value: 0 }
 
 /** 잎은 흰색으로 두고 나무마다 색을 곱한다. leaf의 앞 값은 줄기 0, 어두운 속 1, 잎 다발은 2에 그림 칸을 더한 것. 뒤 값은 밝기나 껍질 빛 */
 export function shape(name: Kind, detail: boolean, rough = false, full = 1, round = false, corners = 0): THREE.BufferGeometry {
-  const plane = name === 10, kind = plane ? 0 : name === 11 || name === 15 ? 1 : name, bark = plane ? 3 : 1 // 버즘나무: 넓은잎나무에 희끗한 굵은 줄기. 11은 여름에도 붉은 단풍나무, 15는 벚꽃이 피지 않는 넓게 벌어진 느티나무
+  const plane = name === 10, kind = plane ? 0 : name === 11 || name === 15 ? 1 : name === 18 ? 8 : name, bark = plane ? 3 : 1 // 버즘나무: 넓은잎나무에 희끗한 굵은 줄기. 11은 여름에도 붉은 단풍나무, 15는 벚꽃이 피지 않는 넓게 벌어진 느티나무
   const mark = (g: THREE.BufferGeometry, leaf: number, tone: number) => { const flat = g, n = flat.getAttribute('position').count, v = new Float32Array(n * 2); for (let i = 0; i < n; i++) { v[i * 2] = leaf; v[i * 2 + 1] = tone } flat.setAttribute('leaf', new THREE.BufferAttribute(v, 2)); flat.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); flat.setAttribute('card', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); if (!flat.index) flat.setIndex([...Array(n).keys()]); return flat }
   let seed = 7 + kind * 31; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
   /** 잎 덩어리 자리. 다듬은 떨기와 향나무만 가까이서 어두운 속을 둔다 */
@@ -74,6 +74,9 @@ export function shape(name: Kind, detail: boolean, rough = false, full = 1, roun
     return join([mark(new THREE.CylinderGeometry(.1, .17, 5.4, 3, 1, true).translate(0, 2.7, 0), 0, 2), blob(2.1, .2, 7.2, 0, 1, .6), blob(1.7, -.4, 5.5, .3, .85, .5)])
   }
   // 가늘고 성긴 길가 나무
+  if (name === 18) return join(detail // 자작나무: 희고 가는 줄기, 위로 좁고 성긴 잎
+    ? [bent(.1, 9, .16, 4, .3), ...[3.4, 4.3, 5.2, 6.2, 7.1].flatMap((h, i) => [limb(0, h, 0, 1.4 - i * .16, .75, i * 2.4, .035), limb(0, h + .4, 0, 1.3 - i * .16, .7, i * 2.4 + 2.8, .035)]), blob(.85, .6, 3.7, .3, .86, .9), blob(.8, -.6, 4.2, -.4, .9, .95), blob(.95, .1, 5.1, .4, .95, 1), blob(.85, .5, 6, -.4, .98, 1), blob(.8, -.4, 6.8, .2, 1.02, 1.05), blob(.65, .1, 7.9, 0, 1.06, 1.15), blob(.4, 0, 8.9, 0, 1.1, 1.3)]
+    : [mark(new THREE.CylinderGeometry(.06, .1, 5, 4, 1, true).translate(0, 2.5, 0), 0, 4), blob(1.2, 0, 4.4, 0, .92, 1), blob(1.1, 0, 6.2, 0, .99, 1.1), blob(.7, 0, 8, 0, 1.06, 1.3)])
   if (kind === 8) return join(detail ? [trunk(.13, 5.6), ...twigs, limb(0, 3.9, 0, 1.5, .5, 1), limb(0, 4.3, 0, 1.4, .5, 3.4), blob(1.15, .3, 4, .2, .9, .9), blob(1.05, -.6, 4.9, -.4, .95, .9), blob(1, .6, 5.6, -.3, 1, .95), blob(.8, -.1, 6.7, .2, 1.05, 1.1), blob(.75, -.8, 3.6, .7, .88, .8), blob(.7, .9, 4.6, .8, .95, .8)] : [trunk(.15, 4), blob(1.15, 0, 4.4, 0, .95, 1.2), blob(.8, .1, 6.1, 0, 1.03, 1.3)])
   // 대왕참나무: 곧은 줄기에 옆으로 뻗은 가지가 층층이, 위로 갈수록 좁다
   if (kind === 12) { const tiers = [[1.45, 2.3], [1.5, 2.95], [1.32, 3.6], [1.12, 4.25], [.92, 4.9], [.7, 5.5], [.48, 6.1], [.3, 6.6]] // 대왕참나무: 납작한 가지가 층층이, 사이가 비친다
@@ -197,10 +200,10 @@ export function leaves(tier: 'near' | 'mid' | 'far' = 'near', thin = { value: 0 
   material.onBeforeCompile = shader => {
     shader.uniforms.thin = thin
     shader.vertexShader = shader.vertexShader.replace('#include <common>', HEAD + hash)
-      .replace('#include <color_vertex>', '#include <color_vertex>\nvP=position+vec3(instanceMatrix[3].xz*.37,0.);vLeaf=leaf;if(leaf.x>1.5){if(thin>.5&&vColor.g<max(vColor.r,vColor.b)*1.1)vLeaf.x=9.;else if(vColor.b>vColor.g&&vColor.g>.5)vLeaf.x=5.;}\nvColor=mix(leaf.y>2.5?vec3(.5,.45,.385):leaf.y>1.5?vec3(.15,.108,.082):vec3(.15,.124,.1),vColor*(vColor.b>vColor.g&&vColor.g>.5?mix(leaf.y,1.25,.65):leaf.y),min(leaf.x,1.));if(leaf.x>.5)vColor*=.78+tn(vP*1.3)*.44;')
+      .replace('#include <color_vertex>', '#include <color_vertex>\nvP=position+vec3(instanceMatrix[3].xz*.37,0.);vLeaf=leaf;if(leaf.x>1.5){if(thin>.5&&vColor.g<max(vColor.r,vColor.b)*1.1)vLeaf.x=9.;else if(vColor.b>vColor.g&&vColor.g>.5)vLeaf.x=5.;}\nvColor=mix(leaf.y>3.5?vec3(.74,.725,.68):leaf.y>2.5?vec3(.5,.45,.385):leaf.y>1.5?vec3(.15,.108,.082):vec3(.15,.124,.1),vColor*(vColor.b>vColor.g&&vColor.g>.5?mix(leaf.y,1.25,.65):leaf.y),min(leaf.x,1.));if(leaf.x>.5)vColor*=.78+tn(vP*1.3)*.44;')
       .replace('#include <project_vertex>', SPREAD).replace('#include <worldpos_vertex>', 'vec4 worldPosition=spot;')
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vLeaf;varying vec3 vP;${hash}`).replace('#include <map_fragment>', tier === 'far' ? WHOLE : CUT)
-      .replace('#include <color_fragment>', '#include <color_fragment>\nif(vLeaf.x<.5){float q=tn(vP*vec3(9.,4.5,9.));if(vLeaf.y>2.5)diffuseColor.rgb*=mix(vec3(.5,.52,.48),vec3(1.12),smoothstep(.34,.52,q));else diffuseColor.rgb*=.62+.5*tn(vP*vec3(22.,2.6,22.));}\nelse{if(kind>-.5)diffuseColor.rgb*=cutout.rgb*1.25;else{vec4 t=texture2D(map,(vec2(3.,1.)+.22+fract(vec2(vP.x+vP.z*.7,vP.y+vP.z*.3)*1.15)*.56)/vec2(4.,2.));diffuseColor.rgb*=mix(.35,1.15*t.r,t.a);}}')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nif(vLeaf.x<.5){float q=tn(vP*vec3(9.,4.5,9.));if(vLeaf.y>3.5)diffuseColor.rgb*=mix(.3,1.,smoothstep(.2,.36,tn(vP*vec3(3.,15.,3.))));else if(vLeaf.y>2.5)diffuseColor.rgb*=mix(vec3(.5,.52,.48),vec3(1.12),smoothstep(.34,.52,q));else diffuseColor.rgb*=.62+.5*tn(vP*vec3(22.,2.6,22.));}\nelse{if(kind>-.5)diffuseColor.rgb*=cutout.rgb*1.25;else{vec4 t=texture2D(map,(vec2(3.,1.)+.22+fract(vec2(vP.x+vP.z*.7,vP.y+vP.z*.3)*1.15)*.56)/vec2(4.,2.));diffuseColor.rgb*=mix(.35,1.15*t.r,t.a);}}')
       .replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       // 잎은 빛이 비쳐 그늘 쪽도 노란 초록으로 밝다
       .replace('#include <lights_physical_fragment>', '').replace('#include <lights_fragment_begin>', '').replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', LIGHT)
