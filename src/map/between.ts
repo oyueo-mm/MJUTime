@@ -37,7 +37,7 @@ export const BETWEEN_LINES: NonNullable<Yard['lines']> = [
   { p: [[-205, 309.8], [-209, 310.2], [-213, 310.6], [-216.6, 310.9], [-221, 311.1], [-221.4, 306]], w: .2 },
   { p: [[-291.5, 280.5], [-287.3, 279.8]], w: 1.6, tone: '#d8ac3a' }, ...[0, 1, 2, 3].map(i => { const x = -291.2 + i * 1.05, z = 280.45 - i * .175; return { p: [[x, z + .75], [x + .75, z - .85]] as Point[], w: .32, tone: '#eceae2' } }),
 ]
-export const BETWEEN_HEDGES: NonNullable<Yard['hedges']> = [.55, 1.15].map(d => ({ line: [[-248.2, 266.4], ...KERB].map(([x, z]): Point => [x + d, z]), size: .62, gap: .6 }))
+export const BETWEEN_HEDGES: NonNullable<Yard['hedges']> = [{ line: [[-248.2, 266.4], ...KERB].map(([x, z]): Point => [x + .85, z]), size: 1.15, flat: .95 }]
 
 export function humanBetween(k: Kit) {
   booth(k); globes(k, -242.1, 285); globes(k, -242.2, 271)
