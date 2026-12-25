@@ -48,8 +48,8 @@ export const campuses: Record<CampusId, Campus> = {
       title: '처음 온 날',
       stops: [
         { place: 'h-admin', text: '정문 바로 옆. 은행과 행정 부서가 여기 있어요.' },
-        { place: 'h-library', text: '유리 띠를 두른 도서관. 자료실은 3·4층.' },
-        { place: 'h-intl', text: '예전 이름은 경상관. 지상 9층 강의동.' },
+        { place: 'h-library', text: '유리 띠를 두른 도서관. 열람실은 1층, 자료실은 3·4층.' },
+        { place: 'h-intl', text: '예전 이름은 경상관. 9층에 열람실이 있어요.' },
         { place: 'h-student', text: '학생식당은 3층. 점심은 11:30부터 14:00까지.' },
         { place: 'h-main', text: '1971년에 지은 가장 오래된 건물. 예전엔 본관이라 불렀어요.' },
         { place: 'h-mcc', text: '옥상이 운동장, 아래가 강의실과 상점. 2021년에 문을 열었어요.' },
@@ -63,12 +63,12 @@ export const campuses: Record<CampusId, Campus> = {
     course: {
       title: '정문에서 3공학관까지',
       stops: [
-        { place: 'n-chapel', text: '정문 옆 부채꼴 건물. 입학식과 채플이 열려요.' },
+        { place: 'n-chapel', text: '정문 옆 부채꼴 건물. 공연과 예배가 열려요.' },
         { place: 'n-student', text: '학생식당, 카페, 편의점이 모두 1층.' },
         { place: 'n-myeongjin', text: '자연도서관과 박물관. 식당은 지하.' },
         { place: 'n-create', text: '상자 위에 상자를 얹은 모양. 4층에 빵집이 있어요.' },
         { place: 'n-gym', text: '팔각 지붕 체육관.' },
-        { place: 'n-hambak', text: '교양 수업이 많은 곳. 차세대과학관과 다리로 이어져요.' },
+        { place: 'n-hambak', text: '빵집과 편의점은 3층. 차세대과학관과 다리로 이어져요.' },
         { place: 'n-design', text: '언덕 위 건축·디자인 건물.' },
         { place: 'n-eng3', text: '캠퍼스 가장 안쪽 언덕.' },
       ],
@@ -78,12 +78,12 @@ export const campuses: Record<CampusId, Campus> = {
 
 export const places: Place[] = [
   // 인문: 층수·준공은 학교 시설 현황(2023) 기준
-  { id: 'h-main', campus: 'human', name: '종합관', no: '1', alias: ['본관'], osm: ['462990137'], rings: [[[-397.4, 273.4], [-299.2, 269.2], [-298.1, 287.7], [-396.3, 292.2]]], floors: 10, below: 1, opened: '1971-08', use: '강의동', inside: ['대강당 10층'], skin: 'h-main' },
-  { id: 'h-student', campus: 'human', name: '학생회관', no: '2', alias: ['회관'], osm: ['462990141'], rings: [[[-284.4, 279.6], [-253.8, 277.3], [-255.5, 254.3], [-286.1, 256.6]]], floors: 10, below: 1, opened: '1982-02', use: '식당·동아리', inside: ['학생식당 3층', '우체국 1층'], skin: 'h-student' },
-  { id: 'h-mirae', campus: 'human', name: '미래관', alias: ['별관'], osm: ['640328305'], rings: [[[-457.4, 282.6], [-455.6, 303.2], [-403.7, 298.8], [-404.9, 278.4]]], floors: 6, below: 1, opened: '1982-09', use: '강의동', skin: 'h-mirae' },
-  { id: 'h-intl', campus: 'human', name: '국제관', no: '4', alias: ['경상관'], osm: ['462990138'], rings: [[[-248.1, 178.4], [-228.2, 178], [-225.7, 249.1], [-245.8, 249.7]]], floors: 9, below: 1, opened: '1982-09', use: '강의동', skin: 'h-intl' },
+  { id: 'h-main', campus: 'human', name: '종합관', no: '1', alias: ['본관'], osm: ['462990137'], rings: [[[-397.4, 273.4], [-299.2, 269.2], [-298.1, 287.7], [-396.3, 292.2]]], floors: 10, below: 1, opened: '1971-08', use: '강의동', inside: ['대강당 10층', 'PC실 1층'], skin: 'h-main' },
+  { id: 'h-student', campus: 'human', name: '학생회관', no: '2', alias: ['회관'], osm: ['462990141'], rings: [[[-284.4, 279.6], [-253.8, 277.3], [-255.5, 254.3], [-286.1, 256.6]]], floors: 10, below: 1, opened: '1982-02', use: '식당·동아리', inside: ['학생식당 3층', '카페 3층', '우체국 1층', '헬스장 지하'], skin: 'h-student' },
+  { id: 'h-mirae', campus: 'human', name: '미래관', alias: ['별관'], osm: ['640328305'], rings: [[[-457.4, 282.6], [-455.6, 303.2], [-403.7, 298.8], [-404.9, 278.4]]], floors: 6, below: 1, opened: '1982-09', use: '강의동', inside: ['프린터 1층'], skin: 'h-mirae' },
+  { id: 'h-intl', campus: 'human', name: '국제관', no: '4', alias: ['경상관'], osm: ['462990138'], rings: [[[-248.1, 178.4], [-228.2, 178], [-225.7, 249.1], [-245.8, 249.7]]], floors: 9, below: 1, opened: '1982-09', use: '강의동', inside: ['열람실 9층', '프린터 1층'], skin: 'h-intl' },
   { id: 'h-admin', campus: 'human', name: '행정동', no: '5', osm: ['462990140'], rings: [[[-221.2, 286.6], [-202.9, 285.6], [-195.3, 279.2], [-181.8, 267.9], [-168.2, 285.4], [-172, 288.5], [-175.6, 291.6], [-179, 294.6], [-182.4, 297.7], [-185.6, 300.5], [-189.3, 303.4], [-193, 306], [-197, 307.5], [-200.9, 308], [-205, 308.5], [-209, 308.9], [-213, 309.2], [-216.6, 309.5], [-219.8, 309.7]]], floors: 5, below: 1, opened: '1997-06', use: '행정', inside: ['하나은행 1층', '편의점 1층'], skin: 'h-admin', guess: '길 쪽은 거리뷰에서 잼. 북쪽 마당과 층별 높이는 영상과 항공사진을 보고 어림' },
-  { id: 'h-library', campus: 'human', name: '방목학술정보관', no: '9', alias: ['도서관', '인문도서관'], osm: ['462990139'], floors: 4, below: 3, opened: '2010-01', use: '도서관', inside: ['자료실 3·4층', '국제회의장', '지하 주차장'], skin: 'glass', guess: '바깥선은 항공사진, 층 높이와 창은 거리뷰와 탐방 영상을 보고 어림' },
+  { id: 'h-library', campus: 'human', name: '방목학술정보관', no: '9', alias: ['도서관', '인문도서관'], osm: ['462990139'], floors: 4, below: 3, opened: '2010-01', use: '도서관', inside: ['열람실 1층', '자료실 3·4층', '복사실 3층', '국제회의장', '지하 주차장'], skin: 'glass', guess: '바깥선은 항공사진, 층 높이와 창은 거리뷰와 탐방 영상을 보고 어림' },
   { id: 'h-mcc', campus: 'human', name: 'MCC관', no: '10', alias: ['베리타스홀', '코이노니아홀', '운동장'], osm: ['1127358152'], floors: 2, below: 2, opened: '2021-08', use: '강의실·상점·운동장', inside: ['베리타스홀', '코이노니아홀', '옥상 운동장', '이마트 에브리데이', '다이소', '올리브영'], skin: 'glass', guess: '층 높이와 계단 치수는 사진을 보고 어림' },
   { id: 'h-dorm', campus: 'human', name: '생활관', alias: ['기숙사'], osm: ['462990142'], floors: 7, below: 2, opened: '2006-02', use: '기숙사', skin: 'h-dorm', guess: '학교 연혁은 지상 7층, 생활관 안내는 9층. 연혁을 따름' },
 
@@ -108,7 +108,7 @@ export const places: Place[] = [
   { id: 'n-lab18', campus: 'nature', name: '공동실험동', no: '18', osm: ['778045653', '778045654'], rings: [[[-121, -144.6], [-108.4, -124], [-62, -156.4], [-77, -177]], [[-68, -146.6], [-53.4, -125], [-42, -131.8], [-55.4, -153.6]]], floors: 1, use: '실험동', skin: 'glass' },
   { id: 'n-eng3', campus: 'nature', name: '제3공학관', no: '19', alias: ['3공학관', '전기전자공학관'], osm: ['778045644'], floors: 6, below: 1, opened: '2003-11', use: '강의동', inside: ['GRAZIE 카페', '이마트24 지하', '복사실 지하'], skin: 'brick' },
   { id: 'n-welfare', campus: 'nature', name: '학생복지관', no: '21', alias: ['복지관'], osm: ['778045623'], rings: [[[-18.2, -201.6], [-32.8, -192.4], [-9.8, -156.2], [5.4, -166]]], floors: 3, use: '편의시설', inside: ['하나은행 1층', 'CAFEING 2층', '스태프핫도그 2층', '종로서적 2층', '한솔문구 2층', '안경점 2층', '휴게실 3층'], skin: 'welfare', guess: NO_FLOORS },
-  { id: 'n-chapel', campus: 'nature', name: '60주년채플관', no: '22', alias: ['채플관', '배움의교회'], osm: ['778045621'], rings: [[[-5.5, -290.7], [-43.9, -265.5], [-41.2, -261.3], [-34.3, -263.5], [-33.8, -263.4], [-34.3, -257.4], [-33.1, -251.6], [-30.4, -246.3], [-26.3, -241.9], [-21.3, -238.8], [-15.5, -237.1], [-9.6, -237.1], [-3.8, -238.6], [1.3, -241.7], [5.4, -246.0], [8.2, -251.3], [9.4, -257.1], [9.1, -263.0], [7.2, -268.7], [3.8, -273.6], [-0.8, -277.4], [0.0, -282.3]]], floors: 4, opened: '2008-12', use: '공연·예배', skin: 'solid' },
+  { id: 'n-chapel', campus: 'nature', name: '60주년채플관', no: '22', alias: ['채플관', '배움의교회'], osm: ['778045621'], rings: [[[-5.5, -290.7], [-43.9, -265.5], [-41.2, -261.3], [-34.3, -263.5], [-33.8, -263.4], [-34.3, -257.4], [-33.1, -251.6], [-30.4, -246.3], [-26.3, -241.9], [-21.3, -238.8], [-15.5, -237.1], [-9.6, -237.1], [-3.8, -238.6], [1.3, -241.7], [5.4, -246.0], [8.2, -251.3], [9.4, -257.1], [9.1, -263.0], [7.2, -268.7], [3.8, -273.6], [-0.8, -277.4], [0.0, -282.3]]], floors: 4, opened: '2008-12', use: '공연·예배', inside: ['교목실 4층'], skin: 'solid' },
   { id: 'n-science', campus: 'nature', name: '차세대과학관', no: '23', osm: ['778045626'], rings: [[[177.6, 1.2], [207.6, 50.4], [232, 34.6], [199.6, -13]]], floors: 7, opened: '2008-10', use: '실험·연구', inside: ['복사실 4층'], skin: 'grid' },
   { id: 'n-hybrid', campus: 'nature', name: '하이브리드구조실험센터', no: '24', osm: ['778045639'], floors: 3, use: '실험동', skin: 'shed' },
   { id: 'n-dorm1', campus: 'nature', name: '명현관', no: '30', alias: ['제1생활관', '기숙사'], osm: ['778045666'], floors: 5, below: 1, use: '기숙사', inside: ['휴게실 4층', '세탁실 지하'], skin: 'dorm' },
@@ -149,7 +149,7 @@ export const kinds: { id: string; name: string; test: RegExp }[] = [
   { id: 'store', name: '편의점', test: /편의점|세븐일레븐|이마트|다이소/ },
   { id: 'read', name: '도서관', test: /도서관|자료실|열람실/ },
   { id: 'bank', name: '은행', test: /은행|우체국|우편/ },
-  { id: 'copy', name: '복사', test: /복사|문구/ },
+  { id: 'copy', name: '복사', test: /복사|프린터|문구/ },
   { id: 'dorm', name: '기숙사', test: /^기숙사$/ },
 ]
 export function collect(kind: string, campus: CampusId): Map<string, string> {

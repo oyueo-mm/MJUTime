@@ -1,83 +1,96 @@
 import type { Point } from './campus'
-import { edgeDistance, inRing, type MapData } from './geo'
 
-export interface Path { points: Point[]; meters: number; climb: number; minutes: number; profile: [number, number][] }
-interface Edge { to: number; meters: number }
-/** 찾아갈 곳: 점이나 건물 윤곽 */
-export type Target = Point | Point[][]
+/** levels는 점마다의 발 높이. 다리 밑과 위를 가른다 */
+export interface Path { points: Point[]; levels: number[]; meters: number; climb: number; minutes: number; profile: [number, number][] }
+/** 찾아갈 곳. at은 문 앞, low면 다리나 처마 밑의 아랫바닥, rings는 문까지 못 갈 때 대신 다가갈 건물 */
+export interface Target { at: Point; low?: boolean; rings?: Point[][] }
+/** 길찾기가 아는 세상 */
+export interface Space {
+  box: number[]
+  floor: (x: number, z: number, from?: number) => number
+  soil: (x: number, z: number) => number
+  push: (x: number, z: number, r: number, level: number) => Point
+  /** 둘레 r 안에 벽도 나무도 없는지 */
+  clear: (x: number, z: number, r: number, level: number) => boolean
+  /** 맨땅에서 1m 가는 값. 포장길 1, 풀밭은 더 크게 */
+  cost: (x: number, z: number) => number
+}
 
-const SKIP = new Set(['trunk', 'trunk_link', 'motorway', 'motorway_link'])
 /** 평지 1분에 75m, 10m 오를 때마다 1분 더. */
-const PACE = 75, CLIMB = 10, PIECE = 8
-const isPoint = (target: Target): target is Point => typeof target[0] === 'number'
+const PACE = 75, CLIMB = 10
+/** 몸 반지름, 한 걸음에 오르내리는 턱, 찾다가 그만둘 칸 수 */
+const BODY = .57, LIFT = .46, LIMIT = 260_000, HASTE = 1.25
+const WAYS: [number, number, number][] = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]]
+interface Cell { x: number; z: number; y: number; open: boolean; roomy: boolean; cost: number }
 
+/** 1m 칸을 실제로 걸어 보며 길을 찾는다. 벽, 난간, 나무, 계단을 걷는 사람과 똑같이 본다. */
 export class Paths {
-  readonly nodes: Point[] = []
-  private readonly edges: Edge[][] = []
-  private readonly level: number[] = []
-  constructor(data: MapData, private readonly at: (x: number, z: number) => number) {
-    const known = new Map<string, number>()
-    const node = (p: Point) => {
-      const key = p.join(); let id = known.get(key)
-      if (id === undefined) { id = this.nodes.push(p) - 1; this.edges.push([]); this.level.push(at(...p)); known.set(key, id) }
-      return id
-    }
-    for (const road of data.roads) if (!SKIP.has(road.k)) for (let i = 1; i < road.p.length; i++) {
-      const a = road.p[i - 1], b = road.p[i], count = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / PIECE)); let before = node(a)
-      for (let n = 1; n <= count; n++) { const next = node(n === count ? b : [a[0] + (b[0] - a[0]) * n / count, a[1] + (b[1] - a[1]) * n / count]); this.join(before, next); before = next }
-    }
-    this.bridge(data)
+  private readonly cells = new Map<number, Cell>()
+  constructor(private readonly space: Space) {}
+  private key(x: number, z: number, y: number) { return (Math.round((x - this.space.box[0]) * 4) * 16384 + Math.round((z - this.space.box[1]) * 4)) * 1024 + Math.round(y * 2) + 256 }
+  private cell(x: number, z: number, from: number): Cell {
+    const { space } = this, y = space.floor(x, z, from), key = this.key(x, z, y), known = this.cells.get(key); if (known) return known
+    const open = space.clear(x, z, BODY, y), bare = y - space.soil(x, z) < .06, roomy = open && space.clear(x, z, 1.1, y)
+    const cell = { x, z, y, open, roomy, cost: open ? (bare ? space.cost(x, z) : 1) + (roomy ? 0 : .35) : 9 }; this.cells.set(key, cell); return cell
   }
-  private join(a: number, b: number) {
-    if (a === b) return
-    const meters = Math.hypot(this.nodes[a][0] - this.nodes[b][0], this.nodes[a][1] - this.nodes[b][1])
-    this.edges[a].push({ to: b, meters }); this.edges[b].push({ to: a, meters })
+  /** 한 칸에서 옆 칸으로. 못 가면 null */
+  private stride(a: Cell, x: number, z: number): { to: Cell; cost: number } | null {
+    const mx = (a.x + x) / 2, mz = (a.z + z) / 2, my = this.space.floor(mx, mz, a.y); if (Math.abs(my - a.y) > LIFT) return null
+    const to = this.cell(x, z, my); if (!to.open || Math.abs(to.y - my) > LIFT || !(a.roomy && to.roomy) && !this.space.clear(mx, mz, BODY, my)) return null
+    const d = Math.hypot(x - a.x, z - a.z), rise = to.y - a.y, tilt = Math.abs(rise) / d, bare = to.cost > 1.4 || Math.abs(to.y - this.space.soil(x, z)) < .06
+    return { to, cost: d * (a.cost + to.cost) / 2 / PACE + Math.max(0, rise) / CLIMB + (bare && tilt > .3 ? d * (tilt - .3) * 14 / PACE : 0) } // 맨 비탈은 되도록 피한다
   }
-  /** 지도에서 살짝 끊긴 길을 잇는다. 건물을 가로지르면 잇지 않는다. */
-  private bridge(data: MapData) {
-    const seen = new Uint8Array(this.nodes.length), groups: number[][] = []
-    for (let i = 0; i < this.nodes.length; i++) if (!seen[i]) { const group = [i]; seen[i] = 1; for (const n of group) for (const e of this.edges[n]) if (!seen[e.to]) { seen[e.to] = 1; group.push(e.to) } groups.push(group) }
-    groups.sort((a, b) => b.length - a.length); const main = [...groups[0]]
-    for (const group of groups.slice(1)) {
-      let best = 30, pair: [number, number] | null = null
-      for (const a of group) for (const b of main) { const d = Math.hypot(this.nodes[a][0] - this.nodes[b][0], this.nodes[a][1] - this.nodes[b][1]); if (d < best && !this.crosses(this.nodes[a], this.nodes[b], data)) { best = d; pair = [a, b] } }
-      if (pair) { this.join(...pair); main.push(...group) }
-    }
+  /** 곧장 걸어서 갈 때의 값 */
+  private straight(a: Cell, c: Cell) {
+    const d = Math.hypot(c.x - a.x, c.z - a.z), n = Math.max(1, Math.ceil(d / .8)); let at = a, sum = 0
+    for (let i = 1; i <= n; i++) { const next = this.stride(at, i === n ? c.x : a.x + (c.x - a.x) * i / n, i === n ? c.z : a.z + (c.z - a.z) * i / n); if (!next) return Infinity; sum += next.cost; at = next.to }
+    return Math.abs(at.y - c.y) < .1 ? sum : Infinity
   }
-  private crosses(a: Point, b: Point, data: MapData) { return [.25, .5, .75].some(t => { const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; return data.buildings.some(item => inRing(x, z, item.p)) }) }
-  private near(target: Target): [number, number][] {
-    const gap = (p: Point) => isPoint(target) ? Math.hypot(p[0] - target[0], p[1] - target[1]) : Math.min(...target.map(ring => edgeDistance(...p, ring)))
-    const all = this.nodes.map((p, i): [number, number] => [i, gap(p)]).filter(([i]) => this.edges[i].length), least = Math.min(...all.map(item => item[1]))
-    return all.filter(item => item[1] <= least + 7)
+  private start({ at: [x, z], low }: Target): Cell {
+    const { space } = this, from = low ? space.soil(x, z) : Infinity, [a, b] = space.push(x, z, BODY + .01, space.floor(x, z, from)); return this.cell(a, b, from)
   }
   find(from: Target, to: Target): Path | null {
-    const cost = new Float64Array(this.nodes.length).fill(Infinity), back = new Int32Array(this.nodes.length).fill(-1), done = new Uint8Array(this.nodes.length)
-    const ends = new Map(this.near(to)), heap: [number, number][] = []
-    const push = (item: [number, number]) => { let i = heap.push(item) - 1; while (i) { const up = (i - 1) >> 1; if (heap[up][0] <= heap[i][0]) break; [heap[up], heap[i]] = [heap[i], heap[up]]; i = up } }
+    const first = this.start(from), last = this.start(to), [x0, z0] = [first.x, first.z], cost = new Map<Cell, number>([[first, 0]]), back = new Map<Cell, Cell>(), done = new Set<Cell>(), heap: [number, Cell][] = []
+    const ahead = (c: Cell) => Math.hypot(c.x - last.x, c.z - last.z) / PACE + Math.max(0, last.y - c.y) / CLIMB
+    const push = (item: [number, Cell]) => { let i = heap.push(item) - 1; while (i) { const up = (i - 1) >> 1; if (heap[up][0] <= heap[i][0]) break; [heap[up], heap[i]] = [heap[i], heap[up]]; i = up } }
     const pop = () => {
-      const top = heap[0], last = heap.pop()!; if (!heap.length) return top
-      heap[0] = last; for (let i = 0; ;) { let k = i; for (const c of [2 * i + 1, 2 * i + 2]) if (c < heap.length && heap[c][0] < heap[k][0]) k = c; if (k === i) break; [heap[k], heap[i]] = [heap[i], heap[k]]; i = k }
+      const top = heap[0], end = heap.pop()!; if (!heap.length) return top
+      heap[0] = end; for (let i = 0; ;) { let k = i; for (const c of [2 * i + 1, 2 * i + 2]) if (c < heap.length && heap[c][0] < heap[k][0]) k = c; if (k === i) break; [heap[k], heap[i]] = [heap[i], heap[k]]; i = k }
       return top
     }
-    for (const [i, gap] of this.near(from)) { cost[i] = gap / PACE; push([cost[i], i]) }
-    let best = Infinity, end = -1
-    while (heap.length) {
-      const [value, i] = pop(); if (done[i]) continue
-      if (value >= best) break
-      done[i] = 1; const last = ends.get(i); if (last !== undefined && value + last / PACE < best) { best = value + last / PACE; end = i }
-      for (const e of this.edges[i]) {
-        const next = value + e.meters / PACE + Math.max(0, this.level[e.to] - this.level[i]) / CLIMB
-        if (next < cost[e.to]) { cost[e.to] = next; back[e.to] = i; push([next, e.to]) }
+    push([ahead(first), first]); let end: Cell | null = null, close: Cell | null = null, gap = Infinity
+    const wall = (c: Cell) => to.rings ? Math.min(...to.rings.map(ring => reach(c.x, c.z, ring))) : Math.hypot(c.x - last.x, c.z - last.z)
+    while (heap.length && done.size < LIMIT) {
+      const [, c] = pop(); if (done.has(c)) continue
+      done.add(c); const d = Math.hypot(c.x - last.x, c.z - last.z)
+      if (d < 1.6 && Math.abs(c.y - last.y) < 1 && this.straight(c, last) < Infinity) { end = c; break }
+      if (d < gap + 6 && d < 70) { const w = wall(c) + d * .15 + Math.abs(c.y - last.y); if (w < gap) { gap = w; close = c } }
+      const base = cost.get(c)!
+      for (const [dx, dz] of WAYS) {
+        const next = this.stride(c, Math.round(c.x - x0 + dx) + x0, Math.round(c.z - z0 + dz) + z0); if (!next || done.has(next.to)) continue
+        const sum = base + next.cost; if (sum < (cost.get(next.to) ?? Infinity) - 1e-9) { cost.set(next.to, sum); back.set(next.to, c); push([sum + ahead(next.to) * HASTE, next.to]) }
       }
     }
-    if (end < 0) return null
-    const ids = [end]; while (back[ids[0]] >= 0) ids.unshift(back[ids[0]])
-    const points = ids.map(i => this.nodes[i]); if (isPoint(from)) points.unshift(from); if (isPoint(to)) points.push(to)
-    return this.measure(points)
+    if (!end && !(close && gap < 25)) return null
+    const cells = end ? [last, end] : [close!]; for (let c = back.get(cells.at(-1)!); c; c = back.get(c)) cells.push(c)
+    return this.measure(this.pull(cells.reverse()))
   }
-  private measure(points: Point[]) {
-    let meters = 0, climb = 0; const profile: [number, number][] = []
-    points.forEach((p, i) => { const y = this.at(...p); if (i) { meters += Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1]); climb += Math.max(0, y - profile[i - 1][1]) } profile.push([meters, y]) })
-    return { points, meters, climb, minutes: Math.max(1, Math.round(meters / PACE + climb / CLIMB)), profile }
+  /** 칸을 따라 꺾인 길을 팽팽하게 당긴다 */
+  private pull(cells: Cell[]) {
+    const sums = [0]; for (let i = 1; i < cells.length; i++) { const a = cells[i - 1], c = cells[i], go = this.stride(a, c.x, c.z)?.cost ?? this.straight(a, c); sums.push(sums[i - 1] + (go < Infinity ? go : Math.hypot(c.x - a.x, c.z - a.z) * 4 / PACE)) }
+    const out = [cells[0]]
+    for (let i = 0; i < cells.length - 1;) { let next = i + 1; for (let j = i + 2, miss = 0; j < cells.length && j < i + 70 && miss < 4; j++) if (this.straight(cells[i], cells[j]) <= (sums[j] - sums[i]) * 1.07 + 1e-6) { next = j; miss = 0 } else miss++; out.push(cells[next]); i = next }
+    return out
   }
+  private measure(cells: Cell[]): Path {
+    let meters = 0, climb = 0; const profile: [number, number][] = [[0, cells[0].y]]
+    for (let i = 1; i < cells.length; i++) { const a = cells[i - 1], c = cells[i], d = Math.hypot(c.x - a.x, c.z - a.z), n = Math.max(1, Math.ceil(d / 4)); let y = a.y; for (let k = 1; k <= n; k++) { const next = k === n ? c.y : this.space.floor(a.x + (c.x - a.x) * k / n, a.z + (c.z - a.z) * k / n, y + 2); climb += Math.max(0, next - y); y = next; profile.push([meters + d * k / n, y]) } meters += d }
+    return { points: cells.map((c): Point => [c.x, c.z]), levels: cells.map(c => c.y), meters, climb, minutes: Math.max(1, Math.round(meters / PACE + climb / CLIMB)), profile }
+  }
+}
+/** 윤곽까지 거리. 안이면 0 */
+function reach(x: number, z: number, ring: Point[]) {
+  let best = Infinity, inside = false
+  ring.forEach(([ax, az], i) => { const [cx, cz] = ring[(i + 1) % ring.length], dx = cx - ax, dz = cz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t)); if (az > z !== cz > z && x < (cx - ax) * (z - az) / (cz - az) + ax) inside = !inside })
+  return inside ? 0 : best
 }
