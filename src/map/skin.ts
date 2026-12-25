@@ -31,6 +31,8 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   mccslit: { ...strip, wall: '#73767a', band: '#d9d6cb', glass: '#5a7f84', roof: '#c9c6bb', surface: 'brick', bay: 1.9, wide: .34, sill: .3, tall: 2.6, deep: .3, split: [1, 1] },
   mccdeck: { ...strip, wall: '#6f7477', band: '#c9c5ba', glass: '#5d8087', roof: '#c9c6bb', surface: 'plain', bay: 2.6, wide: .8, sill: .35, tall: 2.35, deep: .3, split: [2, 1], frame: '#aab3b4', floor: 4.55 },
   mccshop: { ...strip, wall: '#2f3438', band: '#666d72', glass: '#4f6a72', roof: '#c9c6bb', surface: 'lace', bay: 3.6, wide: .66, sill: .1, tall: 2.5, deep: .25, pier: .16, split: [3, 1], frame: '#8f9799' },
+  mccfront: { ...strip, wall: '#34393d', band: '#666d72', glass: '#4f6a72', roof: '#c9c6bb', surface: 'lace', bay: 2.7, wide: .74, sill: .06, tall: 2.3, deep: .3, pier: .1, split: [2, 1], frame: '#5b6368', floor: 2.6 },
+  mccgallery: { ...strip, wall: '#3b4246', band: '#59626a', glass: '#4f6a72', roof: '#c9c6bb', surface: 'plain', bay: 2.2, wide: .94, sill: .1, tall: 3.5, deep: .15, pier: .08, split: [1, 2], frame: '#8f9799', floor: 4.4 },
   mccwall: { ...punch, wall: '#33383c', band: '#d9d6cb', glass: sky, roof: '#c9c6bb', surface: 'lace', wide: 0 },
   gymtile: { ...strip, wall: '#d6ccb0', band: '#e2dac2', glass: '#5b7a80', roof: '#a9a798', surface: 'tile', bay: 4, wide: .94, sill: 1.5, tall: 1.4, deep: .4 },
   gymstone: { ...punch, wall: '#cdd1ce', band: '#dcdfdc', glass: sky, roof: '#a9a798', surface: 'panel', wide: 0 },
