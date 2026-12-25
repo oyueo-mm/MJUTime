@@ -172,7 +172,7 @@ v, f, n, _ = marching_cubes(F, 0, spacing=(STEP,) * 3); v = v + LO; print('겉�
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
 _, lab = connected_components(coo_matrix((np.ones(len(f) * 2), (np.r_[f[:, 0], f[:, 1]], np.r_[f[:, 1], f[:, 2]])), shape=(len(v),) * 2), False); f = f[lab[f[:, 0]] == np.bincount(lab).argmax()]; print('조각', lab.max() + 1)
 out = bytearray()
-for want in (46000, 3200):
+for want in (46000, 2200):
     p, t = fs.simplify(v.astype(np.float32), f.astype(np.int32), target_count=want, agg=3 if want > 9999 else 9)
     used, inv = np.unique(t, return_inverse=True); p = p[used]; t = inv.reshape(-1, 3)
     e = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]); nn = np.zeros_like(p); [np.add.at(nn, t[:, i], e) for i in range(3)]; nn /= np.linalg.norm(nn, axis=1)[:, None] + 1e-9

@@ -1,8 +1,9 @@
 import * as THREE from 'three'
+import { Builder } from '../builder'
 import type { Kit } from '../yards'
 import { FAR } from './horse-far'
 
-/** 백마상. 조각은 scripts/map/horse.py가 한 덩어리로 뽑아 둔 것(가까이 4만 6천, 멀리 3천 세모꼴)이고 여기서는 읽어 세운다.
+/** 백마상. 조각은 scripts/map/horse.py가 한 덩어리로 뽑아 둔 것(가까이 4만 6천, 멀리 2천 세모꼴)이고 여기서는 읽어 세운다.
  *  비율은 공개 사진 다섯 장과 거리뷰 네 방향에서 쟀다. 왼쪽 옆구리와 공 뒷면, 구름 자락 모양은 어림 */
 const R = .74, LO = [-4.15, -2.12, -1.35], SPAN = [5.65, 6.07, 2.7]
 function read(raw: ArrayBuffer): THREE.BufferGeometry {
@@ -29,13 +30,14 @@ diffuseColor.rgb *= mix(vec3(1.), vec3(.86, .85, .8), smoothstep(.52, .85, cloud
 }
 
 export function whiteHorse(k: Kit, x: number, z: number, yaw: number) {
-  const y = k.y(x, z), H = 1.3, foot = y + H + .3, c = Math.cos(yaw), s = Math.sin(yaw), b = k.b, at = (a: number, h: number, e: number): [number, number, number] => [x + c * a + s * e, foot + h, z - s * a + c * e]
+  const y = k.y(x, z), H = 1.3, foot = y + H + .3, c = Math.cos(yaw), s = Math.sin(yaw), b = k.b, fine = new Builder(), at = (a: number, h: number, e: number): [number, number, number] => [x + c * a + s * e, foot + h, z - s * a + c * e]
   // 돌 화단: 엇갈려 쌓은 회색 돌, 갓돌, 풀밭
   k.solid(x, z, 9.6, 5.6, yaw, y + H, y - 1); b.box(9.6, H + .6, 5.6, x, y + H / 2 - .3, z, '#6f7476', yaw)
-  for (let row = 0; row < 4; row++) for (const [long, deep, turn] of [[9.6, 5.6, 0], [5.6, 9.6, Math.PI / 2]] as const) for (const side of [-1, 1]) { const w = .8; for (let i = row % 2 ? -.5 : 0; i < long / w; i++) { const p0 = Math.max(0, i * w) + .012, p1 = Math.min(long, (i + 1) * w) - .012; if (p1 - p0 < .05) continue; const u = (p0 + p1) / 2 - long / 2, v = side * (deep / 2 + .012), a = turn ? v : u, e = turn ? u : v, [px, , pz] = at(a, 0, e); b.box(turn ? .06 : p1 - p0, .3, turn ? p1 - p0 : .06, px, y + .16 + row * .325, pz, ['#8f9496', '#878c8f', '#969b9c', '#8b9092'][(Math.floor(i + 1) * 7 + row * 3 + (side > 0 ? 1 : 0)) % 4], yaw) } }
+  for (let row = 0; row < 4; row++) for (const [long, deep, turn] of [[9.6, 5.6, 0], [5.6, 9.6, Math.PI / 2]] as const) for (const side of [-1, 1]) { const w = .8; for (let i = row % 2 ? -.5 : 0; i < long / w; i++) { const p0 = Math.max(0, i * w) + .012, p1 = Math.min(long, (i + 1) * w) - .012; if (p1 - p0 < .05) continue; const u = (p0 + p1) / 2 - long / 2, v = side * (deep / 2 + .012), a = turn ? v : u, e = turn ? u : v, [px, , pz] = at(a, 0, e); fine.box(turn ? .06 : p1 - p0, .3, turn ? p1 - p0 : .06, px, y + .16 + row * .325, pz, ['#8f9496', '#878c8f', '#969b9c', '#8b9092'][(Math.floor(i + 1) * 7 + row * 3 + (side > 0 ? 1 : 0)) % 4], yaw) } }
   for (const [w, d, a, e] of [[9.86, .4, 0, 2.7], [9.86, .4, 0, -2.7], [.4, 5.02, 4.73, 0], [.4, 5.02, -4.73, 0]]) { const [px, , pz] = at(a, 0, e); b.box(w, .1, d, px, y + H + .02, pz, '#a6aaaa', yaw) }
   b.box(9.08, .1, 5.02, x, y + H + .02, z, '#7b9b4c', yaw)
-  for (let i = 0; i < 420; i++) { const a = (i * .618034 % 1 - .5) * 8.9, e = (i * .754877 % 1 - .5) * 4.8; if (Math.abs(a) < 3.1 && Math.abs(e) < 1.85) continue; const h = .12 + i % 5 * .035, [px, , pz] = at(a, 0, e); b.add(new THREE.ConeGeometry(.03, h, 3, 1, true).rotateX((i % 7 - 3) * .1).rotateY(i).translate(px, y + H + .07 + h / 2, pz), ['#7a9a4a', '#84a34f', '#71914a'][i % 3]) }
+  for (let i = 0; i < 420; i++) { const a = (i * .618034 % 1 - .5) * 8.9, e = (i * .754877 % 1 - .5) * 4.8; if (Math.abs(a) < 3.1 && Math.abs(e) < 1.85) continue; const h = .12 + i % 5 * .035, [px, , pz] = at(a, 0, e); fine.add(new THREE.ConeGeometry(.03, h, 3, 1, true).rotateX((i % 7 - 3) * .1).rotateY(i).translate(px, y + H + .07 + h / 2, pz), ['#7a9a4a', '#84a34f', '#71914a'][i % 3]) }
+  { const close = new THREE.LOD(), parts = new THREE.Group(); for (const mesh of fine.finish()) { mesh.castShadow = false; mesh.receiveShadow = true; mesh.position.sub(new THREE.Vector3(x, y, z)); parts.add(mesh) } close.position.set(x, y, z); close.addLevel(parts, 0); close.addLevel(new THREE.Object3D(), 70, .08); k.out.push(close) } // 돌 이음과 풀잎은 가까이서만
   // 검은 돌판과 하얀 굽
   b.box(6, .2, 3.5, x, foot - .16, z, '#24282b', yaw); b.box(5.84, .05, 3.34, x, foot - .04, z, '#33393d', yaw); for (const a of [-1.46, 0, 1.46]) { const [px, , pz] = at(a, 0, 0); b.box(.02, .052, 3.34, px, foot - .038, pz, '#5a6166', yaw) } b.box(4.36, .12, 2.3, x, foot + .05, z, '#d6d1c4', yaw)
   // 사다리꼴 받침: 아래위 두 토막
