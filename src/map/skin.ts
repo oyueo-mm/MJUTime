@@ -116,7 +116,7 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   louver: { ...punch, wall: '#646b70', band: '#6d7479', glass: sky, roof: '#8b9094', surface: 'louver', wide: 0 },
   bluewall: { ...punch, wall: '#a7b6c8', band: '#dfe3ea', glass: sky, roof: '#d9dcdc', surface: 'plain', wide: 0 },
   mintbox: { ...punch, wall: '#a9cdbf', band: '#e9ece6', glass: sky, roof: '#c9ccc6', surface: 'plain', wide: 0 },
-  sandwall: { ...punch, wall: '#ccc6b5', band: '#ccc6b5', glass: sky, roof: '#eceae5', surface: 'plain', wide: 0 },
+  sandwall: { ...punch, wall: '#bfb5a4', band: '#bfb5a4', glass: sky, roof: '#eceae5', surface: 'plain', wide: 0 },
   darkglass: { ...strip, wall: '#4a5257', band: '#565f64', glass: '#4f656d', roof: '#cfd1cd', surface: 'plain', bay: 1.6, wide: .95, sill: .12, tall: 3.3, deep: .1, split: [1, 1], frame: '#8f999d' },
   paleglass: { ...strip, wall: '#8b9aa3', band: '#8b9aa3', glass: '#a9c6d4', roof: '#cfd1cd', surface: 'plain', bay: 1.6, wide: .95, sill: .06, tall: 1.75, deep: .08, split: [1, 1], frame: '#6f8088', floor: 1.9 },
   curtain: { ...strip, wall: '#5c6a76', band: '#5c6a76', glass: '#a9cbe2', roof: '#cfd1cd', surface: 'plain', bay: 1.35, wide: .94, sill: .05, tall: 2.62, deep: .06, split: [1, 1], frame: '#3f4b54', floor: 2.72 },

@@ -57,7 +57,7 @@ export function hambak(t: Tools): Built {
 export function coop(t: Tools): Built {
   const { b, foot, wall, roof, no, solids } = t, [W, S, T, T2, E, N] = [[69.9, 68.9], [81.3, 85.3], [88.2, 80.6], [88.9, 81.6], [101.7, 73.6], [89.2, 55.5]] as Point[], G = foot([84, 92]), mid: Point = [85.4, 70], tall = 28.6
   // 북서쪽 벽은 W 모서리 8m만 1.2m 물러나 있다
-  const base = side(N, W, mid, G), N1 = base.at(0, -1.2), P1 = base.at(15.3, -1.2), P2 = base.at(15.3, 0), main = [W, S, T, T2, E, N1, P1, P2], sw = side(W, S, mid, G), s = side(S, T, mid, G), nw = side(N1, P1, mid, G), ne = side(N, E, mid, G), se = side(T2, E, mid, G), glass = '#7fb5b0', frame = '#e4e6df', sand = '#ccc6b5', shade = '#3a3f40'
+  const base = side(N, W, mid, G), N1 = base.at(0, -1.2), P1 = base.at(15.3, -1.2), P2 = base.at(15.3, 0), main = [W, S, T, T2, E, N1, P1, P2], sw = side(W, S, mid, G), s = side(S, T, mid, G), nw = side(N1, P1, mid, G), ne = side(N, E, mid, G), se = side(T2, E, mid, G), glass = '#7fb5b0', frame = '#e4e6df', sand = '#bfb5a4', shade = '#3a3f40'
   const win = (q: Side, m0: number, m1: number, h0: number, h1: number, split: number[] = m1 - m0 > 1.4 ? [.68] : []) => q.window(b, (m0 + m1) / 2, h0, m1 - m0, h1 - h0, { split, rows: h1 - h0 > 1.9 ? [.24] : [], frame, glass, edge: .03, shade: true })
   // 5층 서쪽은 비어 있다. 바닥은 앞마당 다리보다 1.8m 낮고 계단으로 내려온다
   const low = G + 12.7, high = G + 19, deck = 14.52, inner = [sw.at(5.9, 9), sw.at(5.9, 6.4), sw.at(17.6, 6.4), sw.at(17.6, .4), S, T, T2, E, N1, P1, P2, sw.at(.6, 8.3)]
@@ -74,7 +74,7 @@ export function coop(t: Tools): Built {
   for (const m of [2.35, 5.1, 7.95, 10.85]) for (const [h0, h1] of [[.05, 1.4], [2.55, 4.6], [5.85, 7.9], [9.15, 11.2]]) win(sw, m - 1.05, m + 1.05, h0, h1, [.68]); for (const [m, w] of [[1.3, 4.9]]) for (const h of [1.5, 4.7, 8]) sw.box(b, m - .3, w - 1.4, h, h + 1, -.015, .02, '#d8cebd')
   for (const m of [4.1, 8.45, 10.6, 12.75, 14.95]) for (const h of [21.15, 24.6]) win(sw, m - .7, m + .7, h, h + 1.45, []); for (const m of [.42, sw.long - .42]) sw.box(b, m - .13, m + .13, 0, 27.4, -.012, .05, '#6f675b')
   // 북서쪽(탐방 영상에서 잼): 남색 창틀 네 칸(새로 칠함), 번호, 물러난 자리의 띠창 두 줄, 서쪽 끝에 선 벽
-  { const tan = '#ccc6b5', navy = '#26395c', pane = '#5f8f98'; nw.box(b, 0, 15.3, tall, 29.6, 0, .5, tan); nw.box(b, 14.8, 15.3, tall, 29.6, 0, 4, tan); nw.box(b, 0, .5, tall, 29.6, 0, 3, tan)
+  { const tan = '#bfb5a4', navy = '#26395c', pane = '#5f8f98'; nw.box(b, 0, 15.3, tall, 29.6, 0, .5, tan); nw.box(b, 14.8, 15.3, tall, 29.6, 0, 4, tan); nw.box(b, 0, .5, tall, 29.6, 0, 3, tan)
     for (const [m0, m1, h0, h1] of [[2.6, 10.8, 19.2, 19.5], [2.6, 10.8, 23.8, 24.05], [2.6, 10.8, 28.1, 28.4], [2.6, 2.9, 19.2, 28.4], [6.5, 6.8, 19.2, 28.4], [10.5, 10.8, 19.2, 28.4]]) nw.box(b, m0, m1, h0, h1, -.95, .02, navy); for (const [m0, m1] of [[2.9, 6.5], [6.8, 10.5]]) for (const h of [19.5, 24.05]) { nw.box(b, m0, m1, h, h + (h > 20 ? 4.05 : 4.3), -.03, .02, '#33486c'); nw.window(b, (m0 + m1) / 2, h + .12, m1 - m0 - .5, 2.45, { split: [.12, .88], rows: [.2], frame: '#c3cdc8', glass: pane, edge: .05, k: -.05 }) }
     nw.box(b, 9.4, 10.2, 19.6, 20.3, -.5, -.1, '#dfe2e0'); no(nw.at(1.3, -.06), G + 27.7, -nw.n[0], -nw.n[1], '#3b4678', 1.5)
     for (const [h0, h1] of [[20.7, 22.6], [25.1, 26.9]]) win(nw, 12.9, 13.5, h0, h1, []); for (const [m0, m1, h0, h1] of [[7.2, 9.6, 14, 16.8], [7.2, 9.6, 9.4, 12.2], [7.2, 9.6, 5.4, 7.6], [10.6, 12.8, 5.4, 7.6]]) win(nw, m0, m1, h0, h1, [.68]); win(nw, 4, 5.4, 15.5, 16.1, [])
