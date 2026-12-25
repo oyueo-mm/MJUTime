@@ -170,7 +170,7 @@ vec3 kFace(vec3 c,vec2 p,float e){
   else if(kKind==7){vec2 b=p/vec2(.21,.4),f=fract(b);float m=min(min(f.x,1.-f.x)*.21,min(f.y,1.-f.y)*.4),n=1.-smoothstep(.03,.12,e);c*=1.+(kh(floor(b))-.5)*.08*n;c*=1.-(1.-smoothstep(.008,.022,m))*n*.42-.08*(1.-n);}
   else if(kKind==8){float n=1.-smoothstep(.05,.16,e);c*=1.-(1.-smoothstep(.02,.05,fract(p.y/.32)*.32))*n*.22;}
   else if(kKind==9){float n=1.-smoothstep(.05,.2,e);c*=1.-(1.-smoothstep(.02,.05,fract(p.y/.75)*.75))*n*.14;}
-  else if(kKind==10){vec2 wd=fwidth(p),b=p/vec2(.24,.085);b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);vec2 g=min(f,1.-f)*vec2(.24,.085),q=1.-smoothstep(vec2(.05,.018),vec2(.14,.055),wd),j=(1.-smoothstep(vec2(.006),vec2(.013)+wd*.6,g))*q;float m=max(j.x,j.y),n=min(q.x,q.y),far=1.-max(q.x*.35,q.y);c*=1.+(kh(floor(p/vec2(.72,.255)))-.5)*.22*(1.-n)*(1.-smoothstep(.08,.25,e));c*=1.+(kh(floor(b))-.5)*.3*n;c=mix(c,vec3(.6,.61,.6),max(m*.72,far*.24));}
+  else if(kKind==10){vec2 wd=fwidth(p),b=p/vec2(.24,.085);b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);vec2 g=min(f,1.-f)*vec2(.24,.085),q=1.-smoothstep(vec2(.05,.018),vec2(.14,.055),wd),j=(1.-smoothstep(vec2(.003),vec2(.008)+wd*.6,g))*q;float m=max(j.x,j.y),n=min(q.x,q.y),far=1.-max(q.x*.35,q.y);c*=1.+(kh(floor(p/vec2(.72,.255)))-.5)*.22*(1.-n)*(1.-smoothstep(.08,.25,e));c*=1.+(kh(floor(b))-.5)*.3*n;c=mix(c,vec3(.6,.61,.6),max(m*.6,far*.13));}
   else if(kKind==11){vec2 z=vec2(.62,.408),b=p/z;b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);float m=min(min(f.x,1.-f.x)*z.x,min(f.y,1.-f.y)*z.y),n=1.-smoothstep(.03,.14,e);c*=1.+((kh(floor(b))-.5)*.16+(kn(p*5.)-.5)*.34+(kn(p*13.)-.5)*.2+(f.y-.5)*.16)*n;c*=1.-(1.-smoothstep(.01,.03,m))*n*.36;} // 거칠게 쪼갠 돌
   return c*(1.+(kn(p*17.)-.5)*.07*near);
 }`
