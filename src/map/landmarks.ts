@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { Builder } from './builder'
 import type { Deck, Solid } from './buildings'
 import type { Point, SkinId } from './campus'
-import { clip, middle, type Ground } from './geo'
+import { clip, inRing, middle, type Ground } from './geo'
 import { tiled } from './floor'
 import { court } from './paint'
 import { plate } from './plate'
@@ -71,23 +71,35 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   const bars = (line: [number, number, number][], up = 1.15, tone = '#b9c1c2') => { for (let i = 1; i < line.length; i++) { const [a, c] = [line[i - 1], line[i]], d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(d / .24)); if (d < .1) continue; for (const u of [.08, up]) b.add(slab([a[0], a[1]], [c[0], c[1]], .05, [a[2] + u, c[2] + u], [a[2] + u + .05, c[2] + u + .05]), tone); for (let j = 0; j <= n; j++) { const f = j / n, post = j % 8 === 0; b.box(post ? .06 : .028, up, post ? .06 : .028, a[0] + (c[0] - a[0]) * f, a[2] + (c[2] - a[2]) * f + up / 2, a[1] + (c[1] - a[1]) * f, tone) } } }
   /** 벽 밖으로 내민 콘크리트 띠와 그 위 난간 */
   const ledge = (part: Point[], y: number, keep: (m: Point) => boolean, out = 1.5, rail = true) => { edge(part, y - 1.7, 1.75, out * 2, CON, keep); if (!rail) return; const c = middle(part); part.forEach((p, i) => { const q = part[(i + 1) % part.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]), m: Point = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (d < 1 || !keep(m)) return; let nx = -(q[1] - p[1]) / d, nz = (q[0] - p[0]) / d; if ((m[0] - c[0]) * nx + (m[1] - c[1]) * nz < 0) { nx = -nx; nz = -nz } const w = out - .15; bars([[p[0] + nx * w, p[1] + nz * w, y + .05], [q[0] + nx * w, q[1] + nz * w, y + .05]]) }) }
-  wall(high, street, roofW, 'mccdeck'); flat(high, roofW, '#b7a88f'); mccFront(b, { l1: L1, field, roof: roofF }, wall, bars, decks, solids); flat([[-408, 362], [-405.7, 397.7], [-388.1, 415.5], [-370.8, 414], [-371, 362]], roofF + .18, '#a99c80')
+  wall(high, street, roofW, 'mccdeck'); flat(high, roofW, '#b7a88f'); mccFront(b, { l1: L1, field, roof: roofF }, wall, bars, decks, solids); flat([[-408, 362], [-405.7, 397.7], [-388.1, 415.5], [-370.8, 414], [-371, 362]], roofF + .18, '#b3ab9b')
   for (const y of [L1, field, roofF, roofW]) { ledge(high, y, m => m[1] < 361, y === roofF ? .3 : 1.5, false) }
   // 북서쪽 모서리: 창 없는 잿빛 돌벽
   for (const [z0, z1] of [[312.4, 319.2], [320.4, 322.6], [325.4, 333]]) b.box(.3, roofW - field, z1 - z0, -411.2 + (z0 - 312.6) * .028, (roofW + field) / 2 - .8, (z0 + z1) / 2, '#858a89', .028); b.box(3.4, roofW - field, .3, -409.6, (roofW + field) / 2 - .8, 312.4, '#858a89', .055)
   bars([[X0 + 1.35, 393.2, L1 + .05], [X0 + 1.35, 376, L1 + .05]]); bars([[X0 + 1.35, 371.8, L1 + .05], [X0 + 1.35, 362, L1 + .05]])
   // 운동장 남쪽 풀밭 띠
   for (const [x, z, w, d] of [[-324.6, 397.4, 41, 8.6], [-350.8, 397.4, 6, 9.6]]) { b.box(w, .3, d, x, field + .1, z, '#8f9a68'); b.box(w + .3, .24, d + .3, x, field + .09, z, '#c9c5ba') }
-  // 지붕 텃밭: 하얀 긴 의자 줄과 천창
-  for (let i = 0; i < 26; i++) { const z = 366 + i * 1.75, x = -380 - (i * 37 % 22), w = 5 + i * 13 % 8; if (z > 390 || x > -385 || x < -398) { const c = Math.max(-405, Math.min(-375, x)); if (z < 412 && c > -405 + Math.max(0, z - 397) * 1.06 + w / 2) b.box(w, .06, .4, c, roofF + .03, z, '#dcdbd4') } } for (const [x, z, w, d] of [[-382, 412.6, 18, 2], [-378, 394, 7, 2.4], [-402, 398, 5, 2]]) b.box(w, .5, d, x, roofF + .25, z, '#6f8a52')
+  // 4층 옥상정원: 자갈 바닥, 쇠테 두른 마른풀밭, 낮은 등, 뾰족한 천창. 천창과 재료는 2021년 학교 영상, 풀밭 나눔은 항공사진의 가는 줄로 어림
+  const floor = roofF + .18, beds: Point[][] = [[[-406.6, 364.5], [-399.2, 364.5], [-399.2, 376], [-405.9, 376]], [[-405.8, 377.6], [-399.2, 377.6], [-399.2, 391], [-405, 391]], [[-404.6, 393], [-392, 393], [-392, 409.5], [-403.9, 397.5]], [[-390.4, 393], [-381, 393], [-381, 399.4], [-390.4, 399.4]], [[-390.4, 402.4], [-372.4, 402.4], [-372.2, 412.4], [-388, 413], [-390.4, 410.6]], [[-384.4, 364.5], [-372.4, 364.5], [-372.4, 384.4], [-384.4, 384.4]], [[-379.4, 386], [-372.4, 386], [-372.4, 399.4], [-379.4, 399.4]]]
+  let spin = 11; const chance = () => { spin = (spin * 16807) % 2147483647; return spin / 2147483647 }
+  beds.forEach((bed, n) => {
+    const c = middle(bed), rim = bed.map(([x, z]): Point => [x + Math.sign(x - c[0]) * .1, z + Math.sign(z - c[1]) * .1]); b.volume(rim, floor, floor + .1, '#55534e'); b.volume(bed, floor, floor + .13, ['#a3935f', '#9a9160', '#a88f62'][n % 3])
+    const xs = bed.map(q => q[0]), zs = bed.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs)
+    for (let i = 0; i < (x1 - x0) * (z1 - z0) * .5; i++) { const x = x0 + chance() * (x1 - x0), z = z0 + chance() * (z1 - z0), h = .22 + chance() * .3; if (inRing(x, z, bed)) b.add(new THREE.ConeGeometry(.13 + chance() * .12, h, 4, 1, true).rotateY(chance() * 3).translate(x, floor + .1 + h / 2, z), ['#b5a269', '#8f9456', '#c0ab78'][i % 3]) }
+  })
+  for (const [x, z] of [[-398.6, 370], [-398.6, 384], [-398.4, 394], [-391.2, 401], [-380.2, 392], [-385.2, 374], [-371.8, 385.2], [-376, 401.8]]) { b.box(.09, .55, .09, x, floor + .27, z, '#2b2d2f'); for (const h of [.5, .6, .7]) b.add(new THREE.CylinderGeometry(.13, .13, .025, 10).translate(x, floor + h, z), '#2b2d2f'); b.add(new THREE.CylinderGeometry(.07, .07, .22, 8).translate(x, floor + .6, z), '#f3efdf') }
+  /** 뾰족한 천창 하나. 북쪽 비탈만 유리 */
+  const gable = (x: number, y: number, z: number, long: number, half: number, up: number) => {
+    const tilt = Math.atan2(up, half), run = Math.hypot(up, half), cut = new THREE.Shape([new THREE.Vector2(-half, 0), new THREE.Vector2(half, 0), new THREE.Vector2(0, up)]); b.add(new THREE.ExtrudeGeometry(cut, { depth: long, bevelEnabled: false }).rotateY(Math.PI / 2).translate(x - long / 2, y, z), '#d3d8da')
+    b.add(new THREE.BoxGeometry(long - .7, .05, run - .5).rotateX(-tilt).translate(x, y + up / 2 + .02, z - half / 2 - .02), '#4a636b'); for (let i = 1; i < 6; i++) b.add(new THREE.BoxGeometry(.06, .07, run - .5).rotateX(-tilt).translate(x - long / 2 + .35 + (long - .7) * i / 6, y + up / 2 + .03, z - half / 2 - .03), '#d3d8da')
+  }
   // 동쪽 끝: 내민 처마 띠와 2층 가게 앞 마당. 거리뷰 다섯 자리에서 잰 자리
   const back: Point[] = [[-301, 403.8], [-264.5, 368.4], [-260.8, 361.5], [-260.8, 339.8]], porch = street + 4.05, shelf: Point[] = [[-257, 339.8], [-256.6, 362.4], [-259.3, 365.5], [-299.8, 404.1], ...back]
   b.volume(shelf, porch - 1.35, porch, '#dcd6ca'); meshes.push(tiled(shelf, porch + .02)); decks.push({ ring: shelf, at: () => porch });
-  b.box(10.4, .8, 24, -391.4, roofF + .4, 377.6, '#8d9395'); for (let i = 0; i < 6; i++) b.box(8.4, .12, 1.9, -391.4, roofF + .84, 367.6 + i * 3.95, '#4f86a6'); for (let i = 0; i < 4; i++) { b.box(9.4, .9, 3, -394.6, roofW + .45, 327.8 + i * 4.1, '#c9ccc8'); b.box(8.2, .1, 1.7, -394.6, roofW + .92, 327.8 + i * 4.1, '#4c6b78') }
+  b.box(10.4, .9, 24, -391.4, floor + .45, 377.6, '#c4c9cb'); for (let i = 0; i < 6; i++) gable(-391.4, floor + .9, 367.6 + i * 3.95, 10.4, 1.9, 1.95); solids.push({ ring: [[-396.6, 365.6], [-386.2, 365.6], [-386.2, 389.6], [-396.6, 389.6]], top: floor + 1.9, bottom: floor }); for (let i = 0; i < 4; i++) { b.box(9.4, .5, 4.1, -394.6, roofW + .25, 327.8 + i * 4.1, '#c4c9cb'); gable(-394.6, roofW + .5, 327.8 + i * 4.1, 9.4, 1.95, 1.9) }
   // 태양광판 네 줄, 냉각탑과 배관, 나무 의자
   for (const [z, x] of [[315.6, -388.6], [322.6, -388.4], [351, -387], [358, -387]]) { for (const [d, h] of [[-1.15, .5], [1.15, .5]]) { b.add(new THREE.BoxGeometry(19, .07, 2.3).rotateX(.24).translate(x, roofW + h + .25, z + d), '#2b3a52'); for (let i = 0; i <= 12; i++) b.add(new THREE.BoxGeometry(.05, .02, 2.3).rotateX(.24).translate(x - 9.5 + i * 19 / 12, roofW + h + .295, z + d), '#8d98a5'); b.add(new THREE.BoxGeometry(19, .02, .05).rotateX(.24).translate(x, roofW + h + .295, z + d), '#8d98a5'); for (let i = 0; i <= 4; i++) b.box(.08, .9, .08, x - 9 + i * 4.5, roofW + .4, z + d - .8, '#9aa2a6') } }
   b.box(8.4, 2.6, 3.6, -406.2, roofW + 1.3, 329.6, '#d5d8d6'); for (const x of [-408, -404.6]) b.add(new THREE.CylinderGeometry(1.1, 1.1, .3, 20).translate(x, roofW + 2.7, 329.6), '#8e9698'); b.box(1.6, 1, 15, -404.4, roofW + .6, 345.4, '#a7adae'); for (const z of [355.4, 357.8, 360.2]) b.box(4, 1.5, 1.6, -402.8, roofW + .75, z, '#dcdedb')
-  for (let i = 0; i < 4; i++) { const x = -382.4 + i * 2.6, z = 400.9; b.box(2.3, .07, .5, x, roofF + .45, z, '#6d4a37'); for (const d of [-1, 1]) b.box(.08, .42, .46, x + d, roofF + .21, z, '#5a3d2e') }
+  for (let i = 0; i < 4; i++) { const x = -382.4 + i * 2.6, z = 400.9; b.box(2.3, .07, .5, x, floor + .45, z, '#8a4f32'); for (const d of [-1, 1]) b.box(.08, .42, .46, x + d, floor + .21, z, '#5a3d2e') }
   solids.push({ ring: high, top: roofW }, { ring: front, top: roofF, bottom: roofF - 1.2 })
 
   // 한 층짜리 앞쪽 가게와 그 위 마당
