@@ -150,10 +150,23 @@ function eyes(look: Look) {
   const round = look === 'electric' || look === 'trunk', s = new Shell(); for (const side of [1, -1]) for (const [x, z, turn] of round ? [[.72, FRONT - .02, .1], [.88, FRONT - .05, .3], [1.02, FRONT - .105, .55]] : [[.98, FRONT - .085, .5]]) s.add((round ? new THREE.CircleGeometry(.062, 16) : new THREE.PlaneGeometry(.3, .14)).rotateY(side * turn).translate(side * x, round ? .76 : .8, z + .016), '#ffffff')
   return s.geometry
 }
+/** 밤에 짙은 유리 너머로 보이는 차 안: 눈길이 닿는 천장 등, 의자, 건너편 창을 상자 하나로 셈한다. 앞유리 쪽은 운전석이라 어둡다 */
+const cabin = (shader: { vertexShader: string; fragmentShader: string }) => {
+  shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRide;varying vec3 vEye;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRide=position;vEye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;')
+  shader.fragmentShader = shader.fragmentShader.replace('(1.-kLamp*.92)', '.5*(1.-kLamp*.92)').replace('#include <common>', `#include <common>
+varying vec3 vRide;varying vec3 vEye;
+float kCabin(vec3 p,vec3 d){const vec3 lo=vec3(-1.14,.75,${(REAR + .3).toFixed(2)}),hi=vec3(1.14,2.68,${(FRONT - .12).toFixed(2)});d+=vec3(equal(d,vec3(0.)))*1e-4;p=clamp(p,lo+.01,hi-.01);
+vec3 t=(mix(lo,hi,step(0.,d))-p)/d;float far=min(t.x,min(t.y,t.z)),near=1e3;vec3 q=p+d*far;float c;
+if(far==t.y)c=d.y>0.?.42+1.5*smoothstep(.16,.1,abs(abs(q.x)-.62))*smoothstep(.02,.06,abs(fract(q.z/1.5)-.5)):.1;
+else if(far==t.x){float post=smoothstep(.07,.04,abs(fract(q.z/1.45)-.5)*1.45);c=q.y>2.3?.5:q.y>1.35?mix(.05,.34,post):.24;}else c=q.y>2.3?.4:.16;
+for(int i=0;i<4;i++){float x=i<2?(i==0?.5:.95):(i==2?-.5:-.95),k=(x-p.x)/d.x;if(k>0.&&k<far&&k<near){vec3 r=p+d*k;float a=fract(r.z/.82);if(r.y<1.62-.12*smoothstep(.3,.5,abs(a-.35))&&a<.7&&r.z<3.){near=k;c=.09+.05*smoothstep(1.2,1.6,r.y);}}}
+return c*(p.z>${(FRONT - .6).toFixed(2)}?.4:1.)*mix(1.,.3,smoothstep(3.6,5.2,p.z+d.z*min(far,near)*.5));}`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=kCabin(vRide,normalize(vRide-vEye));')
+}
 /** 바닥 그늘과 전조등 빛. 가장자리가 옅어지는 그림 */
 function blur(kind: 'shade' | 'beam') {
   const canvas = document.createElement('canvas'); canvas.width = 64; canvas.height = 128; const c = canvas.getContext('2d')!, data = c.createImageData(64, 128), soft = (v: number) => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t) }
-  for (let j = 0; j < 128; j++) for (let i = 0; i < 64; i++) { const u = Math.abs(i - 31.5) / 32, v = kind === 'shade' ? soft((1 - u) * 3.2) * soft((1 - Math.abs(j - 63.5) / 64) * 9) : soft((1 - u / (.35 + .65 * (1 - j / 128))) * 1.6) * soft((1 - j / 127) * 9) * soft(j / 128 * 1.5); data.data.set(kind === 'shade' ? [0, 0, 0, v * 255] : [255, 240, 205, v * 255], (j * 64 + i) * 4) }
+  const pool = (i: number, j: number) => { const f = 1 - j / 127, w = .17 + .4 * f; return soft(f * 3.4) * (1 - f) ** 1.7 * [-.3, .3].reduce((a, x) => a + Math.exp(-((((i - 31.5) / 32 - x) / w) ** 2)), 0) } // 등 두 개가 앞으로 갈수록 퍼지며 옅어진다
+  for (let j = 0; j < 128; j++) for (let i = 0; i < 64; i++) { const u = Math.abs(i - 31.5) / 32, v = kind === 'shade' ? soft((1 - u) * 3.2) * soft((1 - Math.abs(j - 63.5) / 64) * 9) : pool(i, j) * soft((1 - u) * 2.2); data.data.set(kind === 'shade' ? [0, 0, 0, v * 255] : [255, 240, 205, v * 255], (j * 64 + i) * 4) }
   c.putImageData(data, 0, 0); return new THREE.CanvasTexture(canvas)
 }
 
@@ -168,17 +181,17 @@ export class Buses {
   constructor(campus: CampusId, data: MapData, street: Street, private readonly ground: Ground, light: boolean, private readonly still: boolean) {
     this.traffic = new Traffic(flows(campus, data, street.crossings), still ? 2 : FLEET[campus][light ? 1 : 0], light ? THIN : 1); this.group.name = 'buses'
     const keep = this.keep
-    const body = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .05 })), glass = keep(glassy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .22, emissive: '#ffe2b0', emissiveIntensity: 0 }), lamp)); { const own = glass.onBeforeCompile; glass.onBeforeCompile = (shader, renderer) => { own.call(glass, shader, renderer); shader.fragmentShader = shader.fragmentShader.replace('(1.-kLamp*.92)', '.5*(1.-kLamp*.92)') }; glass.customProgramCacheKey = () => 'busglass' } // 버스 창은 짙어서 덜 비친다
+    const body = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .05 })), glass = keep(glassy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .22, emissive: '#fff0d6', emissiveIntensity: 0 }), lamp)); { const own = glass.onBeforeCompile; glass.onBeforeCompile = (shader, renderer) => { own.call(glass, shader, renderer); cabin(shader) }; glass.customProgramCacheKey = () => 'busglass' } // 버스 창은 짙어서 덜 비친다
     const door = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3 })), dark = keep(new THREE.MeshBasicMaterial({ map: keep(blur('shade')), transparent: true, opacity: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), amber = keep(new THREE.MeshBasicMaterial({ color: '#ff9d1e', toneMapped: false }))
     Object.values(this.paint).forEach(keep); this.paint.beam.map = keep(blur('beam'))
     const single = [keep(wheel([1])), keep(wheel([-1]))], pair = keep(wheel([1, -1])), tail = keep(lamps([[.17, .2, 1.03, 1.27, REAR + .012], [.17, .2, -1.03, 1.27, REAR + .012], [.17, .16, 1.03, 1.05, REAR + .01], [.17, .16, -1.03, 1.05, REAR + .01]]))
     const blink = [1, -1].map(s => keep(mergeGeometries([lamps([[.17, .1, s * 1.03, .9, REAR + .01], [.16, .1, s * 1.08, .98, FRONT - .13]]), (() => { const b = new Shell(); b.box(.03, .07, .1, s * (HALF + .004), .95, s > 0 ? 4.55 : 3.43, '#ffffff'); return b.geometry })()])))
-    const pad = keep(new THREE.PlaneGeometry(WIDE + .75, LONG + .8).rotateX(-Math.PI / 2).translate(0, 0, (FRONT + REAR) / 2)), beam = keep(new THREE.PlaneGeometry(6.5, 15).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, 0, FRONT + 7))
+    const pad = keep(new THREE.PlaneGeometry(WIDE + .75, LONG + .8).rotateX(-Math.PI / 2).translate(0, 0, (FRONT + REAR) / 2)), beam = () => keep(new THREE.PlaneGeometry(6.5, 15, 4, 12).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, 0, FRONT + 7))
     for (const bus of this.traffic.buses) {
       const group = new THREE.Group(), close = new THREE.Group(), none = this.none, add = (g: THREE.BufferGeometry, m: THREE.Material, to: THREE.Object3D = close) => { const mesh = new THREE.Mesh(g, m); mesh.receiveShadow = m === body; to.add(mesh); return mesh }
       const outer = add(none, body), pane = add(none, glass); pane.userData.glass = true; const board = add(none, this.blank), eye = add(none, this.paint.head), doors = add(none, door); doors.morphTargetInfluences = [0]
       const front = single.map((g, i) => { const w = add(g, body); w.position.set((i ? -1 : 1) * (HALF - .17), WHEEL, AXLE); w.rotation.order = 'YXZ'; return w }), back = add(pair, body); back.position.set(0, WHEEL, -AXLE)
-      const car: Car = { bus, worn: null, said: null, body: outer, glass: pane, eyes: eye, board, group, close, far: add(none, body, group), doors, front, back, tail: add(tail, this.paint.idle), blink: blink.map(g => add(g, amber)), shade: add(pad, dark, group), beam: add(beam, this.paint.beam, group), roll: 0, pitch: 0, lift: 0, seen: false, x: 0, z: 0, y: 0, yaw: 0 }
+      const car: Car = { bus, worn: null, said: null, body: outer, glass: pane, eyes: eye, board, group, close, far: add(none, body, group), doors, front, back, tail: add(tail, this.paint.idle), blink: blink.map(g => add(g, amber)), shade: add(pad, dark, group), beam: add(beam(), this.paint.beam, group), roll: 0, pitch: 0, lift: 0, seen: false, x: 0, z: 0, y: 0, yaw: 0 }
       car.shade.renderOrder = 1; car.beam.renderOrder = 2; group.add(close); group.visible = false; group.rotation.order = 'YXZ'; this.group.add(group); this.cars.push(car)
     }
     // 신호등에 불을 넣는다: 정문 앞과 삼거리
@@ -245,7 +258,7 @@ export class Buses {
     const moved = !was || worn || bus.v > .01 || bus.rest > 0 || Math.abs(car.lift) > .002, old = { door: car.doors.morphTargetInfluences![0], tail: car.tail.material, blink: car.blink.some(b => b.visible) }
     car.seen = group.visible = true; group.position.set(x, y, z); group.rotation.set(-Math.atan2(fl + fr - rl - rr, 2 * BASE * k), car.yaw, Math.atan2(fl + rl - fr - rr, 4.2)) // 왼쪽이 +x
     const close = distance < NEAR, swap = car.close.visible !== close; car.close.visible = close; car.far.visible = !close; car.beam.visible = this.night > .1 && distance < 400
-    const tilt = slope.copy(sun).setY(0).multiplyScalar(-.75 / Math.max(80, sun.y)); car.shade.position.set(tilt.x * Math.cos(car.yaw) - tilt.z * Math.sin(car.yaw), .03, tilt.x * Math.sin(car.yaw) + tilt.z * Math.cos(car.yaw)); car.beam.position.y = .05
+    const tilt = slope.copy(sun).setY(0).multiplyScalar(-.75 / Math.max(80, sun.y)); car.shade.position.set(tilt.x * Math.cos(car.yaw) - tilt.z * Math.sin(car.yaw), .03, tilt.x * Math.sin(car.yaw) + tilt.z * Math.cos(car.yaw)); if (car.beam.visible) this.drape(car)
     if (close) {
       if (car.said !== track) this.say(car, track)
       // 멈추고 떠날 때 차체가 조금 숙었다 든다
@@ -256,6 +269,11 @@ export class Buses {
       const flash = this.traffic.time * 1.5 % 1 < .5 && !this.still; car.blink[0].visible = flash && bus.turn < 0; car.blink[1].visible = flash && bus.turn > 0
     }
     return moved && !this.still && (bus.v > .01 || !was) || swap || close && (old.door !== bus.door || old.tail !== car.tail.material || old.blink !== car.blink.some(b => b.visible) || Math.abs(car.lift) > .002 && bus.v > 0)
+  }
+  /** 전조등 빛을 길의 오르내림에 붙인다. 판판하면 땅에 묻혀 끝이 잘린다 */
+  private drape({ beam, group }: Car) {
+    const p = beam.geometry.getAttribute('position'); group.updateMatrixWorld(); back.copy(beam.matrixWorld).invert()
+    for (let i = 0; i < p.count; i++) { slope.set(p.getX(i), 0, p.getZ(i)).applyMatrix4(beam.matrixWorld); slope.y = this.ground.at(slope.x, slope.z) + .06; p.setY(i, slope.applyMatrix4(back).y) } p.needsUpdate = true
   }
   /** 지나가거나 정류장에 선 버스가 그 자리를 막고 있는지 */
   holds(x: number, z: number, level: number) { return this.shove(x, z, .9, level, true) !== null }
@@ -271,4 +289,4 @@ export class Buses {
   }
   dispose() { this.own.forEach(one => one.dispose()); this.heads.dispose() }
 }
-const ball = new THREE.Sphere(), slope = new THREE.Vector3()
+const ball = new THREE.Sphere(), slope = new THREE.Vector3(), back = new THREE.Matrix4()
