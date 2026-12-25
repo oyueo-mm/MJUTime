@@ -87,7 +87,7 @@ export function humanIntl(k: Kit) {
   k.lean([foot[0], 250.42], [head[0], 250.42], 1.6, h(foot[0]), top, '#bdbab1'); k.blocks.pop(); k.deck([[foot[0], 249.6], [-227.1, 249.6], [-227.1, 251.3], [foot[0], 251.3]], x => h(x))
   k.lean([-233.6, 251.35], [-223.6, 251.35], .16, L + .35, top + .25, WHITE); rail([-233.6, 251.35], [-227.2, 251.35], L + .1, top); rail([-227.2, 251.35], at(-2, 2.05), top, top, true)
   // 풀비탈 아래 거친 돌담
-  const foothill: [Point, Point, number][] = [[[-233.8, 251.9], [-232.9, 256], .95], [[-232.9, 256], [-232.7, 260.9], .95], [[-232.6, 264.1], [-232.9, 269.6], .95], [[-232.9, 269.6], [-234.6, 275], .9], [[-234.6, 275], [-236.6, 281], .7]]
-  const face = new Sheets(); for (const [p, q, up] of foothill) face.band([[p[0] + .22, p[1]], [q[0] + .22, q[1]]], L - .6, L + up, 'rubble'); k.out.push(...face.finish())
+  const foothill: [Point, Point, number][] = [[[-233.8, 251.9], [-232.9, 256], .95], [[-232.9, 256], [-232.7, 260.9], .95], [[-232.6, 264.1], [-232.9, 269.6], .95], [[-232.9, 269.6], [-234.6, 275], .9], [[-234.6, 275], [-235.7, 280.6], .8], [[-235.7, 280.6], [-239.2, 286.6], .8]]
+  const face = new Sheets(); for (const [p, q, up] of foothill) { const e = Math.hypot(q[0] - p[0], q[1] - p[1]) / .22, ox = (q[1] - p[1]) / e, oz = (p[0] - q[0]) / e; face.band([[p[0] + ox, p[1] + oz], [q[0] + ox, q[1] + oz]], L - .6, L + up, 'rubble') }; k.out.push(...face.finish())
   for (const [p, q, up] of foothill) k.lean(p, q, .4, L + up, L + up, '#9c8f78', undefined, { cap: '#b0a48d', from: L - .8 })
 }
