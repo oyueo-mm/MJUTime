@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { whiteHorse } from './horse'
 import type { Point } from '../campus'
 import { Sheets } from '../library'
 import { masonry } from '../masonry'
@@ -161,7 +162,7 @@ export const arts: Partial<Yard> = {
     k.platform([[263, -67.4], [264.4, -71.2], [272.4, -77.4], [279.4, -81.4], [283.6, -84], [280.6, -73], [274, -67.6]], k.y(264, -68) - .02, 'stone', '#c9c8c0', .12)
     { const x = 245.7, z = -57.4, t = Math.PI + .3; k.box(x, z, .95, 1.75, .14, '#eceeec', t, 0, true); for (const o of [-.08, .08]) k.b.box(.8, .95, .01, x + Math.sin(t) * o, k.y(x, z) + .62, z + Math.cos(t) * o, '#2b86bd', t); k.sign('체육관', x + Math.sin(t) * .09, z + Math.cos(t) * .09, 1.42, .2, t, '#2a6f9d') }
     { const x = 243.3, z = -57.9, y = k.y(x, z); cyl(x, z, .2, .16, y, '#cfd1cd'); cyl(x, z, .09, 5.6, y, '#e8ebea', .06); k.b.box(1.5, .14, .32, x - .7, y + 5.75, z, '#b9bfbf', .3); k.solid(x, z, .25, .25, 0, y + 5.6, y - 1) }
-    k.wall([[272.4, -78], [278, -81.4]], .6, '#c9c8c0'); horse(k, 244.6, -98.7, .575 + Math.PI)
+    k.wall([[272.4, -78], [278, -81.4]], .6, '#c9c8c0'); whiteHorse(k, 244.6, -98.7, .575 + Math.PI)
   },
 }
 /** 현수막 다섯 장을 건 쇠 틀 */
@@ -169,22 +170,3 @@ export function rack(k: Kit, x: number, z: number, yaw: number) {
   const y = k.y(x, z), n: Point = [Math.sin(yaw), Math.cos(yaw)], u: Point = [Math.cos(yaw), -Math.sin(yaw)]; for (const m of [-3.6, 3.6]) for (const d of [0, -.7]) k.b.box(.09, 5.6, .09, x + u[0] * m + n[0] * d, y + 2.8, z + u[1] * m + n[1] * d, '#c9cdcd', yaw); for (const h of [5.05, 5.6]) k.b.box(7.3, .08, .08, x, y + h, z, '#c9cdcd', yaw); for (const [i, tone] of ['#dcebf2', '#7fc0e2', '#2f86cf', '#cfe8df', '#eef1f1'].entries()) { k.b.box(6.9, .84, .05, x + n[0] * .08, y + 4.5 - i * .97, z + n[1] * .08, tone, yaw); k.b.box(4.6, .2, .02, x + n[0] * .12, y + 4.56 - i * .97, z + n[1] * .12, i === 2 ? '#f1f5f8' : '#38557c', yaw) } k.solid(x, z, 7.4, .4, yaw, y + 5.6, y - 1)
 }
 function disc(k: Kit, x: number, z: number) { const y = k.y(x, z), t = 1.4, s = Math.sin(t), c = Math.cos(t); k.b.add(new THREE.CylinderGeometry(.05, .05, 3.2, 6).translate(x, y + 1.6, z), '#a7adae'); k.b.add(new THREE.CylinderGeometry(.34, .34, .04, 22).rotateX(Math.PI / 2).rotateY(t).translate(x + s * .09, y + 2, z + c * .09), '#c8332c'); k.b.add(new THREE.CylinderGeometry(.27, .27, .06, 22).rotateX(Math.PI / 2).rotateY(t).translate(x + s * .09, y + 2, z + c * .09), '#f2f1ec'); k.sign('20', x + s * .14, z + c * .14, 2, .32, t, '#22282b'); for (const [r, d, tone] of [[.52, .04, '#c8332c'], [.4, .06, '#e8b92f']] as const) k.b.add(new THREE.CylinderGeometry(r, r, d, 3).rotateX(-Math.PI / 2).rotateY(t).translate(x + s * .09, y + 2.68, z + c * .09), tone); k.b.add(new THREE.CylinderGeometry(.13, .13, .08, 14, 1, false, 0, Math.PI).rotateX(-Math.PI / 2).rotateZ(Math.PI / 2).rotateY(t).translate(x + s * .09, y + 2.56, z + c * .09), '#22282b') }
-
-/** 앞발을 공에 얹은 흰 말. 돌 화단 위 검은 판, 사다리꼴 받침에 선다. 거리뷰 두 자리로 쟀다 */
-function horse(k: Kit, x: number, z: number, yaw: number) {
-  const y = k.y(x, z), white = '#ddd6c6', pale = '#cfc7b5', H = 1.3, foot = y + H + .2, base = foot + 1.15
-  k.box(x, z, 9.6, H, 5.6, '#8f9293', yaw, 0, true); for (const [w, d, o] of [[9.62, .03, 2.8], [9.62, .03, -2.8]]) for (let i = 1; i < 4; i++) k.b.box(w, .035, d, x + Math.sin(yaw) * o, y + i * .33, z + Math.cos(yaw) * o, '#747879', yaw); k.box(x, z, 9.8, .12, 5.8, '#b3b5b1', yaw, H - .1); k.box(x, z, 9, .06, 5, '#7fa552', yaw, H); k.box(x, z, 5.8, .16, 3.2, '#3a3e40', yaw, H + .05)
-  k.b.add(new THREE.CylinderGeometry(1.2, 1.5, 1.15, 4, 1).rotateY(Math.PI / 4).scale(1.9, 1, .95).rotateY(yaw).translate(x, foot + .57, z), '#d3cab9')
-  const c = Math.cos(yaw), s = Math.sin(yaw), at = (a: number, h: number, e = 0) => new THREE.Vector3(x + c * a + s * e, base + h, z - s * a + c * e)
-  for (let i = 0; i < 12; i++) { const p = at(-1.5 + i * .27, .06, Math.sin(i * 2.3) * .45); k.b.add(new THREE.DodecahedronGeometry(.26 + i % 3 * .07, 0).rotateY(i).scale(1.3, .7, 1.2).translate(p.x, p.y, p.z), i % 2 ? pale : '#c9c0ae') }
-  { const p = at(.85, .84); k.b.add(new THREE.SphereGeometry(.82, 18, 12).translate(p.x, p.y, p.z), white) }
-  const tube = (points: [number, number, number, number][], seg = 10) => { // [앞뒤, 높이, 옆, 굵기]
-    for (let i = 1; i < points.length; i++) { const p = at(points[i - 1][0], points[i - 1][1], points[i - 1][2]), q = at(points[i][0], points[i][1], points[i][2]), d = q.clone().sub(p), g = new THREE.CylinderGeometry(points[i][3], points[i - 1][3], d.length(), seg); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); const m = p.add(q).multiplyScalar(.5); k.b.add(g.translate(m.x, m.y, m.z), white); const o = at(points[i][0], points[i][1], points[i][2]); k.b.add(new THREE.SphereGeometry(points[i][3] * 1.01, seg, 7).translate(o.x, o.y, o.z), white) } }
-  // 몸통, 목, 머리, 귀
-  tube([[-1.2, 1.86, 0, .3], [-1, 1.98, 0, .5], [-.3, 2.02, 0, .47], [.4, 2.16, 0, .5], [.75, 2.4, 0, .46], [1, 2.8, 0, .34], [1.18, 3.2, 0, .26], [1.2, 3.42, 0, .21]], 14); tube([[1.2, 3.46, 0, .21], [1.45, 3.34, 0, .19], [1.7, 3.08, 0, .13], [1.78, 2.98, 0, .1]])
-  for (const e of [-.09, .09]) tube([[1.14, 3.56, e, .06], [1.12, 3.78, e, .015]], 6)
-  // 갈기와 꼬리
-  for (let i = 0; i < 9; i++) { const f = i / 8, p = at(1 - f * .5, 3.56 - f * 1.05, Math.sin(i * 2) * .06); k.b.add(new THREE.SphereGeometry(.19, 8, 6).scale(1, 1.25, .55).rotateY(yaw).translate(p.x, p.y, p.z), pale) } tube([[-1.35, 2.14, 0, .1], [-1.66, 2.2, 0, .16], [-1.86, 1.8, 0, .2], [-1.78, 1.2, 0, .17], [-1.6, .6, 0, .08]])
-  // 뒷다리는 받침에, 앞다리는 공 위에
-  for (const e of [-.26, .26]) { tube([[-1, 1.9, e, .33], [-.72, 1.32, e, .2], [-1.12, .74, e, .12], [-1.02, .2, e, .1], [-.92, .1, e, .13]]); tube([[.8, 2.1, e, .25], [1.32, 1.98 + e * .7, e, .16], [1.55, 1.72 + e * .9, e, .11], [1.32, 1.5 + e * .7, e, .11]]) }
-}
