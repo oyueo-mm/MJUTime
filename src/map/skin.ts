@@ -2,8 +2,8 @@ import * as THREE from 'three'
 import type { SkinId } from './campus'
 
 export const FLOOR = 3.6
-export type Surface = 'plain' | 'brick' | 'tile' | 'slate' | 'rib' | 'panel' | 'louver' | 'stack' | 'board' | 'tower' | 'lace'
-const SURFACES: Surface[] = ['plain', 'brick', 'tile', 'slate', 'rib', 'panel', 'louver', 'stack', 'board', 'tower', 'lace']
+export type Surface = 'plain' | 'brick' | 'tile' | 'slate' | 'rib' | 'panel' | 'louver' | 'stack' | 'board' | 'tower' | 'lace' | 'rubble'
+const SURFACES: Surface[] = ['plain', 'brick', 'tile', 'slate', 'rib', 'panel', 'louver', 'stack', 'board', 'tower', 'lace', 'rubble']
 interface Look {
   wall: string; band: string; glass: string; roof: string; surface: Surface
   /** 창 한 칸: 칸 너비, 창이 차지하는 비율(0이면 창 없음), 창턱 높이, 창 높이(m) */
@@ -81,6 +81,9 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   greycon: { ...punch, wall: '#b8b4a6', band: '#c3bfb2', glass: '#6f9a9a', roof: '#eceeea', surface: 'plain', bay: 7, wide: .26, sill: 1.7, tall: 1.7, deep: .2, split: [2, 1], frame: '#d9dad6', floor: 4.7 },
   shopfront: { ...strip, wall: '#a9a496', band: '#c9bfa8', glass: '#33464b', roof: '#c9c6bb', surface: 'plain', bay: 3.6, wide: .84, sill: .5, tall: 2.3, deep: .5, pier: .4, split: [3, 1], frame: '#c9ccc9', floor: 3.4 },
   cream2: { ...punch, wall: '#d9cbab', band: '#e2d6ba', glass: sky, roof: '#b9b5aa', surface: 'plain', wide: 0 },
+  palepanel: { ...punch, wall: '#c2c6c6', band: '#cdd1d1', glass: sky, roof: '#cfd1cd', surface: 'panel', wide: 0 },
+  greybrick: { ...punch, wall: '#6b6e6d', band: '#777a79', glass: sky, roof: '#c9c6bb', surface: 'brick', wide: 0 },
+  chapelrock: { ...punch, wall: '#c6c0b0', band: '#d2ccbc', glass: sky, roof: '#c9ccc4', surface: 'rubble', wide: 0 },
   welfare: { ...punch, wall: '#d3d0c8', band: '#dedbd4', glass: sky, roof: '#c9ccc4', surface: 'panel', wide: 0 },
   greyslit: { ...punch, wall: '#a3a6a6', band: '#b3b6b5', glass: '#4a5a64', roof: '#cfd1cd', surface: 'panel', wide: 0, floor: 3.25 },
   redblank: { ...punch, wall: '#a25c48', band: '#8b5140', glass: sky, roof: '#c9c6bb', surface: 'brick', bay: 7, wide: .4, sill: .8, tall: 2.2, deep: .3, split: [3, 1], floor: 4 },
@@ -168,6 +171,7 @@ vec3 kFace(vec3 c,vec2 p,float e){
   else if(kKind==8){float n=1.-smoothstep(.05,.16,e);c*=1.-(1.-smoothstep(.02,.05,fract(p.y/.32)*.32))*n*.22;}
   else if(kKind==9){float n=1.-smoothstep(.05,.2,e);c*=1.-(1.-smoothstep(.02,.05,fract(p.y/.75)*.75))*n*.14;}
   else if(kKind==10){vec2 wd=fwidth(p),b=p/vec2(.24,.085);b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);vec2 g=min(f,1.-f)*vec2(.24,.085),q=1.-smoothstep(vec2(.05,.018),vec2(.14,.055),wd),j=(1.-smoothstep(vec2(.006),vec2(.013)+wd*.6,g))*q;float m=max(j.x,j.y),n=min(q.x,q.y),far=1.-max(q.x*.35,q.y);c*=1.+(kh(floor(p/vec2(.72,.255)))-.5)*.22*(1.-n)*(1.-smoothstep(.08,.25,e));c*=1.+(kh(floor(b))-.5)*.3*n;c=mix(c,vec3(.6,.61,.6),max(m*.72,far*.24));}
+  else if(kKind==11){vec2 z=vec2(.62,.408),b=p/z;b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);float m=min(min(f.x,1.-f.x)*z.x,min(f.y,1.-f.y)*z.y),n=1.-smoothstep(.03,.14,e);c*=1.+((kh(floor(b))-.5)*.16+(kn(p*5.)-.5)*.34+(kn(p*13.)-.5)*.2+(f.y-.5)*.16)*n;c*=1.-(1.-smoothstep(.01,.03,m))*n*.36;} // 거칠게 쪼갠 돌
   return c*(1.+(kn(p*17.)-.5)*.07*near);
 }`
 const BODY = `
