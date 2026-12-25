@@ -36,7 +36,7 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   mccwall: { ...punch, wall: '#33383c', band: '#d9d6cb', glass: sky, roof: '#c9c6bb', surface: 'lace', wide: 0 },
   gymtile: { ...strip, wall: '#d6ccb0', band: '#e2dac2', glass: '#5b7a80', roof: '#a9a798', surface: 'tile', bay: 4, wide: .94, sill: 1.5, tall: 1.4, deep: .4 },
   gymstone: { ...punch, wall: '#cdd1ce', band: '#dcdfdc', glass: sky, roof: '#a9a798', surface: 'panel', wide: 0 },
-  pinktile: { ...punch, wall: '#d3bdb0', band: '#dccabf', glass: '#6a7f8a', roof: '#c9bdb2', surface: 'panel', wide: 0 },
+  pinktile: { ...punch, wall: '#d2c3b3', band: '#dacdbf', glass: '#6a7f8a', roof: '#c9bdb2', surface: 'panel', wide: 0 },
   drum: { ...strip, wall: '#646b70', band: '#70777c', glass: '#5c7078', roof: '#83898d', surface: 'slate', bay: 5, wide: .7, sill: .9, tall: 1.1, deep: .3 },
   'h-mirae': { ...strip, wall: '#e2e1db', band: '#f4f4f1', glass: '#7fb9b3', roof: '#8fb596', surface: 'plain', spandrel: '#f3f3f0', bay: 4.75, wide: .8, sill: 1.1, tall: 1.9, deep: .3, floor: 3.4 },
   miraebrick: { ...strip, wall: '#5c4540', band: '#f1f1ed', glass: '#6f9c9a', roof: '#c9c6bb', surface: 'brick', bay: 4.75, wide: .78, sill: 1.4, tall: 1.72, deep: .3, pier: .5, floor: 3.35 },
