@@ -44,6 +44,14 @@ export function edgeDistance(x: number, z: number, ring: Point[]) {
   return best
 }
 export const middle = (ring: Point[]): Point => [ring.reduce((sum, p) => sum + p[0], 0) / ring.length, ring.reduce((sum, p) => sum + p[1], 0) / ring.length]
+/** 이름표를 세울 안쪽 자리. 한가운데가 벽에서 5m 넘게 안쪽이면 그대로, 아니면 벽에서 가장 먼 곳 */
+export function heart(center: Point, rings: Point[][]): Point {
+  const depth = (x: number, z: number) => Math.max(...rings.map(ring => inRing(x, z, ring) ? edgeDistance(x, z, ring) : -1))
+  let best = center, far = depth(...center); if (far > 5) return best
+  const all = rings.flat(), xs = all.map(p => p[0]), zs = all.map(p => p[1])
+  for (let x = Math.min(...xs); x <= Math.max(...xs); x += 2) for (let z = Math.min(...zs); z <= Math.max(...zs); z += 2) { const d = depth(x, z); if (d > far + .01) { far = d; best = [x, z] } }
+  return best
+}
 export function area(ring: Point[]) {
   return ring.reduce((sum, [x, z], i) => { const [nx, nz] = ring[(i + 1) % ring.length]; return sum + x * nz - nx * z }, 0) / 2
 }

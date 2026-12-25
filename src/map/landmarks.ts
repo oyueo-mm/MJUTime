@@ -3,14 +3,14 @@ import { Builder } from './builder'
 import type { Deck, Solid } from './buildings'
 import type { Point, SkinId } from './campus'
 import { clip, inRing, middle, type Ground } from './geo'
-import { tiled } from './floor'
+import { spread, tiled } from './floor'
 import { court } from './paint'
 import { plate } from './plate'
 import { SKINS, skin } from './skin'
 import { slab } from './works'
 import { buildExit } from './exit'
 import { buildTerrace } from './terrace'
-import { ARCADE_TOP, ARCADE_WALL, buildArcade } from './arcade'
+import { ARCADE_TOP, ARCADE_WALL, buildArcade, ROOF_LAWNS } from './arcade'
 import { walls } from './buildings'
 
 interface Built { meshes: THREE.Object3D[]; base: number; top: number; roof: number; decks: Deck[]; solids: Solid[] }
@@ -24,8 +24,6 @@ function mccEast(b: Builder, field: number, porch: number, bars: (line: [number,
   const band = (a: Point, c: Point, low: [number, number], high: [number, number]) => { b.add(slab(a, c, .34, [field + low[0], field + low[1]], [field + high[0], field + high[1]]), tone); const d = Math.hypot(c[0] - a[0], c[1] - a[1]), nx = -(c[1] - a[1]) / d * .25, nz = (c[0] - a[0]) / d * .25; solids.push({ ring: [[a[0] - nx, a[1] - nz], [c[0] - nx, c[1] - nz], [c[0] + nx, c[1] + nz], [a[0] + nx, a[1] + nz]], top: field + Math.max(...high) + 1, bottom: field + Math.min(...low) }) }
   const K: Point = [-267.2, 304.6]; band(N, K, [-4.4, -4.4], [.47, .5]); band(K, C, [-.95, -.85], [.5, .57]); band(C, S, [-.85, -.35], [.57, 1.2]); band([-271.4, 301.8], N, [-4.4, -4.4], [.47, .47])
   bars([[-271.3, 301.9, field + .47], [N[0], N[1], field + .47], [C[0], C[1], field + .57], [S[0], S[1], field + 1.2]], 1.15, '#d3dad8')
-  // 지붕 가장자리 마른 풀밭
-  b.volume([[-270.9, 302.6], [-269.4, 302.6], [-261.8, 313], [-259.9, 339.6], [-268.8, 339.6], [-270.4, 316]], field - .04, field + .04, '#8a9a55')
   // 벽을 따라 놓기: s는 벽 시작에서 잰 거리
   const along = (a: Point, c: Point) => { const d = Math.hypot(c[0] - a[0], c[1] - a[1]), u = [(c[0] - a[0]) / d, (c[1] - a[1]) / d], yaw = -Math.atan2(u[1], u[0]); return (s0: number, s1: number, y0: number, y1: number, out: number, t: number, color: string) => { const m = (s0 + s1) / 2; b.box(s1 - s0, y1 - y0, t, a[0] + u[0] * m + u[1] * out, (y0 + y1) / 2, a[1] + u[1] * m - u[0] * out, color, yaw) } }
   const shutter = (put: ReturnType<typeof along>, s0: number, s1: number, y0: number, y1: number, posts: number[]) => { put(s0, s1, y0, y1, .02, .08, '#8f8d89'); for (let y = y0 + .1; y < y1; y += .14) put(s0, s1, y, y + .045, .065, .03, '#6d6b68'); for (const s of [s0, ...posts, s1]) put(s - .05, s + .05, y0, y1 + .06, .07, .07, '#b9bab8'); put(s0, s1, y1, y1 + .08, .07, .07, '#b9bab8') }
@@ -116,7 +114,10 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   const first = east.findIndex(p => p[0] === -271.4 && p[1] === 301.8), plain = (i: number) => i >= first && i < first + 6; const lead = east.findIndex(p => p[0] === -264), corner1 = lead - 1, high1 = [...east.slice(0, corner1), ...ARCADE_WALL, east[east.length - 1]], topRing = [...east.slice(0, corner1), ...ARCADE_TOP, east[east.length - 1]]
   // 큰길 쪽은 아래층만 앞으로 나오고 위층은 깊은 그늘 안에 있다
   wall(east, street, field, 'mccbrick', i => !plain(i) && (i < corner1 - 1 || i > lead + 1)); wall(east, street, field, 'mccwall', plain); wall(east, street, porch - 1.35, 'mccfront', i => i === corner1 || i === lead); wall(east, street, porch, 'mccbrick', i => i === corner1 - 1 || i === lead + 1); wall(high1, porch, field, 'mccbrick', i => i === corner1 - 1); wall(high1, porch, field - .5, 'mccgallery', i => i === corner1 || i === corner1 + 1)
-  mccEast(b, field, porch, bars, decks, solids); meshes.push(...buildArcade(b, { street, porch, field }, bars, decks, solids)); flat(topRing, field, '#bdb8ac'); solids.push({ ring: east, top: porch - .05 }, { ring: high1, top: field - .05, bottom: porch - .1 }); decks.push({ ring: topRing, at: () => field })
+  mccEast(b, field, porch, bars, decks, solids); meshes.push(...buildArcade(b, { street, porch, field }, bars, decks, solids)); flat(topRing, field - .06, '#bdb8ac'); meshes.push(spread('cement', [[topRing, field]]))
+  for (const ring of ROOF_LAWNS) b.volume(ring, field - .06, field + .05, '#a9a598')
+  meshes.push(spread('lawn', [...ROOF_LAWNS.map((ring): [Point[], number] => [ring, field + .06]), [rect(-345.1, 393.1, -304.1, 401.7), field + .26], [rect(-353.8, 392.6, -347.8, 402.2), field + .26], [rect(-377.4, 313, -372.4, 320), field + .16], [rect(-377.4, 323, -372.4, 340), field + .16],
+    ...[[322.6, 337.6], [340.4, 346.6], [348.4, 367.4], [370, 379.4]].map(([z0, z1]): [Point[], number] => [rect(-355.2, z0, -349.6, z1), field + .07])])); solids.push({ ring: east, top: porch - .05 }, { ring: high1, top: field - .05, bottom: porch - .1 }); decks.push({ ring: topRing, at: () => field })
   const pitch: Point[] = [[-346, 322.4], [-275.4, 318.4], [-272, 369.6], [-342.6, 373.4]], courts = [rect(-342.6, 374.6, -322, 389.4), rect(-317, 374.4, -296.4, 389)]
   const paper = document.createElement('canvas'), k = 12; paper.width = 80 * k; paper.height = 72 * k; const c = paper.getContext('2d')!; c.setTransform(k, 0, 0, k, 347 * k, -319 * k); court(c, pitch, 'soccer'); for (const r of courts) court(c, r, 'basketball')
   const map = new THREE.CanvasTexture(paper); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 12

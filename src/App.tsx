@@ -100,7 +100,7 @@ export default function App() {
     if (mode === 'route') { const found = trip.to && trip.to !== trip.from ? current.route(trip.from, trip.to) : null; setPath(found); current.showRoute(found, [nameOf(trip.from), trip.to ? nameOf(trip.to) : '']) }
     else if (mode === 'course') {
       const stops = ['gate', ...info.course.stops.map(item => item.place)], legs = stops.slice(1).map((id, i) => current.route(stops[i], id)).filter((leg): leg is Path => Boolean(leg))
-      const whole: Path = { points: legs.flatMap(leg => leg.points), meters: legs.reduce((sum, leg) => sum + leg.meters, 0), climb: 0, minutes: legs.reduce((sum, leg) => sum + leg.minutes, 0), profile: [] }
+      const whole: Path = { points: legs.flatMap(leg => leg.points), levels: legs.flatMap(leg => leg.levels), meters: legs.reduce((sum, leg) => sum + leg.meters, 0), climb: 0, minutes: legs.reduce((sum, leg) => sum + leg.minutes, 0), profile: [] }
       setTourPath(whole); current.showRoute(whole, ['정문', ''], false)
     } else current.showRoute(null)
   }, [mode, trip, status, info])
@@ -210,7 +210,7 @@ export default function App() {
 
     {mode === 'course' && <section className="sheet course" aria-label="안내 코스">
       <button aria-label="이전" disabled={!stop} onClick={() => { setPlaying(false); setStop(stop - 1) }}><ChevronLeft /></button>
-      <div><p>{info.course.title}{tourPath && ` · 걸어서 ${tourPath.minutes}분`}<button className="auto" aria-label={playing ? '멈춤' : '자동으로 넘기기'} onClick={() => { if (!playing && stop === stops.length - 1) setStop(0); setPlaying(!playing) }}>{playing ? <Pause size={13} /> : <Play size={13} />}</button></p><h2>{byId.get(stops[stop].place)!.name}</h2><p className="say">{stops[stop].text}</p>
+      <div><p>{info.course.title} <span className="length">{tourPath && `· ${tourPath.minutes}분`}<button className="auto" aria-label={playing ? '멈춤' : '자동으로 넘기기'} onClick={() => { if (!playing && stop === stops.length - 1) setStop(0); setPlaying(!playing) }}>{playing ? <Pause size={13} /> : <Play size={13} />}</button></span></p><h2>{byId.get(stops[stop].place)!.name}</h2><p className="say">{stops[stop].text}</p>
         <div className="dots">{stops.map((item, i) => <button key={item.place} aria-label={byId.get(item.place)!.name} aria-current={i === stop} onClick={() => { setPlaying(false); setStop(i) }} />)}</div></div>
       <button aria-label="다음" disabled={stop === stops.length - 1} onClick={() => { setPlaying(false); setStop(stop + 1) }}><ChevronRight /></button>
     </section>}
