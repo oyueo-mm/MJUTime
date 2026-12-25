@@ -126,8 +126,8 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   mjstone: { ...punch, wall: '#a9a498', band: '#a9a498', glass: '#5b686c', roof: '#d5d7d3', surface: 'brick', bay: 3.1, wide: .46, sill: 1.05, tall: 1.8, deep: .3, split: [1, 2], frame: '#55493f', floor: 3.8 },
   redwall: { ...punch, wall: '#8f6a5c', band: '#8f6a5c', glass: sky, roof: '#c9c6bb', surface: 'brick', wide: 0 },
   mjgrid: { ...punch, wall: '#a3a199', band: '#a3a199', glass: '#5d7276', roof: '#d5d7d3', surface: 'brick', bay: 2.42, wide: .42, sill: 1.35, tall: 1.55, deep: .18, split: [1, 2], frame: '#2f2a26', floor: 3.7 },
-  /** 길 건너 아파트: 흰 벽에 갈색·회색 세로줄, 아래 네 층은 베이지 돌 */
-  tower: { ...punch, wall: '#ffffff', band: '#ffffff', glass: '#6f9496', roof: '#ffffff', surface: 'tower', bay: 3.7, wide: .42, sill: 1, tall: 1.3, deep: .12 },
+  /** 길 건너 아파트: 2026년 7월 거리뷰의 새 칠. 흰 벽에 옅은 밤색·잿빛 세로줄, 짙은 창 줄, 아래 네 층은 베이지 돌 */
+  tower: { ...punch, wall: '#ffffff', band: '#ffffff', glass: '#6f9496', roof: '#ffffff', surface: 'tower', bay: 3.7, wide: .5, sill: .85, tall: 1.5, deep: .12 },
   around: { ...punch, wall: '#ffffff', band: '#f4f2ec', glass: '#6d7f8a', roof: '#ffffff', surface: 'brick', bay: 4, wide: .46, sill: 1, tall: 1.35, deep: .12 },
 }
 /** 창에 켜지는 불. 모든 벽이 함께 쓴다. */
@@ -182,7 +182,7 @@ float kRough=.9,kMetal=0.;vec3 kGlow=vec3(0.);
 tint*=vColor;
 #endif
 vec3 wall=kFace(kWall,p,e);
-  if(kKind==9){float n=floor(p.x/max(W,.5)),g=kh(vec2(floor(n/2.)*3.7+1.,id*1.9)),x=W>.5?abs(fract(p.x/W)-.5):.5;vec3 s=g<.24?vec3(.125,.096,.088):g<.46?vec3(.34,.35,.355):vec3(.72,.73,.73);if(g>=.46&&mod(n,2.)<.5)s=mix(vec3(.15,.12,.11),s,smoothstep(-e,e,x-.24));s=mix(vec3(.66,.56,.46),s,step(11.2,p.y));wall*=s;}float low=smoothstep(0.,1.6,p.y-vFoot);
+  if(kKind==9){float n=floor(p.x/max(W,.5)),g=kh(vec2(floor(n/2.)*3.7+1.,id*1.9)),x=W>.5?abs(fract(p.x/W)-.5):.5;vec3 s=g<.24?vec3(.225,.168,.156):g<.44?vec3(.44,.45,.46):vec3(.8,.81,.81);if(g>=.44&&mod(n,2.)<.5)s=mix(vec3(.13,.14,.15),s,smoothstep(-e,e,x-.24));s=mix(vec3(.74,.66,.57),s,step(11.2,p.y));wall*=s;}float low=smoothstep(0.,1.6,p.y-vFoot);
   vec3 c=wall;float cover=0.;
   float row=floor(p.y/kFloor);bool store=shop>.5&&row<.5;
   if(W>.5&&(kWin.x>.01||store)){

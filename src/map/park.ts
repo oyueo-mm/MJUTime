@@ -42,8 +42,8 @@ export function gables(b: Builder, ring: Point[], base: number, top: number) {
     if (!ring.some(r => r[0] === p[0] && r[1] === p[1])) continue
     const d = Math.hypot(q[0] - p[0], q[1] - p[1]), u: Point = [(q[0] - p[0]) / d, (q[1] - p[1]) / d], n: Point = [u[1], -u[0]], yaw = -Math.atan2(u[1], u[0]), mid = base + 11.2
     const put = (s: number, w: number, y0: number, y1: number, o: number, t: number, tone: string) => b.box(w, y1 - y0, t, p[0] + u[0] * s + n[0] * o, (y0 + y1) / 2, p[1] + u[1] * s + n[1] * o, tone, yaw)
-    put(d / 2, d, base - 3, mid, .1, .3, '#cdbfae'); put(d / 2, d, mid, top + .2, .1, .3, '#8d8580')
-    for (let y = base + 1.4; y < top; y += 1.4) put(d / 2, d, y, y + .05, .255, .02, y < mid ? '#a99c8b' : '#726b67')
+    put(d / 2, d, base - 3, mid, .1, .3, '#ddd0c2'); put(d / 2, d, mid, top + .2, .1, .3, '#b8afac')
+    for (let y = base + 1.4; y < top; y += 1.4) put(d / 2, d, y, y + .05, .255, .02, y < mid ? '#bfb2a3' : '#8f8683')
     const SEG: Record<string, string> = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd' }, high = top - 9
     ;[...name].forEach((c, i) => { const s = d / 2 - (i - 1) * 1.5, bar: Record<string, [number, number, number, number]> = { a: [0, .9, 2, 2.22], g: [0, .9, .99, 1.21], d: [0, .9, 0, .22], b: [.35, .22, 1.1, 2.22], c: [.35, .22, 0, 1.1], f: [-.35, .22, 1.1, 2.22], e: [-.35, .22, 0, 1.1] }; for (const k of SEG[c]) { const [o, w, y0, y1] = bar[k]; put(s - o, w, high + y0, high + y1, .28, .06, '#eeece6') } })
   }
