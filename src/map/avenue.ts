@@ -64,7 +64,7 @@ export const AVENUE_FLOORS: { ring: Point[]; look: 'asphalt' | 'stone' }[] = [
 AVENUE_LINES.push({ p: [[-233.6, 355.2], [-231.4, 353.4], [-230.1, 350.6], [-229.9, 348], [-230.5, 345.4], [-231.8, 343]], w: .6, tone: '#dba53a' })
 /** MCC관 앞 어린 대왕참나무. 거리뷰 다섯 자리에서 잰 줄. 이 구간은 길가 나무를 따로 심지 않는다 */
 export const OAK_SPAN: [number, number] = [15, 134]
-export const AVENUE_OAKS = [18.6, 25.2, 31.8, 38.3, 44.4, 51, 57.8, 63.9, 70.6, 77.3, 83.7, 90.2, 96.7, 103.4, 110, 116.3, 123.2, 129.6].map((s, i): [number, number, Kind, number] => [...avenue(s, -11.7), 11, .9 + (i * 7 % 5) * .05])
+export const AVENUE_OAKS = [18.6, 25.2, 31.8, 38.3, 44.4, 51, 57.8, 63.9, 70.6, 77.3, 83.7, 90.2, 96.7, 103.4, 110, 116.3, 123.2, 129.6].map((s, i): [number, number, Kind, number] => [...avenue(s, -11.7), 12, .9 + (i * 7 % 5) * .05])
 /** 보도 나무 둘레의 네모난 쇠판 */
 export function grate(p: Point): Point[] | null { const [s, o] = local(p); return s > 0 && s < LONG && o > -12.5 && o < -8.6 ? [[-.65, -.65], [.65, -.65], [.65, .65], [-.65, .65]].map(([a, b]) => avenue(s + a, o + b)) : null }
 /** 상가 쪽 골목 입구 횡단보도 */

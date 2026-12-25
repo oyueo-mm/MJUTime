@@ -118,7 +118,7 @@ export class Painter {
     const bowl = open.filter(a => !a.s && a.p.length > 6); for (const a of bowl) fill(a.p, '#a79f8b') // 트랙을 품은 운동장 터
     c.lineCap = 'round'
     for (const { ring, look } of YARDS[campus].floors) if (seen(ring)) { if (look !== 'asphalt' && look !== 'lot') line(ring, .3, look === 'grass' ? '#d2cfc6' : look === 'shade' ? '#7e8653' : '#a9a498', true); fill(ring, look === 'grass' ? p.grass : look === 'asphalt' ? tar : look === 'lot' ? campus === 'nature' ? '#a29f99' : '#969893' : fine ? pattern(look) : FLAT[look]) }
-    if (campus === 'human' && fine) for (const [x, z, kind] of YARDS.human.trees) if (kind === 8 || kind === 11) { const ring = grate([x, z]); if (ring && seen(ring)) { line(ring, .16, '#8f918e', true); fill(ring, '#55585a') } }
+    if (campus === 'human' && fine) for (const [x, z, kind] of YARDS.human.trees) if (kind === 8 || kind === 12) { const ring = grate([x, z]); if (ring && seen(ring)) { line(ring, .16, '#8f918e', true); fill(ring, '#55585a') } }
     c.lineCap = 'butt'
     for (const { x, z, u, w, depth, hump, drawn } of street.crossings) {
       if (x < at.x - 12 || x > at.x + at.size + 12 || z < at.z - 12 || z > at.z + at.size + 12) continue
