@@ -23,7 +23,49 @@ export const RESIDENTS: Record<CampusId, Resident[]> = {
       { at: [-297.65, 232.2], yaw: 140, up: .76, rest: ['flop', 'loaf'] },
     ] },
   ],
-  nature: [],
+  nature: [
+    // 디자인조형센터 문 앞과 앞마당, 세워 둔 차 옆
+    { id: 'hongcha', name: '홍차', coat: 'hongcha', shy: 1.6, haunts: [
+      { at: [-88, 109.2], yaw: 60, rest: ['loaf', 'curl'] },
+      { at: [-84.4, 107.2], yaw: 120, rest: ['bask', 'lick'] },
+      { at: [-82, 112.5], yaw: 200, rest: ['sit', 'loaf'] },
+    ] },
+    // 어림: 디자인조형센터 남쪽 풀밭
+    { id: 'godeung', name: '고등어', coat: 'godeung', shy: 1.8, haunts: [
+      { at: [-95.5, 117], yaw: 100, rest: ['loaf', 'curl'] },
+      { at: [-92.5, 115.5], yaw: 60, rest: ['sit', 'lick'] },
+      { at: [-97, 121.5], yaw: 140, rest: ['bask', 'loaf'] },
+    ] },
+    // 건축관 앞 솔숲 가
+    { id: 'hodong', name: '호동이', coat: 'hodong', shy: 1.3, haunts: [
+      { at: [-136.5, 146.2], yaw: 210, rest: ['sit', 'lick'] },
+      { at: [-135.4, 149.6], yaw: 250, rest: ['flop', 'loaf'] },
+      { at: [-133.4, 152.6], yaw: 220, rest: ['bask', 'curl'] },
+    ] },
+    // 제4공학관 문 옆과 계단참 앞
+    { id: 'tomok', name: '토목냥이', coat: 'tomok', shy: 1.1, haunts: [
+      { at: [-263, 274], yaw: 60, rest: ['sit', 'flop'] },
+      { at: [-260.5, 277], yaw: 100, rest: ['bask', 'lick'] },
+      { at: [-259.2, 280.6], yaw: 80, rest: ['loaf', 'curl'] },
+    ] },
+    { id: 'tomok2', name: '토목냥이', coat: 'tomok2', shy: 1.5, haunts: [
+      { at: [-257.5, 266], yaw: 80, rest: ['loaf', 'curl'] },
+      { at: [-255.5, 270.5], yaw: 100, rest: ['sit', 'lick'] },
+      { at: [-257, 274.5], yaw: 60, rest: ['bask', 'loaf'] },
+    ] },
+    // 명진당 앞 탁자 사이
+    { id: 'cheese', name: '명진당 치즈', coat: 'cheese', shy: 1.3, haunts: [
+      { at: [111.3, -46.2], yaw: 230, rest: ['curl', 'loaf'] },
+      { at: [109.2, -42.4], yaw: 250, rest: ['bask', 'lick'] },
+      { at: [108.4, -40.2], yaw: 200, rest: ['sit', 'flop'] },
+    ] },
+    // 제3생활관 복지동 문 앞
+    { id: 'kkam', name: '깜냥이', coat: 'kkam', shy: 1.6, haunts: [
+      { at: [-336.2, -235.6], yaw: 20, rest: ['sit', 'loaf'] },
+      { at: [-331.5, -234.9], yaw: 330, rest: ['bask', 'lick'] },
+      { at: [-329.5, -224], yaw: 10, rest: ['curl', 'loaf'] },
+    ] },
+  ],
 }
 const POSES: Record<Rest | 'stand', Pose> = { sit: SIT, lick: lick(0), loaf: LOAF, bask: BASK, flop: FLOP, curl: CURL, stand: STAND }
 /** 보이는 거리, 움직이는 거리, 고개를 돌리는 거리, 다가오기 시작하는 거리, 만났다고 치는 거리(m) */

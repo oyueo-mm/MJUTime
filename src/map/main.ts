@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Point } from './campus'
 import { slab } from './works'
+import { leaves } from './entry'
 import type { Kit } from './yards'
 
 /** 종합관 남쪽 벽선. x에서의 z */
@@ -19,7 +20,7 @@ export function humanMain(k: Kit) {
     const x = -389.71 + g * 5.324
     const door = g === 7 || g === 8; put(x, .34, .72, e - 1, soffit + .2, .68, PILLAR); k.blocks.push({ ring: [[x - .36, face(x)], [x + .36, face(x)], [x + .36, face(x) + .7], [x - .36, face(x) + .7]], top: lip, bottom: e - 1 })
     const c = x + 2.662; if (g === 16) continue
-    if (door) { put(c, .14, 4.5, hall, soffit, .1, '#54777a'); for (let i = 0; i <= 4; i++) put(c - 2.25 + i * 1.125, .2, .06, hall, soffit, .08, '#c3c9ca'); for (const y of [.12, 1.05, 2.1]) put(c, .2, 4.5, hall + y - .03, hall + y + .03, .07, '#c3c9ca') }
+    if (door) { put(c, .14, 4.5, hall, soffit, .1, '#54777a'); for (let i = 0; i <= 4; i++) put(c - 2.25 + i * 1.125, .2, .06, hall, soffit, .08, '#c3c9ca'); for (const y of [.12, 1.05, 2.1]) put(c, .2, 4.5, hall + y - .03, hall + y + .03, .07, '#c3c9ca'); leaves(k.b, [c + .25 * TURN, face(c) + .25], hall, TURN, { pairs: 2, w: .96, h: 2.03, gap: .3, note: g === 7 }) }
     else { put(c, .12, 3.8, hall + .55, hall + 1.9, .08, '#32454a'); for (const s of [-1.9, -.63, .63, 1.9]) put(c + s, .17, .05, hall + .55, hall + 1.9, .05, '#aeb5b6'); for (const y of [.55, 1.9]) put(c, .17, 3.8, hall + y - .03, hall + y + .03, .05, '#aeb5b6'); if (g % 3 === 0) for (let i = 1; i < 15; i++) put(c - 1.9 + i * .253, .2, .025, hall + .55, hall + 1.9, .03, '#8d9495') }
   }
   // 처마: 앞끝에서 벽 쪽으로 둥글게 말려 들어간다

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Point } from './campus'
+import { leaves, mainCellar } from './entry'
 import { PLAZA, slab, SUNKEN } from './works'
 import type { Kit, Yard } from './yards'
 
@@ -86,7 +87,7 @@ export function humanStudent(k: Kit) {
     k.blocks.push({ ring: [[x1, z - r], [x0, z - r], [x0, z + r], [x1, z + r]], top: y + r, bottom: y - r })
     for (const x of [-288.6, -294.2]) { const g = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.45, .45, y - r - g + .5, 20).translate(x, (y - r + g + .3) / 2, z), '#c4c1b9'); k.solid(x, z, .8, .8, 0, y - r, g - 1) } }
   // 통로 아래 노란 줄 과속방지턱
-  for (let i = 0; i < 11; i++) { const x = -289.4 - i * .56, a: Point = [x, 279.4], c: Point = [x - .7, 277.1], y = (p: Point) => k.y(...p); k.b.add(slab(a, c, .57, [y(a) - .3, y(c) - .3], [y(a) + .05, y(c) + .05]), i % 2 ? '#e4e4de' : '#d8a637') }
+  for (let i = 0; i < 9; i++) { const x = -289.4 - i * .56, a: Point = [x, 279.4], c: Point = [x - .7, 277.1], y = (p: Point) => k.y(...p); k.b.add(slab(a, c, .57, [y(a) - .3, y(c) - .3], [y(a) + .05, y(c) + .05]), i % 2 ? '#e4e4de' : '#d8a637') }
 
   // 종합관 동쪽 끝: 초록 둥근 지붕, 콘크리트 단, 지하로 내려가는 자리의 낮은 담
   { const x0 = -298.3, x1 = -295.2, z0 = 278.6, z1 = 286.6, low = 10.3, high = 12.9, n = 8, at = (i: number): [number, number] => { const a = i / n * Math.PI / 2; return [x0 + (x1 - x0) * Math.sin(a), h(low + (high - low) * Math.cos(a))] }
@@ -94,12 +95,12 @@ export function humanStudent(k: Kit) {
     for (let j = 0; j <= 7; j++) for (let i = 0; i < n; i++) { const [xa, ya] = at(i), [xc, yc] = at(i + 1), z = z0 + (z1 - z0) * j / 7; k.b.add(slab([xa, z], [xc, z], .06, [ya - .05, yc - .05], [ya + .04, yc + .04]), '#c9d3d1') }
     k.b.box(.1, .12, z1 - z0, x1, h(low), (z0 + z1) / 2, '#aebbb9'); for (const z of [279.4, 283.4, 286.2]) k.b.box(.13, low - lane + .4, .13, x1, h((low + lane - .4) / 2), z, '#dfe6e6'); const pad: Point[] = [[x0 - .4, 283], [-294.9, 283], [-294.9, 287], [x0 - .4, 287]], step: Point[] = [[x0 - .4, 283], [-294.4, 283], [-294.4, 287.5], [x0 - .4, 287.5]]
     for (const [ring, y] of [[step, yard + .3], [pad, yard + .56]] as const) { k.b.volume(ring, h(yard - 1), h(y), '#b4b3a9'); k.blocks.push({ ring, top: h(y), bottom: h(yard - 1) }); k.deck(ring, () => h(y)) }
-    k.lean([-295.2, 283], [-295.2, 278.4], .3, h(lane + .95), h(lane + 1.05), '#c9c6b8', undefined, { from: h(lane - .6) }); k.b.volume([[x0 - .3, 278.6], [-295.4, 278.6], [-295.4, 282.9], [x0 - .3, 282.9]], h(lane - .6), h(lane + .14), dark); k.blocks.push({ ring: [[x0 - .3, 278.4], [-295.1, 278.4], [-295.1, 282.95], [x0 - .3, 282.95]], top: h(lane + 1), bottom: h(lane - 1) }) }
+    mainCellar(k, h, lane, yard + .56) }
 
   // 종합관 동쪽 문: 흰 기둥 사이 유리문, 얇은 차양, 창살 창, 살구색 띠. 앞은 낮은 돌계단 세 단. 2025년 거리뷰, 높이는 문 크기로 어림
   { const F = yard + .65, face = (x: number) => 287.7 - .0458 * (x + 298.1), c = -301.2, put = (x: number, d: number, w: number, y0: number, y1: number, t: number, tone: string) => k.b.box(w, h(F + y1) - h(F + y0), t, x + d * .0458, h(F + (y0 + y1) / 2), face(x) + d, tone, .0458)
     put(c, -1.15, 5, -1.6, 7.5, .2, '#c3c3be'); put(c, -.4, 5, 3.8, 3.95, 1.5, '#8f928f'); put(c, -.35, 4.4, -1.6, 0, 1.7, '#b4b3a9'); for (const x of [-303.75, -298.6]) { put(x, -.15, .9, -1.6, 3.95, 2.1, '#dbdad6'); k.blocks.push({ ring: [[x - .4, face(x)], [x + .4, face(x)], [x + .4, face(x) + .95], [x - .4, face(x) + .95]], top: h(F + 3.9), bottom: h(F - 1.6) }) }
-    put(c, -0.98, 2.9, 0, 2.45, .08, '#33454a'); put(c, -0.95, 2.9, .04, .72, .08, '#4a6167'); for (const m of [-1.45, -.8, 0, .8, 1.45]) put(c + m, -0.92, .07, 0, 2.45, .1, '#8f999b'); for (const y of [.04, .72, 1.95, 2.42]) put(c, -0.92, 2.9, y - .03, y + .03, .1, '#8f999b'); for (const [m, w] of [[-.42, .3], [.3, .2], [1.1, .3]]) put(c + m, -0.87, w, 1.2, 1.62, .02, '#eef0ec')
+    put(c, -0.98, 2.9, 0, 2.45, .08, '#33454a'); put(c, -0.95, 2.9, .04, .72, .08, '#4a6167'); for (const m of [-1.45, -.8, 0, .8, 1.45]) put(c + m, -0.92, .07, 0, 2.45, .1, '#8f999b'); for (const y of [.04, .72, 1.95, 2.42]) put(c, -0.92, 2.9, y - .03, y + .03, .1, '#8f999b'); leaves(k.b, [c - .0408, face(c) - .89], h(F), .0458, { w: .8, h: 1.95, panel: '#4a6167' })
     put(c, .4, 6.4, 2.74, 2.96, 2, '#a9b6bf'); put(c, -0.97, 2.8, 3.1, 3.75, .08, '#3c484b'); for (let i = 0; i <= 14; i++) put(c - 1.4 + i * .2, -0.90, .03, 3.1, 3.75, .03, '#aeb4b2'); put(c, -0.90, 2.9, 3.06, 3.12, .06, '#aeb4b2'); put(c, .42, 6.2, 3.95, 5.35, 1.1, '#d9cfb3')
     for (let i = 0; i < 3; i++) { const o = (2 - i) * .34, y = h(F - (2 - i) * .15), ring: Point[] = [[-303.3 - o * .5, face(-303) + .2], [-297.4 + o, face(-297.4) - .1], [-297.4 + o, face(-297.4) + 1.6 + o], [-303.3 - o * .5, face(-303.3) + 1.6 + o]]; k.b.volume(ring, h(F - 2), y - .03, i % 2 ? '#b2b6b0' : '#a8aca6'); k.b.volume(ring, y - .03, y, i === 2 ? '#b7ab95' : '#c3c7c1'); k.blocks.push({ ring, top: y, bottom: h(F - 2) }); k.deck(ring, () => y) } }
 }

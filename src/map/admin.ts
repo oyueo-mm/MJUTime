@@ -5,6 +5,7 @@ import { Sheets } from './library'
 import { laid } from './paint'
 import { plate } from './plate'
 import { PLAZA, slab } from './works'
+import { leaves } from './entry'
 import type { Kit } from './yards'
 
 /** 행정동 앞길 높이. 큰길 보도보다 2.6m쯤 높다. 거리뷰 아홉 자리에서 같은 점을 재서 맞췄다(오차 10~30cm). 북쪽 마당은 탐방 영상과 항공사진을 보고 어림 */
@@ -45,7 +46,7 @@ export function adminFront(b: Builder, L: number) {
       const f0 = i === 9 ? .1 : 0, f1 = i === 9 ? 1 : .9, front = out(COLS, -DEEP + 1.4), lit = out(COLS, -DEEP + 1.44), mat = out(COLS, -.5), tip = i === 9 ? f0 : f1 // 유리 상자가 벽에서 1.4m쯤 나온다. 깊이는 어림
       seg(inner, i, .12, .15, 3.05, DARK); seg(front, i, .06, .15, 3.05, '#34464a', f0, f1); { const a = mix(recess[i], recess[i + 1], tip), c = mix(front[i], front[i + 1], tip); b.add(slab(a, c, .06, [L + .15, L + .15], [L + 3.05, L + 3.05]), '#34464a'); for (const y of [.17, 2.2, 3.02]) b.add(slab(a, c, .1, [L + y - .04, L + y - .04], [L + y + .04, L + y + .04]), '#a6adae') }
       for (const f of [0, .25, .5, .75, 1]) { const g = f0 + (f1 - f0) * f; seg(lit, i, .1, .15, 3.07, '#a6adae', Math.max(0, g - .008), Math.min(1, g + .008)) } for (const y of [2.2, 3.02]) seg(lit, i, .1, y - .05, y + .05, '#a6adae', f0, f1); seg(mat, i, .9, .15, .17, '#666c74', .02, .98); for (let k = 0; k < 9; k++) seg(mat, i, .9, .17, .178, k % 4 ? '#7d8590' : '#8d5a5d', .04 + k * .115, .055 + k * .115)
-      seg(out(COLS, -1.5), i, 1.7, 3.08, 3.3, '#6b7678', i === 9 ? .1 : 0, i === 9 ? 1 : .9); const e = i === 9 ? .1 : .885; for (const d of [-2.1]) seg(out(COLS, d), i, .16, .15, 3.3, '#3a4143', e, e + .03)
+      seg(out(COLS, -1.5), i, 1.7, 3.08, 3.3, '#6b7678', i === 9 ? .1 : 0, i === 9 ? 1 : .9); { const p = out(COLS, -DEEP + 1.5), a = mix(p[i], p[i + 1], .5); leaves(b, a, L + .16, turn(p[i], p[i + 1]) + Math.PI, { pairs: 1, w: i === 9 ? 1.1 : .95, h: 2.02 }) } const e = i === 9 ? .1 : .885; for (const d of [-2.1]) seg(out(COLS, d), i, .16, .15, 3.3, '#3a4143', e, e + .03)
     } else {
       seg(inner, i, .1, .15, 1.05, PANEL, m0 - .02, m1 + .02); seg(inner, i, .1, 1.05, 3, '#4b5a5a', m0, m1); seg(glass, i, .08, 1.45, 2.35, '#64756f', m0 + .02, m1 - .02)
       for (let y = 1.1; y < 3; y += .19) seg(bar, i, .03, y, y + .035, '#2f3537', m0, m1); for (let k = 0; k <= 3; k++) { const f = m0 + (m1 - m0) * k / 3; seg(bar, i, .06, 1.05, 3.02, FRAME, f - .006, f + .006) } for (const y of [1.05, 3]) seg(bar, i, .08, y - .04, y + .04, FRAME, m0, m1)
@@ -135,6 +136,7 @@ export function humanAdmin(k: Kit) {
   // 편의점 간판, 은색 탁자와 의자, 옆문 경사판
   { const sx = -216.4, z = 274.84, y = D + 3.17; k.sign('7-ELEVEN', sx, z, 0, .4, Math.PI, '#ffffff', undefined, y); for (const e of [-1.35, 1.35]) for (const [d, tone] of [[.13, '#f08a24'], [0, '#1f9d57'], [-.13, '#d8322f']] as const) b.box(.52, .09, .05, sx + e, y + d, z, tone) }
   for (const [x, z] of [[-219, 270.8], [-216.2, 272.4], [-219, 273.6]]) { b.add(new THREE.CylinderGeometry(.34, .34, .03, 18).translate(x, D + .72, z), '#c9cdce'); b.box(.06, .7, .06, x, D + .36, z, '#a9aeb0'); b.add(new THREE.CylinderGeometry(.24, .26, .03, 12).translate(x, D + .03, z), '#a9aeb0'); k.solid(x, z, .5, .5, 0, D + .74, D - 1); for (const a of [.7, 3.6]) { const px = x + Math.sin(a) * .62, pz = z + Math.cos(a) * .62; b.box(.4, .04, .4, px, D + .44, pz, '#bfc4c6', a); b.box(.4, .36, .04, px + Math.sin(a) * .2, D + .66, pz + Math.cos(a) * .2, '#bfc4c6', a); for (const e of [-.16, .16]) b.box(.03, .44, .03, px + e, D + .22, pz, '#a9aeb0', a) } }
+  leaves(b, [-213.52, 277.4], D, Math.PI / 2, { w: .78, h: 2.1, frame: '#3a3f42', mat: false })
   b.add(slab([-213.9, 277.4], [-212.5, 277.4], 1.6, [G - .3, G - .3], [D, G + .03]), '#4a4038'); k.deck(rect(-213.9, 276.6, -212.5, 278.2), x => D + (G + .03 - D) * (x + 213.9) / 1.4)
   // 화강석 화단
   { const ring: Point[] = [[-223.9, 266.4], [-221.4, 266], [-221.4, 283], [-227.2, 283], [-225.3, 271]], y = Math.max(...ring.map(p => walk(...p))) + .62; b.volume(ring, y - 3, y, '#d3cfc4'); b.volume([[-223.6, 266.8], [-221.75, 266.45], [-221.75, 282.6], [-226.8, 282.6], [-224.95, 271]], y, y + .05, '#5f5138'); for (let i = 0; i < ring.length; i++) b.add(slab(ring[i], ring[(i + 1) % ring.length], .4, [y, y], [y + .08, y + .08]), '#dedacf'); k.blocks.push({ ring, top: y + .05, bottom: y - 3 }); k.deck(ring, () => y + .05) }
@@ -144,7 +146,7 @@ export function humanAdmin(k: Kit) {
     for (let i = 0; i < 3; i++) { const a = x + i * 2.1, px = x + Math.sin(a) * .95, pz = z + Math.cos(a) * .95; b.box(.4, .05, .4, px, y + .45, pz, '#3b3f42', a); b.box(.4, .4, .05, px + Math.sin(a) * .2, y + .68, pz + Math.cos(a) * .2, '#3b3f42', a); for (const e of [-.16, .16]) b.box(.04, .45, .04, px + e, y + .22, pz, '#2c3033', a) }
   }
   // 북쪽 현관: 하얀 차양 아래 유리문
-  { const y = walk(-208.6, 284.6); b.box(9.4, .5, 2.4, -208.3, y + 3, 285.2, '#efeeea', .0546); b.box(7.4, 2.75, .14, -209, y + 1.38, 285.88, '#5a7170', .0546); for (let i = 0; i <= 6; i++) b.box(.08, 2.75, .1, -212.6 + i * 1.2, y + 1.38, 285.99 - i * .0656, '#dfe3e2', .0546); b.box(7.4, .08, .1, -209, y + 2.2, 285.8, '#dfe3e2', .0546); b.box(.55, 1.7, .06, -205, y + .9, 284.4, '#f1f3f5', .1); b.box(.35, .35, .07, -205, y + 1.35, 284.4, '#2c4a86', .1) }
+  { const y = walk(-208.6, 284.6); b.box(9.4, .5, 2.4, -208.3, y + 3, 285.2, '#efeeea', .0546); b.box(7.4, 2.75, .14, -209, y + 1.38, 285.88, '#5a7170', .0546); for (let i = 0; i <= 6; i++) b.box(.08, 2.75, .1, -212.6 + i * 1.2, y + 1.38, 285.99 - i * .0656, '#dfe3e2', .0546); b.box(7.4, .08, .1, -209, y + 2.2, 285.8, '#dfe3e2', .0546); leaves(b, [-209.08, 285.72], y, Math.PI + .0546, { pairs: 2, w: 1.1, h: 2.12, gap: .2 }); b.box(.55, 1.7, .06, -205, y + .9, 284.4, '#f1f3f5', .1); b.box(.35, .35, .07, -205, y + 1.35, 284.4, '#2c4a86', .1) }
   k.wall([[-197.2, 279.4], [-191.2, 274.3]], .5, '#cfcbc0', { cap: '#dedacf', thick: .7 })
   // 찻길 막는 검은 기둥
   for (const p of [[-213.5, 257.6], [-213.5, 259.4], [-213.5, 261.2], [-213.5, 263], [-213.5, 264.8], [-215.6, 265.9], [-217.5, 265.9], [-219.4, 265.8]] as Point[]) { const y = walk(...p); b.box(.48, .46, .48, p[0], y + .23, p[1], '#26282a'); k.solid(...p, .48, .48, 0, y + .46, y - 1) }

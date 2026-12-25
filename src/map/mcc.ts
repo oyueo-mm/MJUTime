@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Builder } from './builder'
+import { leaves } from './entry'
 import type { Deck, Solid } from './buildings'
 import type { Point } from './campus'
 import { tiled } from './floor'
@@ -59,7 +60,7 @@ export function buildEastFace(b: Builder, porch: number, field: number) {
   fins(b, [X, 339.8], [X, 358.4], porch, under, 'side', core, { skip: [[2.3, 8.2]], phase: 1, drop: .3 }); for (const [z0, z1] of [[339.8, 342.2], [347.8, 358.4]]) b.box(.42, .05, z1 - z0, X + .3, porch + .035, (z0 + z1) / 2, '#8b8780') // 벽 밑 자갈 띠
   b.volume([[X - .3, 339.8], [-259, 339.8], [-258.9, 361], [-261.2, 364.3], [-264.5, 361.3]], field - .6, field - .06, '#cfcabe'); for (const [x, z] of [[-259.8, 343], [-259.8, 350], [-259.8, 356.6]]) b.add(new THREE.CylinderGeometry(.13, .13, .03, 14).translate(x, field - .61, z), '#f0eee2')
   // 앞으로 나온 문간
-  { const y1 = porch + 3.1, w = '#5f676b', x0 = X, x1 = X + 1.5; for (const z of [door - 2.6, door + 2.6]) b.box(x1 - x0, y1 - porch, .3, (x0 + x1) / 2, (porch + y1) / 2, z, w); b.box(x1 - x0, .4, 5.5, (x0 + x1) / 2, y1 - .2, door, w); b.box(.08, 2.7, 4.9, X + .3, porch + 1.35, door, '#5f868c'); for (let i = 0; i <= 4; i++) b.box(.12, 2.7, .08, X + .34, porch + 1.35, door - 2.45 + i * 1.225, '#b9c0c1'); b.box(.12, .07, 4.9, X + .34, porch + 2.15, door, '#b9c0c1') }
+  { const y1 = porch + 3.1, w = '#5f676b', x0 = X, x1 = X + 1.5; for (const z of [door - 2.6, door + 2.6]) b.box(x1 - x0, y1 - porch, .3, (x0 + x1) / 2, (porch + y1) / 2, z, w); b.box(x1 - x0, .4, 5.5, (x0 + x1) / 2, y1 - .2, door, w); b.box(.08, 2.7, 4.9, X + .3, porch + 1.35, door, '#5f868c'); for (let i = 0; i <= 4; i++) b.box(.12, 2.7, .08, X + .34, porch + 1.35, door - 2.45 + i * 1.225, '#b9c0c1'); b.box(.12, .07, 4.9, X + .34, porch + 2.15, door, '#b9c0c1'); leaves(b, [X + .41, door], porch, Math.PI / 2, { pairs: 2, w: 1.08, h: 2.12, gap: .28 }) }
   // 편의점
   { const p: Point = [X, 358.4], q: Point = [X, 361.3], r: Point = [-263.4, 363.8]; for (const [a, c, n] of [[p, q, 4], [q, r, 4]] as [Point, Point, number][]) { b.add(slab(a, c, .1, [porch, porch], [under, under]), '#3d6167'); for (let i = 0; i <= n; i++) b.box(.1, under - porch, .1, a[0] + (c[0] - a[0]) * i / n + .05, (porch + under) / 2, a[1] + (c[1] - a[1]) * i / n + .03, '#b4bbbd') }
     b.box(.18, .5, 2.7, X + .14, porch + 3.5, 359.85, '#30363a') }

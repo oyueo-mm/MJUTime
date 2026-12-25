@@ -53,15 +53,29 @@ export function gym({ b, group, rings, solids, foot, wall, no }: Tools): Built {
   { const lo = at(.95), hi = at(.13), v: number[] = []; for (const i of all) { const j = (i + 1) % 8; v.push(lo[i][0], h(15.45), lo[i][1], hi[j][0], h(19), hi[j][1], lo[j][0], h(15.45), lo[j][1], lo[i][0], h(15.45), lo[i][1], hi[i][0], h(19), hi[i][1], hi[j][0], h(19), hi[j][1]) } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); if (g.getAttribute('normal').getY(0) < 0) { for (let i = 0; i < v.length; i += 9) for (let q = 0; q < 3; q++) [v[i + 3 + q], v[i + 6 + q]] = [v[i + 6 + q], v[i + 3 + q]]; g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals() } b.add(g, '#84938a') }
   b.add(new THREE.CylinderGeometry(5, 5, 1.6, 8).translate(C[0], h(19.4), C[1]), '#55605c'); b.add(new THREE.CylinderGeometry(4.6, 5.3, .5, 8).translate(C[0], h(20.4), C[1]), '#84938a')
 
-  // 북서쪽 현관: 검은 틀에 맑은 유리를 끼운 상자 셋. 가운데는 은빛 손잡이 문 네 짝
-  { const s = side(ring[0], ring[1], C, G), f0 = foot(s.at(12, -3)) - G, top = f0 + 3.05
-    for (const [q, [m0, m1]] of ([[1.7, 8.9], [10.8, 17.1], [18.7, 24.3]] as const).entries()) { const out = -1.7, back = 2.4, n = q === 1 ? 5 : 6
-      s.box(b, m0 - .1, m1 + .1, top - .55, top, out - .15, back, DARK); s.box(b, m0, m1, f0 - .4, f0 + .06, out, back, '#55595a'); s.box(b, m0 + .1, m1 - .1, f0, top - .5, .9, 1, '#3d4646')
-      s.box(b, m0 + .06, m1 - .06, f0 + .06, top - .5, out + .05, out + .09, 'glass#8fa5a3'); for (const m of [m0, m1]) { s.box(b, m - .03, m + .03, f0 + .06, top - .5, out + .1, .9, 'glass#8fa5a3'); for (const k of [out + .08, -.3, .9]) s.box(b, m - .09, m + .09, f0, top - .4, k - .09, k + .09, DARK); s.box(b, m - .06, m + .06, f0 + .85, f0 + .93, out, .9, DARK) }
-      for (let i = 1; i < n; i++) { const m = m0 + (m1 - m0) * i / n; s.box(b, m - .05, m + .05, f0, top - .5, out - .02, out + .12, DARK) } if (q !== 1) s.box(b, m0, m1, f0 + .85, f0 + .93, out - .02, out + .12, DARK); s.box(b, m0, m1, f0, f0 + .16, out - .03, out + .12, DARK)
-      if (q === 1) for (const m of [12.75, 13.1, 14.9, 15.25]) s.box(fine, m - .02, m + .02, f0 + .5, f0 + 1.75, out - .09, out - .05, '#d9dcda')
-      else for (const [m, v, w, t] of [[m0 + 2.2, 1.3, .3, .42], [m0 + 2.7, 1.2, .5, .4], [m0 + 3.6, 1.35, .3, .42], [m1 - .9, 1.25, .42, .6]]) s.box(fine, m - w / 2, m + w / 2, f0 + v, f0 + v + t, out - .02, out + .04, '#eef0ec')
-      solids.push({ ring: s.quad(m0, m1, out, back), top: h(top) }) } }
+  // 북서쪽 현관: 기둥 사이를 막은 짙은 유리벽에 검은 틀의 유리 상자 셋이 붙어 나온다. 2025년 거리뷰 세 자리로 쟀다
+  { const s = side(ring[0], ring[1], C, G), f0 = foot(s.at(12, -3)) - G, top = f0 + 3.05, out = -1.7, back = .72, eave = f0 + 3.35, dark = 'glass#46545a', frost = '#8d9d9a', mid = f0 + .9
+    // 유리벽과 그 위 타일 띠
+    s.box(b, .3, s.long - .3, f0 - 1, f0 + .1, back, back + .3, '#6b6a62'); s.box(b, .3, s.long - .3, f0 + .1, eave, back + .04, back + .24, dark); s.box(b, .3, s.long - .3, eave, 4.55, back - .05, back + .3, TILE); s.box(b, .3, s.long - .3, eave - .1, eave, back - .06, back + .28, DARK); s.box(b, .3, s.long - .3, f0 + 1.02, f0 + 1.1, back - .02, back + .06, DARK)
+    for (let m = .5; m < s.long - .3; m += 1.24) s.box(b, m - .04, m + .04, f0, eave, back - .03, back + .06, DARK); solids.push({ ring: s.quad(.3, s.long - .3, back, back + 1.6), top: h(4.5) })
+    for (const h1 of [.33, .66]) s.box(fine, .3, s.long - .3, eave + h1, eave + h1 + .02, back - .062, back - .05, JOINT)
+    /** 유리 한 칸: 아래는 뿌연 유리. 틀, 유리, 붙임종이를 서로 다른 깊이에 둔다 */
+    const pane = (m0: number, m1: number, leaf: boolean) => { const e = leaf ? .07 : .04, lo = f0 + .16, hi = top - .55; s.box(b, m0 + e, m1 - e, mid + .05, hi - e, out + .08, out + .11, dark); s.box(b, m0 + e, m1 - e, lo + e, mid - .05, out + .08, out + .11, frost); s.box(b, m0, m1, mid - .05, mid + .05, out + .02, out + .13, DARK); s.box(b, m0, m1, lo - .02, lo + e, out + .02, out + .13, DARK); s.box(b, m0, m1, hi - e, hi, out + .02, out + .13, DARK); for (const [a, c] of [[m0, m0 + e], [m1 - e, m1]]) s.box(b, a, c, lo, hi, out + .02, out + .13, DARK) }
+    const grip = (m: number) => { s.box(fine, m - .02, m + .02, f0 + .55, f0 + 1.75, out - .07, out - .03, '#d9dcda'); for (const v of [.7, 1.6]) s.box(fine, m - .015, m + .015, f0 + v, f0 + v + .03, out - .04, out + .04, '#d9dcda') }
+    const paper = (m: number, v: number, w: number, t: number, tone = '#eef0ec') => { s.box(fine, m - w / 2, m + w / 2, f0 + v, f0 + v + t, out + .05, out + .062, tone); if (tone !== '#eef0ec') s.box(fine, m - w * .34, m + w * .34, f0 + v + t * .3, f0 + v + t * .72, out + .042, out + .05, '#e8eeea') }
+    // 칸 너비의 몫: 1은 붙박이, 0은 문짝, -1은 안으로 열린 문
+    for (const [m0, m1, cells] of [[1.9, 8.9, [1.3, 0, 0, 1, 0, 0, 1.3]], [11.5, 18.2, [1.25, 0, 0, 0, 0, 1.25]], [20.5, 26.9, [1.25, 0, 0, -1, 0, 1.3]]] as [number, number, number[]][]) {
+      s.box(b, m0 - .06, m1 + .06, top - .55, top, out - .12, back + .1, DARK); s.box(b, m0 - .06, m1 + .06, top - .3, top - .28, out - .13, out - .11, '#3c4144'); s.box(b, m0, m1, f0 - .5, f0 + .05, out, back + .1, '#6f706c'); for (const m of [m0, m1]) { s.box(b, m - .14, m + .14, f0 - .3, top - .5, out - .08, out + .2, DARK); const e = m === m0 ? 1 : -1; s.box(b, m - .02 + e * .02, m + .02 + e * .02, mid, top - .55, out + .2, back, dark); s.box(b, m - .02 + e * .02, m + .02 + e * .02, f0 + .1, mid, out + .2, back, frost); s.box(b, m - .05, m + .05, mid - .05, mid + .05, out + .2, back, DARK); s.box(b, m - .05, m + .05, f0 - .1, f0 + .16, out + .2, back, DARK); s.box(b, m - .05, m + .05, f0, top - .5, (out + back) / 2, (out + back) / 2 + .09, DARK) }
+      s.box(b, m0 + .1, m1 - .1, f0 - .1, f0 + .15, out + .01, out + .14, DARK); const unit = (m1 - m0 - .28) / cells.reduce((n, c) => n + (c > 0 ? c : 1), 0); let m = m0 + .14, pair = 0
+      for (const c of cells) { const w = unit * (c > 0 ? c : 1)
+        if (c < 0) { s.box(b, m, m + w, f0 + .1, top - .55, .2, .3, '#1a1f21'); s.box(b, m, m + .05, f0 + .1, top - .55, out + .1, .2, '#2a3032'); s.box(b, m + .02, m + .07, f0 + .16, top - .62, out - .82, out + .02, dark); for (const [a, d, r, t] of [[f0 + .14, f0 + .24, -.86, .04], [top - .68, top - .58, -.86, .04], [mid - .05, mid + .05, -.86, .04], [f0 + .14, top - .58, -.86, -.78], [f0 + .14, top - .58, -.04, .04]]) s.box(b, m, m + .09, a, d, out + r, out + t, DARK); solids.push({ ring: s.quad(m, m + .1, out - .86, out), top: h(top) }) }
+        else { pane(m, m + w, c === 0); if (c === 0) { grip(pair % 2 ? m + .16 : m + w - .16); pair++ } }
+        const x = m + w / 2; if (m0 > 20) { if (c === 1.25) { paper(x - .3, 1.3, .34, .46, '#3c8f62'); paper(x + .24, 1.34, .22, .31) } else if (c === 1.3) { paper(x - .24, 1.45, .3, .42, '#2f62a8'); paper(x + .28, 1.25, .34, .5, '#3c8f62') } else if (c === 0) { paper(x, 1.32, .22, .3); if (m < m0 + 3) paper(x, 1.08, .34, .2) } } else if (m0 < 5 && c === 1.3) { paper(x - .2, 1.3, .3, .42); paper(x + .25, 1.34, .22, .31) }
+        m += w }
+      solids.push({ ring: s.quad(m0 - .1, m1 + .1, out, back), top: h(top) })
+    }
+    // 오른쪽 상자 앞에 놓인 종이 상자
+    s.box(fine, 25.7, 26.05, f0 - .05, f0 + .62, out - .62, out - .3, '#b08d62') }
   { const p = at(1.031)[1], q = at(1.031)[2], f = .085, m: Point = [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f], n = side(p, q, C).n; no(m, h(11.25), -n[0], -n[1], '#24468f', 2.3) }
   close(); solids.push({ ring: at(1.04), top: h(14.3), bottom: h(4.5) }, { ring: at(.94), top: h(4.7) }); return { base: y, top: h(20.6), roof: h(14.3) }
 }
