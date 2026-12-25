@@ -98,7 +98,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(paint, 2)); g.computeVertexNormals(); const lid = new THREE.Mesh(g, landMaterial); lid.receiveShadow = true; lid.userData.ground = true; scene.add(lid)
     const up = landGeometry.getAttribute('normal'); for (const [x0, x1, z0, z1] of yard.lids) ground.around([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], .2, k => up.setXYZ(k, 0, 1, 0)) // 판 자리의 비탈 그늘이 둘레로 번지지 않게
   }
-  const trees = new Trees(campus, data, street, ground, outlines, built, light, level), { bulbs, poles } = lampMeshes(lamps, ground)
+  const trees = new Trees(campus, data, street, ground, outlines, built, light, level, yard.plants), { bulbs, poles } = lampMeshes(lamps, ground)
   const cars = parkCars(campus, data, ground, built, (x, z) => campus === 'nature' && YARDS.nature.clear.some(ring => inRing(x, z, ring))); if (cars) scene.add(cars.near, cars.far)
   trees.group.name = 'trees'; scene.add(trees.group, bulbs, poles, ...furnish(campus, data, street, ground, (x, z) => built(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))))
 

@@ -3,7 +3,7 @@ import { Builder } from './builder'
 import type { CampusId, Point } from './campus'
 import { paving } from './paint'
 import { plate } from './plate'
-import type { Kind } from './trees'
+import type { Kind, Plant } from './trees'
 import { humanPark, PARK_FLOORS, PARK_LINES, PARK_TREES } from './park'
 import { BEHIND_FLOORS, BEHIND_HEDGES, BEHIND_LINES, BEHIND_TREES, humanBehind } from './behind'
 import { humanRamp, RAMP_FLOORS, RAMP_LINES } from './ramp'
@@ -52,7 +52,7 @@ export interface Yard {
 }
 /** 광장과 길가에 놓는 것들. 자리와 크기는 거리뷰를 보고 어림. */
 export class Kit {
-  readonly b = new Builder(); readonly out: THREE.Object3D[] = []; readonly blocks: Block[] = []; readonly lids: number[][] = []
+  readonly b = new Builder(); readonly out: THREE.Object3D[] = []; readonly blocks: Block[] = []; readonly lids: number[][] = []; readonly plants: Plant[] = []
   /** y는 바닥(마당과 계단까지), soil은 맨땅 높이 */
   constructor(readonly y: Level, readonly deck: (ring: Point[], at: Level) => void, readonly soil: Level) {}
   /** 땅보다 높은 마당. 위를 걷는다 */
@@ -102,6 +102,8 @@ export class Kit {
   bench(x: number, z: number, yaw = 0, tone = '#a8754b') { const y = this.y(x, z), s = Math.sin(yaw), c = Math.cos(yaw), at = (a: number, d: number): Point => [x + a * c + d * s, z - a * s + d * c]; for (const d of [-.16, 0, .16]) { const [px, pz] = at(0, d); this.b.box(1.8, .05, .13, px, y + .45, pz, tone, yaw) } for (const h of [.65, .82]) { const [px, pz] = at(0, -.27); this.b.box(1.8, .12, .04, px, y + h, pz, tone, yaw) } for (const a of [-.75, .75]) { const [px, pz] = at(a, 0); this.b.box(.06, .45, .5, px, y + .22, pz, '#3b4145', yaw); const [qx, qz] = at(a, -.26); this.b.box(.06, .5, .05, qx, y + .66, qz, '#3b4145', yaw) } this.solid(x, z, 1.8, .55, yaw, y + .47, y - .5) }
   /** 흰 야외 탁자와 의자 */
   table(x: number, z: number, turn = 0) { const y = this.y(x, z); this.b.add(new THREE.CylinderGeometry(.42, .42, .04, 16).translate(x, y + .72, z), '#eceeec'); this.b.box(.06, .72, .06, x, y + .36, z, '#c9cdcc'); this.b.add(new THREE.CylinderGeometry(.24, .26, .03, 12).translate(x, y + .02, z), '#c9cdcc'); for (let i = 0; i < 3; i++) { const a = turn + i * 2.1, px = x + Math.sin(a) * .85, pz = z + Math.cos(a) * .85; const cy = Math.max(y - .35, Math.min(y + .35, this.y(px, pz))); this.b.box(.44, .05, .44, px, cy + .44, pz, '#e8ebe9', a); this.b.box(.44, .42, .04, px + Math.sin(a) * .22, cy + .7, pz + Math.cos(a) * .22, '#e8ebe9', a); for (const [u, v] of [[-.18, -.18], [.18, -.18], [-.18, .18], [.18, .18]]) this.b.box(.03, .44, .03, px + u, cy + .22, pz + v, '#b9bfbe') } }
+  /** 잎 달린 나무나 떨기를 준 높이에 심는다. 떨기(4)는 크기 1에 폭 1.9m */
+  grow(x: number, y: number, z: number, kind: Kind, s: number) { this.plants.push([x, y, z, kind, s]) }
   /** 네모 화분틀 */
   planter(x: number, z: number, w: number, d: number, h = .45, color = '#4d5053', yaw = 0) { this.box(x, z, w, h, d, color, yaw, 0, true); this.box(x, z, w - .35, .06, d - .35, '#6d5a43', yaw, h) }
   /** 세 갈래 가로등. 깃발을 달 수 있다 */
@@ -240,5 +242,5 @@ export const YARDS: Record<CampusId, Yard> = {
 /** 광장 짓기. y는 계단과 옥상까지 따진 높이, soil은 맨땅 높이(윗판 밑 천장은 보이므로 묻힌 면은 맨땅으로만 가린다) */
 export function furnishYards(campus: CampusId, y: Level, deck: (ring: Point[], at: Level) => void, soil: Level) {
   const kit = new Kit(y, deck, soil); YARDS[campus].build(kit)
-  const meshes = kit.b.finish(soil); [...meshes, ...kit.out].forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); return { objects: [...kit.out, ...meshes] as THREE.Object3D[], blocks: kit.blocks, lids: kit.lids }
+  const meshes = kit.b.finish(soil); [...meshes, ...kit.out].forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); return { objects: [...kit.out, ...meshes] as THREE.Object3D[], blocks: kit.blocks, lids: kit.lids, plants: kit.plants }
 }
