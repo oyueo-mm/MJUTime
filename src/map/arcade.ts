@@ -6,7 +6,7 @@ import type { Kind } from './trees'
 import { CORNER_SHRUBS } from './mcc'
 import { kangSeat } from './monument'
 import { A, face, N, U } from './shopfront'
-import { plate } from './plate'
+import { plate, raised } from './plate'
 import { slab } from './works'
 import type { Kit } from './yards'
 
@@ -58,7 +58,10 @@ export function buildArcade(b: Builder, h: { street: number; porch: number; fiel
   for (let i = 0; i < 6; i++) put(-4.7 + i * .68, -4.08 + i * .68, .08, .06, h.street, porch - 1.5, i % 2 ? '#8fc04a' : '#a4cf5c')
   // 간판. 이름은 2026년 7월 거리뷰에서 읽은 것
   const y = porch - .72, sign = (text: string, t: number, size: number, color: string, o = 1.12) => { const [x, z] = face(t, o), m = plate(text, size, color); m.position.set(x, y, z); m.rotation.y = turn; signs.push(m) }
-  put(1.7, 5.3, 1.06, .12, y - .26, y + .1, '#33383a'); sign('OLIVE', 4.5, .6, '#f4f5f2', 1.17); sign('YOUNG', 2.45, .6, '#f4f5f2', 1.17); { const [x, z] = face(3.5, 1.16); b.add(new THREE.TorusGeometry(.25, .085, 8, 22).scale(.85, 1.15, 1).rotateY(turn).translate(x, y + .02, z), '#8fc04a') } sign('다이소', 26.2, .8, '#d8232a'); put(27.7, 28.4, 1.08, .08, y - .32, y + .32, '#d8232a')
+  // 올리브영: 검은 받침대보다 글자가 위아래로 크고 앞으로 나와 있다
+  { const m = y - .06, word = (text: string, t: number, wide: number) => { const g = raised(text, .74, wide, '#f4f5f2', '#6d7274'), [x, z] = face(t, 1.27); g.position.set(x, m, z); g.rotation.y = turn; signs.push(g) }, ring = (r: number, thick: number, out: number, color: string) => { const [x, z] = face(3.5, out); b.add(new THREE.TorusGeometry(r, thick, 8, 24).scale(.86, 1.16, 1).rotateY(turn).translate(x, m, z), color) }
+    put(1.7, 5.3, 1.09, .14, m - .17, m + .17, '#33383a'); word('OLIVE', 4.52, 1.36); word('YOUNG', 2.48, 1.36); ring(.21, .085, 1.24, '#8fc04a') }
+  sign('다이소', 26.2, .8, '#d8232a'); put(27.7, 28.4, 1.08, .08, y - .32, y + .32, '#d8232a')
   put(33.3, 43, 1.06, .1, y - .19, y + .15, '#e0a52c'); put(34.7, 39.7, 1.12, .1, y - .26, y + .24, '#3b3d3f'); sign('e', 39.32, 1.05, '#f2b233', 1.2); sign('mart', 38.32, .74, '#f4f5f2', 1.2); sign('everyday', 36, .62, '#f2b233', 1.2)
   // 처마 밑 등: 하얀 판이 줄지어 있다(산책 영상 523초)
   for (let t = 20; t < 47; t += 1.7) put(t, t + .3, .5, .95, porch - 1.4, porch - 1.36, '#f1efe6')
@@ -71,8 +74,8 @@ export function buildArcade(b: Builder, h: { street: number; porch: number; fiel
 /** 앞길: 앉은 금빛 동상과 나무 바닥, 가게 앞 진열대, 자전거길 표지 */
 export function humanArcade(k: Kit) {
   const put = (t: number, o: number, w: number, h: number, d: number, up: number, color: string, spin = 0) => { const [x, z] = face(t, o), [gx, gz] = face(t, Math.max(o, 2)); k.b.box(w, h, d, x, k.y(gx, gz) + up + h / 2, z, color, yaw + spin) }
-  // 강경대 열사 동상 자리
-  { const [x, z] = face(38, 3.4); kangSeat(k, x, z, Math.max(...[34.4, 36.4, 38.4].flatMap(t => [2.4, 3.4, 4.4].map(o => k.y(...face(t, o))))) + .01, yaw + Math.PI) }
+  // 강경대 열사 동상 자리. 사진마다 의자가 가로수와 한 줄이고 나무 하나가 바로 뒤에 서 있어, 나무 줄(o 5)에 맞춘다
+  { const [x, z] = face(38.5, 5.1); kangSeat(k, x, z, Math.max(...[34.9, 36.9, 38.9].flatMap(t => [4.1, 5.1, 6.1].map(o => k.y(...face(t, o))))) + .01, yaw + Math.PI) }
   // 식료품점 앞 상자와 과일 진열대, 옆 가게 앞 받침
   const fruit = ['#c9482f', '#d99a2b', '#7da53b', '#d8c23a', '#b8372c']; for (let i = 0; i < 8; i++) { const t = 28.6 + i * .95; put(t, .75, .88, .5, .8, 0, i % 3 ? '#8c6a4a' : '#5d6b52'); put(t, .75, .8, .16, .7, .5, fruit[i * 3 % 5]) }
   for (let i = 0; i < 8; i++) for (let j = 0; j < 2 + i * 5 % 3; j++) put(41.2 + i * .72, .7, .66, .34, .6, j * .35, ['#b08a5f', '#a57f55', '#bb966b'][(i + j) % 3])

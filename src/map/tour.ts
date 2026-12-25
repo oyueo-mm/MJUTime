@@ -1,8 +1,8 @@
 import type { Point } from './campus'
 
-/** 코스와 찾기에서 장소를 보여 주는 자리.
+/** 장소를 보여 주는 자리.
  *  look: 보는 점 x, z, 거리, 어느 쪽에서 보는지(0 남, 90 동, 180 북), 내려보는 각, 보는 점의 땅 위 높이. 문이 있는 앞쪽에서 낮게 본다
- *  stand: 걸어서 도는 코스가 멈춰 서는 자리. face: 거기서 바라보는 점과 그 높이 */
+ *  stand: 길이 닿고 걷기를 시작하는 자리. face: 거기서 바라보는 점과 그 높이 */
 export interface View { look: [number, number, number, number, number, number]; stand: Point; face: [number, number, number] }
 export const VIEWS: Record<string, View> = {
   'h-gate': { look: [-222, 300, 85, 0, 12, 8], stand: [-229, 326], face: [-232, 277, 9] },
@@ -15,7 +15,7 @@ export const VIEWS: Record<string, View> = {
   'h-field': { look: [-309, 346, 95, 30, 24, 2], stand: [-280, 330], face: [-312, 348, 1] },
   'h-court': { look: [-319, 382, 60, 20, 26, 2], stand: [-319.5, 376], face: [-322, 386, 2] },
   'h-minju': { look: [-279, 288, 26, 60, 18, 2], stand: [-271, 291], face: [-280, 285, 2] },
-  'h-kang': { look: [-289, 397, 20, 50, 12, 1.4], stand: [-286.2, 393.9], face: [-289.1, 397.2, 1.2] },
+  'h-kang': { look: [-288.1, 398.8, 20, 50, 12, 1.4], stand: [-285.5, 397.9], face: [-288.2, 398.9, 1.3] },
   'h-pond': { look: [-150, 264, 36, 60, 24, 1], stand: [-146.3, 268.6], face: [-149.6, 264, -.6] },
   'h-stele': { look: [-270.5, 231.3, 18, 75, 16, 2], stand: [-265.8, 232.4], face: [-270.5, 231.3, 1.3] },
   'h-letters': { look: [-345, 432, 45, 10, 16, 2], stand: [-345, 453], face: [-345, 434, 1.6] },
