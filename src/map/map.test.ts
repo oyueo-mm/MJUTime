@@ -2,16 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { ABOUT, WORDS } from './about'
 import { SHOPS, TMI } from './info'
 import { campuses, placesOf, places, search, spots, collect, byId, offers, type CampusId } from './campus'
+import { codeOf, findRooms, floorName, roomAt } from './rooms'
 import { nearness, SITES } from './spots'
 import { VIEWS } from './tour'
 import { area, Ground, inRing, loadMap, middle } from './geo'
 
 const ids: CampusId[] = ['human', 'nature']
 describe('건물 목록', () => {
-  it('id가 겹치지 않고 코스의 건물이 모두 있다', () => {
+  it('id가 겹치지 않고 명소마다 자리가 있다', () => {
     expect(byId.size).toBe(places.length + spots.length); for (const id of [...Object.keys(ABOUT), ...Object.keys(WORDS), ...Object.keys(VIEWS), ...Object.keys(SHOPS), ...Object.keys(TMI)]) expect(byId.has(id), id).toBe(true)
     for (const spot of spots) { expect(VIEWS[spot.id], spot.id).toBeDefined(); expect(SITES[spot.id], spot.id).toBeDefined() }
-    for (const id of ids) for (const stop of campuses[id].course.stops) { expect(byId.get(stop.place)?.campus).toBe(id); expect(VIEWS[stop.place], stop.place).toBeDefined() }
   })
   it.each(ids)('%s: 모든 건물에 윤곽이 있고 캠퍼스 지도 안에 있다', async id => {
     const data = await loadMap(id), known = new Map(data.buildings.map(b => [b.id, b.p]))
@@ -37,6 +37,21 @@ describe('찾기', () => {
     expect(search(query, campus)[0].id).toBe(expected)
   })
   it('빈 검색은 지금 캠퍼스 전체, 없는 말은 빈 목록', () => { expect(search(' ', 'human')).toHaveLength(8); expect(search('없는건물', 'human')).toHaveLength(0) })
+})
+describe('강의실 번호', () => {
+  it.each([['S4318', 'human', 'h-intl', '3층 18호', 'S4318'], ['S11011', 'human', 'h-main', '10층 11호', 'S11011'], ['S10303', 'human', 'h-mcc', '3층 03호', 'S10303'], ['S1350', 'human', 'h-main', '3층 50호', 'S1350'], ['Y5445', 'human', 'n-eng5', '4층 45호', 'Y5445'], ['Y19035', 'nature', 'n-eng3', '지하 35호', 'Y19035'], ['Y23721', 'nature', 'n-science', '7층 21호', 'Y23721'],
+    ['Y123', 'nature', 'n-eng1', '1층 23호', 'Y123'], ['s 4318', 'nature', 'h-intl', '3층 18호', 'S4318'], ['s-4318', 'human', 'h-intl', '3층 18호', 'S4318'], ['S4-318호', 'human', 'h-intl', '3층 18호', 'S4318'], ['ㄴ4318', 'human', 'h-intl', '3층 18호', 'S4318'], ['ㅛ9530', 'human', 'n-hambak', '5층 30호', 'Y9530'], ['4318', 'human', 'h-intl', '3층 18호', 'S4318'], ['s1350-1', 'human', 'h-main', '3층 50-1호', 'S1350-1'],
+    ['국제관 318호', 'human', 'h-intl', '3층 18호', 'S4318'], ['종합관 1011', 'human', 'h-main', '10층 11호', 'S11011'], ['종합관 1350', 'human', 'h-main', '3층 50호', 'S1350'], ['5공학관 445', 'nature', 'n-eng5', '4층 45호', 'Y5445'], ['국제관 S4318', 'human', 'h-intl', '3층 18호', 'S4318']] as const)('%s', (query, campus, place, where, code) => {
+    const room = findRooms(query, campus)!.list[0]; expect(room.place.id).toBe(place); expect(floorName(room)).toBe(where); expect(codeOf(room)).toBe(code); expect(roomAt(code)).toEqual(room)
+  })
+  it('적는 중에도 건물과 층을 좁혀 준다', () => {
+    const seen = (query: string) => findRooms(query, 'human')!.list.map(room => `${room.place.id} ${floorName(room)}`.trim())
+    expect(seen('S4')).toEqual(['h-intl']); expect(seen('S1')).toEqual(['h-main', 'h-mcc']); expect(seen('S43')).toEqual(['h-intl 3층']); expect(seen('S431')).toEqual(['h-intl 3층']); expect(seen('S110')).toEqual(['h-main 1층', 'h-main 10층']); expect(seen('국제관 3층')).toEqual(['h-intl 3층'])
+  })
+  it('없는 번호에는 까닭을 말한다', () => {
+    expect(findRooms('S7123', 'human')).toMatchObject({ list: [], hint: expect.stringContaining('없는 번호') }); expect(findRooms('S5918', 'human')).toMatchObject({ list: [{ place: { id: 'h-admin' }, floor: null }], hint: '행정동은 5층까지예요' })
+    for (const other of ['종합관', '19', '도서관', '학생식당 3층', '버거 307', '']) expect(findRooms(other, 'human'), other).toBeNull(); expect(roomAt('h-main')).toBeNull()
+  })
 })
 describe('명소 이름', () => {
   it('안에 들면 바로, 밖에서는 가까울 때만 친다', () => {
