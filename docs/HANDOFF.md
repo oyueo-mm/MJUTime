@@ -7,14 +7,14 @@
 - 걷기: 속도가 붙는 걸음, 벽 따라 미끄러짐, 마우스 시선 고정(F), 휴대폰 스틱, 달리기(Shift)·점프(Space, 공중에서 한 번 더), 날기, 지도에서 고른 자리로 바로 "여기서 걷기". 모든 계단을 걸어 보는 시험은 `climb.ts`(`__CLIMB__`), 못 오르는 줄은 `tests/map.spec.ts`의 `KNOWN`. MCC 큰 계단·옥상 운동장까지 걸어감
 - 지도 조작: 잡은 땅이 따라옴, 가리킨 곳 확대, 두 손가락 돌리기·기울이기, 키보드
 - 땅: 두 고도 자료 + 길 따라 다듬기. 캠퍼스 둘레 60m는 2m 격자, 바깥은 4m. 축대·바깥 계단은 `src/map/works.ts`(거리뷰 보고 놓음, 높이 어림).
-- 인문 광장과 길가: 거리뷰 두 자리 이상과 항공사진에서 같은 점을 재서 지음. `yards.ts`(바닥·나무·의자)와 장소별 파일: 정문 `gate`, 도서관 둘레 `library`, 정문 앞 큰길 `avenue`, 정문 건너편 상가 `shops`, MCC관 큰길 쪽 앞면과 앞길 `arcade`, 돌바닥 `floor`, 종합관 현관 `main`, 종합관 앞 풀 단과 산책로 `terrace`, 운동장에서 내려오는 붉은 비탈길 `exit`, 학생회관 옆·뒤와 종합관으로 잇는 유리 통로 `student`, 도서관 길가 `bookside`, 생활관 위쪽 `dorm`(2018년 드론 영상), 생활관 뒤 `dormside`(돌담 도구 `masonry`), 미래관 `mirae`, 행정동 `admin`, 명지호수 `pond`, 산책로 `woods`, MCC 남서쪽 모퉁이 `side`, MCC 길 건너 옹벽·아파트·상가 `park`. MCC 건물은 `landmarks.ts`
+- 인문 광장과 길가: 거리뷰 두 자리 이상과 항공사진에서 같은 점을 재서 지음. `yards.ts`(바닥·나무·의자)와 장소별 파일: 정문 `gate`, 도서관 둘레 `library`, 정문 앞 큰길 `avenue`, 정문 건너편 상가 `shops`, MCC관 큰길 쪽 앞면과 앞길 `arcade`, 돌바닥 `floor`, 종합관 현관 `main`, 종합관 앞 풀 단과 산책로 `terrace`, 운동장에서 내려오는 붉은 비탈길 `exit`, 학생회관 옆·뒤와 종합관으로 잇는 유리 통로 `student`, 도서관 길가 `bookside`, 생활관 위쪽 `dorm`(2018년 드론 영상), 생활관 뒤 `dormside`(돌담 도구 `masonry`), 미래관 `mirae`, 행정동 `admin`, 명지호수 `pond`, 산책로 `woods`, MCC 남서쪽 모퉁이 `side`, MCC 길 건너 옹벽·아파트·상가와 남서쪽 갈림길 모퉁이 `park`. MCC 건물은 `landmarks.ts`
 - 자연: `src/map/nature/`에 장소마다 파일 하나. 건물은 `nature/buildings.ts`, 평평한 땅 `nature/pads.ts`. 자연은 다른 스레드(클라우드)가 맡아 옴
 - 잰 높이로 땅 고르기: `works.ts`의 `PADS`. 뒤에 적은 것이 앞의 것을 덮음. 벽 앞 땅은 벽 뒤 2.4m까지 넣어야 땅이 벽을 안 뚫음
 - 자연 땅: 거리뷰로 잰 도로 높이 517곳을 `nature/heights.ts`가 불러올 때 입힘. OSM 건물·운동장은 항공사진과 7m 어긋나 `geo.ts`가 옮기고, 어긋난 길은 `nature/roads.ts`가 옮김. 먼 산은 `far.json`(두 캠퍼스, `scripts/map/far.py`), 숲 자리는 `nature/woods.ts`(항공사진), 5공학관 앞 주차장과 가운데 찻길은 `nature/main.ts`, 종합운동장과 세거리는 `nature/stadium.ts`, 바깥길과 버스 주차장(넓이 어림)은 `nature/outer.ts`, 북문 옆 코트와 서쪽 테니스장은 `nature/courts.ts`
 - 자연 앞쪽은 드론 영상 여러 방향과 견줘 다시 지음: 명진당 앞 공원과 테라스 `nature/myeongwon.ts`, 창조예술관 계단 `arts.ts`, 정문 산책로 `gate.ts`. 영상은 7년쯤 전 것이라 색과 고친 곳은 거리뷰를 따름
 - 함박관·산학협력관 `nature/hambak.ts`, 1·5공학관 `nature/eng.ts`와 안마당 `nature/quad.ts`: 학교 드론 영상에서 카메라 자리를 풀어 창 자리와 층 높이를 다시 잼(오차 1~2m). 산학협력관 다리 쪽 벽·2공학관 앞은 탐방 영상으로 고침. 나무와 게시대 자리는 어림
 - 자연 나머지: 채플·공학관·함박관 둘레 `nature/more.ts`, 3공학관 `eng3.ts`, 4공학관·실험동·테니스장 `labs.ts`, 생활관 `dorm.ts`. 실험한옥·온실 `hanok.ts`, 버스·승용차 두 단 주차장 `lot.ts`, 3공학관 뒤 산과 유수지 `hill.ts`, 다시 지은 건물의 바깥선 `outline.ts`(건물 모양을 바꾸면 같이 고침), 야외극장과 산기슭 창고 `theatre.ts`(항공사진 자리, 건물 높이와 벽은 어림), 1·5공학관 사이 큰 계단과 정문 `steps.ts`. 3공학관 언덕은 드론 두 장면으로 재어 8m 올림. 뒤편 땅은 건물 처마 수평선으로 차의 기울기를 빼고 맞춤(`heights.ts` 끝 두 묶음)
-- 재는 도구: `scripts/survey/`(점 맞추기 `tri.py`, 떠 있는 조각 찾기 `float.mjs`, 걸어 보기 `go.mjs`, 속도 `walkperf.mjs`). 거리뷰를 여는 스크립트는 이 PC의 `.preview/`에만 있고 커밋하지 않음
+- 재는 도구: `scripts/survey/`(점 맞추기 `tri.py`, 떠 있는 조각 찾기 `float.mjs`, 걸어 보기 `go.mjs`, 속도 `walkperf.mjs`). 거리뷰를 여는 스크립트는 이 PC의 `.preview/`에만 있고 커밋하지 않음. 거리뷰가 알려 주는 카메라 자리는 2m쯤 어긋날 수 있으니 길 너비는 가로로 찍어 2m 간격 기둥으로 잼
 - 이 PC에만: 측량 등고선으로 만든 인문 땅. `.preview/local/human-topo.json`, `.preview/live`에 들어 있음. `TOPO=1 python scripts/map/build.py`로 다시 만듦. 횡단보도·신호등·정류장·차선·보도
 - 예전 기능: `history.html`, `geography.html`
 
@@ -36,5 +36,5 @@
 
 ## 다음 후보
 - 사용자 의견 반영 (어디가 실제와 다른지)
-- 길 건너 아파트 옆면의 창 없는 벽, 상가 뒤 비탈, MCC관 서쪽 옥상 바닥과 난간. 미래관은 2026년 7월 거리뷰 기준(북쪽 꼭대기 창과 지붕 안쪽은 추정, 항공사진 지붕과 다름). MCC관 큰길 쪽 위층 벽 깊이와 모서리 자전거 거치대 자리는 1m쯤 어림
+- 길 건너 아파트 옆면의 창 없는 벽, 정문 글자 정원의 낮은 흙단(지금은 네모난 울타리), 상가 뒤 비탈, MCC관 서쪽 옥상 바닥과 난간. 갈림길 신호 기둥·바위·향나무 자리와 옛 벽 높이는 거리뷰로 잰 값(1m쯤 어림). 미래관은 2026년 7월 거리뷰 기준(북쪽 꼭대기 창과 지붕 안쪽은 추정, 항공사진 지붕과 다름). MCC관 큰길 쪽 위층 벽 깊이와 모서리 자전거 거치대 자리는 1m쯤 어림
 - 공개 배포: PR → `main`. 승인 필요

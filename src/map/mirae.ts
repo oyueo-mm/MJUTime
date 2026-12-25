@@ -114,5 +114,10 @@ export function humanWest(k: Kit) {
   { const x = -446.4, z = 322.4, y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.15, .2, 11, 10).translate(x, y + 5.5, z), '#8d8a83'); for (let i = 0; i < 5; i++) k.b.add(new THREE.CylinderGeometry(.205, .205, .16, 10).translate(x, y + .7 + i * .3, z), i % 2 ? '#d9b02c' : '#26282a'); k.b.box(.5, .8, .4, x, y + 6.4, z + .3, '#7d8180'); k.b.box(1.9, .1, .1, x, y + 9.6, z, '#7d8180'); k.solid(x, z, .4, .4, 0, y + 9, y - 1) }
   { const x = -447.6, z = 319.4, y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.04, .04, 2.9, 8).translate(x, y + 1.45, z), '#8f9799'); k.sign('미등록 차량\n진입불가', x - .06, z, y + 2.4, .22, -Math.PI / 2 - .3, '#c33a34', '#f3f3ef', 0) }
   // MCC 서쪽 아래로 꺼진 마당을 두른 낮은 담
-  for (const [a, c] of [[[-419.6, 353.6], [-418.2, 366]], [[-418.2, 366], [-416.6, 376]], [[-416.6, 376], [-409.4, 390]]] as [Point, Point][]) k.lean(a, c, .3, k.y(...a) + .95, k.y(...c) + .95, '#cfcbc0', undefined, { cap: '#dcd8cd' })
+  for (const [a, c] of [[[-419.6, 353.6], [-418.2, 366]], [[-418.2, 366], [-416.6, 376]]] as [Point, Point][]) k.lean(a, c, .3, k.y(...a) + .95, k.y(...c) + .95, '#cfcbc0', undefined, { cap: '#dcd8cd' })
+  // 남쪽 끝은 두 단: 위는 새 콘크리트, 아래는 비에 얼룩진 옛 벽
+  { const a: Point = [-416.6, 376], c: Point = [-409.4, 390], d = Math.hypot(c[0] - a[0], c[1] - a[1]), ga = k.y(...a), gc = k.y(...c), at = (s: number, o = 0): Point => [a[0] + (c[0] - a[0]) * s / d - (c[1] - a[1]) / d * o, a[1] + (c[1] - a[1]) * s / d + (c[0] - a[0]) / d * o], top = (s: number) => ga + .1 + (gc + 1.05 - ga - .1) * s / d
+    k.b.add(slab(a, c, .3, [ga + .12, gc + 1.2], [ga + .95, gc + 2.2]), '#d6d2c7'); k.b.add(slab(at(0, .06), at(d, .06), .4, [ga - 1.5, gc - 1.5], [top(0), top(d)]), '#96928a'); k.b.add(slab(at(0, .12), at(d, .12), .6, [top(0), top(d)], [top(0) + .08, top(d) + .08]), '#b9b5aa')
+    for (let i = 0, s = 3; s < d - .2; i++) { const w = .05 + i * 7 % 5 * .035, h = (top(s) - (ga + (gc - ga) * s / d)) * (.45 + i * 11 % 7 * .09), m = at(s + w / 2, .275); if (h > .15) k.b.box(w, h, .02, m[0], top(s) - h / 2, m[1], ['#898580', '#a19d94', '#807b72', '#a9a59b'][i % 4], -Math.atan2(c[1] - a[1], c[0] - a[0])); s += w + .05 + i * 5 % 4 * .05 }
+    k.solid((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, d, .5, -Math.atan2(c[1] - a[1], c[0] - a[0]), Math.max(ga + .95, gc + 2.2), Math.min(ga, gc) - 1.5) }
 }
