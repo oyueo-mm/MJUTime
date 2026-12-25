@@ -290,7 +290,7 @@ function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string
     const park = tall && campus === 'human' && building.p[0][0] < -380 // 길 건너 아파트 단지
     if (park) gables(b, building.p, base, top)
     if (park) towers.push(paint(walls([building.p], { base, top, bay: SKINS.tower.bay, foot, down: true, id: i % 97 }), '#ffffff'))
-    else sides.push(paint(walls([building.p], { base, top, bay: SKINS.around.bay, foot, down: true, id: i % 97, shop: height > 5 ? streetSide : undefined }), wall))
+    else sides.push(paint(walls([building.p], { base, top, bay: SKINS.around.bay, foot, down: true, id: i % 97 + (building.id === '1147326647' ? 1000 : 0), shop: height > 5 ? streetSide : undefined }), wall))
     const flat = new THREE.ShapeGeometry(toShape(building.p)).rotateX(-Math.PI / 2).translate(0, top - .35, 0).toNonIndexed(); flat.deleteAttribute('uv'); roofs.push(paint(flat, roof))
     if (low) { // 처마를 내민 모임지붕
       const c = middle(building.p), at = (p: Point, f: number, y: number) => [c[0] + (p[0] - c[0]) * f, y, c[1] + (p[1] - c[1]) * f], v: number[] = []

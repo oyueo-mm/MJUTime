@@ -13,7 +13,7 @@ const VILLA: Ring = [[-267.4, 153.7], [-256.1, 151], [-253, 164.4], [-264.2, 167
 const STONE: Ring = [[-324.8, 169.5], [-316.5, 167.3], [-314.7, 174.2], [-323, 176.3]]
 export const LANE_HOUSES: Point[][] = [TILE, VILLA, STONE]
 
-const GLASS = '#4b6166', DARK = '#17191b', STRIPE = ['#e9e9e4', '#1c1d1f']
+const GLASS = '#4b6166', DARK = '#17191b'
 
 export function laneHouses(k: Kit, s: Sheets) {
   const { b } = k
@@ -27,8 +27,6 @@ export function laneHouses(k: Kit, s: Sheets) {
   }
   const shell = (ring: Ring, low: number, high: number, look: Parameters<Sheets['band']>[3], core: string) => { b.volume(ring, low, high, core); s.band([...ring, ring[0]].map((p): Point => { const c = mix(mix(ring[0], ring[2], .5), mix(ring[1], ring[3], .5), .5), d = Math.hypot(p[0] - c[0], p[1] - c[1]); return [p[0] + (p[0] - c[0]) / d * .02, p[1] + (p[1] - c[1]) / d * .02] }).reverse(), low, high, look) }
   const lid = (ring: Ring, top: number, tone: string) => { b.volume(ring, top, top + .12, tone); for (let i = 0; i < 4; i++) { const { d, put } = side(ring, i); put(d / 2, -.08, d, top, top + .95, .16, tone) } const m = mix(ring[0], ring[2], .5); b.box(3.2, 2.4, 2.8, m[0], top + 1.2, m[1], tone, side(ring, 0).yaw) }
-  /** 띠 두른 기둥 */
-  const post = (x: number, z: number, y0: number, y1: number, w: number, yaw: number, tone: string) => { b.box(w, y1 - y0, w, x, (y0 + y1) / 2, z, tone, yaw); for (let i = 0; i < 5; i++) b.box(w + .03, .2, w + .03, x, y0 + .15 + i * .2, z, STRIPE[i % 2], yaw); k.solid(x, z, w, w, yaw, y1, y0 - 1) }
 
   // 흰 타일 다세대: 1층은 뚫린 주차장, 검은 화강석 띠, 납작한 창, 차단기
   { const g = k.y(...mix(TILE[0], TILE[1], .5)), low = g + 2.75, top = 50.3 - k.soil(-270, 166) + k.soil(-270, 166), n = side(TILE, 0), w = side(TILE, 3)
@@ -36,7 +34,8 @@ export function laneHouses(k: Kit, s: Sheets) {
     shell(TILE, low + .85, roof, 'tile', '#dfe3e6'); shell(TILE, low, low + .85, 'speck', '#34373a'); lid(TILE, roof, '#dfe3e6')
     // 안쪽 벽과 뒤 반은 막혀 있다
     const back: Ring = [mix(TILE[0], TILE[3], .5), mix(TILE[1], TILE[2], .5), TILE[2], TILE[3]]; b.volume(back, base - 1, low, '#2b2d2f'); k.blocks.push({ ring: back, top: roof + 1, bottom: base - 2 }, { ring: TILE, top: roof + 1, bottom: low })
-    for (const t of [.4, 4.4, 8.4, n.d - .4]) { const [x, z] = n.at(t, -.4); post(x, z, k.y(x, z) - .5, low, .42, n.yaw, '#8d9092') }
+    for (const t of [.4, 4.4, 8.4, n.d - .4]) { const [x, z] = n.at(t, -.5); b.box(.75, low - k.y(x, z) + .5, .75, x, (low + k.y(x, z) - .5) / 2, z, '#3d4143', n.yaw); k.solid(x, z, .75, .75, n.yaw, low, k.y(x, z) - 1) }
+    { const [x, z] = n.at(8.9, .1); k.sign('블루빈', x, z, 0, .62, n.yaw + Math.PI, '#d9a93c', undefined, low + .44) }
     n.put(n.d - 2.2, -2.6, 2, g, g + 2.4, .12, '#c65a86'); n.put(n.d - 2.2, -2.52, .9, g, g + 2.1, .08, GLASS)
     // 차단기와 콘크리트 턱
     { const [x, z] = n.at(.2, 1.1), y = k.y(x, z); b.box(.3, 1, .3, x, y + .5, z, '#5a5e61', n.yaw); k.solid(x, z, .3, .3, n.yaw, y + 1, y - 1); const p = n.at(.2, 1.1), q = n.at(4, 1.25); b.add(slab(p, q, .07, [y + .9, y + 1.05], [y + .98, y + 1.13]), '#eceeed') }
@@ -57,10 +56,10 @@ export function laneHouses(k: Kit, s: Sheets) {
 
   // 분홍빛 회색 돌판 집: 길 쪽 차고 두 칸과 유리문, 위는 물러앉은 흰 타일 이층
   { const n = side(STONE, 0), g = k.y(...mix(STONE[0], STONE[1], .5)), base = Math.min(...STONE.map(p => k.y(...p))), low = g + 2.35, deck = low + 1.75, roof = Math.max(57.8, deck + 3.2), upper: Ring = [mix(STONE[0], STONE[3], .28), mix(STONE[1], STONE[2], .28), STONE[2], STONE[3]]
-    const mid: Ring = [mix(STONE[0], STONE[3], .32), mix(STONE[1], STONE[2], .32), STONE[2], STONE[3]]; shell(mid, base - 1, low, 'panel', '#2a2a2a'); shell(STONE, low, deck, 'panel', '#b0a49b'); b.volume(STONE, deck, deck + .16, '#9c8f86'); shell(upper, deck + .16, roof, 'tile', '#dfe3e6'); lid(upper, roof, '#d5d8da')
+    const mid: Ring = [mix(STONE[0], STONE[3], .32), mix(STONE[1], STONE[2], .32), STONE[2], STONE[3]]; shell(mid, base - 1, low, 'panel', '#2a2a2a'); shell(STONE, low, deck, 'panel', '#b0a49b'); b.volume(STONE, deck, deck + .16, '#9c8f86'); shell(upper, deck + .16, roof, 'panel', '#b8aca4'); lid(upper, roof, '#b8aca4')
     k.blocks.push({ ring: mid, top: roof + 1, bottom: base - 2 }, { ring: STONE, top: roof + 1, bottom: low }); n.put(n.d / 2, .1, n.d + .3, deck - .12, deck + .2, .34, '#a89b92')
     const inside = side(mid, 0); inside.put(inside.d / 2 + .8, .02, inside.d - 1.8, base - .5, low, .1, DARK); inside.put(1.3, .1, 1.7, g - .4, g + 2.2, .1, '#b99b57'); inside.put(1.3, .16, 1.5, g - .4, g + 2.1, .1, '#34474a')
-    for (const t of [.2, 2.7, 5.4, n.d - .2]) { const [x, z] = n.at(t, -.3); post(x, z, k.y(x, z) - .5, low, .46, n.yaw, '#a89b92') }
+    for (const t of [.2, 2.7, 5.4, n.d - .2]) { const [x, z] = n.at(t, -.3); n.put(t, -1, .55, k.y(x, z) - .5, low, 1.9, '#a89b92'); k.solid(...n.at(t, -1), .55, 1.9, n.yaw, low, k.y(x, z) - 1) }
     const up = side(upper, 0); for (const [t, w] of [[2, 2.2], [5.6, 1]]) { up.pane(t, w, deck + 1.1, deck + 2.2, '#b7a89c', 2); for (let i = 0; i < w * 7; i++) up.put(t - w / 2 + i / 7 + .05, .18, .025, deck + 1, deck + 2.3, .025, '#3c3f41') } for (const i of [1, 2, 3]) { const e = side(upper, i); for (const t of [e.d * .3, e.d * .7]) e.pane(t, 1.3, deck + 1.1, deck + 2.2, '#b7a89c', 2) } }
 
   // 옹벽 앞 전봇대: 노랑과 검정 띠, 분홍 헌옷 상자
