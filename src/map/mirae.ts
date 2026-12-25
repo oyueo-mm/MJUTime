@@ -18,7 +18,7 @@ export function miraeFace(b: Builder, h: (v: number) => number, cap: Point[], ea
   for (let i = 0; i < 5; i++) { const y = 43.5 + 3.4 * i, a = i === 4 ? 33.2 : bay; put((a + W) / 2, .14, W - a, y - .36, y + 1.06, .32, '#f4f4f1') } put((33.2 + W) / 2, .14, W - 33.2, 60.1, 61.5, .32, '#f4f4f1')
   for (const i of [2, 4, 6, 8, 10]) put(bay * i, .34, .12, 43.4, 56.7, .12, '#e4e4df')
   // 금속판: 칸마다 좁은 창 셋. 북쪽은 못 봐서 남쪽과 같게 둔다
-  for (let i = 0; i < 7; i++) for (const o of [-1.15, 0, 1.15]) { const s = bay * (i + .5) + o; put(s, .66, .66, 58.35, 59.95, .1, '#23282c'); if (s < 32.4) put(s, -21.75, .66, 58.35, 59.95, .1, '#23282c') }
+  for (let i = 0; i < 7; i++) for (const o of [-1.15, 0, 1.15]) { const s = bay * (i + .5) + o; put(s, .66, .66, 58.35, 59.95, .1, '#23282c'); if (s < 32.4) put(s, -21.24, .66, 58.35, 59.95, .1, '#23282c') }
   // 박공지붕: 용마루는 동서로
   const [A, B, C, D] = cap, mid = (p: Point, q: Point): Point => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], R = mid(A, B), S = mid(C, D), at = (p: Point, y: number) => [p[0], h(y), p[1]], ridge = eave + 2.1
   const face = (v: number[][], tone: string) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v.flat(), 3)); g.computeVertexNormals(); b.add(g, tone) }

@@ -135,7 +135,7 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
         plant(rings, top); no(at(15.3, .3), top - 6.9, .0752, 1, '#a9c4d6', 2.4); break
       }
       case 'h-mirae': { // 벽돌 아래층, 하얀 다섯 층, 서쪽 꼭대기는 잿빛 금속판. 서쪽 끝 벽은 작은 창뿐인 하얀 벽(2026년 7월 거리뷰)
-        const h = (v: number) => foot(LANE) - 39.2 + v, east = facing(1, 0), west = facing(-1, 0), blank = (i: number) => east(i) || west(i), body = rings[0], eave = 61.9, cap: Point[] = [[-457.9, 282.1], [-456.1, 303.8], [-422.9, 301], [-424, 280]]; base = h(40.1); top = h(61.4)
+        const h = (v: number) => foot(LANE) - 39.2 + v, east = facing(1, 0), west = facing(-1, 0), blank = (i: number) => east(i) || west(i), body = rings[0], eave = 61.9, cap: Point[] = [[-457.9, 282.05], [-456.1, 303.8], [-422.9, 301], [-424, 279.3]]; base = h(40.1); top = h(61.4)
         wall(rings, h(40.1), h(43.5), 'miraebrick', { only: i => !blank(i) }); wall(rings, h(43.5), top, 'h-mirae', { only: i => !blank(i) }); wall(rings, h(40.1), top, 'miraeblank', { only: blank }); b.volume(scaled(body, .997), h(36), h(40.2), '#d9d6cd')
         roof(rings, top, '#8fb596', '#f3f3f0', .5); wall([cap], h(56.75), h(eave), 'miraetop'); b.volume(cap, h(56.6), h(56.76), '#5b6165'); miraeFace(b, h, cap, eave)
         solids.push({ ring: body, top: h(eave) }); break }
