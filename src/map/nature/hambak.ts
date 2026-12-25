@@ -3,34 +3,39 @@ import type { Yard } from '../yards'
 import type { Built, Tools } from './buildings'
 import { curb } from './curb'
 import { grove, kerb, line, row, type Line } from './draw'
-import { globes } from './topiary'
+import { nearby } from './near'
+import { boxed, globes } from './topiary'
 import { side, type Side } from './side'
 
-const TEAL = '#a9cdbf', WHITE = '#eeefe9', FRAME = '#4b5358'
+const TEAL = '#9fc2b4', GROUT = '#7fa094', WHITE = '#eeefe9', FRAME = '#4b5358'
 const PIERS = [.4, 8.9, 16.6, 24.2, 31.4, 39.2, 47.1, 55.2, 63.7]
 /** 함박관: 흰 벽에 층마다 내민 처마, 넓은 창, 창 밑 민트색 타일. 0은 앞길 가운데 */
 export function hambak(t: Tools): Built {
   const { b, foot, wall, roof, no, solids } = t, [A, B, C, D] = [[108.4, 44.8], [121, 64], [174, 28.6], [161, 9]] as Point[], mid: Point = [141, 36], G = foot([126, 24]), top = G + 17.9, ring = [A, B, C, D]
   const nw = side(A, D, mid, G), sw = side(A, B, mid, G), se = side(B, C, mid, G), ne = side(D, C, mid, G), low = Math.min(...ring.map(foot)) - 1
-  wall([ring], low, G - .2, 'solid', { down: true }); wall([ring], G - .3, G + 17.2, 'blank'); roof([ring], top, '#8fc09a', WHITE, .35)
+  const { fine, close } = nearby(t.group, mid, G + 8)
+  /** 민트색 타일 줄눈. 가까이서만 보인다 */
+  const tiles = (s: Side, m0: number, m1: number, h0: number, h1: number, k: number) => { for (let h = h0 + .2; h < h1 - .05; h += .2) s.box(fine, m0, m1, h, h + .014, k - .008, k + .01, GROUT); for (let m = m0 + .4; m < m1 - .1; m += .4) s.box(fine, m, m + .014, h0, h1, k - .008, k + .01, GROUT) }
+  wall([ring], low, G - .2, 'solid', { down: true }); const e0 = PIERS[5] + .45, e1 = PIERS[6] - .45, DEEP = 4.2, open = [A, nw.at(e0), nw.at(e0, DEEP), nw.at(e1, DEEP), nw.at(e1), D, C, B], porch = nw.quad(e0, e1, 0, DEEP), step = Math.max(-.3, ...[-1.4, .2, 2, DEEP].flatMap(k => [e0, (e0 + e1) / 2, e1].map(m => foot(nw.at(m, k)) - G))) + .03
+  wall([open], G - .3, G + 7.95, 'blank'); wall([ring], G + 7.95, G + 17.2, 'blank'); b.volume(porch, low, G + step, '#9ba69c'); b.volume(porch, G + 3.3, G + 3.86, '#d9dad3'); b.volume(porch, G + 7.7, G + 7.96, '#d3d4cd'); roof([ring], top, '#8fc09a', WHITE, .35)
   const rows: [number, number][] = [[.95, 3.1], [5.2, 7.3], [9.35, 11.4], [13.45, 15.6]]
   const LEDGE = [3.75, 7.95, 12.05], long = (s: Side, front: boolean) => {
-    for (const h of LEDGE) s.box(b, -.1, s.long + .1, h, h + .3, -1.2, .05, WHITE); s.box(b, -.4, s.long + .4, 17.1, 17.9, -1.25, .2, WHITE); s.box(b, -.4, s.long + .4, 17.86, 17.98, -1.3, -.9, '#dfe1da')
-    for (const m of PIERS) { s.box(b, m - .42, m + .42, low - G, 17.2, -.62, .05, WHITE) } for (let i = 1; i < 8; i++) s.box(b, PIERS[i] + .46, PIERS[i] + .62, 0, 17.1, -.7, -.5, '#e2e4dd')
+    for (const h of LEDGE) s.box(b, -.1, s.long + .1, h - .08, h + .36, -1.25, .05, WHITE); s.box(b, -.4, s.long + .4, 17.1, 17.9, -1.25, .2, WHITE); s.box(b, -.4, s.long + .4, 17.86, 17.98, -1.3, -.9, '#dfe1da')
+    for (const m of PIERS) { s.box(b, m - .42, m + .42, low - G, 17.2, -.42, .05, WHITE) } for (let i = 1; i < 8; i++) s.box(b, PIERS[i] + .46, PIERS[i] + .56, 0, 17.1, -.5, -.34, '#d9dbd4')
     if (front) s.box(b, 0, s.long, low - G, -.3, -.75, .05, WHITE)
     for (let i = 0; i < 8; i++) { const a = PIERS[i] + .45, c = PIERS[i + 1] - .45, w = c - a, m = (a + c) / 2
       rows.forEach(([h0, h1], k) => {
         if (front && i === 5 && k < 2) return
-        s.box(b, a, c, k ? h0 - 1.05 : -.35, h0 - .02, -.16, .05, TEAL); s.box(b, a, c, h0 - .06, h0, -.24, .05, '#d5d8d0'); const n = Math.round(w / .78)
+        s.box(b, a, c, k ? h0 - 1.05 : -.35, h0 - .02, -.16, .05, TEAL); if (front) tiles(s, a, c, k ? h0 - 1.05 : -.35, h0 - .06, -.16); s.box(b, a, c, h0 - .06, h0, -.24, .05, '#d5d8d0'); const n = Math.round(w / .78)
         s.window(b, m, h0, w, h1 - h0, { frame: FRAME, glass: '#9fb0b3', edge: 0, split: Array.from({ length: n - 1 }, (_, j) => (j + 1) / n), rows: [.76] }); s.box(b, a, c, h1, k < 3 ? LEDGE[k] : 17.1, -.12, .05, WHITE)
         for (let j = 0; j < n; j++) if ((j * 7 + i * 3 + k * 5) % 4 < 2) s.box(b, a + w * (j + .08) / n, a + w * (j + .92) / n, h0 + .05, h0 + (h1 - h0) * .74, -.085, 0, (j + k) % 3 ? '#8a8883' : '#c3ccca')
       }) }
   }
   long(nw, true); long(se, false)
   // 가운데 현관: 아래는 유리문, 위는 다리가 닿는 빈 칸
-  { const a = PIERS[5] + .45, c = PIERS[6] - .45; nw.box(b, a, c, -.4, 3.7, -.1, .05, '#23282b'); for (let i = 0; i < 4; i++) nw.window(b, a + (i + .5) * (c - a) / 4, -.3, (c - a) / 4 - .2, 2.9, { frame: '#1f2426', glass: '#3a474b', rows: [.8], split: [.5], k: -.12 }); nw.box(b, a, c, 3.86, 7.95, -.1, .05, '#30373a'); for (const m of [a + 2, c - 1.6]) nw.window(b, m, 3.95, 1.9, 2.5, { frame: '#737c80', glass: '#4b5b60', split: [.5], k: -.12 }); nw.box(b, a, c, -.5, -.3, -1.6, 0, '#7f9a8f'); { const p = nw.at(c - 1.6, -1.02); no(p, G + 8.1, -nw.n[0], -nw.n[1], '#2f3a40', .5, '함박관') } }
+  { const a = PIERS[5] + .45, c = PIERS[6] - .45; nw.box(b, a, c, -.4, 3.3, DEEP - .06, DEEP, '#23282b'); nw.box(b, a, c, 2.75, 3.3, -.3, .1, WHITE); for (let i = 0; i < 4; i++) nw.window(b, a + (i + .5) * (c - a) / 4, step, (c - a) / 4 - .2, 2.6, { frame: '#1f2426', glass: '#3a474b', rows: [.8], split: [.5], k: DEEP - .12 }); nw.box(b, a, c, 3.86, 7.7, DEEP - .06, DEEP, '#3a4144'); for (const m of [a + 2, c - 1.6]) nw.window(b, m, 3.95, 1.9, 2.5, { frame: '#737c80', glass: '#4b5b60', split: [.5], k: DEEP - .12 }); nw.box(b, a, c, step - .4, step, -2.1, 0, '#9ba69c'); for (const [m0, m1] of [[38.6, a + 1.7], [c - 1.7, 47.6]]) nw.box(b, m0, m1, low - G, .55, -2.2, -1.95, WHITE); nw.box(b, a, c, 4.95, 5.02, -.34, -.28, '#8d9599'); nw.box(b, a, c, 4.45, 4.5, -.34, -.28, '#8d9599'); for (const m of [38.75, 46.65]) { nw.box(b, m, m + .85, 4.3, 5.75, -.85, -.42, '#d5d7d1'); for (const h of [4.42, 5.08]) nw.box(fine, m + .1, m + .68, h, h + .56, -.87, -.84, '#7f8583') } { const p = nw.at(c - 1.6, -1.3); no(p, G + 8.1, -nw.n[0], -nw.n[1], '#2f3a40', .5, '함박관') } }
   // 앞쪽 비탈길 난간벽
-  for (const [m0, m1, h0, h1] of [[47.6, 63.8, -.1, -.1], [.2, 38.6, -.35, -.35]] as const) { nw.box(b, m0, m1, low - G, h0 + .5 * (m0 > 40 ? 1 : 0), -2.2, -1.95, WHITE); nw.box(b, m0, m1, h1 + (m0 > 40 ? .62 : .2), h1 + (m0 > 40 ? .7 : .28), -2.12, -2.02, '#9aa19f') }
+  for (const [m0, m1, h0, h1] of [[47.6, 63.8, -.1, -.1], [.2, 38.6, .5, .5]] as const) { nw.box(b, m0, m1, low - G, h0 + .5 * (m0 > 40 ? 1 : 0), -2.2, -1.95, WHITE); nw.box(b, m0, m1, h1 + (m0 > 40 ? .62 : .2), h1 + (m0 > 40 ? .7 : .28), -2.12, -2.02, '#9aa19f') }
   // 양 끝 벽: 층마다 민트 타일 판, 가운데 발코니, 맨 위는 짧은 지붕
   for (const [s, m0, m1] of [[sw, 5.6, 12.6], [ne, 3, 11]] as const) {
     s.box(b, -.2, s.long + .2, 16.5, 17.9, -.35, .05, WHITE); for (const m of [.45, s.long - .45]) s.box(b, m - .45, m + .45, low - G, 17.2, -.3, .05, WHITE)
@@ -50,7 +55,7 @@ export function hambak(t: Tools): Built {
     for (const [x, z] of [[107.6, 55], [108.9, 57.1]]) { const y = foot([x, z]); b.box(.4, G + 6 - y + .5, .4, x, (G + 6 + y) / 2, z, steel, .56) } b.box(2.6, .3, .3, 108.2, G + 5.6, 56, steel, -1.02) }
   // 차세대과학관으로 건너는 지붕 있는 다리
   { const s = side([168.6, 17.4], [186, 5.4], [172, 24], G), steel = '#6f7c84'; s.box(b, 0, s.long, 3.4, 3.85, -1.3, 1.3, steel); s.box(b, 0, s.long, 6.7, 6.95, -1.6, 1.6, steel); for (let m = .2; m < s.long; m += 2.6) for (const k of [-1.25, 1.25]) s.box(b, m - .05, m + .05, 3.8, 6.8, k - .05, k + .05, steel); for (const k of [-1.25, 1.25]) for (const o of [.35, .7, 1.1]) s.box(b, 0, s.long, 3.85 + o, 3.9 + o, k - .03, k + .03, '#aeb7bb'); solids.push({ ring: s.quad(0, s.long, -1.3, 1.3), top: G + 3.85, bottom: G + 3.4 }) }
-  solids.push({ ring, top }, { ring: hall, top: ht }); return { base: low, top: top + 3.4, roof: top }
+  close(); solids.push({ ring: open, top: G + 7.95 }, { ring, top, bottom: G + 7.95 }, { ring: porch, top: G + step }, { ring: porch, top: G + 3.86, bottom: G + 3.3 }, { ring: hall, top: ht }); return { base: low, top: top + 3.4, roof: top }
 }
 
 /** 산학협력관: 모랫빛 벽에 청록 창. 0은 남쪽 마당. 5층 빈 칸이 앞마당 높이와 맞는다 */
@@ -120,26 +125,30 @@ export const coopYard: Partial<Yard> = {
 
 /** 함박관 다리 가운데 줄. 앞길 보도에서 2층 빈 칸까지 평평하다 */
 const SPAN: [Point, Point] = [[129.5, -5], [144.6, 19.2]]
+/** 함박관 앞벽을 따라간 거리 m, 벽에서 길 쪽으로 나온 거리 o */
+const FRONT = (m: number, o: number): Point => [108.4 + .827 * m - .563 * o, 44.8 - .563 * m - .827 * o]
 /** 다리 들머리: 길에서 턱 없이 이어지는 넓은 회색 바닥 */
 const APRON: Point[] = [[122.6, -6.6], [131.1, -11.9], [132.6, -8.6], [132.3, -5.6], [131.6, -3.4], [129.4, -2.1], [126.6, -2.9], [124.2, -4.6]]
 /** 함박관 앞: 벽돌길과 그 앞 숲, 흰 다리와 양옆 계단 */
 export const hambakYard: Partial<Yard> = {
-  floors: [{ ring: [[88.4, 15.6], [91.4, 13.2], [93, 15.8], [100.2, 27.4], [105.8, 35.6], [109, 34], [150, 7.6], [152, 1.6], [141.4, -16.6], [146.8, -20], [154.4, -8], [159.8, 1.4], [165, 12], [160, 9.4], [108, 45], [105.6, 47], [100.8, 39], [97.6, 33], [94.8, 27.4]], look: 'tan' }, { ring: [[88.9, 16.2], [90.7, 15.1], [102.3, 36.6], [100.7, 38.8], [97.5, 32.9], [94.8, 27.4]], look: 'brick' }, { ring: [[109.2, 44], [159.4, 9.9], [157.9, 7.6], [107.8, 41.6]], look: 'brick' }, { ring: [[153, 8], [158.6, 3.4], [164, 11.6], [159.6, 9.6], [155.6, 12.4]], look: 'sand' }, { ring: [[66, 50], [74, 37], [96.6, 33.8], [104.6, 46.4], [92.6, 52.6], [88, 52], [68, 65.8]], look: 'grass' }, { ring: APRON, look: 'grey' }, { ring: [[132, -11], [139.2, -16.6], [151.4, 1.4], [150, 7.6], [143.6, 11.7], [135, -4]], look: 'grass' }, { ring: [[104, 28], [126, 1], [142, 12.7], [112, 32]], look: 'grass' }, { ring: [[104.6, 46], [109.4, 53.6], [100, 60], [92.6, 52.6]], look: 'grass' }],
-  lines: [line([[127.6, -8.05], [129.8, -4.5]], .32, '#d9982f'), line([[125.9, -7], [128.5, -8.6]], .32, '#d9982f'), line([[93.4, 19.4], [98, 27], [103.4, 35.4]], .12), ...[0, 1, 2].map(i => line([[95.4 + i * 3, 22.7 + i * 4.9], [97 + i * 3, 21.7 + i * 4.9]], .12)), ...Array.from({ length: 8 }, (_, i): Point[] => { const x = 112 + i * 5.2, z = 38.8 - i * 3.6; return [[x, z], [x + .9, z - 2.4], [x + 4.6, z - 4.8]] }).map(p => line(p, .14))],
+  floors: [{ ring: [[88.4, 15.6], [91.4, 13.2], [93, 15.8], [100.2, 27.4], [105.8, 35.6], [109, 34], [150, 7.6], [152, 1.6], [141.4, -16.6], [146.8, -20], [154.4, -8], [159.8, 1.4], [165, 12], [160, 9.4], [108, 45], [105.6, 47], [100.8, 39], [97.6, 33], [94.8, 27.4]], look: 'tan' }, { ring: [[88.9, 16.2], [90.7, 15.1], [102.3, 36.6], [100.7, 38.8], [97.5, 32.9], [94.8, 27.4]], look: 'brick' }, { ring: [[109.2, 44], [159.4, 9.9], [157.9, 7.6], [107.8, 41.6]], look: 'brick' }, { ring: [FRONT(1, 2.1), FRONT(38, 2.1), FRONT(38, 4.7), FRONT(1, 4.7)], look: 'redpave' }, { ring: [FRONT(49, 2.1), FRONT(57, 2.1), FRONT(57, 4.7), FRONT(49, 4.7)], look: 'redpave' }, { ring: [[146.8, -20], [150.6, -19], [159, -5.4], [164, 2.4], [167.6, 13.6], [165, 12], [159.8, 1.4], [156, -5], [154.4, -8]], look: 'sand' }, { ring: [[153, 8], [158.6, 3.4], [164, 11.6], [159.6, 9.6], [155.6, 12.4]], look: 'sand' }, { ring: [[66, 50], [74, 37], [96.6, 33.8], [104.6, 46.4], [92.6, 52.6], [88, 52], [68, 65.8]], look: 'grass' }, { ring: APRON, look: 'grey' }, { ring: [[132, -11], [139.2, -16.6], [151.4, 1.4], [150, 7.6], [143.6, 11.7], [135, -4]], look: 'grass' }, { ring: [[104, 28], [126, 1], [142, 12.7], [112, 32]], look: 'grass' }, { ring: [[104.6, 46], [109.4, 53.6], [100, 60], [92.6, 52.6]], look: 'grass' }],
+  lines: [line([[127.6, -8.05], [129.8, -4.5]], .32, '#d9982f'), line([[125.9, -7], [128.5, -8.6]], .32, '#d9982f'), line([[93.4, 19.4], [98, 27], [103.4, 35.4]], .12), ...[0, 1, 2].map(i => line([[95.4 + i * 3, 22.7 + i * 4.9], [97 + i * 3, 21.7 + i * 4.9]], .12)), line([FRONT(1, 4.7), FRONT(38, 4.7)], .14), ...[1, 7.2, 13.4, 19.6, 25.8, 32, 38].map(m => line([FRONT(m, 2.3), FRONT(m - .5, 4.7)], .12)), line([FRONT(49, 4.7), FRONT(57, 4.7)], .14), ...[49, 51.6, 54.2, 56.8].map(m => line([FRONT(m, 2.3), FRONT(m + 1.2, 4.7)], .12))],
   clear: [[[74, 14], [94, 8], [122, -14], [140, -24], [150, -24], [170, 10], [108, 50], [84, 40]]],
   trees: [
     // 길 서쪽 소나무 무리
     ...grove([[74, 25], [83, 20.4], [90, 20.4], [95, 28], [94, 34.6], [86, 36], [76, 33]], 4.2, [3], 1.4),
     // 앞길과 건물 앞길 사이 숲
     ...grove([[97, 13.4], [112, 3.6], [123.6, -2.6], [126.6, 3], [131, 11.4], [120, 19], [108, 27], [104, 26.4]], 4.6, [1, 0, 3, 1, 0], 1.35), ...grove([[134.6, -12], [139.6, -15.6], [144.4, -7], [139, -1]], 4.8, [0, 1, 0], 1.3), [146.6, 4.6, 3, 1.05],
-    [103.6, 30.6, 14, .85], [107, 30.6, 6, .8], [112.8, 27.6, 6, .9], [117, 25, 6, .85], [120.4, 23, 3, .9], [110, 28.4, 3, .9], [123.4, 20.6, 6, .9], [127, 18, 6, .85], [132, 14.4, 5, 1], [147, 7.6, 14, 1.05], [150.6, 4.4, 14, 1], [135.4, -7, 4, 1.2], [126.4, .4, 4, 1.1], [124.8, -1.2, 4, 1], [100.6, 45.4, 4, 1.6],
-    [160, -8, 0, .9], [165, 0, 0, .9], [156, -14, 0, .8], [168, -14, 3, 1], [174, -6, 0, .9]],
-  hedges: [{ line: [[131, -12.4], [135, -14.8], [139.6, -18]], size: .6 }, { line: [[131.4, -11.6], [135.6, -5]], size: .6 }, { line: [[148, -17], [156, -4], [161, 3]], size: .8 }],
+    [103.6, 30.6, 14, .85], [107, 30.6, 6, .8], [112.8, 27.6, 6, .9], [117, 25, 6, .85], [120.4, 23, 3, .9], [110, 28.4, 3, .9], [123.4, 20.6, 6, .9], [127, 18, 6, .85], [132, 14.4, 5, 1], [147, 7.6, 14, 1.05], [135.4, -7, 4, 1.2], [126.4, .4, 4, 1.1], [124.8, -1.2, 4, 1], [100.6, 45.4, 4, 1.6],
+    [163.4, -8.4, 4, 1.5], [167.4, -1.6, 4, 1.6], [165.6, -5, 4, 1.2], [152.4, -17.8, 8, .95], [168, -14, 3, .8], [174, -6, 0, .7]],
+  hedges: [{ line: [[131, -12.4], [135, -14.8], [139.6, -18]], size: .6 }, { line: [[131.4, -11.6], [135.6, -5]], size: .6 }],
   build: k => {
     // 옆길 잔디 턱
     curb(k, [[139.4, -16.4], [151.6, 1.6], [150.4, 7.2]], [])
+    // 옆길 바깥: 흙 띠 너머 네모나게 깎은 울타리
+    boxed(k, [{ line: [[151.4, -18], [159.6, -5], [163.4, 1]], w: 1.1, h: 1.15 }])
     // 옆길 턱을 따라 둥글게 다듬은 떨기 한 줄, 건물 모퉁이의 노란 막이와 알림판
-    globes(k, Array.from({ length: 13 }, (_, i): [number, number, number] => [141.3 + i * .74, -12.5 + i * 1.13, .5 + i * 7 % 4 * .06])); { const x = 156.9, z = 9; for (const o of [-.7, .7]) for (const e of [-.4, .4]) k.box(x + o, z + e, .08, .9, .08, '#e0b43a', .55); for (const h of [.35, .82]) for (const e of [-.4, .4]) k.box(x, z + e, 1.5, .08, .08, h > .5 ? '#e0b43a' : '#2b2c28', .55, h); k.box(x - .2, z - .5, .7, .45, .04, '#f0cf2e', .55, 1); k.solid(x, z, 1.5, .9, .55, k.y(x, z) + .9, k.y(x, z)) }
+    globes(k, Array.from({ length: 13 }, (_, i): [number, number, number] => [141.3 + i * .74, -12.5 + i * 1.13, .5 + i * 7 % 4 * .06] as [number, number, number]).concat([[150.6, 2.6, .6], [150.3, 4.1, .58], [149.6, 5.5, .62], [148.2, 6.6, 1.05]])); { const x = 156.9, z = 9; for (const o of [-.7, .7]) for (const e of [-.4, .4]) k.box(x + o, z + e, .08, .9, .08, '#e0b43a', .55); for (const h of [.35, .82]) for (const e of [-.4, .4]) k.box(x, z + e, 1.5, .08, .08, h > .5 ? '#e0b43a' : '#2b2c28', .55, h); k.box(x - .2, z - .5, .7, .45, .04, '#f0cf2e', .55, 1); k.solid(x, z, 1.5, .9, .55, k.y(x, z) + .9, k.y(x, z)) }
     // 들머리 노랑·검정 막대 셋
     for (const [x, z] of [[124.9, -6.3], [127.1, -7.8], [129.8, -9.4]]) { k.box(x, z, .22, .75, .22, '#e0b43a', .5, 0, true); for (const h of [.18, .48]) k.box(x, z, .24, .13, .24, '#23272a', .5, h) }
     k.wall([[157, -3.4], [160.6, 3], [167.6, 13.6]], .7, '#e9e8e1', { cap: '#f0efe9', thick: .3 }); k.wall([[101.6, 43], [105.4, 48], [108.6, 52]], .9, '#eceae3', { cap: '#f3f2ec', thick: .3 }); k.lantern(124.4, 21); k.globe(143.2, 8.9)

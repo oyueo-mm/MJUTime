@@ -4,6 +4,7 @@ import { Builder } from './builder'
 import type { Point } from './campus'
 import { buildFacing, FACING } from './facing'
 import { BACK_HOUSES } from './houses'
+import { ALLEY_HOUSES } from './alley'
 import { LANE_HOUSES } from './lane'
 import { plate } from './plate'
 
@@ -13,7 +14,7 @@ const LOTS = { wedge: [256.6, 275, 6.4, 8.6, 8.4], green: [242.8, 256, 6.6, 13, 
 type Lot = keyof typeof LOTS
 const ringOf = (lot: Lot): Point[] => { const [a, c, o, d] = LOTS[lot]; return [avenue(a, o), avenue(c, o), avenue(lot === 'wedge' ? c - 5.4 : c, o + d), avenue(a, o + d)] }
 /** 직접 지은 집 자리. 자료의 집은 여기서 비킨다 */
-export const SHOP_LOTS: Point[][] = [...(Object.keys(LOTS) as Lot[]).map(ringOf), ...BACK_HOUSES.map(h => h.ring), ...LANE_HOUSES, ...FACING]
+export const SHOP_LOTS: Point[][] = [...(Object.keys(LOTS) as Lot[]).map(ringOf), ...BACK_HOUSES.map(h => h.ring), ...LANE_HOUSES, ...ALLEY_HOUSES, ...FACING]
 
 export function buildShops(foot: (p: Point) => number, each: (ring: Point[], top: number) => void): THREE.Object3D[] {
   const b = new Builder(), out: THREE.Object3D[] = [], O = avenue(0, 0), E = avenue(1, 0), yaw = -Math.atan2(E[1] - O[1], E[0] - O[0])

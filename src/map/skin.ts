@@ -35,7 +35,7 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   mccfront: { ...strip, wall: '#3e3c3b', band: '#666d72', glass: '#4f6a72', roof: '#c9c6bb', surface: 'lace', bay: 2.7, wide: .74, sill: .06, tall: 2.3, deep: .3, pier: .1, split: [2, 1], frame: '#5b6368', floor: 2.6 },
   mccgallery: { ...strip, wall: '#3b4246', band: '#59626a', glass: '#4f6a72', roof: '#c9c6bb', surface: 'plain', bay: 2.2, wide: .94, sill: .1, tall: 3.5, deep: .15, pier: .08, split: [1, 2], frame: '#8f9799', floor: 4.4 },
   mccwall: { ...punch, wall: '#3d3b3a', band: '#d9d6cb', glass: sky, roof: '#c9c6bb', surface: 'lace', wide: 0 },
-  gymtile: { ...strip, wall: '#d6ccb0', band: '#e2dac2', glass: '#5b7a80', roof: '#a9a798', surface: 'tile', bay: 4, wide: .94, sill: 1.5, tall: 1.4, deep: .4 },
+  gymtile: { ...strip, wall: '#c4bd9d', band: '#c4bd9d', glass: '#6d8583', roof: '#a9a798', surface: 'tile', bay: 3.3, wide: .9, sill: 1.35, tall: 1.5, deep: .3, floor: 6, split: [3, 2], frame: '#2f3436' },
   gymstone: { ...punch, wall: '#cdd1ce', band: '#dcdfdc', glass: sky, roof: '#a9a798', surface: 'panel', wide: 0 },
   pinktile: { ...punch, wall: '#d8c3b8', band: '#dfcdc3', glass: '#6a7f8a', roof: '#c9bdb2', surface: 'panel', wide: 0 },
   drum: { ...strip, wall: '#646b70', band: '#70777c', glass: '#5c7078', roof: '#83898d', surface: 'slate', bay: 5, wide: .7, sill: .9, tall: 1.1, deep: .3 },
@@ -47,9 +47,9 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   intleast: { ...strip, wall: '#f1f1ee', band: '#f8f8f6', glass: '#8ea6ae', roof: '#dfe1e0', surface: 'plain', spandrel: '#e8eae9', bay: 4.2, pier: 1.2, sill: .92, tall: 1.62, deep: .24, split: [4, 1], floor: 3.05 },
   intltop: { ...punch, wall: '#f0f1ee', band: '#f7f7f5', glass: '#4f6068', roof: '#dfe1e0', surface: 'plain', bay: 1.7, wide: .5, sill: 1.1, tall: 1.75, deep: .16, split: [1, 1], floor: 3.55 },
   'h-admin': { ...strip, wall: '#d8d4d4', band: '#dedad9', glass: '#a3b8b1', roof: '#8fb596', surface: 'plain', spandrel: '#6a8593', bay: 4.5, wide: .84, sill: 1.35, tall: 1.8, deep: .3, pier: .74, slab: .3, split: [3, 2], floor: 3.65, frame: '#5d6663' },
-  redblankwall: { ...punch, wall: '#b57c6b', band: '#b57c6b', glass: sky, roof: '#d8d6cf', surface: 'brick', wide: 0 },
-  'h-dorm': { ...punch, wall: '#b57c6b', band: '#b57c6b', glass: '#74a5a0', roof: '#d8d6cf', surface: 'brick', bay: 4.72, wide: .5, sill: .8, tall: 1.64, deep: .16, split: [3, 1], frame: '#e6e5de', floor: 3.1 },
-  dormwhite: { ...punch, wall: '#d9d5cb', band: '#dedad0', glass: '#74a5a0', roof: '#d8d6cf', surface: 'panel', bay: 4.72, wide: .5, sill: .95, tall: 1.64, deep: .16, split: [3, 1], frame: '#e6e5de', floor: 3.4 },
+  redblankwall: { ...punch, wall: '#c8937a', band: '#c8937a', glass: sky, roof: '#d8d6cf', surface: 'brick', wide: 0 },
+  'h-dorm': { ...punch, wall: '#c8937a', band: '#c8937a', glass: '#7fbdb8', roof: '#d8d6cf', surface: 'brick', bay: 4.72, wide: .5, sill: .8, tall: 1.64, deep: .16, split: [3, 1], frame: '#e6e5de', floor: 3.1 },
+  dormwhite: { ...punch, wall: '#d9d5cb', band: '#dedad0', glass: '#7fbdb8', roof: '#d8d6cf', surface: 'panel', bay: 4.72, wide: .5, sill: .95, tall: 1.64, deep: .16, split: [3, 1], frame: '#e6e5de', floor: 3.4 },
   blank: { ...punch, wall: '#f1f2f0', band: '#fafaf8', glass: sky, roof: '#d9dad8', surface: 'panel', wide: 0 },
   adminback: { ...strip, wall: '#eceae5', band: '#f3f1ec', glass: '#6d8b90', roof: '#8fb596', surface: 'plain', spandrel: '#66868b', bay: 4.5, wide: .84, sill: 1.5, tall: 1.85, deep: .3, pier: .8, slab: .82, split: [2, 2], frame: '#3b454a', floor: 3.4 },
   greywall: { ...punch, wall: '#d9d7d5', band: '#dfdddb', glass: sky, roof: '#c9ccca', surface: 'plain', wide: 0 },
@@ -83,6 +83,9 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   cream2: { ...punch, wall: '#cdc3aa', band: '#d6cbb0', glass: sky, roof: '#b9b5aa', surface: 'plain', wide: 0 },
   palepanel: { ...punch, wall: '#c2c6c6', band: '#cdd1d1', glass: sky, roof: '#cfd1cd', surface: 'panel', wide: 0 },
   greybrick: { ...punch, wall: '#6b6e6d', band: '#777a79', glass: sky, roof: '#c9c6bb', surface: 'brick', wide: 0 },
+  chapelstone: { ...punch, wall: '#f3e8dd', band: '#f3e8dd', glass: sky, roof: '#cfd1cd', surface: 'panel', wide: 0 },
+  chapeldrum: { ...punch, wall: '#e2dbd1', band: '#e2dbd1', glass: sky, roof: '#cfd1cd', surface: 'plain', wide: 0 },
+  chapelbrick: { ...punch, wall: '#85837a', band: '#85837a', glass: sky, roof: '#c9c6bb', surface: 'brick', wide: 0 },
   chapelrock: { ...punch, wall: '#c6c0b0', band: '#d2ccbc', glass: sky, roof: '#c9ccc4', surface: 'rubble', wide: 0 },
   welfare: { ...punch, wall: '#d3d0c8', band: '#dedbd4', glass: sky, roof: '#c9ccc4', surface: 'panel', wide: 0 },
   greyslit: { ...punch, wall: '#a3a6a6', band: '#b3b6b5', glass: '#4a5a64', roof: '#cfd1cd', surface: 'panel', wide: 0, floor: 3.25 },
@@ -108,13 +111,13 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   glasswall: { ...punch, wall: '#6f9594', band: '#6f9594', glass: sky, roof: '#c9d3d3', surface: 'plain', wide: 0 },
   camel: { ...punch, wall: '#d2bd9b', band: '#d2bd9b', glass: sky, roof: '#58b594', surface: 'plain', wide: 0 },
   gymcream: { ...punch, wall: '#d9cfb1', band: '#d9cfb1', glass: sky, roof: '#a9a798', surface: 'tile', wide: 0 },
-  gymband: { ...strip, wall: '#c9c3ac', band: '#b9b7aa', glass: '#5f6f73', roof: '#a9a798', surface: 'plain', bay: 1.75, wide: .9, sill: .12, tall: 1.9, deep: .15, split: [1, 1], frame: '#3f4648', floor: 2.3 },
-  gymband2: { ...strip, wall: '#c9c3ac', band: '#b9b7aa', glass: '#5f6f73', roof: '#a9a798', surface: 'plain', bay: 1.75, wide: .92, sill: .1, tall: 1, deep: .12, split: [1, 1], frame: '#4f5a5b', floor: 1.4 },
+  gymband: { ...strip, wall: '#2a2f31', band: '#2a2f31', glass: '#9fbdb8', roof: '#a9a798', surface: 'plain', bay: 1.4, wide: .93, sill: .1, tall: 1.86, deep: .12, split: [1, 3], frame: '#2a2f31', floor: 3 },
+  gymband2: { ...strip, wall: '#8d9896', band: '#8d9896', glass: '#a3cdc8', roof: '#a9a798', surface: 'plain', bay: 1.6, wide: .97, sill: .06, tall: 1, deep: .1, split: [1, 1], frame: '#7d8987', floor: 3 },
   scigrid: { ...strip, wall: '#d3dad7', band: '#d3dad7', glass: '#6cf2d6', roof: '#d5d9d8', surface: 'panel', bay: 2.05, wide: .97, sill: .1, tall: 3.1, deep: .08, split: [2, 5], floor: 3.45, frame: '#e4eae7' },
   slateblank: { ...punch, wall: '#747b82', band: '#7d848a', glass: sky, roof: '#c9cccb', surface: 'slate', wide: 0 },
   darkpanel: { ...punch, wall: '#686e73', band: '#71777c', glass: sky, roof: '#c9cccb', surface: 'slate', wide: 0 },
   louver: { ...punch, wall: '#646b70', band: '#6d7479', glass: sky, roof: '#8b9094', surface: 'louver', wide: 0 },
-  bluewall: { ...punch, wall: '#a7b6c8', band: '#dfe3ea', glass: sky, roof: '#d9dcdc', surface: 'plain', wide: 0 },
+  bluewall: { ...punch, wall: '#b3c1d1', band: '#dfe3ea', glass: sky, roof: '#d9dcdc', surface: 'plain', wide: 0 },
   mintbox: { ...punch, wall: '#a9cdbf', band: '#e9ece6', glass: sky, roof: '#c9ccc6', surface: 'plain', wide: 0 },
   sandwall: { ...punch, wall: '#d9cebc', band: '#d9cebc', glass: sky, roof: '#eceae5', surface: 'plain', wide: 0 },
   darkglass: { ...strip, wall: '#4a5257', band: '#565f64', glass: '#4f656d', roof: '#cfd1cd', surface: 'plain', bay: 1.6, wide: .95, sill: .12, tall: 3.3, deep: .1, split: [1, 1], frame: '#8f999d' },
@@ -217,8 +220,8 @@ vec3 wall=kFace(kWall,p,e);
     }
     if(store&&q.y>2.72&&q.y<3.5){ // 간판
       float unit=floor(p.x/max(W,3.5)),k=kh(vec2(unit,id*1.3));vec3 sign=k<.2?vec3(.09,.17,.4):k<.36?vec3(.62,.1,.09):k<.5?vec3(.93,.92,.88):k<.64?vec3(.1,.3,.19):k<.8?vec3(.13,.13,.14):vec3(.86,.6,.1);
-      vec2 f=vec2(fract(p.x/max(W,3.5)),(q.y-2.72)/.78);float n=kh(floor(vec2(p.x*7.,q.y*9.))+id),ink=step(.45,n)*step(.2,f.x)*step(f.x,.78)*step(.26,f.y)*step(f.y,.74)*step(fract(p.x*1.75),.8)*(1.-smoothstep(.03,.1,e));
-      vec3 text=dot(sign,vec3(.33))>.6?vec3(.12,.16,.3):vec3(.95);sign=mix(sign,text,ink);c=sign*(f.x<.02||f.x>.98?.5:1.);tint=vec3(1.);kGlow=sign*kLamp*.55;
+      vec2 f=vec2(fract(p.x/max(W,3.5)),(q.y-2.72)/.78);float n=kh(floor(vec2(p.x*7.,q.y*9.))+id),ink=step(.45,n)*step(.2,f.x)*step(f.x,.78)*step(.26,f.y)*step(f.y,.74)*step(fract(p.x*1.75),.8)*step(id,500.)*(1.-smoothstep(.03,.1,e));
+      vec3 text=dot(sign,vec3(.33))>.6?vec3(.12,.16,.3):vec3(.95);sign=mix(sign,text,ink);c=sign*(f.x<.02||f.x>.98?.5:1.);tint=vec3(1.);kGlow=sign*kLamp*.55; // 번호가 500을 넘는 집은 글씨 없는 띠만
     }
   }
   c*=mix(.74,1.,low);c*=1.-.14*smoothstep(top-.5,top,p.y)*step(1.5,top)*(1.-cover);
