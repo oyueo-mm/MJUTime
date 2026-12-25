@@ -336,7 +336,7 @@ export function buildShops(foot: (p: Point) => number, each: (ring: Point[], top
     { const post = (s: number, o: number, w: number, h: number, d: number, tone: string) => { const [x, z] = avenue(s, o); b.box(w, h, d, x, foot([x, z]) + h / 2, z, tone, yaw) }; post(-19, 6.7, .55, 1.15, .5, '#b8242c'); post(-19, 6.7, .6, .14, .55, '#8f1a22'); post(-20.4, 6.7, .6, 1.35, .5, '#5b6468'); post(-20.4, 6.7, .1, .5, .1, '#4a5054')
       for (const s of [-23, 232, 291]) { const [x, z] = avenue(s, s < 0 ? 6.9 : 5.2), y = foot([x, z]); b.add(new THREE.CylinderGeometry(.11, .13, .62, 10).translate(x, y + .31, z), '#b8242c'); b.add(new THREE.SphereGeometry(.13, 10, 6).translate(x, y + .64, z), '#b8242c'); b.box(.4, .12, .12, x, y + .42, z, '#a01d25', yaw) }
       // 정류장 의자와 가게 앞 수레
-      post(100.4, 5.3, 1.8, .07, .42, '#b98a55'); for (const e of [-.7, .7]) post(100.4 + e, 5.3, .07, .42, .38, '#4a4d4f'); post(71, 5.2, 1.7, .42, .85, '#a8743e'); for (const e of [-.45, .45]) { const [x, z] = avenue(71, 5.2 + e); b.add(new THREE.TorusGeometry(.27, .035, 6, 16).rotateY(yaw).translate(x, foot([x, z]) + .3, z), '#26282a') } }
+      post(100.4, 5.3, 1.8, .07, .42, '#b98a55'); for (const e of [-.7, .7]) post(100.4 + e, 5.3, .07, .42, .38, '#4a4d4f'); post(73.6, 5.2, 1.7, .42, .85, '#a8743e'); for (const e of [-.45, .45]) { const [x, z] = avenue(73.6, 5.2 + e); b.add(new THREE.TorusGeometry(.27, .035, 6, 16).rotateY(yaw).translate(x, foot([x, z]) + .3, z), '#26282a') } }
   }
   buildFacing(b, foot, each, out)
   const meshes = b.finish(); meshes.forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); return [...meshes, ...fronts.finish(), ...out]
