@@ -1,11 +1,12 @@
 import type { Point } from './campus'
 import type { Crossing } from './street'
+import type { Kind } from './trees'
 
 /** 거북골로(정문 앞 큰길). 원본 지도의 선은 실제보다 1~5m 어긋나 있어, 항공사진에서 읽은 자리로 다시 놓는다.
  *  s는 MCC관 남서쪽 끝에서 동쪽으로 간 거리, o는 기준선에서 벗어난 거리(+가 상가 쪽). */
 const A: Point = [-341.5, 457.3], U: Point = [.76006, -.64985], LONG = 283.6
 export const avenue = (s: number, o: number): Point => [A[0] + U[0] * s - U[1] * o, A[1] + U[1] * s + U[0] * o]
-const local = ([x, z]: Point): Point => [(x - A[0]) * U[0] + (z - A[1]) * U[1], -(x - A[0]) * U[1] + (z - A[1]) * U[0]]
+export const local = ([x, z]: Point): Point => [(x - A[0]) * U[0] + (z - A[1]) * U[1], -(x - A[0]) * U[1] + (z - A[1]) * U[0]]
 /** [s, 학교 쪽 턱, 상가 쪽 턱] */
 const CURB: [number, number, number][] = [[-14, -7, 7], [0, -7, 5.6], [8, -7, 4.2], [16, -7, 3.4], [164, -7, 3.4], [168, -6.4, 3.4], [172, -5.6, 3.4], [176, -5, 3.4], [LONG, -5, 3.4], [LONG + 12, -4.9, 4.5]]
 const curb = (s: number): [number, number] => { let i = 1; while (i < CURB.length - 1 && s > CURB[i][0]) i++; const [a, n, m] = CURB[i - 1], [b, p, q] = CURB[i], t = Math.max(0, Math.min(1, (s - a) / (b - a))); return [n + (p - n) * t, m + (q - m) * t] }
@@ -61,8 +62,11 @@ export const AVENUE_FLOORS: { ring: Point[]; look: 'asphalt' | 'stone' }[] = [
   { ring: [avenue(157, 3.9), avenue(179, 3.9), avenue(179, 6.8), avenue(157, 6.8)], look: 'stone' },
 ]
 AVENUE_LINES.push({ p: [[-233.6, 355.2], [-231.4, 353.4], [-230.1, 350.6], [-229.9, 348], [-230.5, 345.4], [-231.8, 343]], w: .6, tone: '#dba53a' })
+/** MCC관 앞 어린 대왕참나무. 거리뷰 다섯 자리에서 잰 줄. 이 구간은 길가 나무를 따로 심지 않는다 */
+export const OAK_SPAN: [number, number] = [15, 134]
+export const AVENUE_OAKS = [18.6, 25.2, 31.8, 38.3, 44.4, 51, 57.8, 63.9, 70.6, 77.3, 83.7, 90.2, 96.7, 103.4, 110, 116.3, 123.2, 129.6].map((s, i): [number, number, Kind, number] => [...avenue(s, -11.7), 12, .9 + (i * 7 % 5) * .05])
 /** 보도 나무 둘레의 네모난 쇠판 */
-export function grate(p: Point): Point[] | null { const [s, o] = local(p); return s > 0 && s < LONG && o > -11.6 && o < -8.6 ? [[-.65, -.65], [.65, -.65], [.65, .65], [-.65, .65]].map(([a, b]) => avenue(s + a, o + b)) : null }
+export function grate(p: Point): Point[] | null { const [s, o] = local(p); return s > 0 && s < LONG && o > -12.5 && o < -8.6 ? [[-.65, -.65], [.65, -.65], [.65, .65], [-.65, .65]].map(([a, b]) => avenue(s + a, o + b)) : null }
 /** 상가 쪽 골목 입구 횡단보도 */
 export const AVENUE_SIDE: [number, number, number, number, number, number][] = ([[147.2, 5, 4, 3], [115, 4.8, 5.6, 2.6]] as [number, number, number, number][]).map(([s, o, w, depth]) => [...avenue(s, o), -U[1], U[0], w, depth])
 /** 행정동 앞 보도 턱의 검은 난간. 정류장 앞은 비운다 */
