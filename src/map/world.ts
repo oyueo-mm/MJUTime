@@ -164,7 +164,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
 }
 
 /** 거리뷰에서 본 높이와 벽 색: x, z, 높이, 색. 지붕은 낮은 모임지붕 */
-const LOW: [number, number, number, string][] = [[55, -279, 3.2, '#8a5343']]
+const LOW: [number, number, number, string][] = [[55, -279, 2.2, '#a8705c']]
 /** 주변 건물. 하나로 합쳐 그린다. 벽 색과 간판은 장식. */
 function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string>, roads: Point[][], each: (ring: Point[], top: number) => void) {
   const towers: THREE.BufferGeometry[] = [], sides: THREE.BufferGeometry[] = [], roofs: THREE.BufferGeometry[] = [], tint = new THREE.Color(), b = new Builder(), foot = (p: Point) => ground.at(...p)
@@ -183,7 +183,7 @@ function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string
     if (low) { // 처마를 내민 모임지붕
       const c = middle(building.p), at = (p: Point, f: number, y: number) => [c[0] + (p[0] - c[0]) * f, y, c[1] + (p[1] - c[1]) * f], v: number[] = []
       building.p.forEach((p, k) => { const q = building.p[(k + 1) % building.p.length], e = [at(p, 1.08, top - .2), at(q, 1.08, top - .2), at(q, .3, top + 1.5), at(p, .3, top + 1.5)], up = (q[0] - p[0]) * (c[1] - p[1]) - (q[1] - p[1]) * (c[0] - p[0]) < 0; for (const n of up ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) v.push(...e[n]) })
-      const hip = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(v, 3)), cap = flat.clone(); cap.deleteAttribute('color'); cap.translate(-c[0], 0, -c[1]).scale(.3, 1, .3).translate(c[0], 1.84, c[1]); hip.computeVertexNormals(); roofs.push(paint(hip, '#84868a'), paint(cap, '#84868a')); each(building.p, top); return
+      const hip = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(v, 3)), cap = flat.clone(); cap.deleteAttribute('color'); cap.translate(-c[0], 0, -c[1]).scale(.3, 1, .3).translate(c[0], 1.84, c[1]); hip.computeVertexNormals(); roofs.push(paint(hip, '#7a6a62'), paint(cap, '#7a6a62')); each(building.p, top); return
     }
     if (!close && !tall) { each(building.p, top); return } // 캠퍼스에서 먼 집은 난간과 옥탑 없이
     building.p.forEach((p, k) => { const q = building.p[(k + 1) % building.p.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d > 1) b.box(d + .2, .7, .22, (p[0] + q[0]) / 2, top - .1, (p[1] + q[1]) / 2, tall ? '#dcdad3' : wall, -Math.atan2(q[1] - p[1], q[0] - p[0])) })
