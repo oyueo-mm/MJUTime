@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { net } from './net'
 import type { Point } from '../campus'
 import type { Kit, Yard } from '../yards'
-import { grove, hump, kerb, row } from './draw'
+import { grove, kerb, row } from './draw'
 
 /** 길 한가운데에서 옆으로 옮긴 선. 양수는 나아가는 쪽 오른편 */
 const beside = (p: Point[], off: number): Point[] => p.map(([x, z], i) => { const a = p[Math.max(0, i - 1)], c = p[Math.min(p.length - 1, i + 1)], d = Math.hypot(c[0] - a[0], c[1] - a[1]); return [x - (c[1] - a[1]) / d * off, z + (c[0] - a[0]) / d * off] })
@@ -27,12 +27,11 @@ export const outer: Partial<Yard> = {
   floors: [
     { ring: BUSES, look: 'asphalt' }, { ring: band(RING.slice(7, -1), 2.8, 6.4), look: 'grass' }, { ring: band(SOUTH, -4, -6.4), look: 'asphalt' }, { ring: band(SOUTH, 2.3, 4.5), look: 'brick' }, { ring: DOOR, look: 'asphalt' },
   ],
-  lines: [kerb(...beside(SOUTH, 2.2)), ...hump([221.8, -290.4], [225, -281.4], [-2.8, -1.1], 9), { p: beside(SOUTH, -4), w: .14, tone: '#f2f2ee' }],
+  lines: [kerb(...beside(SOUTH, 2.2)), { p: beside(SOUTH, -4), w: .14, tone: '#f2f2ee' }],
   clear: [DOOR, band(RING, 9, -9), BUSES, band(NORTH, -4, -11), band(SOUTH, 2.3, 4.6)],
   trees: [
     // 과학관 아래 바깥길 남쪽 풀숲: 길에서 숲 안이 들여다보이지 않는다
     ...[-8.6, -11.4].flatMap((off, j) => { const p = beside(SOUTH, off); return p.slice(1).flatMap((c, i) => row(p[i], [c[0] + (p[i][0] - c[0]) * .12, c[1] + (p[i][1] - c[1]) * .12], 8 - j * 2, 4, 1.7 + j * .7)) }),
-    ...row([237.5, -271.4], [165, -298], 17, 7, 1.15), ...row([158, -298.4], [142, -299], 5, 7, 1.15),
     ...grove([[427, -131], [437, -124], [448, -117.6], [458, -110.6], [450, -106], [438, -112], [430, -122]], 4, [4, 4, 0], 1.2), ...grove([[485, -134], [487, -156], [484, -180], [468, -204], [476, -208], [500, -180], [498, -140]], 6, [0, 0, 8], 1.2),
   ],
   build: k => {
@@ -45,7 +44,6 @@ export const outer: Partial<Yard> = {
     // 운동장 쪽 높은 그물
     // 전광판 뒷면
     { const y = k.y(384.6, -236.4), yaw = -Math.atan2(16, 11); for (const o of [-3.4, 3.4]) { const x = 384.6 + Math.cos(yaw) * o, z = -236.4 - Math.sin(yaw) * o; k.b.box(.7, 5, .7, x, y + 2.5, z, '#7fb3ad', yaw); k.solid(x, z, .9, .9, yaw, y + 5, y) } k.b.box(11, 4.6, 1.3, 384.6, y + 7.2, -236.4, '#30363d', yaw) }
-    k.fence(beside([[225.6, -284.4], ...NORTH.slice(1)], 4.6), 1.15, '#5d463a', 2)
     bus(k, 446, -204, .95, '#e9ecea', '#2f9f8f'); bus(k, 438, -186, 1.05, '#c9303a', '#f1f1ee'); bus(k, 441.4, -184.6, 1.05, '#33363b', '#c9303a')
     bus(k, 446, -158, .1, '#eceeee', '#2f5fb0'); bus(k, 459, -152, .1, '#eceeee', '#c9303a'); bus(k, 465, -170, 1.2, '#c9303a', '#eceeee'); bus(k, 469, -168.6, 1.2, '#2f78b8', '#2b2f33')
   },

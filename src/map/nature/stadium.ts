@@ -4,7 +4,7 @@ import { slab } from '../works'
 import type { Yard } from '../yards'
 import { dashes, hump, kerb, line, row, YELLOW } from './draw'
 
-/** 종합운동장: 서쪽을 따라 휘어진 관중석. 자리와 색은 항공사진, 단 수와 높이는 어림 */
+/** 종합운동장: 서쪽을 따라 휘어진 관중석. 자리와 색은 항공사진, 단 수는 항공사진에서 세었고 높이는 어림 */
 const LOW: Point[] = [[278, -270], [273, -258], [272, -246], [277, -231], [288, -212], [302, -192], [315, -172], [330, -153], [342, -141], [358, -132], [380, -127]]
 const HIGH: Point[] = [[268, -277], [260.8, -263], [256.4, -245], [256.6, -228], [268.4, -207.4], [285, -185], [299, -165], [314, -146], [327, -129], [345, -118], [379, -115.6]]
 /** 관중석 바깥 보도와, 넓게 터진 세거리 두 곳. 자리는 항공사진 */
@@ -17,11 +17,17 @@ const BEND_E: Point[] = [[272, -279.6], [266.4, -276.6], [262.4, -271.4], [259.4
 const BEND: Point[] = [...BEND_N, ...BEND_E, [247.4, -215.6], [246.8, -222], [246.2, -230], [246.4, -247], [243.6, -255], [241.8, -261], [241.8, -266], [240, -271], [236.6, -275.4], [226, -279.2]]
 /** 찻길 서쪽 가장자리 잔디 띠 */
 const VERGE: Point[] = [[264, -187.4], [274, -178], [283, -162], [291.7, -148.4], [288, -146.6], [281.2, -160.6], [272.4, -176.4], [262.4, -186]]
-const N = 30, ROWS = 14
+const N = 30
+/** 구역 경계의 통로와 자리 색. 자리는 항공사진. 색 없는 곳은 맨 콘크리트 */
+const PART: [number, string | null][] = [[0, null], [2, null], [4, null], [5.85, null], [7.85, '#5f9fc0'], [9.6, '#6f9f86'], [13.3, '#bd8250'], [16.9, '#6f9f86'], [21, '#5f93b5'], [22.8, null], [24.7, null], [27.3, null], [N, null]]
+/** 단: 앞 통로, 아래 아홉 줄, 가운데 통로, 위 아홉 줄, 꼭대기 턱. [앞, 뒤, 몇 번째 높이] */
+const TIER: [number, number, number][] = (() => { const out: [number, number, number][] = [[0, .09, 0]], w = .046; for (let r = 1; r < 10; r++) out.push([.09 + (r - 1) * w, .09 + r * w, r]); const mid = .09 + 9 * w, up = mid + .075; out.push([mid, up, 10]); for (let r = 0; r < 9; r++) out.push([up + r * w, r === 8 ? 1.06 : up + (r + 1) * w, 11 + r]); return out })()
+const STEPS = 19, WALL = 1.5, AISLE = .11
 const walk = (line: Point[], f: number): Point => { const d = line.slice(1).map((p, i) => Math.hypot(p[0] - line[i][0], p[1] - line[i][1])); let s = f * d.reduce((a, b) => a + b, 0), i = 0; while (i < d.length - 1 && s > d[i]) s -= d[i++]; const t = Math.min(1, s / d[i]); return [line[i][0] + (line[i + 1][0] - line[i][0]) * t, line[i][1] + (line[i + 1][1] - line[i][1]) * t] }
-const spot = (i: number, t: number): Point => { const a = walk(LOW, i / N), c = walk(HIGH, i / N); return [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t] }
-/** 자리 색: 양 끝은 맨 콘크리트 */
-const tone = (i: number) => i < 8 || i > 23 ? null : i < 11 || i > 20 ? '#5f93b5' : '#6f9f86'
+/** 통로가 비스듬한 만큼 뒤쪽 자리를 옮긴다 [앞, 뒤] */
+const LEAN: [number, number][] = [[0, 0], [5.85, 6.7], [7.85, 8.76], [9.6, 10.4], [13.3, 13.6], [16.9, 17], [21, 19.93], [22.8, 21.65], [24.7, 23.1], [27.3, 25.3], [N, N]]
+const rear = (f: number) => { const i = Math.max(1, LEAN.findIndex(q => q[0] >= f)), [a, b] = LEAN[i - 1], [c, d] = LEAN[i]; return b + (d - b) * (f - a) / (c - a) }
+const spot = (i: number, t: number): Point => { const f = Math.max(0, Math.min(N, i)), a = walk(LOW, f / N), c = walk(HIGH, rear(f) / N); return [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t] }
 export const stadium: Partial<Yard> = {
   trees: [...row([264.4, -210.6], [318.6, -132], 9, 7, 1.02), ...row([267.4, -181.4], [286.6, -151.4], 7, 8, .9), ...row([353.4, -283], [404.4, -205.6], 20, 7, 1.05), ...row([298, -288.6], [345, -291], 11, 7, 1.15)],
   floors: [{ ring: BEND, look: 'asphalt' }, { ring: [...BEND_E.slice(1), ...[...BEND_E].slice(1).reverse().map(([x, z], i): Point => [x + 1.3, z - (i > 6 ? .7 : 0)])], look: 'stone' }, { ring: [...BEND_N.slice(0, 6), [260, -287.4], [254, -285.9], [248, -286.5], [240, -289.4], [232, -291.8], [226, -290.6]], look: 'brick' }, { ring: CROSS, look: 'asphalt' }, { ring: [...OUT.slice(3, 6), [291.7, -148.4], [283, -162], [274, -178]], look: 'asphalt' }, { ring: FORK, look: 'asphalt' }, { ring: [...PATH, ...[...OUT].reverse()], look: 'stone' }, { ring: [[348.4, -105.2], [364, -105], [364, -97.6], [354.6, -88.6], [349.4, -96], [347, -103.2]], look: 'grass' }, { ring: [[206, -167.6], [238, -188], [247, -193.6], [253, -195], [258.4, -192.8], [263.6, -187], [261, -185], [256.6, -190], [252.6, -192], [247.6, -190.8], [239, -185.2], [207.4, -165]], look: 'stone' }, { ring: [[288, -146.6], [291.7, -148.4], [316, -110], [317.4, -106.6], [313.4, -106.4]], look: 'turf' }, { ring: [[284.6, -148.6], [287.6, -147], [313.2, -106.2], [317, -101.4], [314.4, -100.4], [310, -106.6]], look: 'stone' },
@@ -30,20 +36,41 @@ export const stadium: Partial<Yard> = {
   lines: [kerb(...BEND_E), kerb(...BEND_N), kerb([247.4, -215.6], [246.8, -222], [246.2, -230], [246.4, -247], [243.6, -255], [241.8, -261], [241.8, -266], [240, -271], [236.6, -275.4]), line(BEND_E.slice(1).map(([x, z]): Point => [x - .6, z]), .12, YELLOW), line([[251, -217.4], [250.2, -230], [250.4, -243], [250, -250]], .13, YELLOW), ...dashes([249.6, -252], [246, -272], 1.2, 2.6), ...dashes([246, -272], [234, -283], 1.2, 2.6), line([[262, -284.6], [265.4, -278]], .3), kerb([238, -198.8], ...CROSS.slice(2, 5)), kerb([205, -170.7], [238, -191.5], [247, -194.6], [253, -195.4], [259, -193], [264, -187.4]), kerb(...OUT), ...hump([232.6, -194.4], [237.6, -188.8], [3.2, -2], 7), kerb([264, -187.4], [274, -178], [283, -162], [291.7, -148.4], [316, -110]), line([[271.6, -186.6], [280.6, -173.2], [289.4, -159], [302, -140], [316.6, -117]], .13, YELLOW), line([[265, -187.4], [274.5, -178.2], [283.5, -162.2], [292.2, -148.6], [316.4, -110.4]], .12, YELLOW), line(OUT.slice(2, 7).map(([x, z]): Point => [x - .5, z + .35]), .12, YELLOW), ...dashes([279, -181], [306.6, -140], 2.4, 5), ...hump([260.6, -189.6], [270, -196], [2.4, 3.6], 8)],
   clear: [BEND, [[252, -240], [270, -282], [280, -276], [262, -240], [262, -218], [252, -218]], [[238, -292], [262, -290], [262, -282], [238, -282]], [...CROSS.slice(0, 2), [234, -206], [238, -218], ...CROSS.slice(5, 15), [262, -184], [257, -188], [250, -188], [240, -182], [208, -163]], FORK, [...PATH.slice(5), [380, -104], [345, -104]], [...LOW, ...[...HIGH].reverse()], [[256, -214], [268, -213], [275, -202], [303, -162], [332, -126], [322, -117], [294, -148], [276, -176], [262, -196]], [[262, -190], [272, -178], [282, -160], [295, -152], [322, -110], [306, -101], [284, -140], [276, -156]]],
   build: k => {
-    const field = k.y(300, -215), booth = (i: number) => i === 14 || i === 15
-    for (let i = 0; i < N; i++) {
-      const rim = Math.max(...[1, 1.07, 1.13].flatMap(t => [k.y(...spot(i, t)), k.y(...spot(i + 1, t))])) + .04, h = (r: number) => field + .5 + Math.max(2, rim - field - .5) * r / (ROWS - 1), ring = [spot(i, 0), spot(i + 1, 0), spot(i + 1, 1), spot(i, 1)], a = spot(i + .5, 0), c = spot(i + .5, 1), d = Math.hypot(c[0] - a[0], c[1] - a[1])
-      for (let r = 0; r < ROWS; r++) {
-        const t = (r + .5) / ROWS, p = spot(i, t), q = spot(i + 1, t), y = h(r); k.b.add(slab(p, q, d / ROWS + .03, [field - 1, field - 1], [y, y]), r % 2 ? '#b5a98f' : '#c2b79e')
-        const color = tone(i); if (color && r && !booth(i)) { const f = (e: number) => spot(i + e, t + .15 / ROWS); k.b.add(slab(f(.06), f(.94), .42, [y, y], [y + .26, y + .26]), color) }
+    const field = k.y(300, -215), ground = Array.from({ length: N + 1 }, (_, i) => Math.max(...[1, 1.07, 1.13].map(t => k.y(...spot(i, t)))) + .04)
+    const rim = (f: number) => { const at = (i: number) => { const n = Math.max(0, Math.min(N, i)); return (ground[Math.max(0, n - 1)] + ground[n] * 2 + ground[Math.min(N, n + 1)]) / 4 }, i = Math.min(N - 1, Math.floor(f)); return at(i) + (at(i + 1) - at(i)) * (f - i) }
+    const level = (f: number, n: number) => field + WALL + (rim(f) - field - WALL) * n / STEPS
+    PART.slice(1).forEach(([to], s) => {
+      const [from, color] = PART[s], n = Math.ceil((to - from) / 1.1), last = s === PART.length - 2
+      for (let j = 0; j < n; j++) {
+        const f0 = from + (to - from) * j / n, f1 = from + (to - from) * (j + 1) / n, a = spot(f0, 0), c = spot(f0, 1), e = spot(f1, 0), g = spot(f1, 1), d = Math.hypot((c[0] + g[0] - a[0] - e[0]) / 2, (c[1] + g[1] - a[1] - e[1]) / 2)
+        // 통로는 구역 경계 양쪽 반씩. 줄마다 반 단을 더 놓는다
+        const left = j === 0 && s > 0 ? f0 + AISLE : f0, right = j === n - 1 && !last ? f1 - AISLE : f1
+        for (const [t0, t1, r] of TIER) {
+          const room = s === 6 && t0 > .56 && t1 < .81; if (room && j && j < n - 1) continue // 본부석 방 속은 비운다
+          const lo = room && j ? 16.62 : f0, hi = room && !j ? 13.58 : f1, t = (t0 + t1) / 2, y0 = level(lo, r), y1 = level(hi, r); k.b.add(slab(spot(lo, t), spot(hi, t), (t1 - t0) * d + .02, [field - 1, field - 1], [y0, y1]), r === 0 || r === 10 ? '#c9c0aa' : r % 2 ? '#b5a98f' : '#c2b79e')
+          if (r === STEPS) continue
+          for (const [u, v] of [[f0, left], [right, f1]]) if (v - u > .01) { const b = t1 - .012; k.b.add(slab(spot(u, b), spot(v, b), .024 * d + .02, [level(u, r) - .1, level(v, r) - .1], [level(u, r + .5), level(v, r + .5)]), '#d2c8a6') }
+          if (color && r && r !== 10 && !(s === 6 && r > 10)) { const at = t0 + .012; k.b.add(slab(spot(left, at), spot(right, at), .4, [y0, y1], [y0 + .1, y1 + .1]), color) }
+        }
+        // 앞 벽과 양 끝 옆면은 막혀 있다
+        const shut = (u: number, v: number, t0: number, t1: number, r: number) => k.blocks.push({ ring: [spot(u, t0), spot(v, t0), spot(v, t1), spot(u, t1)], top: level(u, r) - .06, bottom: field - 2 }); shut(f0, f1, 0, .02, 0)
+        if (!f0) for (const [t0, t1, r] of TIER) shut(0, .05, t0, t1, r); if (f1 === N) for (const [t0, t1, r] of TIER) shut(N - .05, N, t0, t1, r)
+        k.deck([spot(f0 - .02, 0), spot(f1 + .02, 0), spot(f1 + .02, 1.06), spot(f0 - .02, 1.06)], (x, z) => {
+          // 비뚤어진 네모 안의 자리: 옆으로 u, 뒤로 t를 번갈아 맞춘다
+          const on = (p: Point, q: Point) => ((x - p[0]) * (q[0] - p[0]) + (z - p[1]) * (q[1] - p[1])) / ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2), mix = (p: Point, q: Point, m: number): Point => [p[0] + (q[0] - p[0]) * m, p[1] + (q[1] - p[1]) * m]
+          let u = .5, t = 0; for (let i = 0; i < 4; i++) { t = Math.max(0, Math.min(1.059, on(mix(a, e, u), mix(c, g, u)))); u = Math.max(0, Math.min(1, on(mix(a, c, t), mix(e, g, t)))) } const f = f0 + (f1 - f0) * u
+          const row = TIER.find(q => t < q[1]) ?? TIER[TIER.length - 1]; return level(f, row[2] + (row[2] < STEPS && t > row[1] - .024 && (f < left || f > right) ? .5 : 0))
+        })
       }
-      k.deck(ring, (x, z) => h(Math.max(0, Math.min(ROWS - 1, Math.floor(((x - a[0]) * (c[0] - a[0]) + (z - a[1]) * (c[1] - a[1])) / d / d * ROWS)))))
-    }
-    // 가운데 본부석: 베이지 방과 파란 지붕
-    { const part = (r0: number, r1: number, y0: number, y1: number, tone: string, e0 = 14, e1 = 16) => { const a = spot(e0, (r0 + r1) / 2), c = spot(e1, (r0 + r1) / 2), u = spot(15, r0), v = spot(15, r1); k.b.add(slab(a, c, Math.hypot(v[0] - u[0], v[1] - u[1]), [field + y0, field + y0], [field + y1, field + y1]), tone) }
-      part(.56, .96, 0, 8.4, '#ded7c4'); part(.55, .97, 8.4, 8.7, '#efe8cf'); part(.555, .56, 5.4, 7.6, '#5f868c', 14.2, 15.8); for (let r = 0; r < 4; r++) part(.32 + r * .06, .38 + r * .06, 0, 3.4 + r * .4, r % 2 ? '#a9704a' : '#b98258'); part(.02, .36, 7.2, 7.5, '#3f82b8'); for (const o of [14.1, 15, 15.9]) for (const t of [.06, .33]) { const [x, z] = spot(o, t); k.b.box(.2, 7.2, .2, x, field + 3.6, z, '#d5d8d6') } }
-    // 보도와 관중석 사이 철망, 나무 밑 돌 의자
-    { const mesh = Array.from({ length: 16 }, (_, i) => spot(i * 2, 1.08)); k.fence(mesh, 2.3, '#aab2b4', 2.6); net(k, [mesh], 2.2, '#b4bcbe', .26) }
+    })
+    // 앞 벽 아래에서 앞 통로로 오르는 계단 둘
+    for (const [f0, way] of [[5.1, 1], [24.9, -1]]) for (let i = 0; i < 8; i++) { const f = f0 + way * i * .09, deep = i === 7 ? 1.5 : .6, [x, z] = spot(f + (i === 7 ? way * .07 : 0), 0), a = spot(f - .1, 0), c = spot(f + .1, 0), o = spot(f, 1), d = Math.hypot(o[0] - x, o[1] - z), top = level(f0 + way * .63, 0) - field; k.box(x - (o[0] - x) / d * .75, z - (o[1] - z) / d * .75, deep, top * (i + 1) / 8, 1.6, '#c9c6bb', -Math.atan2(c[1] - a[1], c[0] - a[0]), 0, true) }
+    // 가운데 본부석: 아래는 나무 의자, 위는 상아색 방, 앞은 하늘색 지붕
+    { const part = (r0: number, r1: number, y0: number, y1: number, tone: string, e0 = 13.55, e1 = 16.65) => { const m = (e0 + e1) / 2, a = spot(e0, (r0 + r1) / 2), c = spot(e1, (r0 + r1) / 2), u = spot(m, r0), v = spot(m, r1); k.b.add(slab(a, c, Math.hypot(v[0] - u[0], v[1] - u[1]), [field + y0, field + y0], [field + y1, field + y1]), tone); return [spot(e0, r0), spot(e1, r0), spot(e1, r1), spot(e0, r1)] }
+      const room = part(.56, .8, 0, 8.6, '#ded7c4'); k.blocks.push({ ring: room, top: field + 8.8, bottom: field }); part(.545, .815, 8.6, 8.85, '#f1ecd8', 13.45, 16.75); part(.555, .56, 6.3, 7.9, '#5f868c', 13.8, 16.4)
+      part(.24, .27, 7.9, 8.4, '#eef0ec', 13.7, 16.5); part(.02, .24, 8.2, 8.5, '#55b4e0', 13.7, 16.5); for (const o of [13.8, 14.7, 15.5, 16.4]) for (const t of [.05, .22]) { const [x, z] = spot(o, t); k.b.box(.2, 6.8, .2, x, field + 4.9, z, '#d5d8d6'); k.solid(x, z, .25, .25, 0, field + 8, field) } }
+    // 보도와 관중석 사이 철망(들머리 셋은 열려 있다), 나무 밑 돌 의자
+    for (const [a, c] of [[0, 9.3], [9.9, 13], [13.6, 20.7], [21.3, 30]]) { const n = Math.ceil((c - a) / 2), mesh = Array.from({ length: n + 1 }, (_, i) => spot(a + (c - a) * i / n, 1.09)); k.fence(mesh, 2.3, '#aab2b4', 2.6); net(k, [mesh], 2.2, '#b4bcbe', .26) }
     for (const f of [.3, .36, .42, .56, .62]) { const [x, z] = walk(PATH, f), [u, v] = walk(PATH, f + .01); k.box(x + .5, z - .3, 1.8, .45, .5, '#cfccc3', -Math.atan2(v - z, u - x), 0, true) }
     k.fence([[227, -288.8], [232, -291.6], [240, -289.2], [248, -286.3], [254, -285.7], [259.9, -286.8]], 1.15, '#8d8478', 2)
     // 조명탑. 서쪽 둘은 항공사진 자리, 동쪽 둘은 짐작
