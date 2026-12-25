@@ -8,7 +8,7 @@ import { YARDS } from './yards'
 import { local, OAK_SPAN } from './avenue'
 import { CHERRY, WOODS } from './nature/woods'
 import { Crowd, within } from './lighten'
-import { EVER, KINDS, leaves, shadow, shape, type Kind } from './plants'
+import { EARLY, EVER, KINDS, SOLID, leaves, shadow, shape, type Kind } from './plants'
 
 export type { Kind } from './plants'
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
@@ -16,7 +16,9 @@ export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
 export type Plant = [number, number, number, Kind, number]
 interface Tree { x: number; y: number; z: number; s: number; h: number; turn: number; kind: Kind; hue: number; deep?: boolean }
 const inOaks = (p: Point) => { const [s] = local(p); return s > OAK_SPAN[0] && s < OAK_SPAN[1] }
-const REACH = 115, FULL = 360, WIDE = 240, MID = 620, CELL = 200
+const REACH = 115, FULL = 360, WIDE = 240, MID = 620, CELL = 200, PLAIN = [650, 950], FIRST = -1e4, EVERGREEN: Kind[] = [3, 4, 5, 6, 14]
+/** 먼 나무 모양 한 벌: 가까운 구역부터 */
+type Forms = [THREE.BufferGeometry, THREE.BufferGeometry, THREE.BufferGeometry]
 
 /** 멀리 있는 나무는 가볍게, 걷는 사람 둘레만 자세히 그린다. 길가 나무 말고는 자리를 어림한 장식. */
 export class Trees {
@@ -28,6 +30,7 @@ export class Trees {
   private readonly full: THREE.InstancedMesh[]
   /** 자세한 나무 바로 바깥: 잎 다발을 듬성듬성 크게 꽂은 나무 */
   private readonly half: THREE.InstancedMesh[]
+  private readonly coats: { mid: THREE.Material; flat: THREE.Material; depths: THREE.Material[] }
   private readonly index: number[] = []
   /** 가까운 나무: 보이는 것만 추려 그린다. 뒤는 쓰는 개수 */
   private readonly crowds: [Crowd, number][] = []
@@ -37,12 +40,14 @@ export class Trees {
   constructor(campus: CampusId, data: MapData, street: Street, private readonly ground: Ground, buildings: Point[][], private readonly blocked: (x: number, z: number) => boolean, private readonly light: boolean, private readonly level: (x: number, z: number) => number, plants: Plant[] = []) {
     this.plant(campus, data, street, buildings)
     plants.forEach(([x, y, z, kind, s], i) => { const hue = (i * .618 + .3) % 1; this.list.push({ x, y: y + .15, z, s: s * (.94 + hue * .12), h: .95 + hue * .1, turn: i * 2.4, kind, hue }) })
-    const make = (kind: Kind, detail: boolean, count: number, look: THREE.Material, form: THREE.BufferGeometry) => { const mesh = new THREE.InstancedMesh(form, look, count); mesh.castShadow = detail || !light; mesh.receiveShadow = true; mesh.count = detail ? 0 : count; mesh.frustumCulled = !detail; mesh.userData.kind = kind; mesh.setColorAt(0, new THREE.Color()); const falls = ![3, 4, 5, 6, 14].includes(kind); mesh.customDepthMaterial = shadow(falls ? look.userData.thin : EVER); this.group.add(mesh); return mesh }
+    const make = (kind: Kind, detail: boolean, count: number, look: THREE.Material, form: THREE.BufferGeometry) => { const mesh = new THREE.InstancedMesh(form, look, count); mesh.castShadow = detail || !light; mesh.receiveShadow = true; mesh.count = detail ? 0 : count; mesh.frustumCulled = !detail; mesh.userData.kind = kind; mesh.setColorAt(0, new THREE.Color()); mesh.customDepthMaterial = depths[EVERGREEN.includes(kind) ? 1 : 0]; this.group.add(mesh); return mesh }
+    const look = leaves(), thin = look.userData.thin, mid = leaves('mid', thin), flat = SOLID ? leaves('far', thin) : mid, depths = [shadow(thin), shadow(EVER), shadow(EVER, true)]; this.coats = { mid, flat, depths }
     const cells = new Map<string, number[]>(); const wild = (t: Tree) => (t.kind === 0 || t.kind === 3) && (t.deep || !inRing(t.x, t.z, data.site) && edgeDistance(t.x, t.z, data.site) > 90) // 숲속과 캠퍼스에서 먼 숲은 줄기 없이
     this.list.forEach((t, i) => { const key = [t.kind, wild(t) ? 1 : 0, Math.floor(t.x / CELL), Math.floor(t.z / CELL)].join(), have = cells.get(key); if (have) have.push(i); else cells.set(key, [i]) })
-    const look = leaves(), forms = KINDS.map(kind => shape(kind, false)), rough: Partial<Record<Kind, THREE.BufferGeometry>> = { 0: shape(0, false, true), 3: shape(3, false, true) }
-    for (const items of cells.values()) { const { kind } = this.list[items[0]], mesh = make(kind, false, items.length, look, wild(this.list[items[0]]) ? rough[kind]! : forms[kind]); this.far.push(mesh); items.forEach((i, at) => { this.home[i] = mesh; this.index[i] = at; this.put(mesh, i, at, 1) }); mesh.computeBoundingSphere() }
-    this.full = KINDS.map(kind => make(kind, true, FULL, look, shape(kind, true))); this.half = light ? [] : KINDS.map(kind => make(kind, true, MID, look, shape(kind, true, false, .3))); this.crowds.push(...[...this.full, ...this.half].map((mesh): [Crowd, number] => [new Crowd(mesh), 0])); this.setSeason('summer')
+    // 먼 나무는 세 벌: 잎을 오려 쓰는 것, 더 멀면 오려 내지 않는 다섯모, 네모
+    const pair = (kind: Kind, rough: boolean): Forms => [0, 5, 4].map(corners => shape(kind, false, rough, 1, false, corners)) as Forms, forms = KINDS.map(kind => pair(kind, false)), rough: Partial<Record<Kind, Forms>> = { 0: pair(0, true), 3: pair(3, true) }
+    for (const items of cells.values()) { const { kind } = this.list[items[0]], set = wild(this.list[items[0]]) ? rough[kind]! : forms[kind], mesh = make(kind, false, items.length, mid, set[0]); mesh.userData.forms = set; this.far.push(mesh); items.forEach((i, at) => { this.home[i] = mesh; this.index[i] = at; this.put(mesh, i, at, 1) }); mesh.computeBoundingSphere() }
+    this.full = KINDS.map(kind => make(kind, true, FULL, look, shape(kind, true))); this.half = light ? [] : KINDS.map(kind => make(kind, true, MID, mid, shape(kind, true, false, .3))); if (EARLY) { this.full.forEach(mesh => { mesh.renderOrder = FIRST * 3 }); this.half.forEach(mesh => { mesh.renderOrder = FIRST * 2 }) } this.crowds.push(...[...this.full, ...this.half].map((mesh): [Crowd, number] => [new Crowd(mesh), 0])); this.setSeason('summer')
   }
   private put(mesh: THREE.InstancedMesh, i: number, at: number, on: number) { const t = this.list[i]; mesh.setMatrixAt(at, this.matrix.compose(new THREE.Vector3(t.x, t.y - .15, t.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(lean(t), t.turn, 0, 'XYZ')), new THREE.Vector3(t.s * on * (.86 + t.hue * .3), t.s * t.h * on, t.s * on * (1.14 - t.hue * .28)))) }
   private paint(mesh: THREE.InstancedMesh, i: number, at: number) {
@@ -57,17 +62,26 @@ export class Trees {
     mesh.setColorAt(at, c)
   }
   setSeason(season: Season) {
-    this.season = season; this.list.forEach((_, i) => this.paint(this.home[i], i, this.index[i])); this.far.forEach(mesh => { if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true })
+    this.season = season; for (const mesh of this.far) this.dress(mesh, mesh.geometry === (mesh.userData.forms as Forms)[0])
+    this.list.forEach((_, i) => this.paint(this.home[i], i, this.index[i])); this.far.forEach(mesh => { if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true })
     ;(this.full[0].material as THREE.Material).userData.thin.value = season === 'winter' ? 1 : 0
     const at = this.last; this.last = null; if (at) this.focus(...at)
   }
-  private readonly tiny = shape(4, false, true)
-  private readonly bush = shape(4, false)
+  private readonly tiny = shape(4, false, true, 1, false, 4)
   /** 화면과 그림자에 드는 가까운 나무만 그린다 */
   cull(view: THREE.Frustum | null, sun: THREE.Frustum | null) { for (const [crowd, all] of this.crowds) if (all) crowd.cull(all, view, sun) }
-  /** 먼 구역의 떨기나무는 몇 점으로만 보이니 잎 다발 둘로 바꿔 그린다 */
+  /** 나무를 가까운 것부터, 땅과 건물보다 먼저 그려 가려질 바닥을 칠하지 않게 한다. 먼 구역은 오려 내지 않는 잎으로, 떨기나무는 몇 점으로만 보이니 잎 다발 둘로 바꿔 그린다 */
   thin(eye: THREE.Vector3) {
-    for (const mesh of this.far) if (mesh.userData.kind === 4 && mesh.boundingSphere) { const { center, radius } = mesh.boundingSphere, form = eye.distanceTo(center) - radius > 260 ? this.tiny : this.bush; if (mesh.geometry !== form) mesh.geometry = form }
+    for (const mesh of this.far) if (mesh.boundingSphere) {
+      const { kind, forms } = mesh.userData as { kind: Kind; forms: Forms }, { center, radius } = mesh.boundingSphere, away = eye.distanceTo(center) - radius, step = away > PLAIN[1] ? 2 : away > PLAIN[0] ? 1 : 0
+      const form = kind === 4 && away > 260 ? this.tiny : forms[step]; if (mesh.geometry !== form) { mesh.geometry = form; this.dress(mesh, form === forms[0]) }
+      if (EARLY) mesh.renderOrder = FIRST + away
+    }
+  }
+  /** 잎을 오려 쓸지, 통째로 쓸지. 잎이 진 나무는 멀어도 잔가지 그림을 오려 써야 비쳐 보인다 */
+  private dress(mesh: THREE.InstancedMesh, near: boolean) {
+    const { mid, flat, depths } = this.coats, ever = EVERGREEN.includes(mesh.userData.kind), cut = near || flat === mid || this.season === 'winter' && !ever
+    mesh.material = cut ? mid : flat; mesh.customDepthMaterial = depths[!cut ? 2 : ever ? 1 : 0]
   }
   private last: Point | null = null
   /** 걷는 사람 둘레의 나무만 자세한 모양으로 바꾼다 */
