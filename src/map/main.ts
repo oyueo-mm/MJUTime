@@ -55,7 +55,7 @@ function cafe(k: Kit, x: number, z: number, turn: number) {
 }
 /** 가로수길: 구멍 뚫린 배수로와 풀 띠, 돌턱, 자갈 도랑, 탁자, 검은 돌 화분. 차례는 2025년 거리뷰, 탁자 자리는 어림 */
 function street(k: Kit) {
-  const south: Point[] = [[-385, 301.3], [-366, 300.2], [-345, 299.4], [-320, 297.4], [-300, 296.2]], by = (d: number) => south.map(([x, z]): Point => [x, z + d])
+  const south: Point[] = [[-402, 302.2], [-385, 301.3], [-366, 300.2], [-345, 299.4], [-320, 297.4], [-300, 296.2]], by = (d: number) => south.map(([x, z]): Point => [x, z + d])
   k.strip(by(-.1), .56, '#b9b8b1'); k.strip(by(.3), .24, '#6c7a4c'); k.strip(by(.56), .22, '#c8c4ba', .12); k.strip(by(.88), .38, '#77787a', .05); k.strip(by(-.1), .34, '#83847f', .026)
   for (let i = 1; i < south.length; i++) { const [a, c] = [south[i - 1], south[i]], d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.round(d / .5), turn = -Math.atan2(c[1] - a[1], c[0] - a[0]); for (let j = 0; j < n; j++) { const f = (j + .5) / n, x = a[0] + (c[0] - a[0]) * f, z = a[1] + (c[1] - a[1]) * f - .1, y = k.y(x, z) + .036; k.b.box(.03, .012, .34, x, y, z, '#4c4d4b', turn); for (const s of [-.09, 0, .09]) k.b.box(.4, .008, .025, x + Math.sin(turn) * s + .25 * Math.cos(turn), y, z + Math.cos(turn) * s - .25 * Math.sin(turn), '#5d5e5b', turn) } }
   for (const [i, x] of [-341.6, -335.4, -329.4, -327.4, -321.4, -319.2, -313.4, -311.4, -306, -299.4, -294.8].entries()) cafe(k, x, 302.2 - (x + 341) * .034 + (i % 3 - 1) * .75, i * .7)
