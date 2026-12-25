@@ -107,7 +107,7 @@ const CLIFF: Point[] = [[-91.6, 25.2], [-94.2, 31.1], [-90.6, 39.4], [-86.8, 47.
 const FENCE: Point[] = [[-216.6, 119.4], [-230.2, 134], [-225.4, 156.4], [-215, 179], [-210.6, 185.6]]
 const NORTH: Point[] = [[-91.6, 25.2], [-83.6, 21], [-78, 18.2], [-73, 15.2]]
 /** 바위를 덮은 떨기: 위에서 늘어진 큰 것과 바위 앞 작은 것 */
-const VEIL: Tree[] = [...along(CLIFF.slice(0, 14), 1.7).map(([x, z], i): Tree => [x - .5, z - .8, 4, 2.1 + i * 5 % 4 * .22]), ...along(CLIFF.slice(0, 14), 2.6).flatMap(([x, z], i): Tree[] => i % 4 === 1 ? [] : [[x + .75, z + .9, 4, .8 + i * 7 % 5 * .16]]), ...along(NORTH, 1.7).map(([x, z], i): Tree => [x - .4, z - .7, 4, 1.7 + i * 5 % 4 * .2])]
+const VEIL: Tree[] = [...along(CLIFF.slice(0, 14), 1.9).map(([x, z], i): Tree => [x - 1, z - 1.5, 4, 1.7 + i * 5 % 4 * .2]), ...along(CLIFF.slice(0, 14), 3.4).flatMap(([x, z], i): Tree[] => i % 3 ? [] : [[x + .5, z + .7, 4, .7 + i * 7 % 5 * .12]]), ...along(NORTH, 1.7).map(([x, z], i): Tree => [x - .4, z - .7, 4, 1.7 + i * 5 % 4 * .2])]
 /** 앞마당과 뒷길, 정자와 기와 담, 건축관 앞 솔숲 */
 export const designYard: Partial<Yard> = {
   floors: [
