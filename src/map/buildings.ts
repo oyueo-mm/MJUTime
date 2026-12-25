@@ -149,7 +149,7 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
           for (const [m, d, r] of [[34.8, -18, 1], [53.6, -10, .9]]) { const [x, z] = at(m, d); b.add(new THREE.SphereGeometry(r, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(x, hi + .3, z), '#eceeed') } }
         break
       }
-      case 'h-student': { // 층 높이 3.42, 12칸. 가운데 네 칸은 아래 일곱 층이 흙빛
+      case 'h-student': { // 층 높이 3.42, 12칸. 가운데 네 칸은 아래 일곱 층이 잿빛
         const e: Point = [-253.8, 277.3], u: Point = [-.99717, .0752], at = (m: number, d = 0): Point => [e[0] + u[0] * m + .0752 * d, e[1] + u[1] * m + .99717 * d]; base = foot([-263, 283]) - 1.2; top = foot([-263, 283]) + 1.4 + 34.2
         block(rings, base, top); wall([[at(10.2, .16), at(20.4, .16), at(20.4, -.4), at(10.2, -.4)]], base, top - 10.26, 'clayface')
         { // 옆면: 창 없는 하얀 칸과 가운데 잿빛 칸. 서쪽은 네 칸, 동쪽은 세 칸(북쪽 모서리에서 센 칸)

@@ -20,7 +20,7 @@ const rect = (x0: number, z0: number, x1: number, z1: number): Point[] => [[x0, 
 /** 농구장: 전체가 옅은 초록, 흰 줄만(항공사진) */
 function hoops(c: CanvasRenderingContext2D, [[x0, z0], , [x1, z1]]: Point[]) {
   const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, a = (x1 - x0) / 2 - 1, h = (z1 - z0) / 2 - 1, arc = (x: number, r: number, from = 0, to = 7) => { c.beginPath(); c.arc(x, 0, r, from, to); c.stroke() }
-  c.save(); c.translate(mx, mz); c.fillStyle = '#7ea596'; c.fillRect(x0 - mx, z0 - mz, x1 - x0, z1 - z0); c.strokeStyle = '#eef0ea'; c.lineWidth = .1; c.strokeRect(-a, -h, a * 2, h * 2); c.beginPath(); c.moveTo(0, -h); c.lineTo(0, h); c.stroke(); arc(0, 1.8)
+  c.save(); c.translate(mx, mz); c.fillStyle = '#76a69b'; c.fillRect(x0 - mx, z0 - mz, x1 - x0, z1 - z0); c.strokeStyle = '#eef0ea'; c.lineWidth = .1; c.strokeRect(-a, -h, a * 2, h * 2); c.beginPath(); c.moveTo(0, -h); c.lineTo(0, h); c.stroke(); arc(0, 1.8)
   for (const s of [-1, 1]) { c.strokeRect(s > 0 ? a - 5.8 : -a, -2.45, 5.8, 4.9); arc(s * (a - 5.8), 1.8); arc(s * (a - 1.6), Math.min(h - .4, 6.75), s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : Math.PI / 2) } c.restore()
 }
 const F = 4.55
@@ -87,7 +87,7 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   const floor = roofF + .18, beds: Point[][] = [[[-406.6, 364.5], [-399.2, 364.5], [-399.2, 376], [-405.9, 376]], [[-405.8, 377.6], [-399.2, 377.6], [-399.2, 391], [-405, 391]], [[-404.6, 393], [-392, 393], [-392, 409.5], [-403.9, 397.5]], [[-390.4, 393], [-381, 393], [-381, 399.4], [-390.4, 399.4]], [[-390.4, 402.4], [-372.4, 402.4], [-372.2, 412.4], [-388, 413], [-390.4, 410.6]], [[-384.4, 364.5], [-372.4, 364.5], [-372.4, 384.4], [-384.4, 384.4]], [[-379.4, 386], [-372.4, 386], [-372.4, 399.4], [-379.4, 399.4]]]
   let spin = 11; const chance = () => { spin = (spin * 16807) % 2147483647; return spin / 2147483647 }
   beds.forEach((bed, n) => {
-    const c = middle(bed), rim = bed.map(([x, z]): Point => [x + Math.sign(x - c[0]) * .1, z + Math.sign(z - c[1]) * .1]); b.volume(rim, floor, floor + .1, '#55534e'); b.volume(bed, floor, floor + .13, ['#a3935f', '#9a9160', '#a88f62'][n % 3])
+    const c = middle(bed), rim = bed.map(([x, z]): Point => [x + Math.sign(x - c[0]) * .1, z + Math.sign(z - c[1]) * .1]); b.volume(rim, floor, floor + .1, '#55534e'); b.volume(bed, floor, floor + .13, ['#a08b5b', '#9c875a', '#a48d60'][n % 3])
     const xs = bed.map(q => q[0]), zs = bed.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs)
     for (let i = 0; i < (x1 - x0) * (z1 - z0) * .5; i++) { const x = x0 + chance() * (x1 - x0), z = z0 + chance() * (z1 - z0), h = .22 + chance() * .3; if (inRing(x, z, bed)) b.add(new THREE.ConeGeometry(.13 + chance() * .12, h, 4, 1, true).rotateY(chance() * 3).translate(x, floor + .1 + h / 2, z), ['#b5a269', '#8f9456', '#c0ab78'][i % 3]) }
   })
