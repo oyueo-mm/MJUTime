@@ -89,20 +89,23 @@ export class Painter {
     const line = (ring: Point[], width: number, color: string | CanvasPattern, close = false) => { trace(ring, c, close); c.lineWidth = width; c.strokeStyle = color; c.stroke() }
     const stone = fine ? pattern('stone') : '#c9c5b9', brick = fine ? pattern('brick') : '#c3a392', pink = fine ? pattern('pink') : '#c9a79c'
     for (const a of data.areas) if (['wood', 'scrub'].includes(a.k)) fill(a.p, p.wood)
+    const town = (at: Point) => campus === 'human' && !inRing(at[0], at[1], data.site)
+    for (const ring of this.buildings) if (town(ring[0]) && seen(ring)) line(ring, 13, '#97978f', true) // 동네는 집 사이까지 시멘트 바닥
     fill(data.site, campus === 'human' && fine ? pattern('stone') : p.site)
     if (campus === 'nature') { for (const ring of HILLS) fill(ring, '#62764a'); c.save(); c.lineJoin = 'round'; for (const w of WOODS) if (seen(w.ring)) { c.globalAlpha = .085; for (let wide = 9; wide > .3; wide -= .5) line(w.ring, wide, '#6d7d4b', true); c.globalAlpha = 1; fill(w.ring, '#6d7d4b') } c.restore() }
     for (const a of data.areas) if (['park', 'garden', 'grass', 'grassland', 'playground', 'farmland', 'allotments'].includes(a.k)) fill(a.p, p.grass)
     if (campus === 'human') for (const ring of GREENS) { fill(ring, p.grass); if (fine && seen(ring)) line(ring, .28, '#a5a198', true) }
     for (const ring of PAVED[campus]) fill(ring, campus === 'human' ? brick : stone)
     for (const a of data.areas) if (a.k === 'parking' && seen(a.p)) { fill(a.p, '#8f9292'); slots(a.p, c) }
-    for (const ring of this.buildings) if (seen(ring)) { line(ring, 6, stone, true); if (fine) line(ring, 6.4, 'rgba(60,58,50,.06)', true) } // 건물 둘레 포장
+    for (const ring of this.buildings) if (seen(ring)) { line(ring, 6, town(ring[0]) ? '#97978f' : stone, true); if (fine) line(ring, 6.4, 'rgba(60,58,50,.06)', true) } // 건물 둘레 포장
     const lanes = street.lanes.filter(l => l.box[2] > at.x && l.box[0] < at.x + at.size && l.box[3] > at.z && l.box[1] < at.z + at.size).sort((a, b) => a.w - b.w), drive = lanes.filter(l => l.w >= 5 && l.k !== 'pedestrian'), walk = lanes.filter(l => !drive.includes(l))
+    if (campus === 'human') for (const l of drive) if (!l.side && !l.campus) line(l.p, l.w + 4.4, '#838583') // 동네 골목은 벽까지 아스팔트
     // 걷는 길
     for (const l of walk) { const dirt = ['path', 'track'].includes(l.k); line(l.p, l.w + .5, dirt ? '#b7a57d55' : '#a9a498'); line(l.p, l.w, dirt ? '#bfac84' : l.k === 'pedestrian' ? stone : stone) }
     for (const l of walk) if (l.k === 'steps') { c.lineCap = 'butt'; c.setLineDash([.32, .06]); line(l.p, l.w, '#c4bfb2'); c.setLineDash([.06, .32]); line(l.p, l.w, '#6d695f'); c.setLineDash([]); c.lineCap = 'round' }
     // 보도, 연석, 아스팔트 순서로 겹친다
     for (const l of drive) if (l.side) { line(l.p, l.w + l.side * 2 + .5, '#a39f94'); line(l.p, l.w + l.side * 2, campus === 'nature' ? brick : stone); if (campus === 'human') { if (l.drawn) { if (l.w > 9) line(shift(l.p, -l.w / 2 - 1.35), 1.95, pink) } else line(l.p, l.w + 2.6, pink) } }
-    for (const l of drive) { line(l.p, l.w + .9, '#8a877e'); line(l.p, l.w + .55, l.side || l.campus ? '#d2cfc6' : '#b8b5ab') }
+    for (const l of drive) { line(l.p, l.w + .9, '#8a877e'); line(l.p, l.w + .55, l.side || l.campus ? '#d2cfc6' : campus === 'human' ? '#8f908b' : '#b8b5ab') }
     const tar = campus === 'nature' ? '#96918a' : '#74777a' // 자연캠 길은 오래 바래 밝은 회색이다
     for (const l of drive) line(l.p, l.w, l.side || l.campus ? tar : campus === 'nature' ? '#949390' : '#85878a')
     // 차선. 교차로 안은 지운다.
