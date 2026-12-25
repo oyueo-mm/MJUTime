@@ -234,8 +234,8 @@ export const YARDS: Record<CampusId, Yard> = {
   },
   nature,
 }
-/** 광장 짓기. y는 계단과 옥상까지 따진 높이 */
-export function furnishYards(campus: CampusId, y: Level, deck: (ring: Point[], at: Level) => void) {
+/** 광장 짓기. y는 계단과 옥상까지 따진 높이, soil은 맨땅 높이(윗판 밑 천장은 보이므로 묻힌 면은 맨땅으로만 가린다) */
+export function furnishYards(campus: CampusId, y: Level, deck: (ring: Point[], at: Level) => void, soil: Level) {
   const kit = new Kit(y, deck); YARDS[campus].build(kit)
-  const meshes = kit.b.finish(y); [...meshes, ...kit.out].forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); return { objects: [...kit.out, ...meshes] as THREE.Object3D[], blocks: kit.blocks }
+  const meshes = kit.b.finish(soil); [...meshes, ...kit.out].forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); return { objects: [...kit.out, ...meshes] as THREE.Object3D[], blocks: kit.blocks }
 }
