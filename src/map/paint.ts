@@ -131,7 +131,7 @@ export class Painter {
     const town = (at: Point) => campus === 'human' && !inRing(at[0], at[1], data.site)
     for (const ring of this.buildings) if (town(ring[0]) && seen(ring)) line(ring, 13, '#97978f', true) // 동네는 집 사이까지 시멘트 바닥
     fill(data.site, campus === 'human' ? stone : p.site)
-    if (campus === 'nature') { for (const ring of HILLS) fill(ring, '#62764a'); c.save(); c.lineJoin = 'round'; for (const w of WOODS) if (seen(w.ring)) { c.globalAlpha = .085; for (let wide = 9; wide > .3; wide -= .5) line(w.ring, wide, '#6d7d4b', true); c.globalAlpha = 1; fill(w.ring, '#6d7d4b') } c.restore() }
+    if (campus === 'nature') { for (const ring of HILLS) fill(ring, '#62764a'); c.save(); c.lineJoin = 'round'; for (const w of WOODS) if (seen(w.ring)) { c.globalAlpha = .085; for (let wide = 9; wide > .3; wide -= .5) line(w.ring, wide, '#4a5533', true); c.globalAlpha = 1; fill(w.ring, '#4a5533') } c.restore() }
     for (const a of data.areas) if (['park', 'garden', 'grass', 'grassland', 'playground', 'farmland', 'allotments'].includes(a.k)) fill(a.p, p.grass)
     if (campus === 'human') for (const ring of GREENS) { fill(ring, p.grass); if (fine && seen(ring)) line(ring, .28, '#a5a198', true) }
     for (const ring of PAVED[campus]) fill(ring, campus === 'human' ? brick : stone)
@@ -201,7 +201,7 @@ const EARTH = '#a08f80'
 /** 바닥마다 입히는 결 */
 export const LAID: Record<Floor, Grain> = { grass: 'grass', asphalt: 'asphalt', lot: 'asphalt', stone: 'square', grey: 'brick', sage: 'square', granite: 'square', redpave: 'brick', brick: 'brick', pink: 'brick', paver: 'paver', tan: 'brick', slab: 'slab', sand: 'loose', soil: 'loose', shade: 'litter', wood: 'wood', check: 'check', clay: 'clay', turf: 'turf', ivy: 'ivy', flag: 'clay', timber: 'wood', blush: 'brick' }
 const KIND: Record<string, Grain> = {
-  '#cfcdc4': 'plain', '#cfcabd': 'square', '#9cad76': 'grass', '#90a85f': 'grass', '#7f9d64': 'litter', '#6f8852': 'litter', '#95b06f': 'grass', '#83a04f': 'grass', '#62764a': 'litter', '#6d7d4b': 'litter', '#7e8653': 'litter', '#6d9246': 'ivy', '#c9a79c': 'brick', '#bfac84': 'loose', '#a79f8b': 'loose',
+  '#cfcdc4': 'plain', '#cfcabd': 'square', '#9cad76': 'grass', '#90a85f': 'grass', '#7f9d64': 'litter', '#6f8852': 'litter', '#95b06f': 'grass', '#83a04f': 'grass', '#62764a': 'litter', '#4a5533': 'litter', '#7e8653': 'litter', '#6d9246': 'ivy', '#c9a79c': 'brick', '#bfac84': 'loose', '#a79f8b': 'loose',
   '#87827a': 'asphalt', '#96918a': 'asphalt', '#949390': 'asphalt', '#8f8b85': 'asphalt', '#8f9292': 'asphalt', '#838583': 'asphalt', '#7d7a70': 'asphalt', '#d8a92c': 'asphalt', '#eceae2': 'asphalt', '#e0b43a': 'asphalt',
   '#c9c5b9': 'square', '#c3a392': 'brick', '#a08f80': 'brick',
 }
