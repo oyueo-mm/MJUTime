@@ -13,6 +13,7 @@
 | `look.mjs`, `top.mjs` | 우리 지도를 눈높이에서, 위에서 찍기 |
 | `ht.mjs`, `ev.mjs` | 땅 높이, 엔진 값 읽기 |
 | `go.mjs` | 두 점 사이를 실제로 걸어 막히는 곳 찾기 |
+| `reach.mjs` | 정문에서 걸어서 닿는 곳을 모두 퍼뜨려(`src/map/reach.ts`) 못 닿는 곳, 못 나오는 곳, 막힌 다리 끝, 좁은 틈을 적는다. `node .preview/reach.mjs [h\|n]`, 캠퍼스마다 40초쯤. `OLD=예전.json`이면 새로 생긴 것만 |
 | `float.mjs` | 땅에서 떠 있는 조각 찾기 |
 | `walkperf.mjs` | 걷기와 끌기의 프레임 시간 |
 | `frame.mjs` | 한 장 그리는 그래픽 장치 시간. 나무 있을 때와 없을 때, 여러 커밋을 나란히 |

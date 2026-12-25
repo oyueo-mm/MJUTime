@@ -82,7 +82,7 @@ export function buildTerrace(b: Builder, field: number, ground: (x: number, z: n
   UPPER.forEach(([s, n], k) => k % 2 ? bed(s, n, mid, high) : bed(s, n, W, mid)); LOWER.forEach(([s, n], k) => bed(s, n, k % 3 ? tops[k % 3 - 1] : F, tops[k % 3]))
   for (const [s, n] of [...BAYS.map(([x0, x1]) => [row(x0, x1, .25), row(x0, x1, 0)]), [mix(END.top, END.five, .14), END.top]]) { cells(s, n, ring => { lump(ring, brow, CAP); solids.push({ ring, top: T(ring[0][0]) + .8, bottom: field }) }); face(s, high, brow) }
   // 가운데 산책로와 북쪽 턱
-  cells([P(-361.3, 5.3), P(-329, 5.3), P(-297.8, 5.3), ...END.south.slice(1)], [P(-361.3, 3.46), P(-329, 3.46), P(-297.8, 3.46), ...END.north.slice(1)], ring => { lump(ring, W, WALK); hold(ring, W) })
+  cells([P(-361.3, 5.3), P(-329, 5.3), P(-297.8, 5.3), ...END.south.slice(1)], [P(-361.3, 3.46), P(-329, 3.46), P(-297.8, 3.46), ...END.north.slice(1)], ring => { lump(ring, W, WALK); hold(ring, W) }); { const seam = [P(-329.1, 5.3), P(-328.9, 5.3), P(-328.9, 3.46), P(-329.1, 3.46)]; decks.push({ ring: seam, at: W }) } // 판이 맞닿은 이음매
   for (const [x0, x1] of BAYS) lump([...row(x0, x1, 3.85), ...row(x0, x1, 3.6).reverse()], x => W(x) + .1, CAP); cells(mix(END.north, END.south, .14), END.north, ring => lump(ring, x => W(x) + .1, CAP))
   for (let x = -360; x < -298; x += 3) b.add(slab(P(x, 3.85), P(x, 5.3), .03, [W(x), W(x)], [W(x) + .008, W(x) + .008]), '#a7a297')
   // 계단
@@ -92,7 +92,7 @@ export function buildTerrace(b: Builder, field: number, ground: (x: number, z: n
   for (const [, , x0, x1, use] of BAYS) {
     if (use === 'seat') { const cut = [5.3, 6.5, 7.3, 8.1, 8.9]; for (let k = 0; k < 4; k++) { const y = part(F, W, 1 - k / 4), ring = [...row(x0, x1, cut[k + 1]), ...row(x0, x1, cut[k]).reverse()]; lump(ring, y, k % 2 ? '#aeaaa0' : '#b9b5ab'); hold(ring, y); face(row(x0, x1, cut[k + 1]), part(F, W, .75 - k / 4), y) } }
     if (use === 'stage') { // 구령대: 산책로 높이의 넓은 판, 흰 난간
-      const ring = [...row(x0 + .4, x1, 9.1), ...row(x0 + .4, x1, 5.3).reverse()], [sw, se, ne, nw] = ring, up = (p: Point): [number, number, number] => [p[0], p[1], W(p[0]) + .02], at = (p: Point, q: Point, t: number): Point => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]
+      const ring = [...row(x0, x1, 9.1), ...row(x0, x1, 5.3).reverse()], [sw, se, ne, nw] = ring, up = (p: Point): [number, number, number] => [p[0], p[1], W(p[0]) + .02], at = (p: Point, q: Point, t: number): Point => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]
       lump(ring, W, WALK); hold(ring, W); face([sw, se], F, W); face([se, ne], F, W); face([nw, sw], F, W); const line = [at(nw, ne, .34), nw, sw, se, ne, at(ne, nw, .34)]; bars(line.map(up), 1.05, '#e6e8e6')
       for (let i = 1; i < line.length; i++) { const [p, q] = [line[i - 1], line[i]], d = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1]) / d * .08, nz = (q[0] - p[0]) / d * .08; solids.push({ ring: [[p[0] - nx, p[1] - nz], [q[0] - nx, q[1] - nz], [q[0] + nx, q[1] + nz], [p[0] + nx, p[1] + nz]], top: W(p[0]) + 1.05, bottom: W(p[0]) - .1 }) }
       const vent = at(sw, se, .3), y = field + .75; b.box(1.1, .5, .16, vent[0], y, vent[1] + .06, '#8f8c84', .0525); b.box(.96, .36, .03, vent[0], y, vent[1] + .15, '#3a3b3a', .0525)

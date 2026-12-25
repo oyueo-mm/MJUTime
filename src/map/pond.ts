@@ -18,11 +18,12 @@ export function humanWalk(k: Kit) {
   for (const [x0, x1] of [far, near]) {
     b.box(x1 - x0, .1, HALF * 2, (x0 + x1) / 2, water - .5, AXIS, '#3d4433')
     k.out.push(new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, HALF * 2).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, water, AXIS), new THREE.MeshStandardMaterial({ color: '#4d6238', roughness: .08, metalness: .35, transparent: true, opacity: .86 })))
-    for (const z of [z0, z1]) { const s = z < AXIS ? -1 : 1; b.box(x1 - x0 + .1, curb - water + .5, .42, (x0 + x1) / 2, (curb + water - .5) / 2, z + s * .12, stone); b.box(x1 - x0, .03, .012, (x0 + x1) / 2, water + .16, z - s * .1, '#7f7b70'); k.solid((x0 + x1) / 2, z + s * .12, x1 - x0, .42, 0, curb + .75, G - 1) }
+    for (const z of [z0, z1]) { const s = z < AXIS ? -1 : 1; b.box(x1 - x0 + .1, curb - water + .5, .42, (x0 + x1) / 2, (curb + water - .5) / 2, z + s * .12, stone); b.box(x1 - x0, .03, .012, (x0 + x1) / 2, water + .16, z - s * .1, '#7f7b70'); k.solid((x0 + x1) / 2, z + s * .12, x1 - x0, .42, 0, curb + .9, G - 1) }
+    k.deck(rect(x0, z0, x1, z1), () => water - .3) // 뛰어들어도 무릎 깊이. 다시 뛰어 나온다
     for (let i = 0; i < 3; i++) { const x = x0 + .7 + i * (x1 - x0 - 1) / 3, z = AXIS + Math.sin(i * 2.4 + x) * .8; b.add(new THREE.SphereGeometry(.08, 8, 6).scale(1.7, .35, .55).rotateY(i * 1.3).translate(x, water + .01, z), i % 2 ? '#a9572c' : '#c0672f') }
   }
   b.box(.42, curb - water + .5, HALF * 2 + .7, far[0] - .1, (curb + water - .5) / 2, AXIS, stone); b.box(.42, curb - water + .5, HALF * 2 + .7, near[1] + .1, (curb + water - .5) / 2, AXIS, stone)
-  k.solid(far[0] - .1, AXIS, .42, HALF * 2, 0, curb + .75, G - 1); k.solid(near[1] + .1, AXIS, .42, HALF * 2, 0, curb + .75, G - 1)
+  k.solid(far[0] - .1, AXIS, .42, HALF * 2, 0, curb + .9, G - 1); k.solid(near[1] + .1, AXIS, .42, HALF * 2, 0, curb + .9, G - 1)
   // 두 연못 사이 화강석 다리
   { const x = (far[1] + near[0]) / 2, w = near[0] - far[1]; for (let i = 0; i < 4; i++) b.box(w, .3, 2.24, x, G + .02, AXIS - 3.39 + i * 2.26, i % 2 ? '#bdb8ac' : '#b7b2a6'); for (const z of [-.9, 0, .9]) b.box(w - .3, .7, .3, x, G - .48, AXIS + z, '#8c887d'); k.deck(rect(far[1], AXIS - 4.5, near[0], AXIS + 4.5), () => G + .17) }
   k.wall([[-152.4, 271.5], [east, 271.5]], .4, '#b3aea3', { cap: '#c2bdb1', thick: .3, top: high + .06 })
