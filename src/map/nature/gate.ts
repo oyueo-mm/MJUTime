@@ -33,7 +33,7 @@ function mast(k: Kit, x: number, z: number, yaw: number) {
 }
 export const gate: Partial<Yard> = {
   floors: [
-    { ring: [[33.6, -294.8], [40, -294.6], [50, -296], [56, -298.6], [57.4, -296], [47.6, -292.8], [51.6, -286.6], [58, -284], [38, -282.2], [33.6, -284]], look: 'stone' },
+    { ring: [[33.6, -294.8], [40, -294.6], [50, -296], [56, -298.6], [57.4, -296], [47.6, -292.8], [51.6, -286.6], [58, -284], [38, -282.2], [33.6, -284]], look: 'tan' },
     { ring: [[44, -350], [50, -357], [60, -353], [60, -327], [67, -324], [52, -309], [47, -305.4], [38, -305], [38, -338]], look: 'grass' },
     { ring: [[52.6, -330.6], [60, -327.8], [64, -320.6], [51.4, -308.8], [48.4, -308]], look: 'soil' },
     { ring: [[78, -372], [86, -372], [87, -345], [86.4, -330], [87.6, -318], [97, -314], [97, -310], [80, -320]], look: 'grass' },
@@ -97,9 +97,12 @@ export const gate: Partial<Yard> = {
     { const x = 70.4, z = -303.6, y = k.y(x, z), yaw = Math.PI * .86, s = Math.sin(yaw), c = Math.cos(yaw); k.b.box(.07, 2.5, .07, x, y + 1.25, z, '#a3aaab'); for (const [r, o, tone] of [[.42, .05, '#f1f2f0'], [.38, .065, '#c4302b']] as [number, number, string][]) k.b.add(new THREE.CylinderGeometry(r, r, .03, 8).rotateY(Math.PI / 8).rotateX(Math.PI / 2).rotateY(yaw).translate(x + s * o, y + 2.2, z + c * o), tone); k.sign('정지', x + s * .09, z + c * .09, 2.2, .3, yaw) }
     // 들머리 붉은 벽돌집 앞: 흰 처마 띠와 창 띠, 하얀 부스, 낮은 난간, 안내판, 세워 둔 학교 버스
     { const a: Point = [38.4, -282.5], u: Point = [.996, -.087], yaw = -Math.atan2(u[1], u[0]), y = k.y(48, -285), at = (m: number, o: number): Point => [a[0] + u[0] * m + u[1] * o, a[1] + u[1] * m - u[0] * o], on = (m: number, w: number, y0: number, y1: number, t: number, tone: string, o = .1) => { const [x, z] = at(m, o); k.b.box(w, y1 - y0, t, x, y + (y0 + y1) / 2, z, tone, yaw) }
-      on(10.2, 21, 2.75, 3.3, .3, '#e9e8e2', .3); for (const [m, w] of [[3.4, 4.4], [9.4, 5], [16.4, 5.6]]) { on(m, w + .2, .95, 2.5, .14, '#eceae4'); on(m, w, 1.05, 2.4, .18, '#3e4d52'); for (let i = 1; i < 4; i++) on(m - w / 2 + i * w / 4, .06, 1.05, 2.4, .22, '#e4e5e0') } on(12.9, 1.2, 0, 2.3, .2, '#5a4a40')
+      // 서쪽 채는 높은 작은 창 둘과 어두운 문, 가운데는 유리문이 난 통로, 동쪽 채는 띠창과 이름판
+      on(4.9, 10, 2.75, 3.1, .3, '#e9e8e2', .3); on(16.6, 9, 2.6, 3.25, .3, '#eceae4', .3); on(4.9, 9.8, 0, .22, .14, '#dedcd4'); for (const m of [2.8, 6]) { on(m, 1.9, 1.7, 2.3, .14, '#dcdad2'); on(m, 1.7, 1.78, 2.22, .18, '#4a5960') } on(8.6, 1.2, 0, 2.3, .16, '#2b2624'); on(11, 2.3, 0, 2.6, .16, '#2f3a3e'); for (const m of [10.4, 11, 11.6]) on(m, .07, 0, 2.4, .2, '#cfd3d0'); on(13.1, 1, 0, 2.3, .16, '#2b2624')
+      on(17.4, 6.2, .95, 2.35, .14, '#eceae4'); on(17.4, 6, 1.05, 2.25, .18, '#55666a'); for (let i = 1; i < 5; i++) on(14.4 + i * 1.2, .06, 1.05, 2.25, .22, '#e4e5e0'); for (const [m, w, tone] of [[15.8, .7, '#d9c65a'], [17.1, .9, '#ece7dd'], [18.3, .9, '#e6dfd2']] as [number, number, string][]) on(m, w, 1.15, 1.95, .24, tone)
+      { const [x, z] = at(16.6, .5); k.sign('주차관리실', x, z, 2.92, .5, yaw + Math.PI, '#2c4f9a', undefined, y) }
       const [x, z] = at(13.4, 2.2); k.box(x, z, 1.7, 2.4, 1.3, '#e9ece8', yaw, 0, true); const [p, q] = at(13.4, 2.9); k.b.box(.8, 1.9, .06, p, k.y(p, q) + 1, q, '#5f9a86', yaw) }
-    k.fence([[37, -295.4], [42, -295.6], [49.6, -296.6]], .5, '#e3e5e1', 2.5); k.box(53.6, -296.6, .1, 1.9, .1, '#8d9396', 0, 0, true); k.b.box(1.5, .8, .08, 53.6, k.y(53.6, -296.6) + 1.5, -296.6, '#3f74b0', .8); for (const [x, z, yaw] of [[32.4, -296.8, .1], [28.6, -300.8, .1], [12, -316.4, -.24]]) bus(k, x, z, yaw, '#2f6fb8', '#e9ecee')
+    k.fence([[37, -295.4], [42, -295.6], [49.6, -296.6]], .5, '#e3e5e1', 2.5); k.box(53.6, -296.6, .1, 1.9, .1, '#8d9396', 0, 0, true); k.b.box(1.5, .8, .08, 53.6, k.y(53.6, -296.6) + 1.5, -296.6, '#3f74b0', .8); bus(k, 33.5, -296, -.96, '#eceeee', '#2f6fb8'); bus(k, 12, -316.4, -.24, '#2f6fb8', '#e9ecee')
     const cyl = (x: number, z: number, r: number, h: number, from: number, tone: string, top = r) => k.b.add(new THREE.CylinderGeometry(top, r, h, 20).translate(x, from + h / 2, z), tone)
     const pillar = (x: number, z: number, h: number, tone: string) => { const y = k.y(x, z); cyl(x, z, .46, .6, y - .35, '#a8a59c'); cyl(x, z, .35, h, y, tone); for (let v = 1; v < h - .4; v += 1) cyl(x, z, .355, .025, y + v, '#94918a'); cyl(x, z, .358, .12, y + 2.7, '#6e6c67'); cyl(x, z, .365, .35, y + h - .35, '#bac1c4'); k.solid(x, z, .7, .7, 0, y + h, y - 1) }
     for (const [x, z, h] of PILLARS) pillar(x, z, h, '#bdbab2')
