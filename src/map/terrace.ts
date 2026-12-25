@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { fresh } from './pictures'
 import type { Builder } from './builder'
 import type { Point } from './campus'
 import type { Deck, Solid } from './buildings'
@@ -36,6 +37,7 @@ export const TERRACE_TREES: [number, number, 8, number][] = UPPER.flatMap(([s, n
 
 const CON = '#a5a197', CAP = '#b7b3a8', SOIL = '#6e6a4c', STEP = ['#b3afa5', '#bebab0'], WALK = '#cbc6ba', WHITE = '#e4e2dc', RAIL = '#a3a9a8'
 let looks: { sand: THREE.Material; cobble: THREE.Material } | null = null
+fresh(() => { looks = null })
 const cloth = (canvas: HTMLCanvasElement) => { const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12; return new THREE.MeshStandardMaterial({ map, roughness: .95 }) }
 /** 다져진 마사토. 한 장이 6m */
 function earth() {

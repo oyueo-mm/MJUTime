@@ -10,6 +10,7 @@ import far from './far.json'
 import { area, edgeDistance, Ground, inRing, middle, outside, type MapData } from './geo'
 import { dropGrains, GRAIN_HEAD, GRAINS, grains, grainUniforms } from './grain'
 import { Painter } from './paint'
+import { drop, release } from './pictures'
 import { entryOf } from './doors'
 import { furnish, lampMeshes, lampSpots, parkCars } from './props'
 import { Paths, type Path, type Target } from './route'
@@ -68,23 +69,25 @@ const within = (x: number, z: number, b: number[], m = 0) => x > b[0] - m && x <
 
 /** 가장자리가 흐트러지는 바닥 */
 const SOFT = `\n#define SOFT(k) (${['grass', 'loose', 'ivy', 'litter'].map(name => `(k)==${GRAINS.indexOf(name as 'grass')}`).join('||')})\n`
-export function buildWorld(campus: CampusId, data: MapData, light: boolean): World {
+/** pause는 화면에 틈을 준다: 다 지을 때까지 붙잡고 있으면 휴대폰에서는 몇 초씩 굳는다. 그만둘 때는 pause가 던진다 */
+export async function buildWorld(campus: CampusId, data: MapData, light: boolean, pause: () => Promise<void>): Promise<World> {
   const sheets = grains(light)
   const scene = new THREE.Group(), ground = new Ground(data), models = new Map<string, Model>(), named = new Set<string>(campus === 'nature' ? SPLIT : []), blocks: Block[] = [], decks: (Deck & { box: number[]; model?: Model })[] = [], outlines: Point[][] = [], street = readStreet(campus, data)
   const works = groundwork(campus, ground, street, data.buildings.map(q => q.p)) // 축대와 바깥 계단. 땅을 먼저 고른다
   for (const w of works.blocks) blocks.push({ ...w, box: boxOf(w.ring) })
   for (const d of works.decks) decks.push({ ...d, box: boxOf(d.ring) })
-  scene.add(...works.build())
+  scene.add(...works.build()); await pause()
   for (const place of placesOf(campus)) {
     const model = buildPlace(place, data, ground); if (!model) continue
     models.set(place.id, model); scene.add(model.group); outlines.push(...model.rings); place.osm?.forEach(id => named.add(id))
     for (const s of model.solids) blocks.push({ ring: s.ring, box: boxOf(s.ring), top: s.top, bottom: s.bottom ?? -1e9, model })
     for (const d of model.decks) decks.push({ ...d, box: boxOf(d.ring), model })
+    await pause()
   }
   // 계단과 옥상 아래 땅은 바닥 위로 솟지 않게 낮춘다
   for (const d of decks) ground.around(d.ring, 0, (k, [x, z]) => { if (within(x, z, d.box) && inRing(x, z, d.ring)) ground.heights[k] = Math.min(ground.heights[k], d.at(x, z) - .6) })
 
-  const around = town(campus, data, ground, named, street.lanes.filter(l => l.w >= 9 && !l.campus).map(l => l.p), (ring, top) => { blocks.push({ ring, box: boxOf(ring), top, bottom: -1e9 }); outlines.push(ring) }); for (const mesh of around) mesh.userData.whole = true; scene.add(...around)
+  const around = town(campus, data, ground, named, street.lanes.filter(l => l.w >= 9 && !l.campus).map(l => l.p), (ring, top) => { blocks.push({ ring, box: boxOf(ring), top, bottom: -1e9 }); outlines.push(ring) }); for (const mesh of around) mesh.userData.whole = true; scene.add(...around); await pause()
 
   // 땅
   const boxes = outlines.map(boxOf), built = (x: number, z: number) => outlines.some((ring, i) => within(x, z, boxes[i]) && inRing(x, z, ring))
@@ -123,7 +126,7 @@ export function buildWorld(campus: CampusId, data: MapData, light: boolean): Wor
       const tile = new THREE.Mesh(g, landMaterial); tile.receiveShadow = true; tile.userData.ground = true; land.add(tile)
     }
   }
-  const lamps = lampSpots(data, street, (x, z) => built(x, z) || onRoad(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))), dugRings = decks.map(d => d.ring), painter = new Painter(campus, data, street, dugRings, outlines, lamps, light ? 2048 : 3072, light ? 2048 : 2560)
+  const lamps = lampSpots(data, street, (x, z) => built(x, z) || onRoad(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))), dugRings = decks.map(d => d.ring), painter = new Painter(campus, data, street, dugRings, outlines, lamps, light ? 2048 : 3072, light ? 2048 : 2560); await pause()
   const grass = { value: new THREE.Vector4(1, 1, 1, 0) }
   const landMaterial = new THREE.MeshStandardMaterial({ map: painter.map, emissiveMap: painter.glow, emissive: '#ffcf94', emissiveIntensity: 0, roughness: 1 })
   landMaterial.onBeforeCompile = shader => { // 보는 곳은 촘촘한 그림으로 바꾸고, 가까이서도 밋밋하지 않게 잔 얼룩을 넣는다
@@ -153,18 +156,20 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
 
   const level = (x: number, z: number) => { let best = ground.at(x, z); for (const d of decks) if (within(x, z, d.box) && inRing(x, z, d.ring)) best = Math.max(best, d.at(x, z)); return best }
   const yard = furnishYards(campus, level, (ring, at) => { decks.push({ ring, at, box: boxOf(ring) }) }, (x, z) => ground.at(x, z)); scene.add(...yard.objects); for (const b of yard.blocks) blocks.push({ ...b, box: boxOf(b.ring) })
-  painter.shine(yard.lights)
+  painter.shine(yard.lights); await pause()
   if (yard.lids.length) { // 판 땅을 덮는 판: 땅과 같은 그림
     const at: number[] = [], paint: number[] = []; for (const [x0, x1, z0, z1, y0, y1] of yard.lids) for (const [x, z, y] of [[x0, z0, y0], [x0, z1, y1], [x1, z1, y1], [x0, z0, y0], [x1, z1, y1], [x1, z0, y0]]) { at.push(x, y, z); paint.push((x - data.box[0]) / span, (z - data.box[1]) / span) }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(paint, 2)); g.computeVertexNormals(); const lid = new THREE.Mesh(g, landMaterial); lid.receiveShadow = true; lid.userData.ground = true; scene.add(lid)
   }
-  lay(ground.heights)
+  lay(ground.heights); await pause()
   // 문 앞 한 걸음 폭도 비운다
   const doorways: Way[] = placesOf(campus).flatMap(({ id }) => { const e = entryOf(id); if (!e) return []; const dx = e.front[0] - e.door[0], dz = e.front[1] - e.door[1], d = Math.hypot(dx, dz) || 1, u: Point = [dx / d, dz / d], long = d + e.back, at = (s: number, o: number): Point => [e.door[0] + u[0] * s - u[1] * o, e.door[1] + u[1] * s + u[0] * o]; return [{ ring: [at(0, -.7), at(long, -.7), at(long, .7), at(0, .7)], at: e.low ? (x: number, z: number) => ground.at(x, z) : level }] })
   const ways = [...yard.ways, ...works.decks, ...doorways], trees = new Trees(campus, data, street, ground, outlines, built, light, level, yard.plants, ways), { bulbs, poles } = lampMeshes(lamps, ground)
   const cars = parkCars(campus, data, ground, built, (x, z) => campus === 'nature' && YARDS.nature.clear.some(ring => inRing(x, z, ring))); if (cars) scene.add(cars.group)
+  await pause()
   trees.group.name = 'trees'; scene.add(trees.group, bulbs, poles, ...furnish(campus, data, street, ground, (x, z) => built(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))))
 
+  release(scene, new Set([painter.map, painter.glow])); await pause()
   const skim = lighten(scene, new Set([land, ...[...models.values()].map(m => m.group)]))
   let close = false, afoot = false, regrow = false
 
@@ -222,6 +227,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
 
   const tufts = light ? null : new Tufts(campus === 'human' ? '#95b06f' : '#83a04f', grass, { map: painter.glow, box: new THREE.Vector3(data.box[0], data.box[1], span), land: landMaterial }, (x, z) => painter.green(x, z), (x, z) => ground.at(x, z), (x, z) => floor(x, z)); if (tufts) scene.add(tufts.mesh)
 
+  await Promise.all([sheets.ready, pause()])
   let paths: Paths | null = null
   const target = (id: string | Spot): Target => { if (typeof id !== 'string') return id; if (!models.has(id) && VIEWS[id]) return { at: VIEWS[id].stand }; const entry = entryOf(id), rings = models.get(id)?.rings; return entry ? { at: entry.front, low: entry.low ?? undefined, rings } : { at: rings ? models.get(id)!.center : campuses[campus].gate.at, rings } }
   /** 1m 칸마다 걷기 좋은 정도: 포장 1, 큰찻길과 풀밭은 더 크게 */
@@ -254,7 +260,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
       scene.traverse(object => { if (object instanceof THREE.Mesh && object.userData.glass) (object.material as THREE.MeshStandardMaterial).emissiveIntensity = level * .3 })
     },
     dispose() {
-      painter.dispose(); dropGrains(sheets)
+      painter.dispose(); dropGrains(sheets.map); drop(scene)
       scene.traverse(object => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); (object.material as THREE.Material).dispose(); if (object instanceof THREE.InstancedMesh) object.dispose() } })
     },
   }
@@ -267,7 +273,7 @@ function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string
   const towers: THREE.BufferGeometry[] = [], sides: THREE.BufferGeometry[] = [], roofs: THREE.BufferGeometry[] = [], tint = new THREE.Color(), b = new Builder(), foot = (p: Point) => ground.at(...p)
   const streetSide = (a: Point, c: Point) => { const x = (a[0] + c[0]) / 2, z = (a[1] + c[1]) / 2; if (Math.hypot(c[0] - a[0], c[1] - a[1]) < 3) return false; const nx = -(c[1] - a[1]), nz = c[0] - a[0]; return roads.some(line => line.some((p, i) => { if (!i) return false; const q = line[i - 1], dx = p[0] - q[0], dz = p[1] - q[1], t = Math.max(0, Math.min(1, ((x - q[0]) * dx + (z - q[1]) * dz) / (dx * dx + dz * dz || 1))), vx = q[0] + dx * t - x, vz = q[1] + dz * t - z; return Math.hypot(vx, vz) < 15 && vx * nx + vz * nz > 0 })) }
   const paint = (g: THREE.BufferGeometry, color: string) => { tint.set(color); const count = g.getAttribute('position').count, values = new Float32Array(count * 3); for (let i = 0; i < count; i++) values.set([tint.r, tint.g, tint.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(values, 3)); return g }
-  const lots = campus === 'human' ? SHOP_LOTS : [], taken = (ring: Point[]) => lots.some(lot => inRing(...middle(ring), lot) || inRing(...middle(lot), ring) || ring.some(p => inRing(...p, lot))) // 정문 건너편은 shops.ts
+  const lots = (campus === 'human' ? SHOP_LOTS : []).map(lot => ({ lot, box: boxOf(lot) })), taken = (ring: Point[]) => { const [x0, z0, x1, z1] = boxOf(ring); return lots.some(({ lot, box }) => x1 >= box[0] && x0 <= box[2] && z1 >= box[1] && z0 <= box[3] && (inRing(...middle(ring), lot) || inRing(...middle(lot), ring) || ring.some(p => inRing(...p, lot)))) } // 정문 건너편은 shops.ts
   data.buildings.forEach((building, i) => {
     if (taken(building.p)) return
     if (named.has(building.id) || campus === 'nature' && Math.hypot(building.p[0][0] - 55, building.p[0][1] + 358) < 9) return // 정문 안내소는 yards.ts

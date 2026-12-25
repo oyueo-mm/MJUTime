@@ -1,6 +1,8 @@
 import * as THREE from 'three'
+import { fresh, kept } from '../pictures'
 
 let made: THREE.MeshStandardMaterial | undefined
+fresh(() => { made = undefined })
 /** 거푸집 자국이 남은 큰길 옹벽: 60cm 칸, 어긋난 빗금, 물구멍, 흘러내린 얼룩. 그림 한 장이 7.2m x 4.8m. 거리뷰 여섯 자리 */
 function look() {
   if (made) return made; const W = 768, H = 512, U = 64, canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H; const c = canvas.getContext('2d')!; let s = 77; const r = () => (s = s * 16807 % 2147483647) / 2147483647
@@ -11,7 +13,7 @@ function look() {
   c.fillStyle = '#2b2c28'; for (const [x, y] of [[96, 224], [352, 224], [608, 224], [224, 96], [480, 96], [736, 96]]) { c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill() }
   const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12; return made = new THREE.MeshStandardMaterial({ map, roughness: .95 })
 }
-const plain = new Map<string, THREE.MeshStandardMaterial>()
+const plain = kept<string, THREE.MeshStandardMaterial>()
 /** 종합관 앞 단과 옆 큰 벽: 폼 이음 1.2m, 묶음 구멍, 위에서 옅게 흘러내린 얼룩. 그림 한 장이 7.2m x 4.8m. 산책 영상 */
 function quiet(tone: string) {
   const have = plain.get(tone); if (have) return have; const W = 1152, H = 768, U = 160, canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H; const c = canvas.getContext('2d')!; let s = 191; const r = () => (s = s * 16807 % 2147483647) / 2147483647
