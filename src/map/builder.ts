@@ -1,11 +1,14 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Point } from './campus'
+import { glassy, smoke } from './glass'
 import { grained } from './grain'
+import { lamp } from './skin'
 
 export const toShape = (ring: Point[]) => new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)))
 /** 유리로 다루는 색. 낮엔 하늘을 비추고 밤엔 안에서 불이 켜진다. */
-const GLASS = new Set(['#7fb2b4', '#5f868c', '#3d6167', '#7fb4d0', '#8cc0c4', '#8fb4c4'])
+const GLASS = new Set(['#7fb2b4', '#5f868c', '#3d6167', '#7fb4d0', '#8cc0c4', '#8fb4c4',
+  '#53686a', '#6f8789', '#53757b', '#54777a', '#5d8286', '#8ab3b6', '#4a716c', '#7fa0a6', '#5f8a87', '#7fa5a4', '#6d8f92', '#5b858a', '#64878c', '#5f8a8c', '#6f9d99', '#5f8f98', '#58747a', '#93b3b6', '#6f8f96', '#7fa8a8', '#6f9b98', '#648d8c', '#4b6166', '#8fbfb8', '#5a7574'])
 export const glow = '#ffcf8a'
 
 /** 자연석: 비스듬한 켜와 흰 줄, 이끼 낀 윗면을 자리마다 계산한다 */
@@ -29,14 +32,14 @@ float rn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(r
 /** 색을 꼭짓점에 담아 건물마다 한두 번만 그리는 조립기. */
 export class Builder {
   private readonly parts: Record<'solid' | 'glass' | 'rock', THREE.BufferGeometry[]> = { solid: [], glass: [], rock: [] }
-  /** 색 앞에 rock을 붙이면 돌결을 입는다: 'rock#8d918d' */
+  /** 색 앞에 rock을 붙이면 돌결을 입고('rock#8d918d'), glass를 붙이면 무슨 색이든 유리가 된다('glass#4a5f64') */
   add(geometry: THREE.BufferGeometry, paint: string) {
-    const stone = paint.startsWith('rock'), color = stone ? paint.slice(4) : paint
+    const stone = paint.startsWith('rock'), clear = paint.startsWith('glass'), color = stone ? paint.slice(4) : clear ? paint.slice(5) : paint
     const flat = geometry.index ? geometry.toNonIndexed() : geometry; if (flat !== geometry) geometry.dispose()
     flat.deleteAttribute('uv')
-    const count = flat.getAttribute('position').count, { r, g, b } = new THREE.Color(color), values = new Float32Array(count * 3)
+    const count = flat.getAttribute('position').count, pane = clear || GLASS.has(color), { r, g, b } = pane ? smoke(color) : new THREE.Color(color), values = new Float32Array(count * 3)
     for (let i = 0; i < count; i++) { values[i * 3] = r; values[i * 3 + 1] = g; values[i * 3 + 2] = b }
-    flat.setAttribute('color', new THREE.BufferAttribute(values, 3)); this.parts[stone ? 'rock' : GLASS.has(color) ? 'glass' : 'solid'].push(flat)
+    flat.setAttribute('color', new THREE.BufferAttribute(values, 3)); this.parts[stone ? 'rock' : pane ? 'glass' : 'solid'].push(flat)
   }
   box(w: number, h: number, d: number, x: number, y: number, z: number, color: string, angle = 0) { this.add(new THREE.BoxGeometry(w, h, d).rotateY(angle).translate(x, y, z), color) }
   volume(shape: Point[] | THREE.Shape, bottom: number, top: number, color: string) {
@@ -53,7 +56,7 @@ export class Builder {
   finish(floor?: (x: number, z: number) => number) {
     const meshes = (['solid', 'glass', 'rock'] as const).filter(kind => this.parts[kind].length).map(kind => {
       const merged = mergeGeometries(this.parts[kind]); if (floor) unbury(merged, floor); this.parts[kind].forEach(part => part.dispose())
-      const mesh = new THREE.Mesh(merged, kind === 'rock' ? rock() : kind === 'glass' ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .16, metalness: .45, emissive: glow, emissiveIntensity: 0 }) : grained(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 })))
+      const mesh = new THREE.Mesh(merged, kind === 'rock' ? rock() : kind === 'glass' ? glassy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .4, emissive: glow, emissiveIntensity: 0 }), lamp) : grained(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 })))
       mesh.userData.glass = kind === 'glass'; return mesh
     })
     this.parts.solid = []; this.parts.glass = []; this.parts.rock = []; return meshes

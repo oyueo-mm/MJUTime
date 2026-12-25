@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { SkinId } from './campus'
+import { MIRROR, smoke } from './glass'
 
 export const FLOOR = 3.6
 export type Surface = 'plain' | 'brick' | 'tile' | 'slate' | 'rib' | 'panel' | 'louver' | 'stack' | 'board' | 'tower' | 'lace' | 'rubble'
@@ -27,13 +28,13 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   clayface: { ...punch, wall: '#a09d99', band: '#aaa7a3', glass: '#6fa5a2', roof: '#a09d99', surface: 'plain', bay: 2.55, wide: .53, sill: 1.08, tall: 1.5, deep: .28, pier: .3, slab: .3, floor: 3.42, frame: '#8d8a84' },
   mainend: { ...punch, wall: '#cdc8bc', band: '#d6d1c6', glass: sky, roof: '#d9dad8', surface: 'panel', wide: 0 },
   mainwhite: { ...strip, wall: '#e9e7e2', band: '#e9e7e2', glass: '#9aa8a4', roof: '#b9b8b0', surface: 'plain', bay: 5.33, wide: .67, sill: 1, tall: 1.76, deep: .25, split: [4, 2], floor: 3.3, frame: '#c3c5bf' },
-  mccbrick: { ...strip, wall: '#2f3438', band: '#666d72', glass: '#6d8f9c', roof: '#c9c6bb', surface: 'lace', bay: 2.9, wide: .46, sill: .12, tall: 3.4, deep: .22, pier: .16, split: [1, 3], frame: '#5b6368', floor: 4.05 },
-  mccslit: { ...strip, wall: '#383d41', band: '#d9d6cb', glass: '#567f95', roof: '#c9c6bb', surface: 'lace', bay: 2.8, wide: .62, sill: .3, tall: 2.6, deep: .3, split: [2, 1] },
+  mccbrick: { ...strip, wall: '#3b3938', band: '#666d72', glass: '#6d8f9c', roof: '#c9c6bb', surface: 'lace', bay: 2.9, wide: .46, sill: .12, tall: 3.4, deep: .22, pier: .16, split: [1, 3], frame: '#5b6368', floor: 4.05 },
+  mccslit: { ...strip, wall: '#42403f', band: '#d9d6cb', glass: '#567f95', roof: '#c9c6bb', surface: 'lace', bay: 2.8, wide: .62, sill: .3, tall: 2.6, deep: .3, split: [2, 1] },
   mccdeck: { ...strip, wall: '#6f7477', band: '#c9c5ba', glass: '#5d8087', roof: '#c9c6bb', surface: 'plain', bay: 2.6, wide: .8, sill: .35, tall: 2.35, deep: .3, split: [2, 1], frame: '#aab3b4', floor: 4.55 },
-  mccshop: { ...strip, wall: '#2f3438', band: '#666d72', glass: '#4f6a72', roof: '#c9c6bb', surface: 'lace', bay: 3.6, wide: .66, sill: .1, tall: 2.5, deep: .25, pier: .16, split: [3, 1], frame: '#8f9799' },
-  mccfront: { ...strip, wall: '#34393d', band: '#666d72', glass: '#4f6a72', roof: '#c9c6bb', surface: 'lace', bay: 2.7, wide: .74, sill: .06, tall: 2.3, deep: .3, pier: .1, split: [2, 1], frame: '#5b6368', floor: 2.6 },
+  mccshop: { ...strip, wall: '#3b3938', band: '#666d72', glass: '#4f6a72', roof: '#c9c6bb', surface: 'lace', bay: 3.6, wide: .66, sill: .1, tall: 2.5, deep: .25, pier: .16, split: [3, 1], frame: '#8f9799' },
+  mccfront: { ...strip, wall: '#3e3c3b', band: '#666d72', glass: '#4f6a72', roof: '#c9c6bb', surface: 'lace', bay: 2.7, wide: .74, sill: .06, tall: 2.3, deep: .3, pier: .1, split: [2, 1], frame: '#5b6368', floor: 2.6 },
   mccgallery: { ...strip, wall: '#3b4246', band: '#59626a', glass: '#4f6a72', roof: '#c9c6bb', surface: 'plain', bay: 2.2, wide: .94, sill: .1, tall: 3.5, deep: .15, pier: .08, split: [1, 2], frame: '#8f9799', floor: 4.4 },
-  mccwall: { ...punch, wall: '#33383c', band: '#d9d6cb', glass: sky, roof: '#c9c6bb', surface: 'lace', wide: 0 },
+  mccwall: { ...punch, wall: '#3d3b3a', band: '#d9d6cb', glass: sky, roof: '#c9c6bb', surface: 'lace', wide: 0 },
   gymtile: { ...strip, wall: '#d6ccb0', band: '#e2dac2', glass: '#5b7a80', roof: '#a9a798', surface: 'tile', bay: 4, wide: .94, sill: 1.5, tall: 1.4, deep: .4 },
   gymstone: { ...punch, wall: '#cdd1ce', band: '#dcdfdc', glass: sky, roof: '#a9a798', surface: 'panel', wide: 0 },
   pinktile: { ...punch, wall: '#d8c3b8', band: '#dfcdc3', glass: '#6a7f8a', roof: '#c9bdb2', surface: 'panel', wide: 0 },
@@ -46,10 +47,9 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   intleast: { ...strip, wall: '#f1f1ee', band: '#f8f8f6', glass: '#8ea6ae', roof: '#dfe1e0', surface: 'plain', spandrel: '#e8eae9', bay: 4.2, pier: 1.2, sill: .92, tall: 1.62, deep: .24, split: [4, 1], floor: 3.05 },
   intltop: { ...punch, wall: '#f0f1ee', band: '#f7f7f5', glass: '#4f6068', roof: '#dfe1e0', surface: 'plain', bay: 1.7, wide: .5, sill: 1.1, tall: 1.75, deep: .16, split: [1, 1], floor: 3.55 },
   'h-admin': { ...strip, wall: '#d8d4d4', band: '#dedad9', glass: '#a3b8b1', roof: '#8fb596', surface: 'plain', spandrel: '#6a8593', bay: 4.5, wide: .84, sill: 1.35, tall: 1.8, deep: .3, pier: .74, slab: .3, split: [3, 2], floor: 3.65, frame: '#5d6663' },
-  dormpatch: { ...punch, wall: '#c78c73', band: '#c78c73', spandrel: '#d6cfc3', glass: '#6c9995', roof: '#d8d6cf', surface: 'brick', bay: 3.6, wide: .5, sill: 1.15, tall: 1.5, floor: 3.1 },
-  redblankwall: { ...punch, wall: '#c78c73', band: '#c78c73', glass: sky, roof: '#d8d6cf', surface: 'brick', wide: 0 },
-  'h-dorm': { ...punch, wall: '#c78c73', band: '#e9e4d9', glass: '#6c9995', roof: '#d8d6cf', surface: 'brick', bay: 3.6, wide: .5, sill: .85, tall: 1.55, floor: 3.1 },
-  dormwhite: { ...punch, wall: '#dcd7cc', band: '#e6e2d8', glass: '#6c9995', roof: '#d8d6cf', surface: 'panel', bay: 3.6, wide: .5, sill: .95, tall: 1.6, floor: 3.7 },
+  redblankwall: { ...punch, wall: '#b57c6b', band: '#b57c6b', glass: sky, roof: '#d8d6cf', surface: 'brick', wide: 0 },
+  'h-dorm': { ...punch, wall: '#b57c6b', band: '#b57c6b', glass: '#74a5a0', roof: '#d8d6cf', surface: 'brick', bay: 4.72, wide: .5, sill: .8, tall: 1.64, deep: .16, split: [3, 1], frame: '#e6e5de', floor: 3.1 },
+  dormwhite: { ...punch, wall: '#d9d5cb', band: '#dedad0', glass: '#74a5a0', roof: '#d8d6cf', surface: 'panel', bay: 4.72, wide: .5, sill: .95, tall: 1.64, deep: .16, split: [3, 1], frame: '#e6e5de', floor: 3.4 },
   blank: { ...punch, wall: '#f1f2f0', band: '#fafaf8', glass: sky, roof: '#d9dad8', surface: 'panel', wide: 0 },
   adminback: { ...strip, wall: '#eceae5', band: '#f3f1ec', glass: '#6d8b90', roof: '#8fb596', surface: 'plain', spandrel: '#66868b', bay: 4.5, wide: .84, sill: 1.5, tall: 1.85, deep: .3, pier: .8, slab: .82, split: [2, 2], frame: '#3b454a', floor: 3.4 },
   greywall: { ...punch, wall: '#d9d7d5', band: '#dfdddb', glass: sky, roof: '#c9ccca', surface: 'plain', wide: 0 },
@@ -142,7 +142,7 @@ const color = (hex: string) => ({ value: new THREE.Color(hex) })
 export function skin(id: SkinId | 'around' | 'tower') {
   const s = SKINS[id], material = new THREE.MeshStandardMaterial({ vertexColors: id === 'around' || id === 'tower', roughness: 1, metalness: 0 })
   const uniforms = {
-    kWall: color(s.wall), kBand: color(s.band), kGlass: color(s.glass), kUnder: color(s.spandrel ?? s.wall), kFrame: color(s.frame ?? '#e9ebe9'), kLamp: lamp,
+    kWall: color(s.wall), kBand: color(s.band), kGlass: { value: s.wide > .02 ? smoke(s.glass, .8) : new THREE.Color(s.glass) }, kUnder: color(s.spandrel ?? s.wall), kFrame: color(s.frame ?? '#e9ebe9'), kLamp: lamp,
     kWin: { value: new THREE.Vector4(s.wide, s.sill, s.tall, s.deep) }, kGrid: { value: new THREE.Vector4(s.pier ?? 0, s.slab ?? 0, s.split?.[0] ?? 2, s.split?.[1] ?? 1) }, kKind: { value: SURFACES.indexOf(s.surface) }, kFloor: { value: s.floor ?? FLOOR },
   }
   material.onBeforeCompile = shader => {
@@ -157,8 +157,7 @@ export function skin(id: SkinId | 'around' | 'tower') {
 const HEAD = `
 varying float vFoot;varying vec4 vSkin;varying vec4 vAlong;varying vec3 vAt;varying vec3 vOut;
 uniform vec3 kWall,kBand,kGlass,kUnder,kFrame;uniform vec4 kWin,kGrid;uniform float kLamp,kFloor;uniform int kKind;
-float kh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*43.7);}
-float kn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(kh(i),kh(i+vec2(1,0)),f.x),mix(kh(i+vec2(0,1)),kh(i+vec2(1,1)),f.x),f.y);}
+${MIRROR}
 float kin(vec2 q,vec4 r,float e){vec2 a=(q-r.xy)/e+.5,b=(r.zw-q)/e+.5;return clamp(min(min(a.x,a.y),min(b.x,b.y)),0.,1.);}
 vec3 kFace(vec3 c,vec2 p,float e){
   float near=1.-smoothstep(.012,.05,e);c*=1.+(kn(p*vec2(.35,.12))-.5)*.09+(kn(p*vec2(2.1,.5)+7.)-.5)*.05;
@@ -170,7 +169,7 @@ vec3 kFace(vec3 c,vec2 p,float e){
   else if(kKind==7){vec2 b=p/vec2(.21,.4),f=fract(b);float m=min(min(f.x,1.-f.x)*.21,min(f.y,1.-f.y)*.4),n=1.-smoothstep(.03,.12,e);c*=1.+(kh(floor(b))-.5)*.08*n;c*=1.-(1.-smoothstep(.008,.022,m))*n*.42-.08*(1.-n);}
   else if(kKind==8){float n=1.-smoothstep(.05,.16,e);c*=1.-(1.-smoothstep(.02,.05,fract(p.y/.32)*.32))*n*.22;}
   else if(kKind==9){float n=1.-smoothstep(.05,.2,e);c*=1.-(1.-smoothstep(.02,.05,fract(p.y/.75)*.75))*n*.14;}
-  else if(kKind==10){vec2 wd=fwidth(p),b=p/vec2(.24,.085);b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);vec2 g=min(f,1.-f)*vec2(.24,.085),q=1.-smoothstep(vec2(.05,.018),vec2(.14,.055),wd),j=(1.-smoothstep(vec2(.003),vec2(.008)+wd*.6,g))*q;float m=max(j.x,j.y),n=min(q.x,q.y),far=1.-max(q.x*.35,q.y);c*=1.+(kh(floor(p/vec2(.72,.255)))-.5)*.22*(1.-n)*(1.-smoothstep(.08,.25,e));c*=1.+(kh(floor(b))-.5)*.3*n;c=mix(c,vec3(.6,.61,.6),max(m*.6,far*.13));}
+  else if(kKind==10){vec2 wd=fwidth(p),b=p/vec2(.24,.085);b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);vec2 g=min(f,1.-f)*vec2(.24,.085),q=1.-smoothstep(vec2(.05,.018),vec2(.14,.055),wd),j=(1.-smoothstep(vec2(.003),vec2(.008)+wd*.6,g))*q;float m=max(j.x,j.y),n=min(q.x,q.y),far=1.-max(q.x*.35,q.y);c*=1.+(kh(floor(p/vec2(.72,.255)))-.5)*.22*(1.-n)*(1.-smoothstep(.08,.25,e));c*=1.+(kh(floor(b))-.5)*.3*n;c=mix(c,vec3(.42,.4,.37),max(m*.62,far*.12));}
   else if(kKind==11){vec2 z=vec2(.62,.408),b=p/z;b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);float m=min(min(f.x,1.-f.x)*z.x,min(f.y,1.-f.y)*z.y),n=1.-smoothstep(.03,.14,e);c*=1.+((kh(floor(b))-.5)*.16+(kn(p*5.)-.5)*.34+(kn(p*13.)-.5)*.2+(f.y-.5)*.16)*n;c*=1.-(1.-smoothstep(.01,.03,m))*n*.36;} // 거칠게 쪼갠 돌
   return c*(1.+(kn(p*17.)-.5)*.07*near);
 }`
@@ -210,8 +209,7 @@ vec3 wall=kFace(kWall,p,e);
           if(store){vec2 u=floor(vec2(room.x*1.6,room.y*2.2));glass=mix(kGlass*.5,vec3(.55,.5,.42)*(.5+kh(u+id)*.8),.5*step(room.y,1.9)*fade);}
           w=mix(glass,kFrame,frame);cover=a*(1.-frame);
           float on=store?1.:step(.5,k2);kGlow=mix(vec3(1.,.76,.44),vec3(1.,.92,.76),k)*(.35+.65*k)*(blind>.5?.75:1.)*on*kLamp*cover*(store?1.25:.95);
-          vec3 m=normalize(n+vec3(k-.5,(k2-.5)*.6,k2-.5)*.05),b=reflect(v,m);float line=.05+.13*kn(vec2(atan(b.x,b.z)*7.+id,1.))+.04*kn(vec2(atan(b.x,b.z)*31.,4.)); // 유리에 비친 하늘과 나무
-          vec3 sky=mix(vec3(.6,.7,.76),vec3(.2,.38,.62),smoothstep(0.,.55,b.y));kGlow+=mix(mix(vec3(.2,.22,.2),vec3(.05,.085,.04),smoothstep(-.16,-.02,b.y)),sky,smoothstep(line-.03,line+.04,b.y))*(.2+.6*pow(1.-max(dot(-v,m),0.),3.))*(1.-.55*blind)*(1.-kLamp*.92)*cover;
+          vec3 m=normalize(n+vec3(k-.5,(k2-.5)*.6,k2-.5)*.05);kGlow+=kMirror(v,m)*(1.-.55*blind)*(1.-kLamp*.92)*cover; // 유리에 비친 하늘과 나무
         }
         c=mix(c,w,a);
       }
