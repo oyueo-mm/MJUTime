@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { lighten, split } from './lighten'
+import { lighten } from './lighten'
 import { thin } from './thin'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { campuses, placesOf, stateAt, type CampusId, type Point } from './campus'
@@ -70,7 +70,7 @@ export function buildWorld(campus: CampusId, data: MapData, light: boolean): Wor
   for (const d of decks) ground.around(d.ring, 0, (k, [x, z]) => { if (within(x, z, d.box) && inRing(x, z, d.ring)) ground.heights[k] = Math.min(ground.heights[k], d.at(x, z) - .6) })
   const carved = ground.heights.slice(), dug = natural.some((v, i) => v !== carved[i])
 
-  const around = town(campus, data, ground, named, street.lanes.filter(l => l.w >= 9 && !l.campus).map(l => l.p), (ring, top) => { blocks.push({ ring, box: boxOf(ring), top, bottom: -1e9 }); outlines.push(ring) }).flatMap(split); scene.add(...around)
+  const around = town(campus, data, ground, named, street.lanes.filter(l => l.w >= 9 && !l.campus).map(l => l.p), (ring, top) => { blocks.push({ ring, box: boxOf(ring), top, bottom: -1e9 }); outlines.push(ring) }); for (const mesh of around) mesh.userData.whole = true; scene.add(...around) // 시간여행 때 비친다
 
   // 땅
   const boxes = outlines.map(boxOf), built = (x: number, z: number) => outlines.some((ring, i) => within(x, z, boxes[i]) && inRing(x, z, ring))

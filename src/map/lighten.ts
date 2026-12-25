@@ -8,7 +8,7 @@ const CELL = 200, WIDE = 200, SMALL = 200, TINY = .16, AWAY = 500
 /** 색인을 어디까지 그릴지: 멀고 위에서, 위에서, 모두. low보다 위에서 보면 바닥을 보는 면은 안 보인다 */
 interface Cut { far: number; above: number; all: number; low: number }
 /** 바로 앞 여섯 점과 같은 점은 다시 쓴다. 상자와 벽은 네모마다 여섯 점이 네 점이 된다 */
-function weld(from: THREE.BufferGeometry, triangles: Uint32Array | null) {
+function weld(from: THREE.BufferGeometry, triangles: Uint32Array | null, whole = false) {
   const names = Object.keys(from.attributes), all = names.map(name => from.getAttribute(name) as THREE.BufferAttribute), arrays = all.map(a => a.array), sizes = all.map(a => a.itemSize)
   const n = triangles ? triangles.length * 3 : all[0].count, index = new Uint32Array(n), kept = new Uint32Array(n); let count = 0
   for (let i = 0; i < n; i++) {
@@ -26,7 +26,7 @@ function weld(from: THREE.BufferGeometry, triangles: Uint32Array | null) {
   for (let t = 0; t < n; t += 3) {
     const [a, b, c] = [kept[index[t]] * 3, kept[index[t + 1]] * 3, kept[index[t + 2]] * 3], ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2]
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, under = ny < 0 && Math.abs(nx) + Math.abs(nz) < -ny * 1e-3; if (under) low = Math.max(low, p[a + 1], p[b + 1], p[c + 1])
-    ranks[under ? 2 : Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz), Math.hypot(ux - vx, uy - vy, uz - vz)) < TINY ? 1 : 0].push(t)
+    ranks[whole ? 0 : under ? 2 : Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz), Math.hypot(ux - vx, uy - vy, uz - vz)) < TINY ? 1 : 0].push(t)
   }
   const order = count < 65536 ? new Uint16Array(n) : new Uint32Array(n); let at = 0; for (const rank of ranks) for (const t of rank) { order[at++] = index[t]; order[at++] = index[t + 1]; order[at++] = index[t + 2] }
   const out = new THREE.BufferGeometry(); out.setIndex(new THREE.BufferAttribute(order, 1)); out.userData.cut = { far: ranks[0].length * 3, above: (ranks[0].length + ranks[1].length) * 3, all: n, low } satisfies Cut
@@ -45,7 +45,7 @@ function release(geometry: THREE.BufferGeometry) {
 const plain = (g: THREE.BufferGeometry) => !g.index && !g.groups.length && g.drawRange.count === Infinity && Object.values(g.attributes).every(a => a instanceof THREE.BufferAttribute && a.array instanceof Float32Array)
 
 /** 넓은 덩어리 하나를 구역마다 하나씩으로. 나눌 것이 아니면 그대로 돌려준다 */
-export function split(mesh: THREE.Mesh): THREE.Mesh[] {
+function split(mesh: THREE.Mesh): THREE.Mesh[] {
   const g = mesh.geometry, material = mesh.material as THREE.Material; if (mesh instanceof THREE.InstancedMesh || !plain(g) || material.transparent) return [mesh]
   g.boundingSphere ?? g.computeBoundingSphere(); const p = g.getAttribute('position').array, count = p.length / 9; if (g.boundingSphere!.radius < WIDE || count < 3000) return [mesh]
   const cells = new Map<string, number[]>()
@@ -55,15 +55,15 @@ export function split(mesh: THREE.Mesh): THREE.Mesh[] {
   for (const [key, list] of cells) if (list.length < SMALL) { const [x, z] = at(key), near = big.reduce((a, b) => { const [ax, az] = at(a[0]), [bx, bz] = at(b[0]); return Math.hypot(bx - x, bz - z) < Math.hypot(ax - x, az - z) ? b : a }); for (const t of list) near[1].push(t) }
   return big.map(([, list]) => { const piece = mesh.clone(); piece.userData = { ...mesh.userData, light: true }; piece.geometry = weld(g, Uint32Array.from(list)); release(piece.geometry); return piece })
 }
-/** 장면 전체를 훑어 나누고 합친다. picked는 눌러서 고르는 묶음. 돌려주는 함수는 눈 자리에 맞춰 안 보이는 면을 건너뛴다 */
+/** 장면 전체를 훑어 나누고 합친다. picked는 눌러서 고르는 묶음, userData.whole은 비칠 때가 있어 차례를 지켜야 하는 것. 돌려주는 함수는 눈 자리에 맞춰 안 보이는 면을 건너뛴다 */
 export function lighten(scene: THREE.Object3D, picked: Set<THREE.Object3D>) {
   const made = new Map<THREE.BufferGeometry, THREE.BufferGeometry>()
   const visit = (node: THREE.Object3D, keep: boolean) => { for (const child of [...node.children]) {
     const kept = keep || picked.has(child); visit(child, kept)
     if (!(child instanceof THREE.Mesh) || child instanceof THREE.InstancedMesh || child.userData.light) continue
-    const parts = kept ? [child] : split(child); if (parts.length > 1) { node.remove(child); node.add(...parts); continue }
+    const { whole } = child.userData, parts = kept || whole ? [child] : split(child); if (parts.length > 1) { node.remove(child); node.add(...parts); continue }
     if (!plain(child.geometry) || child.geometry.getAttribute('position').count < 300) continue
-    let next = made.get(child.geometry); if (!next) { made.set(child.geometry, next = weld(child.geometry, null)); if (!kept) release(next) } child.geometry = next
+    let next = made.get(child.geometry); if (!next) { made.set(child.geometry, next = weld(child.geometry, null, whole)); if (!kept) release(next) } child.geometry = next
   } }
   visit(scene, false); made.clear(); scene.updateMatrixWorld(true)
   const uses = new Map<THREE.BufferGeometry, number>(), list: { geometry: THREE.BufferGeometry; cut: Cut; low: number; ball: THREE.Sphere }[] = []
