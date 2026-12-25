@@ -1,3 +1,4 @@
+import { INK } from './ink'
 import * as THREE from 'three'
 import { kept } from './pictures'
 import type { Point } from './campus'
@@ -8,7 +9,7 @@ const looks = kept<string, THREE.MeshStandardMaterial>()
 /** 덩굴 잎 그림. sheet는 빈틈없이, drape는 아래로 갈수록 성기게 늘어진다 */
 function leaves(name: 'sheet' | 'drape') {
   const have = looks.get(name); if (have) return have
-  const N = 512, canvas = document.createElement('canvas'), c = canvas.getContext('2d')!; canvas.width = canvas.height = N; let s = name === 'sheet' ? 91 : 57; const r = () => (s = s * 16807 % 2147483647) / 2147483647
+  const N = 512, canvas = document.createElement('canvas'), c = canvas.getContext('2d', INK)!; canvas.width = canvas.height = N; let s = name === 'sheet' ? 91 : 57; const r = () => (s = s * 16807 % 2147483647) / 2147483647
   const leaf = (x: number, y: number, k: number, tone: string) => { const turn = r() * 6.3; c.fillStyle = tone; for (const dx of [-N, 0, N]) for (const dy of name === 'sheet' ? [-N, 0, N] : [0]) { const px = x + dx, py = y + dy; if (px < -k * 2 || px > N + k * 2 || py < -k * 2 || py > N + k * 2) continue; c.save(); c.translate(px, py); c.rotate(turn); c.beginPath(); c.moveTo(0, -k * 1.2); c.quadraticCurveTo(k, -k * .5, k * .75, k * .6); c.lineTo(0, k * .9); c.lineTo(-k * .75, k * .6); c.quadraticCurveTo(-k, -k * .5, 0, -k * 1.2); c.fill(); c.restore() } }
   if (name === 'sheet') { c.fillStyle = '#1c2b18'; c.fillRect(0, 0, N, N); for (let i = 0; i < 2600; i++) leaf(r() * N, r() * N, 6 + r() * 6, i < 900 ? TONES[4] : TONES[Math.floor(r() * 6)]) }
   else { // 줄기마다 길이가 다르다
@@ -46,7 +47,7 @@ export function drape(k: Kit, p: Point, q: Point, [yp, yq]: [number, number], ou
 
 /** 마름모로 비스듬히 쌓은 축대 돌. 한 장이 3m */
 export function diamonds() {
-  const N = 512, canvas = document.createElement('canvas'), c = canvas.getContext('2d')!; canvas.width = canvas.height = N; c.fillStyle = '#3d3830'; c.fillRect(0, 0, N, N); const n = 8, w = N / n, tones = ['#ab9c86', '#9b8d77', '#b8aa92', '#8c7f6b', '#a4977f']
+  const N = 512, canvas = document.createElement('canvas'), c = canvas.getContext('2d', INK)!; canvas.width = canvas.height = N; c.fillStyle = '#3d3830'; c.fillRect(0, 0, N, N); const n = 8, w = N / n, tones = ['#ab9c86', '#9b8d77', '#b8aa92', '#8c7f6b', '#a4977f']
   let s = 33; const r = () => (s = s * 16807 % 2147483647) / 2147483647
   for (let j = 0; j < n * 2; j++) for (let i = 0; i < n; i++) { const x = (i + (j % 2) / 2) * w, y = j * w / 2, tone = tones[Math.floor(r() * 5)], h = w / 2 - 3, j4 = [0, 1, 2, 3].map(() => (r() - .5) * 7); for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) { const px = x + dx, py = y + dy; if (px < -w || px > N + w || py < -w || py > N + w) continue; c.lineJoin = 'round'; c.lineWidth = 9; c.strokeStyle = c.fillStyle = tone; c.beginPath(); c.moveTo(px + j4[0], py - h + 6); c.lineTo(px + h - 6, py + j4[1]); c.lineTo(px + j4[2], py + h - 6); c.lineTo(px - h + 6, py + j4[3]); c.closePath(); c.fill(); c.stroke() } }
   for (let i = 0; i < 5000; i++) { c.fillStyle = i % 2 ? 'rgba(255,250,235,.10)' : 'rgba(40,34,26,.12)'; c.fillRect(r() * N, r() * N, 2, 2) }

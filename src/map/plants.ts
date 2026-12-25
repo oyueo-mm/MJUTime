@@ -1,3 +1,4 @@
+import { INK } from './ink'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -115,7 +116,7 @@ function hulls() {
 /** 잎 다발 그림 여덟 칸. 위쪽 잎일수록 밝다 */
 let spray: THREE.DataTexture | null = null
 function sprig() {
-  if (spray) return spray; const N = 256, paper = document.createElement('canvas'); paper.width = N * 4; paper.height = N * 2; const c = paper.getContext('2d')!; let seed = 11; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
+  if (spray) return spray; const N = 256, paper = document.createElement('canvas'); paper.width = N * 4; paper.height = N * 2; const c = paper.getContext('2d', INK)!; let seed = 11; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
   /** 먼저 그린 잎은 어둡게 깔고 나중 잎을 밝게 얹어, 잎 사이 그늘이 보이게 한다 */
   let over = .5
   const gray = (y: number, lift = 0) => { const v = Math.max(34, Math.min(255, Math.round(186 - y * .2 + (over - .55) * 130 + (random() - .5) * 74 + lift))); return `rgb(${v},${v},${Math.round(v * .94)})` }

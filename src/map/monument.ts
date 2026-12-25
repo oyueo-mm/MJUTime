@@ -1,3 +1,4 @@
+import { INK } from './ink'
 import * as THREE from 'three'
 import { fresh } from './pictures'
 import type { Point } from './campus'
@@ -30,7 +31,7 @@ function cast(k: Kit, name: Cast, material: THREE.Material, at: [number, number,
   if (typeof window !== 'undefined') void load().then(all => { near.geometry = all[name]; if (far) (away as THREE.Mesh).geometry = all[far] }).catch(() => { /* 못 받으면 받침만 보인다 */ })
 }
 const noise = (i: number, j: number) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v) }
-function sheet(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) { const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h; draw(canvas.getContext('2d')!); const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return map }
+function sheet(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) { const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h; draw(canvas.getContext('2d', INK)!); const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return map }
 
 /** 바닥 놋쇠 띠의 글. 동상 앞에서부터 여섯 줄, 왼쪽과 오른쪽을 번갈아 간다. 2024년 공개 사진에서 읽은 그대로 */
 const LIFE = ['1972년 2월 4일 출생', '1989년 휘문고 재학 중 전국교직원노동조합 지지 활동', '1991년 명지대학교 입학, 민중 노래패 활동', '1991년 3월 22일 시위 도중 직격 최루탄에 안면 부상', '1991년 4월 26일 강경대 열사 산화', '2021년 국민훈장 모란장 수훈']

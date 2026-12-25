@@ -1,3 +1,4 @@
+import { INK } from './ink'
 import * as THREE from 'three'
 import { avenue } from './avenue'
 import type { Builder } from './builder'
@@ -135,7 +136,7 @@ export function buildSignals(b: Builder, street: Street, at: At): THREE.Mesh | n
 /** 표지판 그림 한 장: [왼쪽, 위, 너비, 높이] */
 const SHEET: Record<PlateName, [number, number, number, number]> = { watch: [0, 0, 480, 304], left: [488, 0, 288, 400], thirty: [784, 0, 232, 232], nopark: [784, 240, 232, 232], fifty: [0, 312, 200, 200], west: [208, 408, 460, 104], east: [0, 520, 460, 104] }
 function signs(plates: Plate[]) {
-  const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 640; const c = canvas.getContext('2d')!, FONT = '"Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif'
+  const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 640; const c = canvas.getContext('2d', INK)!, FONT = '"Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif'
   const draw = (name: PlateName, paint: (w: number, h: number) => void) => { const [x, y, w, h] = SHEET[name]; c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, w, h); c.clip(); paint(w, h); c.restore() }, words = (t: string, x: number, y: number, size: number, tone: string, wide = 1e3, weight = 800) => { c.font = `${weight} ${size}px ${FONT}`; c.fillStyle = tone; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, x, y, wide) }
   const panel = (w: number, h: number, edge: string, tone: string) => { c.fillStyle = edge; c.fillRect(0, 0, w, h); c.fillStyle = tone; c.fillRect(9, 9, w - 18, h - 18) }
   draw('watch', (w, h) => { panel(w, h, '#1d1c18', '#f2b01e'); words('신호·과속·안전모', w / 2, h * .33, 68, '#1d1c18', w - 44); words('후면 단속중', w / 2, h * .7, 74, '#1d1c18', w - 60) })
@@ -153,7 +154,7 @@ function signs(plates: Plate[]) {
 
 /** 켜진 불 그림: 작은 전구가 촘촘히 박힌 모양. 칸 넷×넷 */
 function bulbs() {
-  const n = 128, canvas = document.createElement('canvas'); canvas.width = canvas.height = n * 4; const c = canvas.getContext('2d')!, cell = (i: number, paint: () => void) => { c.save(); c.translate(i % 4 * n, (i >> 2) * n); paint(); c.restore() }; c.fillStyle = c.strokeStyle = '#ffffff'; c.lineCap = c.lineJoin = 'round'
+  const n = 128, canvas = document.createElement('canvas'); canvas.width = canvas.height = n * 4; const c = canvas.getContext('2d', INK)!, cell = (i: number, paint: () => void) => { c.save(); c.translate(i % 4 * n, (i >> 2) * n); paint(); c.restore() }; c.fillStyle = c.strokeStyle = '#ffffff'; c.lineCap = c.lineJoin = 'round'
   const line = (w: number, ...p: number[][]) => { c.lineWidth = w; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke() }, dot = (x: number, y: number, r: number) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill() }
   cell(0, () => dot(64, 64, 61))
   cell(1, () => { dot(64, 22, 12); line(26, [64, 50], [64, 72]); line(10, [47, 46], [45, 76]); line(10, [81, 46], [83, 76]); line(13, [57, 76], [57, 114]); line(13, [71, 76], [71, 114]) })

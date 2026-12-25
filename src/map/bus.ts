@@ -1,3 +1,4 @@
+import { INK } from './ink'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { ARMS, BASE, FLEET, flows, LONG, NOSE, spot, THIN, Traffic, WIDE, type Bus, type Look, type Person, type Track } from './busline'
@@ -164,7 +165,7 @@ return c*(p.z>${(FRONT - .6).toFixed(2)}?.4:1.)*mix(1.,.3,smoothstep(3.6,5.2,p.z
 }
 /** 바닥 그늘과 전조등 빛. 가장자리가 옅어지는 그림 */
 function blur(kind: 'shade' | 'beam') {
-  const canvas = document.createElement('canvas'); canvas.width = 64; canvas.height = 128; const c = canvas.getContext('2d')!, data = c.createImageData(64, 128), soft = (v: number) => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t) }
+  const canvas = document.createElement('canvas'); canvas.width = 64; canvas.height = 128; const c = canvas.getContext('2d', INK)!, data = c.createImageData(64, 128), soft = (v: number) => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t) }
   const pool = (i: number, j: number) => { const f = 1 - j / 127, w = .17 + .4 * f; return soft(f * 3.4) * (1 - f) ** 1.7 * [-.3, .3].reduce((a, x) => a + Math.exp(-((((i - 31.5) / 32 - x) / w) ** 2)), 0) } // 등 두 개가 앞으로 갈수록 퍼지며 옅어진다
   for (let j = 0; j < 128; j++) for (let i = 0; i < 64; i++) { const u = Math.abs(i - 31.5) / 32, v = kind === 'shade' ? soft((1 - u) * 3.2) * soft((1 - Math.abs(j - 63.5) / 64) * 9) : pool(i, j) * soft((1 - u) * 2.2); data.data.set(kind === 'shade' ? [0, 0, 0, v * 255] : [255, 240, 205, v * 255], (j * 64 + i) * 4) }
   c.putImageData(data, 0, 0); return new THREE.CanvasTexture(canvas)
@@ -216,7 +217,7 @@ export class Buses {
   private say(car: Car, track: Track) {
     car.said = track; let material = car.board.material as THREE.MeshStandardMaterial
     if (car.board.material === this.blank) { const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 256; const map = this.keep(new THREE.CanvasTexture(canvas)); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; car.board.material = material = this.keep(new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: .75, roughness: .4 })) }
-    write((material.map!.image as HTMLCanvasElement).getContext('2d')!, track); material.map!.needsUpdate = true
+    write((material.map!.image as HTMLCanvasElement).getContext('2d', INK)!, track); material.map!.needsUpdate = true
   }
   /** 길을 따라 왼쪽과 오른쪽 바퀴 밑 높이. 땅에서 바로 읽으므로 땅이 바뀌어도 맞는다 */
   private rise({ at }: Track) {

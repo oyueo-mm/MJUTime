@@ -1,3 +1,4 @@
+import { INK } from './ink'
 import * as THREE from 'three'
 import { fresh, kept } from './pictures'
 import type { Point } from './campus'
@@ -10,7 +11,7 @@ fresh(() => { sheet = null })
 /** 잿빛 돌바닥에 짙은 돌이 드문드문 섞인 무늬 */
 function tiles() {
   if (sheet) return sheet
-  const one = paving('stone'), size = one.width, canvas = document.createElement('canvas'), c = canvas.getContext('2d')!; canvas.width = canvas.height = size * 3
+  const one = paving('stone'), size = one.width, canvas = document.createElement('canvas'), c = canvas.getContext('2d', INK)!; canvas.width = canvas.height = size * 3
   for (let i = 0; i < 9; i++) c.drawImage(one, i % 3 * size, Math.floor(i / 3) * size)
   c.fillStyle = 'rgba(120,122,122,.34)'; c.fillRect(0, 0, size * 3, size * 3)
   const m = size * 3 / SPAN; for (let i = 0; i < 26; i++) { const x = Math.floor(i * 7.3 % 27) * .3, z = Math.floor(i * 11.9 % 54) * .15; c.fillStyle = i % 4 ? 'rgba(58,62,66,.62)' : 'rgba(236,236,232,.5)'; c.fillRect(x * m, z * m, .29 * m, .14 * m) }

@@ -1,3 +1,4 @@
+import { INK } from './ink'
 import * as THREE from 'three'
 import { fresh, kept } from './pictures'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -27,7 +28,7 @@ const SIZE: Record<Look, [number, number]> = { front: [9.6, 5.9], granite: [6, 3
 const papers = kept<Look, THREE.MeshStandardMaterial>()
 function paper(look: Look) {
   const known = papers.get(look); if (known) return known
-  const c = document.createElement('canvas'), n = c.width = c.height = 256, p = c.getContext('2d')!; let seed = 11; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }, box = (x: number, y: number, w: number, h: number, tone: string) => { p.fillStyle = tone; p.fillRect(x, y, w, h) }
+  const c = document.createElement('canvas'), n = c.width = c.height = 256, p = c.getContext('2d', INK)!; let seed = 11; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }, box = (x: number, y: number, w: number, h: number, tone: string) => { p.fillStyle = tone; p.fillRect(x, y, w, h) }
   if (look === 'granite' || look === 'pale') { // 크기가 제각각인 큰 돌, 여섯 줄. pale은 풍화된 회갈색, 가는 줄눈. 2026년 거리뷰
     const pale = look === 'pale', J = pale ? 1.1 : 1.5
     c.width = c.height = 512; const N = 512, rows = [.52, .62, .44, .56, .48, .38], widths = [[1.3, .8, 1.5, 1, 1.4], [.9, 1.6, 1.1, 1.4, 1], [1.5, .7, 1.2, 1.7, .9], [1, 1.4, .8, 1.3, 1.5], [1.7, .9, 1.3, .7, 1.4], [1.1, 1.5, 1.2, 1.2, 1]]; box(0, 0, N, N, pale ? '#4d4943' : '#3b3835'); let y = 0
@@ -189,7 +190,7 @@ let face: THREE.MeshStandardMaterial | undefined
 fresh(() => { face = undefined })
 function pylon() {
   if (face) return face
-  const c = document.createElement('canvas'), p = c.getContext('2d')!; c.width = 296; c.height = 1024; p.fillStyle = '#1f2450'; p.fillRect(0, 0, 296, 1024); p.fillStyle = '#c9cfe4'; for (const x of [14, 26, 38, 160, 172, 270, 282]) p.fillRect(x, 0, 2.5, 1024)
+  const c = document.createElement('canvas'), p = c.getContext('2d', INK)!; c.width = 296; c.height = 1024; p.fillStyle = '#1f2450'; p.fillRect(0, 0, 296, 1024); p.fillStyle = '#c9cfe4'; for (const x of [14, 26, 38, 160, 172, 270, 282]) p.fillRect(x, 0, 2.5, 1024)
   p.fillStyle = '#ffffff'; p.textBaseline = 'middle'; for (const [text, x, from, size, room] of [['LIBRARY', 98, 300, 128, 690], ['MYONGJI UNIVERSITY', 200, 24, 46, 520], ['BANGMOK LIBRARY', 200, 560, 46, 430], ['MYONGJI UNIVERSITY BANGMOK LIBRARY', 244, 24, 38, 970]] as const) { p.save(); p.translate(x, from); p.rotate(Math.PI / 2); p.font = `800 ${size}px Arial,"Malgun Gothic",sans-serif`; p.fillText(text, 0, 0, room); p.restore() }
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return face = new THREE.MeshStandardMaterial({ map, roughness: .6 })
 }
