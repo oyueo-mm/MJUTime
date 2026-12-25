@@ -8,6 +8,7 @@
 | 하려는 일 | 볼 곳 |
 | --- | --- |
 | 건물 이름·층수·시설·코스 | `src/map/campus.ts` |
+| 명소(건물 아닌 곳) 이름·자리 | `src/map/spots.ts`, `campus.ts`의 `spots` |
 | 건물 모양 | `src/map/buildings.ts`, 도서관·MCC는 `landmarks.ts`(MCC 겉벽 `mcc.ts`), 벽과 창은 `skin.ts` |
 | 땅 그림·하늘·나무 | `src/map/paint.ts`, `sky.ts`, `trees.ts` |
 | 길 폭·횡단보도·신호등 자리 | `src/map/street.ts`, 길가 물건은 `props.ts` |

@@ -43,7 +43,7 @@ export interface World {
   /** 날다 내려앉을 자리. 건물·담·나무·떨기에 겹치지 않는 가장 가까운 곳. path는 거기까지 가는 동안의 자리와 높이 */
   perch: (at: Point, level: number, path: (to: Point, y: number) => [number, number, number][]) => { at: Point; level: number } | null
   /** 걷는 중 이름표가 다른 건물 뒤에 가리는지 */
-  covered: (eye: THREE.Vector3, model: Model) => boolean
+  covered: (eye: THREE.Vector3, target: { center: Point; top: number }, /** 그 이름표의 건물이나 밑에 깔린 건물 */ own?: Model) => boolean
   /** 보는 곳을 자세히 그린다 */
   focus: (x: number, z: number, size: number, walking: boolean) => void
   /** 눈에서 먼 것을 가볍게 바꾸고, 화면(view)과 그림자(sun)에 안 드는 것을 뺀다. 그리기 직전에 부른다 */
@@ -216,9 +216,9 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
     return spare
   }
   const shades = [...models.values()].flatMap(model => model.rings.map(ring => ({ model, ring, box: boxOf(ring) })))
-  const covered = (eye: THREE.Vector3, target: Model) => {
+  const covered = (eye: THREE.Vector3, target: { center: Point; top: number }, own?: Model) => {
     const dx = target.center[0] - eye.x, dz = target.center[1] - eye.z, dy = target.top + 5 - eye.y, steps = Math.ceil(Math.hypot(dx, dz) / 4)
-    for (let i = 1; i < steps; i++) { const t = i / steps, x = eye.x + dx * t, z = eye.z + dz * t; if (shades.some(s => s.model !== target && s.model.top > eye.y + dy * t && within(x, z, s.box) && s.model.group.visible && inRing(x, z, s.ring))) return true }
+    for (let i = 1; i < steps; i++) { const t = i / steps, x = eye.x + dx * t, z = eye.z + dz * t; if (shades.some(s => s.model !== own && s.model.top > eye.y + dy * t && within(x, z, s.box) && s.model.group.visible && inRing(x, z, s.ring))) return true }
     return false
   }
 
