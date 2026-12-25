@@ -20,7 +20,7 @@ export function gable(t: Tools, ring: Point[], G: number, eave: number, apex: nu
 }
 /** 13동 제4공학관: 흰 가로 골판 3층. 북동쪽 끝에 하늘색 쇠틀, 가운데 문 */
 export function eng4(t: Tools): Built {
-  const { b, foot, no, wall, roof } = t, G = foot([-263, 271]), { a, one: nw, two: se, L } = gable(t, E4, G, 11.6, 14.25, 'siding', '#6f7c76', { over: .4, edge: '#8b948f' }), pane = { split: [.25, .5, .75], rows: [.72], frame: FRAME, glass: GLASS, edge: .07 }
+  const { b, foot, no, wall, roof } = t, G = foot([-263, 271]), { a, one: nw, two: se, L } = gable(t, E4, G, 11.6, 14.25, 'siding', '#4f6f64', { over: .4, edge: '#8b948f' }), pane = { split: [.25, .5, .75], rows: [.72], frame: FRAME, glass: GLASS, edge: .07 }
   // 긴 벽: 8.5m 한 칸에 넓은 창 둘씩 세 층, 처마 밑 가는 창띠, 빨간 홈통
   for (const [w, first, rows] of [[se, 2.4, [1.35, 4.5, 7.6]], [nw, 8, [1.1, 4.5, 7.8]]] as const) {
     w.box(b, .4, L - .4, 10.55, 11.2, -.05, .06, '#4c5a5c'); for (let m = .4; m < L; m += 1.7) w.box(b, m, m + .1, 10.55, 11.2, -.09, 0, '#d9dddb')
@@ -35,7 +35,7 @@ export function eng4(t: Tools): Built {
   for (const h of [3.8, 7.5, 11.1]) for (const [m0, m1] of [[-1.3, 6.4], [9.9, 18.4]] as const) { a.box(b, m0, m1, h - .16, h + .16, -1.6, -1.36, BLUE); for (const m of [m0, m1]) a.box(b, m - .1, m + .1, h - .14, h + .14, -1.5, .1, BLUE) } for (const m of [-1.3, 6.4, 9.9, 18.4]) a.box(b, m - .13, m + .13, -.6, 11.26, -1.62, -1.34, BLUE); for (const m of [7.1, 9.9]) a.box(b, m - .1, m + .1, -.4, 11, -.5, -.3, BLUE)
   no(a.at(a.long - 3.6, -1.72), G + 10.5, -a.n[0], -a.n[1], NAVY, 1.5, '13'); a.box(b, 6.4, 10.6, -.8, .14, -3, 0, '#b9b5a8'); a.box(b, .4, 6.4, -.6, .5, -1.2, 0, '#7a4d3c'); a.box(b, 10.6, 17.4, -.6, .5, -1.2, 0, '#7a4d3c')
   // 지붕 위 초록 상자
-  { const q = nw.quad(12, 18.5, 6, 12); b.volume(q, G + 12, G + 15.4, '#e4e7e4'); b.volume(q.map(([x, z]): Point => [x + (x - (-287)) * .06, z + (z - 284) * .06]), G + 15.4, G + 15.65, '#4f8f6d') }
+  { const q = nw.quad(18.4, 26.6, 4, 10.8); b.volume(q, G + 12, G + 15.4, '#e4e7e4'); b.volume(q.map(([x, z]): Point => [x + (x - (-287)) * .06, z + (z - 284) * .06]), G + 15.4, G + 15.65, '#4f8f6d') }
   return { base: G - 1.5, top: G + 14.6, roof: G + 11.6 }
 }
 /** 15동 수리실험센터 */
@@ -56,9 +56,9 @@ export function lab14(t: Tools): Built {
 }
 /** 24동 하이브리드구조실험센터: 회색 3층 연구동, 크림색 큰 시험동, 낮은 옆동 */
 export function hybrid(t: Tools): Built {
-  const { b, foot, wall, lip, roof, no, solids } = t, G = foot(HYB.at(16, -6)), f = side(HYB.at(0), HYB.at(33.5), HYB.at(10, 20), G), D = 56, w = { split: [.33, .66], frame: '#4a5558', glass: '#6d8f92', edge: .08 }, office = f.quad(-.8, 5.8, 0, D + 5), hall = f.quad(5.8, 27.2, .05, D + 5), side3 = f.quad(27.2, 33.5, 1, D - 4)
+  const { b, foot, wall, lip, roof, no, solids } = t, G = foot(HYB.at(16, -6)), f = side(HYB.at(0), HYB.at(33.5), HYB.at(10, 20), G), D = 56, w = { split: [.33, .66], frame: '#4a5558', glass: '#6d8f92', edge: .08 }, office = f.quad(-.8, 5.8, 0, D + 5), hall = f.quad(5.8, 27.2, .05, D + 5), side3 = f.quad(27.2, 36.2, 1, 29), tail = f.quad(27.2, 33.8, 29, D - 5)
   const block = (r: Point[], top: number, skin: SkinId, tone: string, edge: string) => { wall([r], G - 1, G + top, skin, { down: true }); roof([r], G + top, tone, edge, .35); solids.push({ ring: r, top: G + top }) }
-  block(office, 13.5, 'cement', '#c3c4bf', '#cfcdc5'); block(hall, 19.5, 'yellowboard', '#a5503f', '#e6e2c2'); block(side3, 15.5, 'yellowboard', '#57a7d6', '#e6e2c2'); lip(office, G + 3.7, .1, '#8f8d87', .03); wall([f.quad(-.84, 5.82, -.04, D + 5.04)], G - 1, G + 3.6, 'cementdark', { down: true })
+  block(office, 13.5, 'cement', '#c3c4bf', '#cfcdc5'); block(hall, 19.5, 'yellowboard', '#a5503f', '#e6e2c2'); block(side3, 15.5, 'yellowboard', '#57a7d6', '#e6e2c2'); block(tail, 12.5, 'yellowboard', '#63aedb', '#e6e2c2'); lip(office, G + 3.7, .1, '#8f8d87', .03); wall([f.quad(-.84, 5.82, -.04, D + 5.04)], G - 1, G + 3.6, 'cementdark', { down: true })
   f.prism(b, [[6, 19.6], [27, 19.6], [16.5, 20.9]], .3, D + 4.7, '#a5503f')
   // 앞: 큰 문, 창띠, 현판
   f.window(b, 16.5, 14.8, 19.6, 1.9, { split: Array.from({ length: 15 }, (_, i) => (i + 1) / 16), rows: [.5], frame: '#5b6668', glass: '#4a5f64' }); f.box(b, 9.6, 20.2, 0, 12.3, -.35, .1, '#d6d2b4'); f.box(b, 10.3, 19.6, 6, 11.5, -.42, .1, '#c0c5c5'); for (let h = 6.4; h < 11.5; h += .5) f.box(b, 10.3, 19.6, h, h + .05, -.46, 0, '#aab0b0'); f.box(b, 10.3, 19.6, 0, 6, -.4, .1, '#22282a'); f.box(b, 9.2, 20.6, 12.2, 12.6, -1.5, 0, '#d6d2b4')
