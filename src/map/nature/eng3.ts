@@ -7,9 +7,9 @@ import { bars, grove, hump, line, row, YELLOW, type Line, type Tree } from './dr
 import { along } from './bluff'
 import { boulders } from './eng'
 import { net } from './net'
+import { BAYS3, door3, HALL3 } from './porch'
 import { band, beside } from './outer'
 import { side, type Side } from './side'
-import { globes } from './topiary'
 
 const MAIN: Point[] = [[-372.5, 238.5], [-386.5, 270.5], [-402, 283], [-409.5, 277.5], [-388.5, 231]], SOUTH: Point[] = [[-386.5, 270.5], [-369.6, 278.2], [-376.4, 295.2], [-402, 283]], STAIR: Point[] = [[-376.6, 239], [-380, 229.6], [-390, 234.2], [-388, 240]], POD: Point[] = [[-367.3, 232.1], [-384.5, 271.5], [-388, 270], [-376, 240], [-380.4, 229.8], [-368.6, 227.4]]
 
@@ -17,7 +17,7 @@ const MAIN: Point[] = [[-372.5, 238.5], [-386.5, 270.5], [-402, 283], [-409.5, 2
 export function eng3(t: Tools): Built {
   const { b, foot, wall, roof, no, solids } = t, G = foot([-364, 250]), frame = '#dfe3e1', glass = '#8fb0b3', TOP = 22.4
   const block = (r: Point[], top: number, skin: 'darkbrick' | 'podium', h = .3) => { wall([r], G - 1.5, G + top, skin, { down: true }); roof([r], G + top, '#c9ccc9', skin === 'podium' ? '#cfcfcb' : '#7d4a40', h); solids.push({ ring: r, top: G + top }) }
-  block(MAIN, TOP, 'darkbrick'); block(SOUTH, 15.5, 'darkbrick'); block(STAIR, 23.6, 'darkbrick', .5); block(POD, 8.5, 'podium')
+  block(MAIN, TOP, 'darkbrick'); block(SOUTH, 15.5, 'darkbrick'); block(STAIR, 23.6, 'darkbrick', .5); { const [m0, , , m3] = BAYS3, notch = [POD[0], HALL3(m0, 0), HALL3(m0, -2.2), HALL3(m3, -2.2), HALL3(m3, 0), ...POD.slice(1)]; wall([notch], G - 1.5, G + 3, 'podium', { down: true }); wall([POD], G + 3, G + 8.5, 'podium'); roof([POD], G + 8.5, '#c9ccc9', '#cfcfcb', .3); solids.push({ ring: notch, top: G + 3 }, { ring: POD, top: G + 8.5, bottom: G + 3 }) }
   // 창과 흰 타일이 번갈아 이어진 띠
   const strip = (s: Side, m0: number, m1: number, h: number, tall: number) => { s.box(b, m0, m1, h - .08, h + tall + .08, -.05, .06, '#e6e8e6'); const n = Math.max(1, Math.round((m1 - m0) / 3.1)), w = (m1 - m0) / n; for (let i = 0; i < n; i++) s.window(b, m0 + (i + .5) * w, h, w * .7, tall, { split: [.5], frame, glass, edge: .03, k: -.03 }) }
   const e = side(MAIN[0], MAIN[1], MAIN[3], G), w = side(MAIN[4], MAIN[3], MAIN[0], G), n = side(SOUTH[0], SOUTH[1], SOUTH[2], G), x = side(SOUTH[1], SOUTH[2], SOUTH[0], G), y = side(SOUTH[2], SOUTH[3], SOUTH[0], G), rows = [9.2, 12.4, 15.6, 18.85]
@@ -36,8 +36,8 @@ export function eng3(t: Tools): Built {
   { const L = w.long, g = foot(w.at(L - 2, -1.5)) - G; w.box(b, L - 4, L - .3, g + 2.7, g + 2.85, -3, 0, '#a9cbbd'); for (const m of [L - 3.9, L - .5]) w.box(b, m, m + .1, g, g + 2.7, -2.95, -2.85, '#cfd4d3'); w.box(b, L - 3, L - 1.2, g, g + 2.2, -.08, .1, '#5b6569'); w.box(b, L - 4, L - .3, g - .5, g + .08, -3, 0, '#b9b7ad') }
   no(e.at(3.2, -.12), G + 21.3, -e.n[0], -e.n[1], '#f1f1ee', 1.5, '19')
   // 흰 돌판 앞채: 위아래 창, 움푹한 문
-  { const s = side(POD[0], POD[1], POD[2], G), L = s.long, north = side(POD[5], POD[0], POD[1], G); for (let i = 0; i < 14; i++) { const m = 2.4 + i * 3.02; if (m > L - 1) break; s.window(b, m, 4.95, 1.65, 1.2, { split: [.5], frame: '#e2e5e2', glass: '#9dbab4' }); if (m < 16 || m > 32) s.window(b, m, 1.35, 1.65, 1.2, { split: [.5], frame: '#e2e5e2', glass: '#9dbab4' }) }
-    s.box(b, 18.6, 30.6, 0, 2.75, -.06, .3, '#2a3236'); for (let i = 0; i < 6; i++) s.window(b, 19.8 + i * 1.95, .1, 1.7, 2.45, { split: [.5], rows: [.8], frame: '#aeb6b7', glass: '#50656c', k: -.08 }); for (const m of [18.6, 22.6, 26.6, 30.6]) s.box(b, m - .3, m + .3, 0, 2.8, -.5, 0, '#dcdedd'); s.box(b, 18.2, 31, 2.75, 3.15, -.7, 0, '#e4e6e5'); no(s.at(24.6, -.12), G + 3.55, -s.n[0], -s.n[1], '#3a4144', .5, '전기전자공학관'); s.box(b, 18.2, 31, -.8, .1, -2.4, 0, '#c3c0b6'); north.window(b, 6, 4.95, 1.6, 1.2, { split: [.5], frame: '#e2e5e2', glass: '#9dbab4' }) }
+  { const s = side(POD[0], POD[1], POD[2], G), L = s.long, north = side(POD[5], POD[0], POD[1], G); for (let i = 0; i < 14; i++) { const m = 2.4 + i * 3.02; if (m > L - 1) break; s.window(b, m, 4.95, 1.65, 1.2, { split: [.5], frame: '#e2e5e2', glass: '#9dbab4' }); if (m < 15.5 || m > 29) s.window(b, m, 1.35, 1.65, 1.2, { split: [.5], frame: '#e2e5e2', glass: '#9dbab4' }) }
+    door3(b, s); no(s.at(22.1, -.12), G + 3.55, -s.n[0], -s.n[1], '#3a4144', .5, '전기전자공학관'); north.window(b, 6, 4.95, 1.6, 1.2, { split: [.5], frame: '#e2e5e2', glass: '#9dbab4' }) }
   b.volume([[-386.8, 268.4], [-390.6, 278], [-400.8, 274], [-397, 264.4]], G + TOP, G + TOP + 3, '#93594c'); b.volume([[-387.3, 268.7], [-390.9, 277.5], [-400.3, 273.7], [-396.7, 264.9]], G + TOP + 3, G + TOP + 3.2, '#c9ccc9'); b.volume([[-375.8, 242.4], [-385.4, 265], [-397.2, 260.2], [-388, 239.4]], G + TOP, G + TOP + .24, '#8f9e97')
   return { base: G - 1.5, top: G + 25.6, roof: G + TOP }
 }
@@ -57,7 +57,7 @@ const stalls = (a: Point, c: Point, reach: Point): Line[] => { const d = Math.hy
 export const eng3Pad: Survey = { ring: [[-340.6, 229.7], [-335.0, 229.3], [-328.0, 229.5], [-322.0, 229.6], [-316.0, 229.4], [-310.0, 229.2], [-304.0, 228.8], [-298.0, 228.5], [-293.5, 229.5], [-288.4, 233.0], [-284.2, 237.6], [-281.1, 242.4], [-284.0, 244.2], [-286.9, 239.7], [-290.6, 235.5], [-294.9, 232.6], [-298.2, 231.9], [-303.8, 232.2], [-309.8, 232.6], [-315.9, 232.8], [-322.0, 233.0], [-328.1, 232.9], [-335.0, 232.7], [-340.4, 233.1]], from: [-335, 226.5], soft: .9, spots: [[-340.6, 229.7, 1.9], [-340.5, 231.5, 1.9], [-340.4, 233.1, 1.9], [-335.0, 229.3, -0.1], [-335.0, 231.1, -0.1], [-335.0, 232.7, -0.1], [-328.0, 229.5, -0.8], [-328.0, 231.3, -0.8], [-328.1, 232.9, -0.8], [-322.0, 229.6, -1.6], [-322.0, 231.4, -1.6], [-322.0, 233.0, -1.6], [-316.0, 229.4, -2.4], [-316.0, 231.2, -2.4], [-315.9, 232.8, -2.4], [-310.0, 229.2, -3.2], [-309.9, 231.0, -3.2], [-309.8, 232.6, -3.2], [-304.0, 228.8, -4.1], [-303.9, 230.6, -4.1], [-303.8, 232.2, -4.1], [-298.0, 228.5, -5.0], [-298.1, 230.3, -5.0], [-298.2, 231.9, -5.0], [-293.5, 229.5, -5.7], [-294.2, 231.2, -5.7], [-294.9, 232.6, -5.7], [-288.4, 233.0, -6.7], [-289.6, 234.3, -6.7], [-290.6, 235.5, -6.7], [-284.2, 237.6, -8.7], [-285.6, 238.7, -8.7], [-286.9, 239.7, -8.7], [-281.1, 242.4, -9.7], [-282.7, 243.4, -9.7], [-284.0, 244.2, -9.7]] }
 /** 큰길과 흙마당 사이 숲 바닥 */
 const WOODS: Point[] = [...beside(FRONT, 2.1).slice(1), [-289, 247], [-300, 248], [-312, 249], [-326, 257], [-335, 277], [-346, 285], [-356, 280], [-354, 272], [-342.6, 241], [-342.6, 236]]
-/** 큰길 양쪽 무늬 보도와 철망, 바위 화단, 주차장, 앞마당. 거리뷰 열여섯 장(여름)과 항공사진에서 읽음 */
+/** 큰길 양쪽 무늬 보도와 철망, 바위 화단, 주차장, 앞마당. 문 앞은 porch.ts. 거리뷰 열여섯 장(여름)과 항공사진에서 읽음 */
 export const eng3Yard: Partial<Yard> = {
   floors: [
     { ring: [[-404, 199], ...beside(NORTH, -4).slice(1), ...[...beside(NORTH, -11)].reverse()], look: 'ivy' }, { ring: band(NORTH, -4, -1.9), look: 'grass' }, { ring: band(NORTH, -2, 0), look: 'brick' },
@@ -71,7 +71,7 @@ export const eng3Yard: Partial<Yard> = {
   lines: [
     ...stripes(NORTH, -1.9), ...stripes(WEST.slice(0, 7), 1.9), ...stripes(FRONT.slice(2), 2), ...bars([-367, 223.4], [-361.4, 233], [3.6, -.6], 5, .5, '#d6bfa6'),
     line([[-352, 224], [-335, 226.5], [-322, 227.1], [-310, 226.3], [-300, 225.1]], .16, YELLOW), ...bars([-341, 222.8], [-341, 229.4], [-3, 0], 5, .62), line([[-338.4, 223], [-338.2, 226.2]], .3), ...bars([-357, 230], [-345, 232], [-.4, 2.6], 7, .5), ...hump([-296, 221.4], [-296, 228.6], [-2.6, 0], 4),
-    ...stalls([-365, 232.6], [-377.4, 260.6], [4.6, 2]), ...stalls([-355.6, 242], [-363.8, 261], [-4.6, -2]), ...stalls([-343, 242], [-353.6, 271], [-4.6, -1.7]), line([[-371, 246.6], [-368.8, 247.6], [-371, 252.4], [-373.2, 251.4]], .16, '#5b8fc4'),
+    ...stalls([-365, 232.6], [-370.8, 245.9], [4.6, 2]), ...stalls([-355.6, 242], [-363.8, 261], [-4.6, -2]), ...stalls([-343, 242], [-353.6, 271], [-4.6, -1.7]),
   ],
   clear: [[[-434, 186], [-406, 190], [-376, 202], [-352, 210], [-330, 214], [-300, 212], [-284, 209], [-280, 244], [-296, 250], [-322, 256], [-346, 288], [-372, 300], [-408, 290], [-414, 276], [-394, 232], [-418, 216]]],
   trees: [
@@ -89,8 +89,6 @@ export const eng3Yard: Partial<Yard> = {
   ],
   hedges: [{ line: [[-341.4, 237.4], [-334, 236], [-329, 236]], size: 1.15, gap: .9 }, { line: [[-343.6, 247], [-352.4, 271]], size: .8, gap: 1 }, { line: [[-378.6, 266.4], [-360, 274.6]], size: .85, gap: .75 }, { line: [[-396, 224.6], [-400, 234]], size: 1.1, gap: 1 }],
   build: k => {
-    // 앞문 앞 찻길의 둥근 섬 둘: 돌 턱 안에 네모로 다듬은 떨기
-    for (const [x, z] of [[-373.4, 256.4], [-370.9, 251]]) { const t = -1.16; k.box(x, z, 3, .16, 1.5, '#b9b6ab', t, 0, true); k.box(x, z, 2, .5, .7, '#2c4020', t, .1, true); globes(k, [-.95, -.32, .32, .95].map((m): [number, number, number] => [x + Math.cos(t) * m, z - Math.sin(t) * m, .62])) }
     curb(k, NORTH, [[-342.5, 222]]); curb(k, WEST, [[-358.4, 231]]); curb(k, FRONT, [[-342.5, 230.6], [-285, 236.4]]); curb(k, EAST, []); curb(k, BED, [[-379.6, 260.8]]); curb(k, [[-364.6, 232.6], [-371.4, 247.8]], [])
     // 북쪽 보도 뒤 은빛 철망
     net(k, [FENCE], 1.45, '#c9d0d0', .4); for (const [x, z] of along(FENCE, 2.6)) k.box(x, z, .08, 1.6, .08, '#cfd6d6')
@@ -100,8 +98,7 @@ export const eng3Yard: Partial<Yard> = {
     boulders(k, [[-340.6, 234], [-330, 232.9], [-318, 233.2], [-306, 232.9]], .85, ROCK); boulders(k, [[-338, 235.4], [-326, 234.4], [-314, 234.4]], .8, ROCK)
     // 들머리 소나무 밑 둥근 산울타리와 파란 안내판, 문 앞 네모 산울타리
     { const y = k.y(-361.6, 228); k.ball(-361.6, y + .35, 228, 1.75, 1.15, .42, .85, .4, '#5a8038') } k.box(-359.2, 225.8, .9, 1.7, .5, '#3f8fc9', .4, 0, true)
-    for (const [x, z, yaw] of [[-371, 251.6, -1.16], [-376.2, 262.6, -1.16]]) { k.box(x, z, 3.4, .16, 1.6, '#c4c5c1', yaw); k.box(x, z, 3.1, 1, 1.3, '#4f7a33', yaw, .1, true) }
-    for (const [x, z] of [[-374.4, 263.8], [-367.6, 266.8], [-361.8, 269.4]]) k.bench(x, z, -.42, '#7a5a42'); k.lantern(-379.6, 262.4); k.lantern(-344.6, 234.6); k.lantern(-363.6, 226.2)
+    for (const [x, z] of [[-374.4, 263.8], [-367.6, 266.8], [-361.8, 269.4]]) k.bench(x, z, -.42, '#7a5a42'); k.lantern(-344.6, 234.6); k.lantern(-363.6, 226.2)
     // 화단 뒤 걸개 둘
     for (const [x, z, w] of [[-377, 268.6, 7], [-362, 275.2, 5]]) k.box(x, z, w, 1, .05, w > 6 ? '#4d8fc0' : '#d9dcd6', -.42, .7)
   },

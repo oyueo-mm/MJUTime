@@ -64,7 +64,7 @@ export async function open(campus, { width = 1280, height = 720, labels = true, 
   if (old) { if (found) await page.reload(); else await page.goto(url); await page.waitForSelector('[data-status=ready]', { timeout: 60_000 }) }
   await page.evaluate(({ css }) => { // 앞에 쓴 도구가 바꾼 것을 되돌린다
     let style = document.getElementById('tool'); if (!style) { style = document.createElement('style'); style.id = 'tool'; document.head.append(style) } style.textContent = css
-    const e = window.__ENGINE__; delete e.setFov; e.wide = 62; if (e.walking) e.walk(false); e.camera.far = 4500; e.camera.fov = 42; e.camera.updateProjectionMatrix(); e.setTime('day'); e.setSeason('summer'); e.setYear(null); e.home(true); e.dirty = true
+    const e = window.__ENGINE__; delete e.setFov; e.wide = 62; if (e.walking) e.walk(false); e.camera.far = 4500; e.camera.fov = 42; e.camera.updateProjectionMatrix(); e.setTime('day'); e.setSeason('summer'); e.setYear?.(null); e.home(true); e.dirty = true
   }, { css: (bare ? HIDE : '') + (labels ? '' : '.labels{display:none!important}') })
   return page
 }

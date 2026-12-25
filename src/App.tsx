@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { BookOpen, Building2, RefreshCw, Camera, CircleHelp, Flower2, Leaf, MousePointer2, Plane, Rotate3d, Snowflake, TreeDeciduous, ChevronLeft, ChevronDown, ChevronRight, Coffee, Ellipsis, Compass, Footprints, History, Home, Landmark, Layers, Map as MapIcon, Minus, Moon, Navigation, Pause, Play, Plus, Printer, BedDouble, Route, Search, Store, Sun, Sunset, Utensils, X } from 'lucide-react'
-import { aboutOf, byFloor, byId, campuses, collect, kinds, openedYear, placesOf, search, spotsOf, stateAt, type CampusId, type Place, type Point } from './map/campus'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { BookOpen, Building2, RefreshCw, Camera, CircleHelp, Flower2, Leaf, MousePointer2, Plane, Rotate3d, Snowflake, TreeDeciduous, ChevronLeft, ChevronDown, ChevronRight, Coffee, Ellipsis, Compass, Footprints, Home, Landmark, Layers, Map as MapIcon, Minus, Moon, Navigation, Pause, Play, Plus, BedDouble, Route, Search, Store, Sun, Sunset, Utensils, X } from 'lucide-react'
+import { aboutOf, byFloor, byId, campuses, collect, kinds, placesOf, search, spotsOf, type CampusId, type Place, type Point } from './map/campus'
 import { Engine, type Spot } from './map/engine'
 import type { Path } from './map/route'
 import type { Time } from './map/sky'
 import { VIEWS } from './map/tour'
 import type { Season } from './map/trees'
-import { events as historyEvents } from './history/data/history'
 import { BigMap, type Aim } from './ui/BigMap'
 import { Card } from './ui/Card'
 import { Help } from './ui/Help'
@@ -17,21 +16,22 @@ import { MiniMap, type Pose } from './ui/MiniMap'
 import { RouteSheet, type Trip } from './ui/RouteSheet'
 import { Moves, Stick } from './ui/Stick'
 
-type Mode = 'map' | 'route' | 'walk' | 'course' | 'time'
-const MODES = [['map', '지도', MapIcon], ['route', '길찾기', Navigation], ['walk', '걷기', Footprints], ['course', '코스', Route], ['time', '시간여행', History]] as const
+/** course는 지도 안에서 여는 캠퍼스 한 바퀴 */
+type Mode = 'map' | 'route' | 'walk' | 'course'
+const MODES = [['map', '지도', MapIcon], ['route', '길찾기', Navigation], ['walk', '걷기', Footprints]] as const
 const TIMES: [Time, string, typeof Sun][] = [['day', '낮', Sun], ['dusk', '노을', Sunset], ['night', '밤', Moon]]
 const SEASONS: [Season, string, typeof Sun][] = [['spring', '봄', Flower2], ['summer', '여름', TreeDeciduous], ['autumn', '가을', Leaf], ['winter', '겨울', Snowflake]]
-const ICONS: Record<string, typeof Sun> = { food: Utensils, cafe: Coffee, store: Store, read: BookOpen, bank: Landmark, copy: Printer, dorm: BedDouble }
-const FIRST = 1971, NOW = new Date().getFullYear(), touch = matchMedia('(pointer: coarse)').matches
+const ICONS: Record<string, typeof Sun> = { food: Utensils, cafe: Coffee, store: Store, read: BookOpen, spot: Landmark, dorm: BedDouble }
+const touch = matchMedia('(pointer: coarse)').matches
 declare global { interface Window { __MAP__?: () => ReturnType<Engine['debug']>; __CLIMB__?: () => ReturnType<Engine['climb']>; __TANGLE__?: () => ReturnType<Engine['tangled']> } }
 
 const saved = (key: string) => { try { return localStorage.getItem(key) } catch { return null } }
 const save = (key: string, value: string) => { try { localStorage.setItem(key, value) } catch { /* 저장이 막힌 브라우저 */ } }
-/** #nature/n-gym 건물, #nature/gate>n-gym 길 */
-function readHash(): { campus: CampusId; place: string | null; trip: Trip | null } {
+/** #nature/n-gym 건물, #nature/gate>n-gym 길, #nature/tour 한 바퀴 */
+function readHash(): { campus: CampusId; place: string | null; trip: Trip | null; tour: boolean } {
   const [name, rest = ''] = decodeURIComponent(location.hash.slice(1)).split('/'), [a, b] = rest.split('>'), place = byId.get(a), end = b ? byId.get(b) : undefined
   const campus = (b ? end ?? place : place)?.campus ?? (name === 'nature' ? 'nature' : 'human'), fits = (id: string) => id === 'gate' || byId.get(id)?.campus === campus
-  return { campus, place: b ? null : place?.id ?? null, trip: b && fits(a) && fits(b) ? { from: a, to: b } : null }
+  return { campus, place: b ? null : place?.id ?? null, trip: b && fits(a) && fits(b) ? { from: a, to: b } : null, tour: rest === 'tour' }
 }
 /** 3D가 안 열리는 까닭: 그래픽을 못 씀, 도중에 자꾸 끊김, 지도 파일을 못 읽음 */
 type Why = 'gpu' | 'lost' | 'data'
@@ -47,12 +47,12 @@ const nameOf = (id: string) => id === 'gate' ? '정문' : byId.get(id)!.name
 export default function App() {
   const [start, held] = useState(() => [readHash(), heldSpot()] as const)[0], renewed = useFresh()
   const host = useRef<HTMLDivElement>(null), layer = useRef<HTMLDivElement>(null), engine = useRef<Engine | null>(null), needle = useRef<HTMLSpanElement>(null), field = useRef<HTMLInputElement>(null)
-  const [campus, setCampus] = useState(start.campus), [selected, setSelected] = useState(start.place), [mode, setMode] = useState<Mode>(start.trip ? 'route' : held?.walk ? 'walk' : 'map')
+  const [campus, setCampus] = useState(start.campus), [selected, setSelected] = useState(start.place), [mode, setMode] = useState<Mode>(start.trip ? 'route' : held?.walk ? 'walk' : start.tour ? 'course' : 'map')
   const [open, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading'), [shown, setShown] = useState<CampusId | null>(null), [near, setNear] = useState<string | null>(null)
   const [why, setWhy] = useState<Why>('gpu'), [round, setRound] = useState(0), lite = useRef(false), losses = useRef<number[]>([]), spotBack = useRef<{ campus: CampusId; at: Spot } | null>(held)
   const [query, setQuery] = useState(''), [listing, setListing] = useState(false), [flat, setFlat] = useState(false), [kind, setKind] = useState<string | null>(null)
   const [stroll, setStroll] = useState<Stroll | null>(null), strolling = useRef(false), atStop = useRef(0)
-  const [stop, setStop] = useState(0), [year, setYear] = useState(NOW), [playing, setPlaying] = useState(false), [touring, setTouring] = useState<number | null>(null)
+  const [stop, setStop] = useState(0), [playing, setPlaying] = useState(false), [touring, setTouring] = useState<number | null>(null)
   const [time, setTime] = useState<Time>(() => TIMES.find(item => item[0] === saved('mju-time'))?.[0] ?? 'day'), [guide, setGuide] = useState(() => !saved('mju-guide')), [toast, setToast] = useState('')
   const [trip, setTrip] = useState<Trip>(start.trip ?? { from: 'gate', to: '' }), [path, setPath] = useState<Path | null>(null), [tourPath, setTourPath] = useState<Path | null>(null)
   const [season, setSeason] = useState<Season>(() => SEASONS.find(item => item[0] === saved('mju-season'))?.[0] ?? 'summer'), [help, setHelp] = useState(false), [locked, setLocked] = useState(false), [running, setRunning] = useState(false), [soaring, setSoaring] = useState(false), [turning, setTurning] = useState(false), [walked, setWalked] = useState(false), [more, setMore] = useState(false), shape = useShape()
@@ -97,28 +97,29 @@ export default function App() {
   }, [campus, round])
   useEffect(() => { if (lead && touring === null && near === lead.id) setLead(null) }, [lead, touring, near]) // 안내를 멈추고 스스로 다 온 때
   const again = () => { if (why === 'data') { location.reload(); return } losses.current = []; setStatus('loading'); setRound(value => value + 1) }
-  const spot = mode === 'route' && trip.to ? `/${trip.from}>${trip.to}` : selected ? `/${selected}` : ''
+  const spot = mode === 'route' && trip.to ? `/${trip.from}>${trip.to}` : mode === 'course' ? '/tour' : selected ? `/${selected}` : ''
   useEffect(() => { history.replaceState(history.state, '', `#${campus}${spot}`) }, [campus, spot, mode, listing, help])
   useEffect(() => { engine.current?.setTime(time); save('mju-time', time) }, [time])
   useEffect(() => { engine.current?.setSeason(season); save('mju-season', season) }, [season])
   useEffect(() => { engine.current?.setDrag(turning ? 'turn' : 'pan') }, [turning, round])
-  const panel = Boolean(place) && mode === 'map', sheet = mode === 'course' || mode === 'time' || mode === 'route'
+  const panel = Boolean(place) && mode === 'map', sheet = mode === 'course' || mode === 'route'
   useEffect(() => { // 창이 가리는 만큼 비켜서 본다. 길이나 건물로 옮겨 가기 전에 정해 둔다
     const [left, bottom, top] = shape === 'low' ? [panel || sheet ? 330 : 0, 0, 0] : shape === 'tall' ? [0, sheet ? mode === 'route' && trip.to ? 330 : mode === 'course' ? 300 : 225 : panel ? 88 + Math.min(250, innerHeight * .4) : 0, sheet ? 68 : panel ? 114 : 0] : [panel ? 330 : 0, sheet ? 200 : 0, 0]
     engine.current?.setInset(left, bottom, top)
   }, [panel, sheet, mode, round, shape, trip.to])
   useEffect(() => { if (status === 'ready' && mode !== 'course') engine.current?.select(selected, true) }, [selected, status, mode])
-  useEffect(() => { if (status === 'ready') engine.current?.setYear(mode === 'time' ? year : null) }, [mode, year, status])
   useEffect(() => { if (status === 'ready') engine.current?.setMarks(kind && mode === 'map' ? collect(kind, campus) : null) }, [kind, mode, status, campus])
-  useEffect(() => { // 길찾기: 길 계산. 코스: 정류지를 모두 잇는 길.
+  /** 한 바퀴: 정류지를 모두 잇는 길 */
+  const loop = useCallback((current: Engine) => {
+    const stops = info.course.stops.map(item => ({ at: VIEWS[item.place].stand })), legs = stops.slice(1).map((to, i) => current.route(stops[i], to)).filter((leg): leg is Path => Boolean(leg))
+    const whole: Path = { points: legs.flatMap(leg => leg.points), levels: legs.flatMap(leg => leg.levels), meters: legs.reduce((sum, leg) => sum + leg.meters, 0), climb: 0, minutes: legs.reduce((sum, leg) => sum + leg.minutes, 0), profile: [] }
+    setTourPath(whole); current.showRoute(legs.length ? whole : null, ['', ''], false)
+  }, [info])
+  useEffect(() => {
     const current = engine.current; if (status !== 'ready' || !current || mode === 'walk') return
     if (mode === 'route') { const found = trip.to && trip.to !== trip.from ? current.route(trip.from, trip.to) : null; setPath(found); current.showRoute(found, [nameOf(trip.from), trip.to ? nameOf(trip.to) : '']) }
-    else if (mode === 'course') {
-      const stops = info.course.stops.map(item => ({ at: VIEWS[item.place].stand })), legs = stops.slice(1).map((to, i) => current.route(stops[i], to)).filter((leg): leg is Path => Boolean(leg))
-      const whole: Path = { points: legs.flatMap(leg => leg.points), levels: legs.flatMap(leg => leg.levels), meters: legs.reduce((sum, leg) => sum + leg.meters, 0), climb: 0, minutes: legs.reduce((sum, leg) => sum + leg.minutes, 0), profile: [] }
-      setTourPath(whole); current.showRoute(legs.length ? whole : null, ['', ''], false)
-    } else current.showRoute(null)
-  }, [mode, trip, status, info])
+    else if (mode === 'course') loop(current); else current.showRoute(null)
+  }, [mode, trip, status, loop])
   useEffect(() => {
     if (status !== 'ready') return
     engine.current?.walk(mode === 'walk', walkFrom.current); walkFrom.current = undefined
@@ -126,20 +127,15 @@ export default function App() {
     if (mode === 'walk' && strolling.current) { engine.current?.stand(info.course.stops[atStop.current].place); setStroll('here') }
     const spot = spotBack.current; spotBack.current = null; if (spot?.campus === campusNow.current) engine.current?.back(spot.at)
   }, [mode, status])
-  useEffect(() => { if (status === 'ready' && mode === 'time') engine.current?.home() }, [mode, status]) // 건물이 서고 사라지는 것이 한눈에 들게
   useEffect(() => { if (status === 'ready' && mode === 'course') engine.current?.visit(info.course.stops[stop].place, true) }, [mode, stop, status, info]) // 걷기에서 돌아온 뒤에 옮긴다
   useEffect(() => {
-    if (!playing) return
-    if (mode === 'course') { // 옮겨 가는 시간과 글 읽을 시간만큼 머문다
-      const { stops } = info.course; if (stop >= stops.length - 1) { setPlaying(false); return }
-      const timer = setTimeout(() => setStop(stop + 1), 5500 + stops[stop].text.length * 80); return () => clearTimeout(timer)
-    }
-    const timer = setInterval(() => setYear(value => { if (value >= NOW) { setPlaying(false); return value } return value + 1 }), 420)
-    return () => clearInterval(timer)
-  }, [playing, mode, info, stop])
+    if (!playing) return // 옮겨 가는 시간과 글 읽을 시간만큼 머문다
+    const { stops } = info.course; if (stop >= stops.length - 1) { setPlaying(false); return }
+    const timer = setTimeout(() => setStop(stop + 1), 5500 + stops[stop].text.length * 80); return () => clearTimeout(timer)
+  }, [playing, info, stop])
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 1800); return () => clearTimeout(timer) }, [toast])
 
-  const change = useCallback((next: Mode, from?: string | Point, along: Path | null = null, tour: number | null = null) => { strolling.current = next === 'walk' && tour !== null; atStop.current = tour ?? 0; setStroll(null); walkFrom.current = from; walkPath.current = along; setMode(next); setListing(false); setMore(false); setPlaying(false); setFlat(false); setStop(tour ?? 0); setTouring(null); setWalked(false); setBig(false); setIntro(false); setLead(null); if (next !== 'map') { setSelected(null); setKind(null) } if (next === 'time') setYear(NOW) }, [])
+  const change = useCallback((next: Mode, from?: string | Point, along: Path | null = null, tour: number | null = null) => { strolling.current = next === 'walk' && tour !== null; atStop.current = tour ?? 0; setStroll(null); walkFrom.current = from; walkPath.current = along; setMode(next); setListing(false); setMore(false); setPlaying(false); setFlat(false); setStop(tour ?? 0); setTouring(null); setWalked(false); setBig(false); setIntro(false); setLead(null); if (next !== 'map') { setSelected(null); setKind(null) } }, [])
   dropAt.current = at => change('walk', at)
   useEffect(() => { engine.current?.setDoors(mode === 'map') }, [mode, round])
   const go = (id: string) => {
@@ -172,6 +168,12 @@ export default function App() {
     atStop.current = i; setStop(i); const leg = walk ? current.route(current.here(), { at: VIEWS[place].stand }) : null
     if (leg && leg.meters > 3) { current.follow(leg); setStroll('go') } else { current.stand(place); setStroll('here') }
   }
+  /** 걷다가 큰 지도에서 한 바퀴를 시작한다. 가장 가까운 정류지부터 */
+  const tourHere = () => {
+    const current = engine.current; if (!current) return
+    const [x, z] = current.here().at, far = info.course.stops.map(({ place }) => { const [sx, sz] = VIEWS[place].stand; return Math.hypot(sx - x, sz - z) })
+    setBig(false); setIntro(false); setLead(null); strolling.current = true; loop(current); head(far.indexOf(Math.min(...far)))
+  }
   const photo = async () => {
     const blob = await engine.current?.photo(); if (!blob) return
     const file = new File([blob], `명지대-${info.name}.png`, { type: 'image/png' })
@@ -192,8 +194,7 @@ export default function App() {
     addEventListener('keydown', keys); return () => removeEventListener('keydown', keys)
   }, [listing, mode, change, selected, back, help, big, intro, near, stroll])
 
-  const stops = info.course.stops, yearEvents = historyEvents.filter(event => event.year === year && (event.campus === 'all' || event.campus === (campus === 'human' ? 'humanities' : 'nature')))
-  const built = placesOf(campus).filter(item => stateAt(item, year) === 'built'), fresh = built.filter(item => openedYear(item) === year)
+  const stops = info.course.stops, sorts = kinds.filter(item => ICONS[item.id] && collect(item.id, campus).size)
   const now = SEASONS.findIndex(item => item[0] === season), [, seasonName, SeasonIcon] = SEASONS[now]
   const at = TIMES.findIndex(item => item[0] === time), [, timeName, TimeIcon] = TIMES[at]
   return <main className={`app mode-${mode} time-${time}${panel ? ' has-card' : ''}${stroll || telling ? ' has-guide' : ''}`} data-status={status}>
@@ -201,19 +202,19 @@ export default function App() {
     <div className="labels" ref={layer} />
 
     <header className="top">
-      <h1>명지대 3D 지도</h1>
+      <h1>명지대 캠퍼스 탐방</h1>
       <div className="switch" role="group" aria-label="캠퍼스">{Object.values(campuses).map(item => <button key={item.id} aria-pressed={item.id === campus} onClick={() => switchTo(item.id)}>{item.name.slice(0, 2)}<span>{item.city}</span></button>)}</div>
       <div className="search">
         <Search size={17} aria-hidden />
-        <input ref={field} value={query} placeholder="건물, 식당, 카페" aria-label="건물 찾기" enterKeyHint="search" autoComplete="off" onFocus={() => setListing(true)} onChange={event => { setQuery(event.target.value); setListing(true) }} onKeyDown={event => { if (event.nativeEvent.isComposing) return; if (event.key === 'Enter' && results[0]) { go(results[0].id); event.currentTarget.blur() } if (event.key === 'ArrowDown') { event.preventDefault(); document.querySelector<HTMLButtonElement>('.list button')?.focus() } }} />
+        <input ref={field} value={query} placeholder="건물, 명소, 식당" aria-label="건물 찾기" enterKeyHint="search" autoComplete="off" onFocus={() => setListing(true)} onChange={event => { setQuery(event.target.value); setListing(true) }} onKeyDown={event => { if (event.nativeEvent.isComposing) return; if (event.key === 'Enter' && results[0]) { go(results[0].id); event.currentTarget.blur() } if (event.key === 'ArrowDown') { event.preventDefault(); document.querySelector<HTMLButtonElement>('.list button')?.focus() } }} />
         {listing ? <button aria-label="목록 닫기" onClick={() => { setListing(false); setQuery('') }}><X size={16} /></button> : <kbd aria-hidden>/</kbd>}
       </div>
     </header>
 
-    {mode === 'map' && !listing && <div className="chips" role="group" aria-label="모아 보기">{kinds.map(item => { const count = collect(item.id, campus).size, Icon = ICONS[item.id]; return count ? <button key={item.id} aria-pressed={kind === item.id} onClick={() => { setSelected(null); setKind(kind === item.id ? null : item.id) }}><Icon size={15} aria-hidden />{item.name}</button> : null })}</div>}
+    {mode === 'map' && !listing && <div className="chips" role="group" aria-label="모아 보기">{sorts.map(item => { const Icon = ICONS[item.id]; return <button key={item.id} aria-pressed={kind === item.id} onClick={() => { setSelected(null); setKind(kind === item.id ? null : item.id) }}><Icon size={15} aria-hidden />{item.name}</button> })}</div>}
 
     {listing && <nav className="list" aria-label="건물 목록" onTouchMove={() => field.current?.blur()} onKeyDown={event => { const step = event.key === 'ArrowDown' ? 'nextElementSibling' : event.key === 'ArrowUp' ? 'previousElementSibling' : null; if (step) { event.preventDefault(); ((document.activeElement?.[step] as HTMLElement | null) ?? field.current)?.focus() } }}>
-      {results.length ? results.map(item => <button key={item.id} onClick={() => go(item.id)}><i>{item.no ?? <Building2 size={13} />}</i><b>{item.name}</b><span>{(query && found(item)) || item.use}</span>{item.campus !== campus && <em>{campuses[item.campus].name.slice(0, 2)}</em>}</button>) : <><p>찾는 건물이 없어요</p><div className="tries">{kinds.filter(item => collect(item.id, campus).size).map(item => <button key={item.id} onClick={() => { change('map'); setQuery(''); setSelected(null); setKind(item.id) }}>{item.name}</button>)}</div></>}
+      {results.length ? results.map(item => <button key={item.id} onClick={() => go(item.id)}><i>{item.no ?? <Building2 size={13} />}</i><b>{item.name}</b><span>{(query && found(item)) || item.use}</span>{item.campus !== campus && <em>{campuses[item.campus].name.slice(0, 2)}</em>}</button>) : <><p>찾는 곳이 없어요</p><div className="tries">{sorts.map(item => <button key={item.id} onClick={() => { change('map'); setQuery(''); setSelected(null); setKind(item.id) }}>{item.name}</button>)}</div></>}
     </nav>}
 
     {panel && place && <Card place={place} onClose={() => setSelected(null)} onShare={share} onWalk={() => change('walk', place.id)} onRoute={place.name === '정문' ? undefined : () => { setTrip({ from: 'gate', to: place.id }); change('route') }} />}
@@ -252,29 +253,23 @@ export default function App() {
 
     {mode === 'route' && <RouteSheet campus={campus} trip={trip} path={path} onChange={setTrip} onShare={share} onFollow={() => { if (!path) return; change('walk', undefined, path); setLead({ id: trip.to, name: nameOf(trip.to), at: path.points.at(-1)!, path }) }} />}
 
-    {mode === 'course' && <section className="sheet course" aria-label="안내 코스">
+    {mode === 'course' && <section className="sheet course" aria-label="캠퍼스 한 바퀴">
+      <button className="leave" aria-label="한 바퀴 닫기" onClick={() => change('map')}><X size={17} /></button>
       <button aria-label="이전" disabled={!stop} onClick={() => { setPlaying(false); setStop(stop - 1) }}><ChevronLeft /></button>
       <div><p>{info.course.title} <span className="length">· {stop + 1}/{stops.length}{tourPath && ` · ${tourPath.minutes}분`}</span></p><h2>{byId.get(stops[stop].place)!.name}</h2><p className="say">{stops[stop].text}</p>
         <div className="dots">{stops.map((item, i) => <button key={item.place} aria-label={byId.get(item.place)!.name} aria-current={i === stop} onClick={() => { setPlaying(false); setStop(i) }} />)}</div>
-        <div className="ways"><button aria-label={playing ? '멈춤' : '자동으로 넘기기'} aria-pressed={playing} onClick={() => { if (!playing && stop === stops.length - 1) setStop(0); setPlaying(!playing) }}>{playing ? <Pause size={14} /> : <Play size={14} />}{playing ? '멈춤' : '자동'}</button><button onClick={() => change('walk', undefined, null, stop)}><Footprints size={14} />걸어서 돌기</button></div></div>
+        <div className="ways"><button aria-label={playing ? '멈춤' : '자동으로 넘기기'} aria-pressed={playing} onClick={() => { if (!playing && stop === stops.length - 1) setStop(0); setPlaying(!playing) }}>{playing ? <Pause size={14} /> : <Play size={14} />}{playing ? '멈춤' : '자동'}</button><button className="next" onClick={() => change('walk', undefined, null, stop)}><Footprints size={14} />걸어서 돌기</button></div></div>
       <button aria-label="다음" disabled={stop === stops.length - 1} onClick={() => { setPlaying(false); setStop(stop + 1) }}><ChevronRight /></button>
     </section>}
 
-    {mode === 'time' && <section className="sheet time" aria-label="시간여행">
-      <div className="year"><button aria-label={playing ? '멈춤' : '재생'} onClick={() => { if (!playing && year >= NOW) setYear(FIRST); setPlaying(!playing) }}>{playing ? <Pause size={18} /> : <Play size={18} />}</button><output>{year}</output>
-        <p>{fresh.length ? <><b>{fresh.map(item => item.name).join(', ')}</b> 문 엶</> : yearEvents.length ? <b>{yearEvents[0].title}</b> : `건물 ${built.length}동`}</p></div>
-      <input type="range" min={FIRST} max={NOW} value={year} aria-label="연도" style={{ '--at': `${(year - FIRST) / (NOW - FIRST) * 100}%` } as CSSProperties} onChange={event => { setPlaying(false); setYear(Number(event.target.value)) }} />
-      <p className="legend"><span className="ghost" />흐린 건물은 지은 때를 모르거나 지금의 주변 모습</p>
-      <p className="more"><a href="./history.html">역사 타임머신</a><a href="./geography.html">남가좌동 변화 지도</a></p>
-    </section>}
-
+    {mode === 'map' && !panel && !listing && !kind && status === 'ready' && <button className="begin" onClick={() => change('course')}><Route size={17} aria-hidden />캠퍼스 한 바퀴<span>{stops.length}곳</span></button>}
     {guide && !kind && !listing && mode === 'map' && status === 'ready' && !panel && <p className="hint">{touch ? '한 손가락 이동 · 두 손가락 확대 · 땅을 누르면 걷기' : '끌어서 이동 · 오른쪽 버튼으로 돌리기 · 휠로 확대 · 땅을 누르면 거기서 걷기'}</p>}
-    {big && mode === 'walk' && status === 'ready' && engine.current && <BigMap engine={engine.current} name={info.name} path={stroll ? tourPath : lead?.path ?? null} onWalk={guideTo} onJump={leap} onClose={() => setBig(false)} />}
+    {big && mode === 'walk' && status === 'ready' && engine.current && <BigMap engine={engine.current} name={info.name} path={stroll ? tourPath : lead?.path ?? null} onWalk={guideTo} onJump={leap} onTour={stroll ? undefined : tourHere} onClose={() => setBig(false)} />}
     {help && <Help touch={touch} onClose={() => setHelp(false)} />}
     <p className="toast" role="status" data-on={Boolean(toast)}>{toast}</p>
     {renewed && <button className="fresh" onClick={() => reopen(engine.current && status === 'ready' && (mode === 'map' || mode === 'walk') ? { campus, walk: mode === 'walk', at: engine.current.where() } : null)}><RefreshCw size={15} aria-hidden />새 지도 열기</button>}
 
-    <nav className="modes" aria-label="보기 방식">{MODES.map(([id, name, Icon]) => <button key={id} aria-pressed={mode === id} onClick={() => turnTo(id)}><Icon size={18} aria-hidden />{name}</button>)}</nav>
+    <nav className="modes" aria-label="보기 방식">{MODES.map(([id, name, Icon]) => <button key={id} aria-pressed={(mode === 'course' ? 'map' : mode) === id} onClick={() => turnTo(id)}><Icon size={18} aria-hidden />{name}</button>)}</nav>
     <footer><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · <button onClick={() => setHelp(true)}>자료 출처</button> · 비공식</footer>
 
     {status === 'loading' && <p className="loading" role="status">{info.name} 불러오는 중</p>}

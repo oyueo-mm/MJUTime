@@ -1,4 +1,4 @@
-import { FastForward, Footprints, X } from 'lucide-react'
+import { FastForward, Footprints, Route, X } from 'lucide-react'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import type { Point } from '../map/campus'
 import type { Engine } from '../map/engine'
@@ -9,7 +9,7 @@ import type { Path } from '../map/route'
 export interface Aim { id?: string; name: string; at: Point }
 const EDGE = 45, FONT = '"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif'
 /** 걷다가 펼치는 캠퍼스 전체 지도. 건물이나 땅을 고르고, 걸어서 갈지 바로 갈지 정한다 */
-export function BigMap({ engine, name, path, onWalk, onJump, onClose }: { engine: Engine; name: string; path: Path | null; onWalk: (aim: Aim) => void; onJump: (aim: Aim) => void; onClose: () => void }) {
+export function BigMap({ engine, name, path, onWalk, onJump, onTour, onClose }: { engine: Engine; name: string; path: Path | null; onWalk: (aim: Aim) => void; onJump: (aim: Aim) => void; onTour?: () => void; onClose: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null), [aim, setAim] = useState<Aim | null>(null), [size, setSize] = useState([innerWidth, innerHeight]), [plan] = useState(() => engine.plan()), [me] = useState(() => engine.afoot())
   useEffect(() => { const look = () => setSize([innerWidth, innerHeight]); addEventListener('resize', look); return () => removeEventListener('resize', look) }, [])
   const boxes = useRef<[string, number[]][]>([]), all = plan?.places ?? [], spots = [...all.flatMap(place => [place.at, ...place.rings.flat()]), [me.x, me.z] as Point], xs = spots.map(p => p[0]), zs = spots.map(p => p[1])
@@ -39,7 +39,7 @@ export function BigMap({ engine, name, path, onWalk, onJump, onClose }: { engine
   const marks = Object.fromEntries(all.map(({ id, at }) => [`data-${id}`, `${((at[0] - x0) / wide).toFixed(4)},${((at[1] - z0) / long).toFixed(4)}`]))
   if (!plan) return null
   return <div className="big" role="dialog" aria-label="큰 지도" onPointerDown={event => { if (event.target === event.currentTarget) onClose() }}><div className={low ? 'side' : ''} style={{ width: low ? undefined : w + 12 }}>
-    <header><h2>{name}</h2><button autoFocus aria-label="큰 지도 닫기" onClick={onClose}><X size={18} /></button></header>
+    <header><h2>{name}</h2>{onTour && <button className="loop" onClick={onTour}><Route size={15} aria-hidden />한 바퀴</button>}<button autoFocus aria-label="큰 지도 닫기" onClick={onClose}><X size={18} /></button></header>
     <canvas ref={ref} {...marks} style={{ width: w, height: h }} role="img" aria-label="캠퍼스 전체" onPointerUp={pick} />
     <div className="foot">{aim ? <><p><b>{aim.name}</b> <span>{Math.round(Math.hypot(aim.at[0] - me.x, aim.at[1] - me.z) / 10) * 10}m</span></p><button onClick={() => onJump(aim)}><FastForward size={15} />바로 가기</button><button className="next" onClick={() => onWalk(aim)}><Footprints size={15} />걸어서 가기</button></> : <p><i />지금 자리 · 갈 곳을 누르세요</p>}</div>
   </div></div>

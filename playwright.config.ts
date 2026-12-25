@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 
 export default defineConfig({
   testDir: './tests',
+  testIgnore: 'history/**', // 예전 화면은 tests/history/playwright.config.ts
   fullyParallel: false,
   workers: 1,
   timeout: 60_000,
