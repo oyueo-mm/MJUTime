@@ -76,7 +76,7 @@ export function parkCars(campus: CampusId, data: MapData, ground: Ground, busy: 
   // 길가에 세운 차
   if (campus === 'nature') for (const [ax, az, bx, bz, n, along] of CARS) for (let i = 0; i < n; i++) if (random() < .8) add(ax + (bx - ax) * i / n, az + (bz - az) * i / n, -Math.atan2(bz - az, bx - ax) + (along ? 0 : Math.PI / 2))
   if (!spots.length) return null
-  const matrix = new THREE.Matrix4(), color = new THREE.Color(), paints = ['#f1f2f2', '#e6e8e9', '#25282c', '#7f868b', '#c3c8cb', '#2f3e58', '#7d2a28', '#17191c', '#f4f4f2', '#5b6166', '#ecebe6'], black = '#1a1b1d', glass = '#232c31'
+  const matrix = new THREE.Matrix4(), color = new THREE.Color(), paints = ['#f1f2f2', '#e6e8e9', '#25282c', '#7f868b', '#c3c8cb', '#2f3e58', '#7d2a28', '#17191c', '#f4f4f2', '#5b6166', '#ecebe6', '#f1f2f2', '#d9dcdd', '#1f2225', '#eceeee', '#8b9196', '#3a3f45', '#f4f4f2', '#b5babd', '#26292d', '#e3e5e5', '#4a5057'], black = '#1a1b1d', glass = '#232c31'
   const disc = (r: number, n: number, x: number, z: number) => new THREE.CircleGeometry(r, n).rotateY(x > 0 ? Math.PI / 2 : -Math.PI / 2).translate(x, .33, z) as THREE.BufferGeometry, tyre = (x: number, z: number) => new THREE.CylinderGeometry(.33, .33, .2, 12, 1, true).rotateZ(Math.PI / 2).translate(x * .83, .33, z) as THREE.BufferGeometry
   const flat = (w: number, h: number, x: number, y: number, z: number) => new THREE.PlaneGeometry(w, h).rotateY(z > 0 ? 0 : Math.PI).translate(x, y, z) as THREE.BufferGeometry, wheels = [[-1, -1.36], [1, -1.36], [-1, 1.36], [1, 1.36]]
   // 네 모서리 [x, y, z]를 잇는 여섯 면체. 아래 네 점, 위 네 점
