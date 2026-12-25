@@ -34,7 +34,7 @@ import type { Way } from './ways'
 import { MIRAE_IVY, PLAZA, slab } from './works'
 
 /** 바닥 재료 */
-export type Floor = 'stone' | 'brick' | 'pink' | 'paver' | 'sand' | 'grass' | 'asphalt' | 'wood' | 'check' | 'clay' | 'turf' | 'soil' | 'tan' | 'slab' | 'shade' | 'ivy' | 'grey' | 'sage' | 'granite' | 'redpave' | 'lot'
+export type Floor = 'stone' | 'brick' | 'pink' | 'paver' | 'sand' | 'grass' | 'asphalt' | 'wood' | 'check' | 'clay' | 'turf' | 'soil' | 'tan' | 'slab' | 'shade' | 'ivy' | 'grey' | 'sage' | 'granite' | 'redpave' | 'flag' | 'timber' | 'blush' | 'lot'
 type Block = { ring: Point[]; top: number; bottom: number }
 type Level = (x: number, z: number) => number
 export interface Yard {
@@ -73,10 +73,10 @@ export class Kit {
     this.out.push(new THREE.Mesh(g, laid(look))); this.deck(ring, () => top); this.blocks.push({ ring, top: top - .04, bottom: top - deep })
   }
   /** 다리: 양끝 높이를 잇는 판과 난간, 기둥 */
-  bridge(a: Point, c: Point, w: number, y0: number, y1: number, tone = '#8c8f8f', rail = '#d7d5cc') {
+  bridge(a: Point, c: Point, w: number, y0: number, y1: number, tone = '#8c8f8f', rail = '#d7d5cc', open = false) { // open이면 난간벽 없이 쇠난간만
     const d = Math.hypot(c[0] - a[0], c[1] - a[1]), u: Point = [(c[0] - a[0]) / d, (c[1] - a[1]) / d], n: Point = [-u[1], u[0]], yaw = -Math.atan2(u[1], u[0]), pitch = Math.atan2(y1 - y0, d), at = (s: number, v: number): Point => [a[0] + u[0] * s + n[0] * v, a[1] + u[1] * s + n[1] * v], h = (s: number) => y0 + (y1 - y0) * s / d
     const bar = (v: number, up: number, t: number, wide: number, color: string) => { const [x, z] = at(d / 2, v); this.b.add(new THREE.BoxGeometry(Math.hypot(d, y1 - y0), t, wide).rotateZ(pitch).rotateY(yaw).translate(x, (y0 + y1) / 2 + up, z), color) }
-    bar(0, -.05, .1, w, tone); bar(0, -.45, .7, w + .3, '#bdbab0'); for (const s of [-1, 1]) { bar(s * w / 2, .3, .6, .3, rail); bar(s * w / 2, .95, .07, .08, '#9aa3a4'); for (let k = .5; k < d; k += 2) { const [x, z] = at(k, s * w / 2); this.b.box(.07, .5, .07, x, h(k) + .75, z, '#9aa3a4') } for (let k = 0; k < d; k += 4) { const m = Math.min(4, d - k), [x, z] = at(k + m / 2, s * w / 2); this.solid(x, z, m, .3, yaw, h(k + m / 2) + 1, h(k + m / 2) - 1) } }
+    bar(0, -.05, .1, w, tone); bar(0, -.45, .7, w + .3, '#bdbab0'); for (const s of [-1, 1]) { if (open) for (const up of [.12, .4, .68]) bar(s * w / 2, up, .04, .04, '#aab1b2'); else bar(s * w / 2, .3, .6, .3, rail); bar(s * w / 2, .95, .07, .08, '#9aa3a4'); for (let k = open ? .1 : .5; k < d; k += 2) { const [x, z] = at(k, s * w / 2), low = open ? 0 : .5; this.b.box(.07, 1 - low, .07, x, h(k) + (1 + low) / 2, z, '#9aa3a4') } for (let k = 0; k < d; k += 4) { const m = Math.min(4, d - k), [x, z] = at(k + m / 2, s * w / 2); this.solid(x, z, m, .3, yaw, h(k + m / 2) + 1, h(k + m / 2) - 1) } }
     const floor = this.y; for (let k = 8; k < d - 2; k += 10) for (const s of [-1, 1]) { const [x, z] = at(k, s * w * .33), low = floor(x, z); if (h(k) - low > 1.6) { this.b.box(.8, h(k) - low, .8, x, (h(k) + low) / 2 - .6, z, '#c4c1b6', yaw); this.solid(x, z, .8, .8, yaw, h(k) - 1, low - 1) } }
     this.way([at(-.2, -w / 2), at(d + .2, -w / 2), at(d + .2, w / 2), at(-.2, w / 2)], (x, z) => h(Math.max(0, Math.min(d, (x - a[0]) * u[0] + (z - a[1]) * u[1]))))
   }
@@ -250,7 +250,7 @@ export const YARDS: Record<CampusId, Yard> = {
       for (const line of [] as Point[][]) k.wall(line, .42, '#d9b98a', { cap: '#e3c89d', thick: .22 });
       k.lamp(-323, 420, .7, false); for (const [x, z] of [[-366, 425.6], [-361, 425.4], [-348, 428.4], [-341, 428.2]]) k.slab(x, z, 0, 2.2, '#d8cba9')
       // 가로수길: 배수로, 돌턱, 야외 탁자, 소나무 화분
-      noticeBoard(k); k.lantern(-242.6, 299.8); k.bin(-322.1, 292.1, 0); k.bin(-376, 296.2, 0); for (const [x, z, flag] of [[-311.5, 302.4, 1], [-341.8, 303.1, 0], [-349.8, 303, 1], [-362.2, 303.6, 0], [-370.1, 303.4, 1]]) k.twin(x, z, Math.PI / 2, flag ? 2 : false)
+      noticeBoard(k); k.lantern(-242.6, 299.8); k.bin(-322.1, 292.1, 0); k.bin(-376, 296.2, 0); for (const [x, z, flag] of [[-308, 300, 1], [-328.2, 300.6, 1], [-341.8, 303.1, 0], [-349.8, 303, 1], [-362.2, 303.6, 0], [-370.1, 303.4, 1]]) k.twin(x, z, Math.PI / 2, flag ? 2 : false)
       // 정문: 가운데 화단, 깃발 가로등, 안내판
       humanFront(k); humanArcade(k); for (let i = 0; i < 5; i++) k.lamp(-251.4 + i * 2.35, 305.2 + i * 3.1, .58, i % 2 ? false : 1.55); k.lamp(-240, 293.3, .2, false)
       humanRamp(k, k.soil)
