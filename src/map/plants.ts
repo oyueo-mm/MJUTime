@@ -174,7 +174,7 @@ export function shadow(thin: { value: number }, solid = false) {
 }
 /** 잎: 그림을 오려 쓰고 나무마다 얼룩을 준다. 잎이 지는 나무는 겨울에 잔가지 그림으로, 벚꽃은 잔잎 그림으로 바꾼다 */
 export function leaves(tier: 'near' | 'mid' | 'far' = 'near', thin = { value: 0 }) {
-  const material = new THREE.MeshStandardMaterial({ roughness: 1, map: sprig() }); material.userData.thin = thin
+  const material = new THREE.MeshStandardMaterial({ roughness: 1, map: sprig(), shadowSide: THREE.FrontSide }); material.userData.thin = thin // 잎 다발은 해를 마주 보게 서므로 앞면으로 그림자를 만든다. 정하지 않으면 뒷면만 써서 줄기 그림자만 남는다
   const hash = 'float th(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float tn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(th(i),th(i+vec3(1,0,0)),f.x),mix(th(i+vec3(0,1,0)),th(i+vec3(1,1,0)),f.x),f.y),mix(mix(th(i+vec3(0,0,1)),th(i+vec3(1,0,1)),f.x),mix(th(i+vec3(0,1,1)),th(i+vec3(1,1,1)),f.x),f.y),f.z);}'
   material.onBeforeCompile = shader => {
     shader.uniforms.thin = thin
