@@ -43,8 +43,9 @@ export class Trees {
     plants.forEach(([x, y, z, kind, s], i) => { const hue = (i * .618 + .3) % 1; this.list.push({ x, y: y + .15, z, s: s * (.94 + hue * .12), h: .95 + hue * .1, turn: i * 2.4, kind, hue }) }); this.list = clearWays(this.list, ways, level, (x, z) => !blocked(x, z))
     const make = (kind: Kind, detail: boolean, count: number, look: THREE.Material, form: THREE.BufferGeometry) => { const mesh = new THREE.InstancedMesh(form, look, count); mesh.castShadow = detail || !light; mesh.receiveShadow = true; mesh.count = detail ? 0 : count; mesh.frustumCulled = !detail; mesh.userData.kind = kind; mesh.setColorAt(0, new THREE.Color()); mesh.customDepthMaterial = depths[EVERGREEN.includes(kind) ? 1 : 0]; this.group.add(mesh); return mesh }
     const look = leaves(), thin = look.userData.thin, mid = leaves('mid', thin), flat = SOLID ? leaves('far', thin) : mid, depths = [shadow(thin), shadow(EVER), shadow(EVER, true)]; this.coats = { mid, flat, depths }
-    const cells = new Map<string, number[]>(); const wild = (t: Tree) => (t.kind === 0 || t.kind === 3) && (t.deep || !inRing(t.x, t.z, data.site) && edgeDistance(t.x, t.z, data.site) > 90) // 숲속과 캠퍼스에서 먼 숲은 줄기 없이
-    this.list.forEach((t, i) => { const key = [t.kind, wild(t) ? 1 : 0, Math.floor(t.x / CELL), Math.floor(t.z / CELL)].join(), have = cells.get(key); if (have) have.push(i); else cells.set(key, [i]) })
+    const cells = new Map<string, number[]>(), wide = (kind: Kind) => kind > 10 ? CELL * 2 : CELL; // 드문 종류는 구역을 넓게 잡아 그리는 횟수를 줄인다
+    const wild = (t: Tree) => (t.kind === 0 || t.kind === 3) && (t.deep || !inRing(t.x, t.z, data.site) && edgeDistance(t.x, t.z, data.site) > 90) // 숲속과 캠퍼스에서 먼 숲은 줄기 없이
+    this.list.forEach((t, i) => { const key = [t.kind, wild(t) ? 1 : 0, Math.floor(t.x / wide(t.kind)), Math.floor(t.z / wide(t.kind))].join(), have = cells.get(key); if (have) have.push(i); else cells.set(key, [i]) })
     // 먼 나무는 세 벌: 잎을 오려 쓰는 것, 더 멀면 오려 내지 않는 다섯모, 네모
     const pair = (kind: Kind, rough: boolean): Forms => [0, 5, 4].map(corners => shape(kind, false, rough, 1, false, corners)) as Forms, forms = KINDS.map(kind => pair(kind, false)), rough: Partial<Record<Kind, Forms>> = { 0: pair(0, true), 3: pair(3, true) }
     for (const items of cells.values()) { const { kind } = this.list[items[0]], set = wild(this.list[items[0]]) ? rough[kind]! : forms[kind], mesh = make(kind, false, items.length, mid, set[0]); mesh.userData.forms = set; this.far.push(mesh); items.forEach((i, at) => { this.home[i] = mesh; this.index[i] = at; this.put(mesh, i, at, 1) }); mesh.computeBoundingSphere() }
@@ -55,14 +56,14 @@ export class Trees {
   private readonly summer: boolean
   private paint(mesh: THREE.InstancedMesh, i: number, at: number) {
     const t = this.list[i], c = new THREE.Color(), h = t.hue, season = this.season
-    if (t.kind === 4 || t.kind === 17) c.setHSL(.268 + h * .05, .36, .185 + h * .08); else if (t.kind === 14) c.setHSL(.3 + h * .03, .33, .19 + h * .05); else if (t.kind === 13) c.setHSL(.39 + h * .05, .15, .27 + h * .06); else if (t.kind === 5) c.setHSL(.33 + h * .05, .3, .2 + h * .06); else if (t.kind === 3 || t.kind === 6 || t.kind === 16) c.setHSL(.285 + h * .06, .3, .185 + h * .075); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
+    if (t.kind === 4 || t.kind === 17) c.setHSL(.268 + h * .05, .34, .16 + h * .065); else if (t.kind === 14) c.setHSL(.3 + h * .03, .33, .19 + h * .05); else if (t.kind === 13) c.setHSL(.39 + h * .05, .15, .27 + h * .06); else if (t.kind === 5) c.setHSL(.33 + h * .05, .28, .165 + h * .05); else if (t.kind === 3 || t.kind === 6 || t.kind === 16) c.setHSL(.275 + h * .05, .27, .155 + h * .06); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
     else if (t.kind === 11) season === 'autumn' ? c.setHSL(.985 + h * .055, .66, .36 + h * .06) : c.setHSL(h < .25 ? .04 + h * .1 : .085 + h * .045, .34, .185 + h * .05)
     else if (season === 'spring') { if (t.kind === 1) c.setHSL(.95 + h * .02, .62, .84 + h * .06); else c.setHSL(.23 + h * .04, .42, .4 + h * .08) }
     else if (season === 'autumn') { if (t.kind === 2 || t.kind === 9) c.setHSL(.125 + h * .02, .8, .47 + h * .06); else if (t.kind === 1) c.setHSL(.02 + h * .05, .6, .36 + h * .08); else c.setHSL(.04 + h * .13, .52, .34 + h * .08) }
     else if (t.kind === 8 || t.kind === 12 || t.kind === 15) c.setHSL(.245 + h * .035, .46, .33 + h * .08)
     else if (t.kind === 9) c.setHSL(.248 + h * .035, .48, .32 + h * .09)
-    else c.setHSL((t.kind === 2 ? .262 : t.kind === 7 ? .262 : .25) + h * .055, t.kind === 7 ? .34 : .39, (t.kind === 2 ? .185 : t.kind === 7 ? .205 : .245) + h * .095)
-    if (this.summer && season === 'summer' && t.kind !== 11) { if (EVERGREEN.includes(t.kind)) { c.r *= 1.1; c.b *= 1.25 } else { c.g *= .84; c.b *= 1.15 } }
+    else c.setHSL((t.kind === 2 ? .262 : t.kind === 7 ? .262 : .25) + h * .055, t.kind === 7 ? .34 : .39, (t.kind === 2 ? .185 : t.kind === 7 ? .205 : .205) + h * .085)
+    if (this.summer && season === 'summer' && t.kind !== 11) { if (EVERGREEN.includes(t.kind)) { c.r *= 1.08; c.b *= 1.1 } else { c.g *= .84; c.b *= 1.15 } }
     mesh.setColorAt(at, c)
   }
   setSeason(season: Season) {
@@ -139,10 +140,10 @@ export class Trees {
     for (const l of street.lanes) draw(l.p, '#000', l.w + l.side * 2 + 3, false)
     const mask = c.getImageData(0, 0, size, size).data, tries = campus === 'nature' ? 52000 : 16000
     const free = (x: number, z: number) => mask[(Math.floor((z - data.box[1]) / 2) * size + Math.floor((x - data.box[0]) / 2)) * 4] > 0, woods = campus === 'nature' ? WOODS : [], roofs = buildings.map(ring => ({ ring, at: [Math.min(...ring.map(p => p[0])), Math.min(...ring.map(p => p[1])), Math.max(...ring.map(p => p[0])), Math.max(...ring.map(p => p[1]))] }))
-    for (const { ring, gap, pine, mown } of woods) {
+    for (const { ring, gap, pine, mown, leaf = 0 } of woods) {
       const step = gap * (this.light ? 1.6 : 1), xs = ring.map(p => p[0]), zs = ring.map(p => p[1])
-      for (let z = Math.min(...zs); z < Math.max(...zs); z += step) for (let x = Math.min(...xs); x < Math.max(...xs); x += step) { const px = x + (random() - .5) * step * .9, pz = z + (random() - .5) * step * .9; if (!inRing(px, pz, ring) || !free(px, pz)) continue; const n = list.length, size = 1.35 + random() * .65; if (roofs.some(({ at: [x0, z0, x1, z1], ring: roof }) => px > x0 - 7 && px < x1 + 7 && pz > z0 - 7 && pz < z1 + 7 && edgeDistance(px, pz, roof) < size * 3.2 + .6)) continue; const rim = edgeDistance(px, pz, ring) < 9 || [[8, 0], [-8, 0], [0, 8], [0, -8]].some(([a, c]) => !free(px + a, pz + c)); add(px, pz, random() < pine ? 3 : 0, size); if (list.length > n && !rim) list[n].deep = true
-        if (!this.light && !mown) for (let i = rim ? 3 : random() < .5 ? 1 : 0; i--;) { const bx = px + (random() - .5) * step, bz = pz + (random() - .5) * step; if (free(bx, bz) && free(bx + 3, bz) && free(bx - 3, bz) && free(bx, bz + 3) && free(bx, bz - 3)) add(bx, bz, 4, rim ? 1.35 + random() * 1.15 : .8 + random() * .9) } }
+      for (let z = Math.min(...zs); z < Math.max(...zs); z += step) for (let x = Math.min(...xs); x < Math.max(...xs); x += step) { const px = x + (random() - .5) * step * .9, pz = z + (random() - .5) * step * .9; if (!inRing(px, pz, ring) || !free(px, pz)) continue; const n = list.length, size = 1.35 + random() * .65; if (roofs.some(({ at: [x0, z0, x1, z1], ring: roof }) => px > x0 - 7 && px < x1 + 7 && pz > z0 - 7 && pz < z1 + 7 && edgeDistance(px, pz, roof) < size * 3.2 + .6)) continue; const rim = edgeDistance(px, pz, ring) < 9 || [[8, 0], [-8, 0], [0, 8], [0, -8]].some(([a, c]) => !free(px + a, pz + c)); add(px, pz, random() < pine ? 3 : leaf, size); if (list.length > n && !rim) list[n].deep = true
+        if (!this.light && !mown) for (let i = rim ? 1 : random() < .3 ? 1 : 0; i--;) { const bx = px + (random() - .5) * step, bz = pz + (random() - .5) * step; if (free(bx, bz) && free(bx + 3, bz) && free(bx - 3, bz) && free(bx, bz + 3) && free(bx, bz - 3)) add(bx, bz, 4, rim ? .8 + random() * .9 : .6 + random() * .7) } }
     }
     const wooded = within(woods.map(w => w.ring)), limit = list.length + (this.light ? 3500 : campus === 'nature' ? 12000 : 14000)
     for (let i = 0; i < tries && list.length < limit; i++) { const x = data.box[0] + random() * span, z = data.box[1] + random() * span, chance = mask[(Math.floor((z - data.box[1]) / 2) * size + Math.floor((x - data.box[0]) / 2)) * 4] / 255; if (random() < chance * .55 && !wooded(x, z)) add(x, z, random() < (chance > .8 ? .3 : .12) ? 3 : inRing(x, z, data.site) && random() < .25 ? 1 : 0, .75 + random() * .7 + (chance > .8 ? .25 : 0)) }

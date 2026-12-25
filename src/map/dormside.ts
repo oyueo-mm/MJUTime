@@ -45,7 +45,7 @@ export const DORM_FLOORS: { ring: Point[]; look: Floor }[] = [
 const under = (ring: Point[], gap: number, size: number): { line: Point[]; size: number }[] => { const out: { line: Point[]; size: number }[] = [], xs = ring.map(p => p[0]), zs = ring.map(p => p[1]); let i = 0
   for (let x = Math.min(...xs); x < Math.max(...xs); x += gap) for (let z = Math.min(...zs); z < Math.max(...zs); z += gap) { const a = ++i * 2.39996, r = gap * .42 * (i * .618 % 1), p: Point = [x + Math.cos(a) * r, z + Math.sin(a) * r]; if (inRing(...p, ring)) out.push({ line: [p, [p[0] + .3, p[1]]], size: size * (.8 + i * .37 % 1 * .5) }) } return out }
 export const DORM_HEDGES: { line: Point[]; size: number; gap?: number }[] = [
-  ...under([[-277, 241], [-277, 232], [-272.4, 219], [-272.2, 209], [-271.4, 190], [-270, 178], [-253, 180], [-252.6, 230.6], [-261, 232.4], [-270, 238.4]], 2.5, 1.15),
+  ...under([[-277, 241], [-277, 232], [-272.4, 219], [-272.2, 209], [-271.4, 190], [-270, 178], [-253, 180], [-252.6, 230.6], [-261, 232.4], [-270, 238.4]], 5.4, .8),
   // 블록 옹벽 위 숲 바닥
   ...under([[-307, 167.4], [-297, 164.6], [-286.6, 162.8], [-285.4, 167.6], [-297, 170.6], [-303.6, 171.8]], 1.9, 1.1),
   // 붉은 다리 아래와 은행나무 비탈
