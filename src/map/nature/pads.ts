@@ -7,6 +7,7 @@ import { designPad } from './mound'
 import { eng3Pad } from './eng3'
 import { fieldPads } from './field'
 import { slopes } from './slopes'
+import { streetPads } from './village'
 import { stepPad } from './steps'
 import { theatrePads } from './theatre'
 import { grounds } from './ground'
@@ -61,6 +62,6 @@ export const pads: (Pad | Survey | Lift | Shape)[] = [
   { ring: [[228.6, -13.6], [233.6, -4.9], [238.4, -8.4], [234.9, -14.9]], from: [226, -14], soft: .4, spots: [0, .25, .5, .75, 1].flatMap(f => [0, .33, .67, 1].map((e): [number, number, number] => [228.8 + 5 * f + (5.8 - 1.4 * f) * e, -13 + 7.8 * f - (1.4 + 2 * f) * e, -.1 - .7 * f + (1 + .7 * f) * e])) },
   // 함박관 앞 주차 줄: 흰 담 아래가 담보다 90cm쯤 낮다
   { ring: [[110.3, 42.3], [139.3, 22.6], [136.4, 18.4], [107.5, 38.1]], from: [141.2, 18.3], soft: 3, spots: [[110.3, 42.3, -0.95], [107.8, 38.6, -0.83], [116.1, 38.3, -0.6], [113.6, 34.6, -0.48], [121.1, 35.0, -0.35], [118.5, 31.2, -0.23], [127.7, 30.5, -0.3], [125.2, 26.7, -0.18], [134.3, 26.0, -0.28], [131.8, 22.2, -0.16], [139.3, 22.6, -0.2], [136.7, 18.9, -0.08]] },
-  ...chapelPads, frontPad,
+  ...chapelPads, frontPad, ...streetPads,
   parkRise,
 ]
