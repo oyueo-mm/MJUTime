@@ -25,7 +25,7 @@ export async function loadMap(campus: CampusId): Promise<MapData> {
 function moved(data: MapData, [dx, dz]: Point): MapData {
   const line = <T extends { p: Point[] }>(one: T): T => ({ ...one, p: one.p.map(([x, z]): Point => [Math.round((x + dx) * 10) / 10, Math.round((z + dz) * 10) / 10]) })
   return { ...data, roads: straighten(data.roads.map(r => ({ ...r, p: r.p.map((p): Point => p[0] === -410.6 && r.p.length === 10 ? [-383, -231] : p) }))), // 4동 마당 길은 돌계단 앞에서 끝난다
-    buildings: [...data.buildings.filter(b => !HANOK_OSM.has(b.id) && !SHED_OSM.has(b.id) && !VILLAGE_OSM.has(b.id)).map(line), ...VILLAGE], areas: data.areas.filter(a => !(a.k === 'parking' && [-151.4, 79.1, -401.5].some(x => Math.abs(a.p[0][0] - x) < .1))).map(a => ['pitch', 'track'].includes(a.k) ? remeasure(line(a)) : a.k === 'water' && a.p[0][0] < -470 ? { ...a, p: POND } : a) }
+    buildings: [...data.buildings.filter(b => !HANOK_OSM.has(b.id) && !SHED_OSM.has(b.id) && !VILLAGE_OSM.has(b.id)).map(b => b.id === 'e52' ? { ...b, p: b.p.map(([x, z]): Point => [x + 1.7, z + 5.8]) } /* 동진마을 앞 길가 집: 그대로 옮기면 찻길 한가운데 선다 */ : line(b)), ...VILLAGE], areas: data.areas.filter(a => !(a.k === 'parking' && [-151.4, 79.1, -401.5].some(x => Math.abs(a.p[0][0] - x) < .1))).map(a => ['pitch', 'track'].includes(a.k) ? remeasure(line(a)) : a.k === 'water' && a.p[0][0] < -470 ? { ...a, p: POND } : a) }
 }
 export function inRing(x: number, z: number, ring: Point[]) {
   let result = false
