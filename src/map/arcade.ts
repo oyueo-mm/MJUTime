@@ -4,7 +4,7 @@ import type { Deck, Solid } from './buildings'
 import type { Point } from './campus'
 import type { Kind } from './trees'
 import { CORNER_SHRUBS } from './mcc'
-import { plinth, seated } from './monument'
+import { kangSeat } from './monument'
 import { plate } from './plate'
 import { slab } from './works'
 import type { Kit } from './yards'
@@ -73,12 +73,8 @@ export function buildArcade(b: Builder, h: { street: number; porch: number; fiel
 /** 앞길: 앉은 금빛 동상과 나무 바닥, 가게 앞 진열대, 자전거길 표지 */
 export function humanArcade(k: Kit) {
   const put = (t: number, o: number, w: number, h: number, d: number, up: number, color: string, spin = 0) => { const [x, z] = face(t, o), [gx, gz] = face(t, Math.max(o, 2)); k.b.box(w, h, d, x, k.y(gx, gz) + up + h / 2, z, color, yaw + spin) }
-  // 동상 자리. 돌 받침 두 개 사이에 나무 바닥
-  put(36.4, 3.4, 3.4, .06, 1.7, 0, '#b9b5ab'); for (let i = 0; i < 4; i++) put(35.55 + i * .5, 3.4, .06, .012, 1.5, .06, '#8d7256')
-  put(38, 3.4, .66, .52, 1.75, 0, '#b4b3ad'); put(38.05, 2.95, .42, .025, .8, .52, '#8c4f3c'); put(34.8, 3.4, .55, .42, 1.7, 0, '#c4c1b8'); put(34.8, 3.4, .42, .03, 1.5, .42, '#9a5f3e')
-  // 동상은 돌 의자의 찻길 쪽에 앉아 북동쪽을 본다. 이름은 의자 앞면 건물 쪽에
-  { const [x, z] = face(37.86, 3.78), y = k.y(...face(38, 3.4)) + .52; seated(k, x, z, y, yaw + Math.PI); k.solid(...face(38, 3.4), .66, 1.75, yaw, y, y - .6); const [sx, sz] = face(37.664, 2.95); plinth(k, sx, sz, y - .13, yaw - Math.PI / 2) }
-  { const [x, z] = face(34.8, 3.4), y = k.y(x, z); k.solid(x, z, .55, 1.7, yaw, y + .48, y - .1) }
+  // 강경대 열사 동상 자리
+  { const [x, z] = face(38, 3.4); kangSeat(k, x, z, Math.max(...[34.4, 36.4, 38.4].flatMap(t => [2.4, 3.4, 4.4].map(o => k.y(...face(t, o))))) + .01, yaw + Math.PI) }
   // 식료품점 앞 상자와 과일 진열대, 옆 가게 앞 받침
   const fruit = ['#c9482f', '#d99a2b', '#7da53b', '#d8c23a', '#b8372c']; for (let i = 0; i < 8; i++) { const t = 28.6 + i * .95; put(t, .75, .88, .5, .8, 0, i % 3 ? '#8c6a4a' : '#5d6b52'); put(t, .75, .8, .16, .7, .5, fruit[i * 3 % 5]) }
   for (let i = 0; i < 8; i++) for (let j = 0; j < 2 + i * 5 % 3; j++) put(41.2 + i * .72, .7, .66, .34, .6, j * .35, ['#b08a5f', '#a57f55', '#bb966b'][(i + j) % 3])
