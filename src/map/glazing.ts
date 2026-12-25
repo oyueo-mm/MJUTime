@@ -1,4 +1,4 @@
-import { INK } from './ink'
+import { SOFT } from './ink'
 import * as THREE from 'three'
 import type { Point } from './campus'
 import { glassy } from './glass'
@@ -14,7 +14,7 @@ const SIDE: Pane[] = [[1.1, 'M'], [1.1, 'M'], [.45, 'L'], [1.1, 'CM'], [1.1, 'M'
 const length = (panes: Pane[]) => panes.reduce((sum, [w]) => sum + w, 0)
 
 function draw(panes: Pane[], tall: number, wide: number) {
-  const W = length(panes), c = document.createElement('canvas'), p = c.getContext('2d', INK)!; c.width = wide; c.height = 384; const sx = wide / W, sy = 384 / tall; let seed = 7
+  const W = length(panes), c = document.createElement('canvas'), p = c.getContext('2d', SOFT)!; c.width = wide; c.height = 384; const sx = wide / W, sy = 384 / tall; let seed = 7
   const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }, box = (x: number, y0: number, w: number, y1: number, tone: string | CanvasGradient) => { p.fillStyle = tone; p.fillRect(x * sx, (tall - y1) * sy, w * sx, (y1 - y0) * sy) }
   const fade = (y0: number, y1: number, a: string, b: string) => { const g = p.createLinearGradient(0, (tall - y1) * sy, 0, (tall - y0) * sy); g.addColorStop(0, a); g.addColorStop(1, b); return g }, sill = 2.55, head = tall - .9
   let x = 0
@@ -50,7 +50,7 @@ export const libraryGlass = (L: number, top: number, hem: number) => [pane([...B
 
 /** 큰길 쪽 낮은 유리채: 위는 비치고 아래는 흰 가림막. 2026년 거리뷰 두 자리 */
 export function annexGlass(line: Point[], y0: number, y1: number) {
-  const c = document.createElement('canvas'), p = c.getContext('2d', INK)!, N = 512, n = 8; c.width = c.height = N; const g = p.createLinearGradient(0, 0, 0, N); g.addColorStop(0, '#a5b3a6'); g.addColorStop(.17, '#9dada2'); g.addColorStop(.175, '#8d9a98'); g.addColorStop(.46, '#939f9c'); g.addColorStop(.47, '#c3cbc3'); g.addColorStop(1, '#b4beb6'); p.fillStyle = g; p.fillRect(0, 0, N, N)
+  const c = document.createElement('canvas'), p = c.getContext('2d', SOFT)!, N = 512, n = 8; c.width = c.height = N; const g = p.createLinearGradient(0, 0, 0, N); g.addColorStop(0, '#a5b3a6'); g.addColorStop(.17, '#9dada2'); g.addColorStop(.175, '#8d9a98'); g.addColorStop(.46, '#939f9c'); g.addColorStop(.47, '#c3cbc3'); g.addColorStop(1, '#b4beb6'); p.fillStyle = g; p.fillRect(0, 0, N, N)
   for (let i = 0; i <= n; i++) { p.fillStyle = '#6f7a76'; p.fillRect(i * N / n - 2, 0, 4, N) }
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const mesh = pane(line, y0, y1, CHEEK, 4, true); (mesh.material as THREE.MeshStandardMaterial).map!.dispose(); mesh.material = glassy(new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, roughness: .5, emissive: '#ffcf8a', emissiveMap: map, emissiveIntensity: 0 }), lamp); return mesh
 }

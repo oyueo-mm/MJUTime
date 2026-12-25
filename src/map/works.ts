@@ -42,8 +42,17 @@ export const PLAZA: Point = [-252.2, 293.8]
 export const TERRACE_SEAT: { ring: Point[]; foot: Point; up: number } = { foot: [-231, 262], up: 3.36, ring: [[-243.1, 264.3], [-240.3, 264.45], [-239.1, 266.2], [-238.7, 270], [-239.3, 273.6], [-240.7, 276.4], [-242.8, 276.2], [-243.35, 270]] }
 /** 쉼 자리 난간 아래에 한 단 낮게 놓인 긴 의자 자리. 위치는 사용자의 기억, 높이와 폭은 어림. 땅을 오려 내려면 볼록해야 한다 */
 export const TERRACE_STEP: { ring: Point[]; up: number } = { up: 2.5, ring: [[-239.5, 265.1], [-236.7, 265.1], [-236.2, 269], [-236.5, 272.4], [-237.1, 274.2], [-239, 274]] }
-/** 학생회관 북쪽 담 안쪽의 꺼진 자리와 그 바닥 높이(1층 바닥 3.11). 2025년 거리뷰에서 벽과 관이 길보다 아래로 이어지고, 바닥은 안 보여 어림 */
-export const SUNKEN: { ring: Point[]; up: number } = { up: 3, ring: [[-255.1, 254.2], [-255.1, 251.6], [-255.9, 250.7], [-257.4, 250.5], [-281, 250.7], [-284.4, 251.4], [-286.8, 252.7], [-288.1, 254.7], [-288.6, 257.4], [-288.7, 259.3], [-285.2, 259.3], [-256.2, 254.8]] }
+/** 학생회관 서쪽 벽 좌표: m은 북쪽 모서리에서 남쪽으로, d는 벽에서 서쪽으로 */
+export const westSide = (m: number, d = 0): Point => [-286.1 + .0737 * m - .9973 * d, 256.6 + .9973 * m + .0737 * d]
+/** 학생회관 북쪽 벽 좌표: m은 동쪽 모서리에서 서쪽으로, d는 벽에서 북쪽으로 */
+export const northSide = (m: number, d = 0): Point => [-255.5 - .99719 * m - .07495 * d, 254.3 + .07495 * m - .99719 * d]
+/** 꺼진 자리를 두른 낮은 담. 동쪽 끝에서 북쪽 벽을 따라가다 서쪽 벽의 계단참에서 끝난다. 벽 이음매 간격으로 2025년 거리뷰 네 자리를 풀어 잰 것(20cm 안팎): 담은 벽에서 1.5~2.3m */
+export const SUNKEN_WALL: Point[] = [northSide(-.4, .1), northSide(-.4, 1.5), northSide(.4, 2.15), northSide(2, 2.3), northSide(11, 2.2), northSide(20, 2.05), northSide(26, 1.85), northSide(29.6, 1.6), westSide(-1.6, -.4), westSide(-1.45, .2), westSide(-1.1, .72), westSide(-.6, 1), westSide(0, 1.14), westSide(2.4, 1.36), westSide(4.6, 1.5), westSide(5.2, 1.53)]
+/** 학생회관 북쪽과 서쪽 벽 밑의 꺼진 자리와 그 바닥 높이(1층 바닥 3.11). 바닥은 안 보여 어림. 서쪽은 붉은 경사로 밑까지 이어진다. 땅을 오려 내려면 고리마다 볼록해야 한다 */
+export const SUNKEN: { rings: Point[][]; up: number } = { up: 3, rings: [
+  [northSide(-.4, -.3), ...SUNKEN_WALL.slice(1, 13), westSide(.3, 1.17), westSide(.3, -.3)],
+  [westSide(.3, -.3), westSide(.3, 1.17), ...SUNKEN_WALL.slice(13), westSide(20.4, 1.6), westSide(20.4, -.3)],
+] }
 /** 종합관 동쪽 초록 지붕 아래 지하 계단 자리와 그 바닥 높이. 깊이는 어림 */
 export const STAIRWELL: { ring: Point[]; up: number } = { up: 4.66, ring: [[-298.7, 275.4], [-295.34, 275.4], [-295.34, 283.02], [-298.7, 283.02]] }
 /** 미래관 서쪽 찻길: 가운데 자리, 동북쪽으로 난 방향, 높이 */
@@ -234,6 +243,6 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
       }
     }
   }
-  if (campus === 'human') ground.pits.push({ ring: SUNKEN.ring, y: ground.at(...PLAZA) - .1 + SUNKEN.up }, { ring: STAIRWELL.ring, y: ground.at(...PLAZA) - .1 + STAIRWELL.up - .02 }, { ring: TERRACE_SEAT.ring, y: ground.at(...TERRACE_SEAT.foot) + TERRACE_SEAT.up - .04 }, { ring: TERRACE_STEP.ring, y: ground.at(...TERRACE_SEAT.foot) + TERRACE_STEP.up - .04 })
+  if (campus === 'human') ground.pits.push(...SUNKEN.rings.map(ring => ({ ring, y: ground.at(...PLAZA) - .1 + SUNKEN.up })), { ring: STAIRWELL.ring, y: ground.at(...PLAZA) - .1 + STAIRWELL.up - .02 }, { ring: TERRACE_SEAT.ring, y: ground.at(...TERRACE_SEAT.foot) + TERRACE_SEAT.up - .04 }, { ring: TERRACE_STEP.ring, y: ground.at(...TERRACE_SEAT.foot) + TERRACE_STEP.up - .04 })
   return { blocks, decks, build: () => { const meshes = b.finish((x, z) => ground.at(x, z)); if (fronts.length) meshes.push(formwork(fronts)); meshes.forEach(m => { m.castShadow = m.receiveShadow = true }); return meshes } }
 }

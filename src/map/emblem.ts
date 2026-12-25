@@ -1,4 +1,4 @@
-import { INK } from './ink'
+import { SOFT } from './ink'
 import * as THREE from 'three'
 import type { Builder } from './builder'
 import type { Point } from './campus'
@@ -8,7 +8,7 @@ const GOLD = '#c9ab58', NAVY = '#4d4c5c', RIM = '#b48f3f'
 /** 잎 자리. 가운데가 0, 바깥 테 안쪽이 1 */
 const LEAVES: Point[] = [[-.13, .57], [.03, .57], [.17, .5], [.29, .41], [.45, .28], [-.24, .45], [-.03, .39], [-.15, .31], [.13, .31], [-.38, .31], [.32, .21], [.17, .15], [.5, .11], [-.46, .16], [-.27, .14], [-.11, .11], [.5, -.05], [-.46, -.02], [.36, -.14], [.21, -.19], [-.38, -.16], [-.23, -.21]]
 function drawing() {
-  const n = 1024, c = document.createElement('canvas'), p = c.getContext('2d', INK)!, R = n / 2 * .94, x = (u: number) => n / 2 + u * R, y = (v: number) => n / 2 - v * R; c.width = c.height = n
+  const n = 1024, c = document.createElement('canvas'), p = c.getContext('2d', SOFT)!, R = n / 2 * .94, x = (u: number) => n / 2 + u * R, y = (v: number) => n / 2 - v * R; c.width = c.height = n
   p.fillStyle = NAVY; p.fillRect(0, 0, n, n); p.shadowColor = 'rgba(18,16,26,.75)'; p.shadowBlur = 5; p.shadowOffsetX = 6; p.shadowOffsetY = 7; p.fillStyle = GOLD; p.textAlign = 'center'; p.textBaseline = 'middle'
   for (const [u, v] of LEAVES) { const a = Math.atan2(v + .02, u), l = .108 * R, w = .058 * R; p.save(); p.translate(x(u), y(v)); p.rotate(-a); p.beginPath(); p.moveTo(-l, 0); p.bezierCurveTo(-l * .5, -w * 1.35, l * .45, -w * 1.35, l, 0); p.bezierCurveTo(l * .45, w * 1.35, -l * .5, w * 1.35, -l, 0); p.fill(); p.restore() }
   // 줄기와 두 갈래 가지. 밑동은 넓게 퍼진다

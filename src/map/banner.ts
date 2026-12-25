@@ -1,4 +1,4 @@
-import { INK } from './ink'
+import { SOFT } from './ink'
 import * as THREE from 'three'
 import { fresh } from './pictures'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -19,7 +19,7 @@ export function tree(p: CanvasRenderingContext2D, x: number, y: number, size: nu
 /** 글자 폭을 재서 정한 너비에 맞춘다 */
 function line(p: CanvasRenderingContext2D, text: string, x: number, y: number, width: number, font: (px: number) => string, px: number) { p.font = font(px); const s = width / p.measureText(text).width; p.save(); p.translate(x, y); p.scale(s, 1); p.fillText(text, 0, 0); p.restore() }
 function drawing() {
-  const c = document.createElement('canvas'), p = c.getContext('2d', INK)!; c.width = 504; c.height = 1536; p.scale(1.2, 1536 / 1281)
+  const c = document.createElement('canvas'), p = c.getContext('2d', SOFT)!; c.width = 504; c.height = 1536; p.scale(1.2, 1536 / 1281)
   p.fillStyle = NAVY; p.fillRect(0, 0, 420, 1281); p.fillStyle = INK; p.textAlign = 'center'; p.textBaseline = 'alphabetic'
   tree(p, 210, 312, 172)
   const arc = (text: string, from: number, to: number, r: number, font: string, flip: boolean) => { p.font = font; const wide = [...text].map(ch => ch === ' ' ? 9 : p.measureText(ch).width + 5), all = wide.reduce((a, b) => a + b, 0); let run = 0; [...text].forEach((ch, i) => { const a = (from + (to - from) * (run + wide[i] / 2) / all) * Math.PI / 180; run += wide[i]; p.save(); p.translate(210 + Math.cos(a) * r, 312 - Math.sin(a) * r); p.rotate(flip ? -a - Math.PI / 2 : Math.PI / 2 - a); p.fillText(ch, 0, 0); p.restore() }) }

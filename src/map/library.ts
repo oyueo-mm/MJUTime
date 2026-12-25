@@ -1,4 +1,4 @@
-import { INK } from './ink'
+import { SOFT } from './ink'
 import * as THREE from 'three'
 import { fresh, kept } from './pictures'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -15,7 +15,7 @@ import { crackle } from './paint'
 import { carve, skyBridge, walls } from './skybridge'
 import { stones } from './stones'
 import { lamp } from './skin'
-import { slab } from './works'
+import { northSide, slab } from './works'
 import type { Kit } from './yards'
 
 /** 국제관·도서관·생활관 사이. 자리는 항공사진, 높이는 거리뷰 여섯 자리에서 같은 점을 재서 맞췄다(오차 30~80cm). 거리뷰가 없는 도서관 앞은 탐방 영상을 보고 어림 */
@@ -28,7 +28,7 @@ const SIZE: Record<Look, [number, number]> = { front: [9.6, 5.9], granite: [6, 3
 const papers = kept<Look, THREE.MeshStandardMaterial>()
 function paper(look: Look) {
   const known = papers.get(look); if (known) return known
-  const c = document.createElement('canvas'), n = c.width = c.height = 256, p = c.getContext('2d', INK)!; let seed = 11; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }, box = (x: number, y: number, w: number, h: number, tone: string) => { p.fillStyle = tone; p.fillRect(x, y, w, h) }
+  const c = document.createElement('canvas'), n = c.width = c.height = 256, p = c.getContext('2d', SOFT)!; let seed = 11; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }, box = (x: number, y: number, w: number, h: number, tone: string) => { p.fillStyle = tone; p.fillRect(x, y, w, h) }
   if (look === 'granite' || look === 'pale') { // 크기가 제각각인 큰 돌, 여섯 줄. pale은 풍화된 회갈색, 가는 줄눈. 2026년 거리뷰
     const pale = look === 'pale', J = pale ? 1.1 : 1.5
     c.width = c.height = 512; const N = 512, rows = [.52, .62, .44, .56, .48, .38], widths = [[1.3, .8, 1.5, 1, 1.4], [.9, 1.6, 1.1, 1.4, 1], [1.5, .7, 1.2, 1.7, .9], [1, 1.4, .8, 1.3, 1.5], [1.7, .9, 1.3, .7, 1.4], [1.1, 1.5, 1.2, 1.2, 1]]; box(0, 0, N, N, pale ? '#4d4943' : '#3b3835'); let y = 0
@@ -190,7 +190,7 @@ let face: THREE.MeshStandardMaterial | undefined
 fresh(() => { face = undefined })
 function pylon() {
   if (face) return face
-  const c = document.createElement('canvas'), p = c.getContext('2d', INK)!; c.width = 296; c.height = 1024; p.fillStyle = '#1f2450'; p.fillRect(0, 0, 296, 1024); p.fillStyle = '#c9cfe4'; for (const x of [14, 26, 38, 160, 172, 270, 282]) p.fillRect(x, 0, 2.5, 1024)
+  const c = document.createElement('canvas'), p = c.getContext('2d', SOFT)!; c.width = 296; c.height = 1024; p.fillStyle = '#1f2450'; p.fillRect(0, 0, 296, 1024); p.fillStyle = '#c9cfe4'; for (const x of [14, 26, 38, 160, 172, 270, 282]) p.fillRect(x, 0, 2.5, 1024)
   p.fillStyle = '#ffffff'; p.textBaseline = 'middle'; for (const [text, x, from, size, room] of [['LIBRARY', 98, 300, 128, 690], ['MYONGJI UNIVERSITY', 200, 24, 46, 520], ['BANGMOK LIBRARY', 200, 560, 46, 430], ['MYONGJI UNIVERSITY BANGMOK LIBRARY', 244, 24, 38, 970]] as const) { p.save(); p.translate(x, from); p.rotate(Math.PI / 2); p.font = `800 ${size}px Arial,"Malgun Gothic",sans-serif`; p.fillText(text, 0, 0, room); p.restore() }
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return face = new THREE.MeshStandardMaterial({ map, roughness: .6 })
 }
@@ -294,7 +294,7 @@ export function humanMiddle(k: Kit) {
   rail([[-248, 214], [-248, 240.6]], g, .95, '#8f979a'); for (let i = 0; i < 9; i++) k.grow(-251.4 + i % 2 * .7, k.y(-251.4, 228.6 + i * 1.35), 228.6 + i * 1.35, 4, .62 + i * .37 % 1 * .3)
   // 갓 쓴 등 하나, 주황 고깔
   for (const [x, z] of [[-279, 241.4], [-250.6, 241.1]]) { const y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.045, .07, 6.2, 10).translate(x, y + 3.1, z), '#84898a'); for (const w of [-1, 1]) { k.b.box(1.2, .05, .05, x + w * .6, y + 6, z, '#a9afb0'); k.ball(x + w * 1.2, y + 5.8, z, .32, 1.2, .8, 1.2, 0, '#e9ebe6') } }
-  for (const [x, z] of [[-273, 248.8], [-269.4, 249.2], [-266, 249.3]]) { const y = k.y(x, z); k.b.add(new THREE.ConeGeometry(.17, .7, 12).translate(x, y + .38, z), '#e2542b'); k.b.box(.4, .05, .4, x, y + .03, z, '#c9452a'); k.b.add(new THREE.CylinderGeometry(.09, .11, .12, 12).translate(x, y + .45, z), '#f1f1ee') }
+  for (const [x, z] of [10.2, 14.8, 19].map(m => northSide(m, 2.95))) { const y = k.y(x, z); k.b.add(new THREE.ConeGeometry(.17, .7, 12).translate(x, y + .38, z), '#e2542b'); k.b.box(.4, .05, .4, x, y + .03, z, '#c9452a'); k.b.add(new THREE.CylinderGeometry(.09, .11, .12, 12).translate(x, y + .45, z), '#f1f1ee') }
   k.out.push(...s.finish())
 }
 /** 벽돌담: 줄눈 보이는 벽돌 앞뒤에 돌 뚜껑 */
