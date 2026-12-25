@@ -11,7 +11,7 @@ const go = process.argv.includes('--go'), git = (...args) => execFileSync('git',
 /** 시간여행과 동네 변화 지도. 서비스에서 이미 빠졌다 */
 const OLD = ['src/history', 'experiments', 'tests/history', 'history.html', 'geography.html', 'restoration.html', 'docs/v02', 'docs/preview.png', 'docs/HISTORY_APP.md', 'docs/MODELING_REPORT.md', 'docs/BUILDING_REFERENCES.md', 'docs/verification.md', 'scripts/github.mjs']
 /** 만드는 사람만 보는 것 */
-const NOTES = ['docs/HANDOFF.md', 'docs/DECISIONS.md', 'CLAUDE.md', 'scripts/survey', '.claude']
+const NOTES = ['docs/HANDOFF.md', 'docs/DECISIONS.md', 'docs/PLACE-SOURCES.md', 'CLAUDE.md', 'scripts/survey', '.claude']
 if (git('status', '--porcelain', '--untracked-files=no').trim()) { console.error('커밋하지 않은 변경이 있음. 먼저 정리'); process.exit(1) }
 const count = path => git('ls-files', '--', path).split('\n').filter(Boolean).length
 for (const [title, list] of [['지움', OLD], ['.notes/로 옮김', NOTES]]) { console.log(title); for (const path of list) console.log(`  ${path} (${count(path)}개)`) }

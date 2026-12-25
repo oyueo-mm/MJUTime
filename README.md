@@ -26,8 +26,10 @@
 | --- | --- |
 | **지도** | 인문 8동, 자연 30동. 건물, 명소, 식당, 카페, 편의점 찾기 |
 | **강의실 찾기** | 찾기에 `S4318`처럼 번호를 넣으면 건물과 층을 알려 줌 |
+| **건물 정보** | 건물을 누르면 식당, 카페, 편의점, 은행의 층과 여는 시간, 몰라도 되는 TMI |
 | **길찾기** | 거리, 걷는 시간, 오르막. 눈높이로 미리 걸어 보기, 링크로 보내기 |
 | **걷기** | 걷기, 달리기, 점프, 날기. 휴대폰은 화면 속 스틱 |
+| **움직이는 것** | 학교 앞을 지나는 실제 노선 버스(실제보다 자주 옴), 명지호수의 잉어 |
 | **시간과 계절** | 낮·노을·밤, 봄·여름·가을·겨울. 사진 저장 |
 
 ## 직접 켜 보기
@@ -66,7 +68,9 @@ TypeScript, [Three.js](https://threejs.org/), React, Vite. 지도 서비스나 �
 | 빠진 주변 건물 | [East Asian Buildings](https://doi.org/10.5281/zenodo.8174931), Shi 외 (CC BY 4.0) | Overture Maps를 거쳐 받음. 높이는 어림 |
 | 그래도 빈 주택가 | 없음 | 골목 방향과 집 크기만 맞춘 어림. 진짜 윤곽이 아님 |
 | 땅 높이, 먼 산 | [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) (Mapzen, SRTM·GMTED2010 courtesy of the U.S. Geological Survey), [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) | © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018, EU·ESA 제공. 실제와 몇 미터 다를 수 있음 |
-| 건물 이름, 층수, 시설 | 학교 누리집과 안내 책자, 공개 위키 | 바뀔 수 있음. 모르면 "모름" |
+| 건물 이름, 층수, 시설 | 학교 누리집과 안내 책자, 나무위키 | 바뀔 수 있음. 모르면 "모름" |
+| 가게, 여는 시간, 버스 노선 | 학교 누리집, 카카오맵에서 확인 (2026년 12월) | 바뀔 수 있음. 가기 전에 확인 |
+| TMI | 학교 누리집, 나무위키, 한국민족문화대백과사전 | 다른 곳과 맞춰 보지 못한 것도 있음 |
 | 겉모습 | 공개된 거리 사진과 영상을 보고 새로 그림 | 사진은 들어 있지 않음 |
 | 걷는 시간 | 계산값 | 평지 75m/분, 오르막 10m마다 1분 |
 
