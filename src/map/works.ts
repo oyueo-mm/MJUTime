@@ -43,6 +43,8 @@ export const TERRACE_SEAT: { ring: Point[]; foot: Point; up: number } = { foot: 
 export const TERRACE_STEP: { ring: Point[]; up: number } = { up: 2.5, ring: [[-239.5, 265.1], [-236.7, 265.1], [-236.2, 269], [-236.5, 272.4], [-237.1, 274.2], [-239, 274]] }
 /** 학생회관 북쪽 담 안쪽의 꺼진 자리와 그 바닥 높이(1층 바닥 3.11). 2025년 거리뷰에서 벽과 관이 길보다 아래로 이어지고, 바닥은 안 보여 어림 */
 export const SUNKEN: { ring: Point[]; up: number } = { up: 3, ring: [[-255.1, 254.2], [-255.1, 251.6], [-255.9, 250.7], [-257.4, 250.5], [-281, 250.7], [-284.4, 251.4], [-286.8, 252.7], [-288.1, 254.7], [-288.6, 257.4], [-288.7, 259.3], [-285.2, 259.3], [-256.2, 254.8]] }
+/** 종합관 동쪽 초록 지붕 아래 지하 계단 자리와 그 바닥 높이. 깊이는 어림 */
+export const STAIRWELL: { ring: Point[]; up: number } = { up: 4.66, ring: [[-298.7, 275.4], [-295.34, 275.4], [-295.34, 283.02], [-298.7, 283.02]] }
 /** 미래관 서쪽 찻길: 가운데 자리, 동북쪽으로 난 방향, 높이 */
 export const MIRAE_LINE: [number, number, number, number, number][] = [[-472, 297, .744, -.667, 0], [-484.4, 283.2, .744, -.667, 1.75], [-495.2, 271.1, .726, -.687, 3.6], [-507.1, 259.2, .85, -.53, 6.4]]
 /** 축대 위와 언덕을 덮은 덩굴 */
@@ -55,6 +57,8 @@ const PADS: Record<CampusId, (Pad | Survey | Lift | Shape | Trench)[]> = {
     ...stelePads, STORE_WALK,
     { ring: [[-287.8, 280], [-287.8, 297.6], [-279, 300.8], [-272, 301.4], [-258, 301], [-251.5, 299.5], [-250.6, 285], [-252, 277], [-262, 278], [-276, 279]], from: PLAZA, soft: 3, spots: [[-252.2, 293.8, 0], [-260.7, 298.1, .2], [-251.5, 299.5, -.75], [-263, 284, .9], [-254, 282, .9], [-251, 280, 1.2], [-274, 283.3, 1.15], [-274.2, 292.8, .9], [-285.9, 293.5, 1.75], [-287.5, 285, 1.95], [-284, 285.2, 1.95], [-276, 283.6, 1.5], [-282.3, 285.5, 1.77], [-280.1, 295.5, 1.24], [-278.3, 299.8, .95], [-287.5, 297, 1.6], [-263.7, 286.7, .7], [-268.4, 287, .84], [-262.8, 290.3, .46], [-263.6, 295.3, .3], [-272, 301, .5]] },
     { ring: [[-300, 281], [-289.6, 281], [-289.6, 295], [-293.6, 295.4], [-293.6, 300.6], [-300, 300.6]], from: PLAZA, soft: 0, spots: [[-293.8, 297, 7.2], [-290, 288, 7.4], [-300, 290, 7.6]] },
+    // 미래관 서쪽 문 앞 마당과 건물을 따라가는 길. 문턱(미래관 앞길 +0.92m)보다 한 단 낮다
+    { ring: [[-457, 303], [-450.4, 302.6], [-434.6, 301.4], [-434.6, 303.9], [-448.4, 305.1], [-449.4, 306.2], [-456.4, 306.6]], from: [-405.6, 304.5], soft: 1.6, spots: [[-456, 304.5, .8], [-452, 304.5, .8], [-450, 304, .76], [-444, 303.6, .42], [-438, 303, .22], [-434.8, 302.8, .16]] },
     // 종합관 동쪽 문 앞. 길과 같은 높이
     { ring: [[-304.4, 287.6], [-299.6, 287.4], [-299.6, 294.6], [-303.4, 294.8]], from: PLAZA, soft: 2, spots: [[-300, 290, 7.6], [-304, 290, 7.55], [-302, 294, 7.45]] },
     // 정문: 올라가는 길과 나가는 길, 횡단보도, MCC관 앞마당
@@ -225,6 +229,6 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
       }
     }
   }
-  if (campus === 'human') ground.pits.push({ ring: SUNKEN.ring, y: ground.at(...PLAZA) - .1 + SUNKEN.up }, { ring: TERRACE_SEAT.ring, y: ground.at(...TERRACE_SEAT.foot) + TERRACE_SEAT.up - .04 }, { ring: TERRACE_STEP.ring, y: ground.at(...TERRACE_SEAT.foot) + TERRACE_STEP.up - .04 })
+  if (campus === 'human') ground.pits.push({ ring: SUNKEN.ring, y: ground.at(...PLAZA) - .1 + SUNKEN.up }, { ring: STAIRWELL.ring, y: ground.at(...PLAZA) - .1 + STAIRWELL.up - .02 }, { ring: TERRACE_SEAT.ring, y: ground.at(...TERRACE_SEAT.foot) + TERRACE_SEAT.up - .04 }, { ring: TERRACE_STEP.ring, y: ground.at(...TERRACE_SEAT.foot) + TERRACE_STEP.up - .04 })
   return { blocks, decks, build: () => { const meshes = b.finish((x, z) => ground.at(x, z)); if (fronts.length) meshes.push(formwork(fronts)); meshes.forEach(m => { m.castShadow = m.receiveShadow = true }); return meshes } }
 }
