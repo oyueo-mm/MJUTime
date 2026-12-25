@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Kit } from '../yards'
 import { clipped } from '../ivy'
+import { clippedGlobes } from '../plants'
 
 /** 옆모습을 돌려 만든 다듬은 나무. 겉은 살짝 울퉁불퉁하다 */
 function turned(x: number, y: number, z: number, h: number, r: number, side: (t: number) => number, turns = 11, rows = 7) {
@@ -16,6 +17,4 @@ export function yews(k: Kit, spots: [number, number, number, number][]) {
   put(k, spots.map(([x, z, h, r]) => { const y = k.y(x, z); k.solid(x, z, r, r, 0, y + h * .7, y - 1); return turned(x, y - .05, z, h, r, t => t < .14 ? .8 + .2 * Math.sin(t / .14 * Math.PI / 2) : Math.pow(1 - (t - .14) / .86, .8) + .02) }), '#aebfa6', 1.3)
 }
 /** 둥글게 다듬은 떨기. [x, z, 반지름] */
-export function globes(k: Kit, spots: [number, number, number][], tone = '#c9cf9a') {
-  put(k, spots.map(([x, z, r]) => turned(x, k.y(x, z) - r * .15, z, r * 1.75, r, t => Math.sqrt(Math.max(0, 1 - (t * 1.85 - .85) ** 2)) + .01, 8, 5)), tone, 2.6)
-}
+export function globes(k: Kit, spots: [number, number, number][]) { k.out.push(clippedGlobes(spots.map(([x, z, r]) => [x, k.y(x, z) - r * .1, z, r]))) }
