@@ -23,7 +23,7 @@ export class Rig {
   private site: Site | null = null
   private lift = 6
   private raise = 0
-  private flight: { from: View & { lift: number }; to: View & { lift: number }; at: number; time: number } | null = null
+  private flight: { from: View & { lift: number }; to: View & { lift: number }; at: number; time: number; arc: number } | null = null
   private slide = { x: 0, z: 0 }
   private readonly touches = new Map<number, { x: number; y: number }>()
   private grab: { point: THREE.Vector3 | null; x: number; y: number; moved: number; slop: number; turn: boolean; at: number } | null = null
@@ -46,10 +46,11 @@ export class Rig {
     const rect = this.canvas.getBoundingClientRect(); this.camera.updateMatrixWorld()
     this.ray.setFromCamera(new THREE.Vector2((x - rect.left) / rect.width * 2 - 1, 1 - (y - rect.top) / rect.height * 2), this.camera); return this.ray.ray
   }
-  fly(to: Partial<View> & { lift?: number }, time = 1100) {
+  /** arc를 주면 가운데에서 그만큼(m) 물러나 솟았다 내려온다. 낮은 자리끼리 옮길 때 건물을 넘는다 */
+  fly(to: Partial<View> & { lift?: number }, time = 1100, arc = 0) {
     const goal = { ...this.want, lift: this.lift, ...to }; goal.distance = clamp(goal.distance, NEAR, FAR); goal.tilt = clamp(goal.tilt, LOW, FLAT); this.slide = { x: 0, z: 0 }
     if (!time || this.calm) { this.flight = null; this.lift = goal.lift; Object.assign(this.want, { x: goal.x, z: goal.z, distance: goal.distance, heading: goal.heading, tilt: goal.tilt }); Object.assign(this.now, this.want); if (this.site) this.now.y = this.site.at(goal.x, goal.z) + this.lift; this.place(1); return }
-    this.flight = { from: { ...this.now, lift: this.lift }, to: goal, at: 0, time: time / 1000 }
+    this.flight = { from: { ...this.now, lift: this.lift }, to: goal, at: 0, time: time / 1000, arc }
   }
   /** 화면 가운데 또는 가리킨 곳으로 확대 */
   zoom(factor: number, x?: number, y?: number, smooth = false) {
@@ -141,9 +142,11 @@ export class Rig {
       }
     }
     if (this.flight) {
-      const { from, to, time } = this.flight, t = Math.min(1, (this.flight.at += dt) / time), e = t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2
+      const { from, to, time, arc } = this.flight, t = Math.min(1, (this.flight.at += dt) / time), e = t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2
       want.x = from.x + (to.x - from.x) * e; want.z = from.z + (to.z - from.z) * e; want.heading = from.heading + turn(from.heading, to.heading) * e; want.tilt = from.tilt + (to.tilt - from.tilt) * e; this.lift = from.lift + (to.lift - from.lift) * e
-      want.distance = from.distance * (to.distance / from.distance) ** e; Object.assign(now, want); if (t === 1) this.flight = null
+      want.distance = from.distance * (to.distance / from.distance) ** e
+      if (arc) { const s = Math.sin(Math.PI * t) ** 1.2; want.distance += arc * s; want.tilt += (Math.max(want.tilt, .85) - want.tilt) * s }
+      Object.assign(now, want); if (t === 1) this.flight = null
     } else {
       if (!this.touches.size && Math.hypot(this.slide.x, this.slide.z) > want.distance * .004) { want.x += this.slide.x * dt; want.z += this.slide.z * dt; const d = Math.exp(-dt * 4.5); this.slide.x *= d; this.slide.z *= d; this.bound() }
       const k = this.calm ? 1 : 1 - Math.exp(-dt * 15); for (const key of ['x', 'z', 'distance', 'heading', 'tilt'] as const) { now[key] += (want[key] - now[key]) * k; if (Math.abs(want[key] - now[key]) < (key === 'heading' || key === 'tilt' ? 1e-5 : 1e-3)) now[key] = want[key] }
