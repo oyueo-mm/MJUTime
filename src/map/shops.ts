@@ -2,21 +2,23 @@ import * as THREE from 'three'
 import { avenue } from './avenue'
 import { Builder } from './builder'
 import type { Point } from './campus'
+import { BACK_HOUSES } from './houses'
 import { plate } from './plate'
 
-/** 정문 건너편 상가 여섯 채. 앞줄 자리와 폭은 항공사진과 2025년 산책 영상의 각도로, 높이는 영상에서 쟀다(오차 1m 안팎). 뒷면은 어림.
+/** 큰길 건너 상가 열두 채. 앞줄 자리와 폭은 큰길 방향으로 편 항공사진, 간판과 높이는 거리뷰에서 읽었다(높이 오차 1m 안팎). 뒷면은 어림.
  *  s는 큰길을 따라 동쪽으로, o는 길에서 멀어지는 쪽 */
-const LOTS = { dalkomm: [186, 196.5, 10.4, 11, 9], twosome: [171, 184.4, 9.6, 11, 9.8], white: [152.8, 168, 9, 12, 9.2], brick: [135.6, 146, 9.4, 10, 11.2], dark: [118.6, 134, 9.6, 12, 9.4], grid: [98, 114.6, 11.4, 10, 10.2], grey: [80, 95.4, 11.4, 10, 8.4] } as const
+const LOTS = { wedge: [256.6, 275, 6.4, 8.6, 8.4], green: [242.8, 256, 6.6, 13, 8.2], burger: [233.2, 241.8, 6.8, 12, 8.2], rice: [216, 227.7, 6.9, 10.4, 10.4], smoke: [204.8, 215.2, 6.9, 10.2, 9.6], board: [190.4, 201.6, 7, 13, 9.8], red: [177.4, 189.2, 7.2, 12, 10.2], twosome: [164, 177, 7.3, 11.6, 9.8], white: [150.5, 163.5, 7.3, 12.5, 9.2], brick: [133.4, 146.3, 8.3, 10.6, 11.2], dark: [119, 132.7, 7.4, 10.6, 9.4], grid: [94, 112, 7.9, 8, 10.2], grey: [72, 87, 7.7, 9.6, 8.4] } as const
 type Lot = keyof typeof LOTS
-const ringOf = (lot: Lot): Point[] => { const [a, c, o, d] = LOTS[lot]; return [avenue(a, o), avenue(c, o), avenue(c, o + d), avenue(a, o + d)] }
-export const SHOP_LOTS: Point[][] = (Object.keys(LOTS) as Lot[]).map(ringOf)
+const ringOf = (lot: Lot): Point[] => { const [a, c, o, d] = LOTS[lot]; return [avenue(a, o), avenue(c, o), avenue(lot === 'wedge' ? c - 5.4 : c, o + d), avenue(a, o + d)] }
+/** 직접 지은 집 자리. 자료의 집은 여기서 비킨다 */
+export const SHOP_LOTS: Point[][] = [...(Object.keys(LOTS) as Lot[]).map(ringOf), ...BACK_HOUSES.map(h => h.ring)]
 
 export function buildShops(foot: (p: Point) => number, each: (ring: Point[], top: number) => void): THREE.Object3D[] {
   const b = new Builder(), out: THREE.Object3D[] = [], O = avenue(0, 0), E = avenue(1, 0), yaw = -Math.atan2(E[1] - O[1], E[0] - O[0])
   /** 한 채를 짓는 붓. s와 높이로 앞면에 붙이고 out만큼 내민다 */
   const lot = (name: Lot, tone: string, roof = '#a9aaa3') => {
     const [s0, s1, o, deep, high] = LOTS[name], ring = ringOf(name), base = foot(avenue((s0 + s1) / 2, o)), low = Math.min(...ring.map(foot)) - .6
-    b.volume(ring, low, base + high, tone); b.volume([avenue(s0 + .25, o + .25), avenue(s1 - .25, o + .25), avenue(s1 - .25, o + deep - .25), avenue(s0 + .25, o + deep - .25)], base + high, base + high + .02, roof); each(ring, base + high)
+    b.volume(ring, low, base + high, tone); b.volume([avenue(s0 + .25, o + .25), avenue(s1 - .25, o + .25), avenue(s1 - .25 - (name === 'wedge' ? 5.4 : 0), o + deep - .25), avenue(s0 + .25, o + deep - .25)], base + high, base + high + .02, roof); each(ring, base + high)
     const put = (a: number, c: number, y0: number, y1: number, front: number, color: string, thick = .12) => { const p = avenue((a + c) / 2, o - front + thick / 2); b.box(c - a, y1 - y0, thick, p[0], base + (y0 + y1) / 2, p[1], color, yaw) }
     /** 옆면. end 0은 서쪽, 1은 동쪽 */
     const side = (end: 0 | 1, a: number, c: number, y0: number, y1: number, front: number, color: string) => { const p = avenue(end ? s1 + front - .05 : s0 - front + .05, o + (a + c) / 2); b.box(.1, y1 - y0, c - a, p[0], base + (y0 + y1) / 2, p[1], color, yaw) }
@@ -46,7 +48,7 @@ export function buildShops(foot: (p: Point) => number, each: (ring: Point[], top
 
   { // 하얀 3층: 빨간 차양
     const t = lot('white', '#e6e5e0', '#d8d8d3'), { s0, s1 } = t; t.rim(.5, '#e6e5e0'); t.rear('#c6c9ca', [5, 7.2], 4, '#e6e7e4', { units: [[3, 3], [9.4, 3.1], [10.6, 3.1]], ledge: [4.2], band: '#b9bdbf' })
-    for (const [a, c] of [[s1 - 3.9, s1 - 1.4], [s1 - 7.8, s1 - 4.9], [s0 + 4.2, s0 + 7], [s0 + .8, s0 + 3.4]]) { t.window(a, c, 6.7, 8.3, 3, '#55595b', GLASS); t.window(a, c, 4.45, 6, 4, '#6a6e70', '#59686c') }
+    for (const [a, c] of [[s1 - 3.5, s1 - 1], [s1 - 6.4, s1 - 3.9], [s0 + 3.8, s0 + 6.2], [s0 + .8, s0 + 3.3]]) { t.window(a, c, 6.7, 8.3, 3, '#55595b', GLASS); t.window(a, c, 4.45, 6, 4, '#6a6e70', '#59686c') }
     t.put(s0 + 3.7, s0 + 7.4, 6.6, 8.5, .12, INK); t.blank(s0 + 5.5, 7.8, 2.6, .4, '#c9cbcb', .15); t.sign('HAIR THE GOO', s0 + 4.6, 6.22, .72, '#2f4a94', .2)
     t.put(s1 - 4.2, s1 - .3, 0, 4.1, .08, '#f4f3ef'); t.window(s1 - 3.8, s1 - .7, .25, 2.9, 2, '#e2e2de', '#5f868c', .12); t.sign('Salady', s1 - 2.2, 3.5, .62, '#c5392f', .16)
     t.window(s0 + .4, s1 - 4.8, .15, 3, 6, '#c8c9c5', '#3d6167', .08); for (const s of [s0 + .3, s0 + 3.8, s0 + 7.4, s1 - 4.5]) t.put(s - .22, s + .22, 0, 3.1, .16, '#efeeea'); t.awning(s0 + .1, s1 - 4.4, 2.95, 4.25, .75, '#bd2830', '#8f1c24'); t.sign('Gong cha', s0 + 2.6, 3.2, .5, '#ffffff', 1)
@@ -80,10 +82,50 @@ export function buildShops(foot: (p: Point) => number, each: (ring: Point[], top
     t.window(s0 + .4, s1 - .4, .25, 3.2, 6, '#191b1d', '#3d6167', .1); t.put(s0, s1, 3.3, 4.3, .22, '#17181a', .22); t.put(s0 + .3, s1 - .3, 4.18, 4.26, .26, '#b3202a'); t.sign('A TWOSOME PLACE', (s0 + s1) / 2, 3.78, .66, '#f2f1ec', .26)
     for (let y = 1; y < high; y += .8) t.side(0, 0, deep, y, y + .04, .03, '#3d4043'); t.window(s0 + .6, s0 + 2.6, .5, 2.6, 1, '#d8d6cf', '#c96b3f', .14)
   }
-  { // 아래는 햄버거집, 위는 천막 친 카페
-    const t = lot('dalkomm', '#3b3734', '#b9b4aa'), { s0, s1 } = t; t.put(s0, s1, 6.1, 8, .05, '#24221f'); t.awning(s0, s1, 7.55, 8.05, .7, '#b3282c'); t.put(s0 - .1, s1 + .1, 8.05, 9.5, .15, '#e9e5da', .3); t.sign('dal.komm COFFEE', (s0 + s1) / 2, 8.8, .74, '#5a3a30', .2); for (const s of [s0 + .1, s0 + 3.5, s0 + 7, s1 - .1]) t.put(s - .06, s + .06, 6, 8.1, .5, '#2a2826'); t.rear('#a58b74', [4.2, 6.6], 3, '#d8d5cc', { units: [[3, 3], [4.2, 3]] })
-    t.put(s0, s1, 5.9, 6.05, .55, '#55504a', .5); for (let s = s0 + .2; s < s1; s += .3) t.put(s, s + .04, 6.05, 7, .52, '#2a2826', .04); t.window(s0 + .3, s1 - .3, 3.9, 5.8, 5, '#26282a', '#3d6167', .08); for (let i = 0; i < 4; i++) t.put(s0 + .8 + i * 2.5, s0 + 2.2 + i * 2.5, 4.1, 5.4, .15, '#ded9cb')
-    t.window(s0 + .3, s1 - .3, .2, 2.8, 5, '#26282a', '#3d6167', .08); t.put(s0, s1, 2.85, 3.75, .25, '#2a1f1d', .25); t.sign('LOTTERIA', s1 - 3, 3.3, .66, '#f3efe6', .28); t.sign('롯데리아', s0 + 2.6, 3.3, .6, '#f3efe6', .28)
+  { // 유리 넓은 검은 3층: 아래 햄버거집, 위 붉은 간판
+    const t = lot('red', '#2b2d30', '#8a8d8e'), { s0, s1, deep, high } = t, main = s0 + 2.2; t.rim(.3, '#1d1f22'); t.rear('#85888a', [4.2, 7], 3, '#3a3d40', { units: [[3, 3], [4.2, 3]] })
+    t.put(main, s1, 8.3, high + .4, .3, '#c4262e', .35); t.sign('RED BUTTON', (main + s1) / 2, 9.4, .95, '#f6f3ee', .34); for (const [a, c] of [[main + .2, main + 3], [main + 3.3, main + 6.2], [main + 6.5, s1 - .2]]) { t.window(a, c, 4.2, 6, 2, '#1d1f22', '#5c7774', .08); t.window(a, c, 6.15, 8.2, 3, '#1d1f22', '#46585c', .08) }
+    t.put(s0 + .1, main - .15, 3.6, high + .2, .4, '#eceae6', .4); t.blank(s0 + 1.1, 8, 1.3, .7, '#c4262e', .43); t.put(s0 + .1, main - .15, 2.5, 3.5, .4, '#c4262e', .4); t.blank(s0 + 1.1, 3.05, 1.4, .5, '#ffffff', .43); t.window(s0 + .3, main - .3, .1, 2.4, 1, '#3a3d40', '#59686c', .08)
+    t.put(main, s1, 2.95, 4, .28, '#191a1c', .28); t.sign('LOTTERIA', s1 - 3, 3.47, .74, '#f3efe6', .31); t.sign('롯데리아', main + 2.4, 3.47, .7, '#f3efe6', .31); t.window(main + .1, s1 - .2, .2, 2.85, 6, '#26282a', '#3d6167', .08); for (let y = 1; y < high; y += .8) t.side(1, 0, deep, y, y + .04, .03, '#3d4043')
+  }
+  { // 보드게임 간판이 큰 검은 건물, 1층은 붉은 차양과 파란 차양
+    const t = lot('board', '#4a4c4e', '#c3c4c0'), { s0, s1 } = t; t.rim(.5, '#3a3c3e'); t.rear('#a9a79f', [4.2, 7], 4, '#5c6266', { pipe: '#c9cbca', units: [[4, 3], [5.4, 3]] })
+    t.put(s1 - 3.4, s1, 3, 9.9, .3, '#17181a', .35); t.sign('보드', s1 - 1.7, 7.7, 1.15, '#f2f1ec', .34); t.sign('게임', s1 - 1.7, 6.3, 1.15, '#f2f1ec', .34); t.put(s1 - 3.3, s1 - .1, 3.4, 5.1, .34, '#d9cfae', .05); t.blank(s1 - 1.7, 4.4, 1.8, .6, '#3a342b', .37)
+    t.put(s0, s1 - 3.4, 6.6, 8.8, .16, '#202225'); t.sign('보드게임카페', (s0 + s1 - 3.4) / 2, 7.7, 1.1, '#d9d8d2', .2); t.window(s0 + .4, s1 - 3.8, 4.5, 6.3, 5, '#2a2c2e', '#435257', .08)
+    t.put(s0, s1 - 3.4, 3.1, 4.3, .3, '#1c1d20', .3); t.blank(s1 - 5.4, 3.75, 2.6, .7, '#f4f2ec', .33); t.blank(s0 + 2.1, 3.75, 3, .7, '#ef8fb0', .33); t.awning(s1 - 7.3, s1 - 3.5, 2.5, 3.1, 1, '#c22730'); t.awning(s0 + .1, s1 - 7.5, 2.5, 3.1, 1, '#2f5fae')
+    t.window(s1 - 3.1, s1 - .3, .1, 2.8, 2, '#17181a', '#39484e', .1); t.window(s1 - 7.2, s1 - 3.6, .2, 2.5, 3, '#8f2b2f', '#5d4a48', .08); t.put(s0 + .1, s1 - 7.6, .1, 2.5, .1, '#e39ab8'); t.window(s0 + .5, s1 - 8, .5, 2.3, 3, '#ddd0e2', '#8d86b0', .14)
+  }
+  { // 골목 모퉁이 짙은 돌판 3층
+    const t = lot('smoke', '#4d5154', '#86898a'), { s0, s1, deep, high } = t; t.rim(.35, '#3f4346'); for (let y = 4.6; y < high; y += .75) t.put(s0, s1, y, y + .04, .02, '#3e4245', .05); t.rear('#8f9293', [4.4, 7.2], 3, '#5c6266', { units: [[3, 3]] })
+    for (let i = 0; i < 3; i++) for (const y of [4.7, 7]) t.window(s0 + .7 + i * 3.3, s0 + 3 + i * 3.3, y, y + 1.4, 2, '#2f3336', y > 6 ? '#59686c' : '#39464b')
+    t.put(s0, s0 + 4.6, 0, 4, .35, '#7fb3d8', .4); t.put(s0 + .4, s0 + 4.2, .5, 3, .4, '#6b62a8', .1); t.sign('전자담배 24', s0 + 2.3, 3.45, .72, '#25304a', .4); t.window(s0 + 1, s0 + 3.6, .8, 2.7, 2, '#cfe3f0', '#44506e', .46)
+    t.put(s0 + 4.7, s1 - 3.1, 3.1, 4, .3, '#2a211c', .3); t.blank((s0 + s1 + 1.6) / 2, 3.6, 2, .5, '#e6b84a', .33); t.window(s0 + 4.8, s1 - 3.2, .2, 3, 2, '#3a2d26', '#5d5144', .08); t.put(s1 - 3, s1, 0, 4, .25, '#c8344a', .3); t.put(s1 - 2.8, s1 - .2, 2.9, 3.8, .3, '#e9e4dc', .06); t.sign('CLOVER', s1 - 1.5, 3.35, .6, '#c8344a', .34); t.window(s1 - 2.6, s1 - .4, .2, 2.7, 2, '#a62a3d', '#6a4650', .3)
+    for (const y of [4.7, 7]) for (const d of [1.4, 5.6]) t.side(0, d, d + 1.8, y, y + 1.3, .04, '#59686c'); t.side(0, .2, deep - 4, .3, 2.7, .05, '#4a7fa8')
+  }
+  { // 벽돌 3층, 앞은 노란 가게와 크림색 띠
+    const t = lot('rice', '#6d4a41', '#a39f97'), { s0, s1, deep } = t; t.rim(.6, '#c9c4b8'); t.rear('#7d5a4e', [4.4, 7.6], 4, '#d9d6cd', { pipe: '#d8d4c8', units: [[3, 3], [4.4, 3], [6, 3]] })
+    for (let i = 0; i < 3; i++) t.window(s0 + 1 + i * 3.8, s0 + 2.9 + i * 3.8, 8.1, 9.5, 2, '#dfe3dc', '#6f8b84'); t.put(s0, s1, 6.4, 7.7, .25, '#ded5bd', .3); t.sign('햅밥', (s0 + s1) / 2, 7.05, .85, '#3a2d26', .29); t.blank(s0 + 2, 7.1, 2.4, .5, '#5a4638', .28); t.blank(s1 - 2, 7.1, 2.6, .5, '#5a4638', .28); t.window(s0 + .5, s1 - .5, 4.6, 6.2, 7, '#cdbf9c', '#5f7a70', .08)
+    t.put(s0, s1, 0, 4.4, .12, '#e8d69c'); t.put(s0 + 3, s1 - 4.4, 3.3, 4.4, .3, '#f0c022', .3); t.sign('오늘은 뽑기', (s0 + s1 - 1.4) / 2, 3.85, .78, '#7a3fa0', .33); t.awning(s0 + 3, s1 - 4.4, 2.75, 3.3, .8, '#efc52e'); t.window(s0 + 3.3, s1 - 4.7, .5, 2.7, 3, '#e6cf6a', '#8d7fb8', .16)
+    t.put(s1 - 4.1, s1 - .2, 3.3, 4.3, .22, '#2b2a28', .22); t.blank(s1 - 2.1, 3.8, 2.6, .5, '#f0c96a', .25); t.window(s1 - 3.4, s1 - .8, .4, 2.9, 2, '#4a3a2c', '#39403e', .16); t.put(s0 + .2, s0 + 2.8, 3.1, 4.2, .24, '#f3ecd9', .24); t.blank(s0 + 1.5, 3.7, 1.8, .5, '#a5372f', .27); t.window(s0 + .4, s0 + 2.5, .1, 2.9, 2, '#6a5a48', '#39403e', .16)
+    for (const y of [4.8, 7.8]) for (const d of [1.6, 5.4]) t.side(1, d, d + 1.5, y, y + 1.3, .04, '#6f8b84'); t.side(1, 0, deep, 3.9, 4.1, .05, '#c9c4b8'); t.side(1, .3, 6, .6, 2.6, .05, '#d9d2c0')
+  }
+  { // 흰 테를 두른 검은 햄버거집
+    const t = lot('burger', '#33363a', '#6d7072'), { s0, s1, deep } = t; t.rim(.5, '#4a4d51'); t.rear('#7e8184', [4.6], 3, '#3a3d40', { units: [[2, 3], [3.4, 3]] })
+    t.put(s0, s1, 7, 7.3, .3, '#eceae6', .35); t.put(s0, s1, 3.3, 3.55, .3, '#eceae6', .35); for (const s of [s0 + .1, s1 - .1]) t.put(s - .12, s + .12, 3.3, 7.3, .3, '#eceae6', .35); t.window(s0 + .4, s1 - .4, 4.6, 6.8, 4, '#1b1c1e', '#4b5e60', .08); t.put(s0 + .2, s1 - .2, 3.55, 4.5, .2, '#17181a', .2); t.sign("McDonald's", (s0 + s1) / 2 - .5, 4.02, .82, '#f3f1ec', .24); t.sign('M', s1 - 1.5, 4.05, 1, '#f2b91f', .24)
+    t.put((s0 + s1) / 2 - .9, (s0 + s1) / 2 + .9, 2.8, 3.3, .3, '#c02a2c', .3); t.window(s0 + .3, s1 - .3, .15, 3.1, 6, '#1b1c1e', '#4b5e60', .08); for (const y of [.4, 4.6]) t.side(0, .6, deep * .55, y, y + 2.3, .04, '#4b5e60'); t.side(0, 0, deep, 3.3, 3.55, .06, '#eceae6')
+  }
+  { // 골판 덧댄 잿빛 2층, 동쪽 두 칸은 초록 가게
+    const t = lot('green', '#a3a8a8', '#c9cbc8'), { s0, s1, high } = t, g = s0 + 4.4; t.rim(.3, '#b5b9b8'); for (let s = s0 + .2; s < s1; s += .42) t.put(s, s + .05, 6.2, high, .02, '#8d9393', .05); t.rear('#9da09d', [4.4], 4, '#6b6f70', { units: [[4, 2.8], [6, 2.8]] })
+    t.put(g, s1, 0, 3.9, .35, '#1f6b41', .4); t.blank((g + s1) / 2, 3.45, 3.4, .6, '#0f4a2b', .38); t.window(g + .5, g + 4, .3, 2.7, 2, '#17482e', '#33413c', .38); t.window(g + 4.6, s1 - .5, .3, 2.7, 2, '#17482e', '#33413c', .38)
+    t.window(s0 + 1.9, g - .1, .3, 2.7, 2, '#4a4e50', '#39464b', .08); t.put(s0 + .3, s0 + 1.6, 0, 2.6, .06, '#6f7375'); for (const [a, c] of [[s0 + .5, s0 + 1.7], [s0 + 2.2, g + .6], [g + 1.4, g + 4.4], [g + 5, s1 - .4]]) t.window(a, c, 4.5, 5.9, 2, '#7c8182', '#4f6063', .06)
+  }
+  { // 골목 모퉁이로 좁아지는 흰 건물: 피자, 부동산, 커피, 편의점
+    const t = lot('wedge', '#e4e2dc', '#a9aaa3'), { s0, s1, high } = t; t.put(s0, s1, high, high + .5, .05, '#d5d3cc', .25); t.put(s0 + 3.6, s1 - .4, 6.2, 6.7, .3, '#3a3634', .3); t.blank(s0 + 11, 6.5, 5, .4, '#cf3a34', .33); t.window(s0 + 4, s1 - .6, 4.6, 6.1, 9, '#6a4a3e', '#5f7a70', .08); for (let i = 0; i < 4; i++) t.window(s0 + 4.2 + i * 3.5, s0 + 6.8 + i * 3.5, 7, 8.2, 2, '#e4e2dc', '#6b8a92')
+    t.put(s0 + .1, s0 + 3.5, 3.1, 6.6, .35, '#f1efea', .1); t.sign('no more', s0 + 1.8, 5.5, .8, '#cf2f2f', .39); t.sign('pizza', s0 + 1.8, 4.5, .9, '#cf2f2f', .39); t.window(s0 + .5, s0 + 3.2, .1, 2.9, 2, '#7c8182', '#4a4e4c', .08)
+    t.put(s0 + 3.7, s0 + 7.2, 3, 4.2, .25, '#c9cfc4', .25); t.sign('공인중개사', s0 + 5.4, 3.6, .66, '#2f6b52', .28); t.window(s0 + 3.8, s0 + 7.1, .3, 2.9, 2, '#8f9393', '#5c6f7c', .08)
+    t.put(s0 + 7.4, s0 + 14.4, 3.2, 4.4, .28, '#26282a', .28); t.sign('COMPOSE COFFEE', s0 + 10.9, 3.8, .72, '#e2bd3a', .31); t.awning(s0 + 7.4, s0 + 14.4, 2.8, 3.2, .8, '#dcb32f'); t.window(s0 + 7.6, s0 + 14.2, .2, 2.7, 5, '#26282a', '#40423c', .1)
+    t.put(s0 + 14.6, s1 - .3, 3.2, 4.2, .28, '#5b2f86', .28); t.sign('CU', s0 + 16.2, 3.72, .8, '#a4cf3f', .31); t.awning(s0 + 14.6, s1 - .3, 2.8, 3.2, .8, '#7a2f4e'); t.window(s0 + 14.8, s1 - .5, .2, 2.7, 3, '#d8dad6', '#6f8a86', .1)
+    { const p = avenue(s1 - .7, LOTS.wedge[2] + .9), y = foot(p); b.add(new THREE.CylinderGeometry(1.25, 1.25, 4.6, 18).translate(p[0], y + 2, p[1]), '#5b6d80') }
   }
   const meshes = b.finish(); meshes.forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); return [...meshes, ...out]
 }
