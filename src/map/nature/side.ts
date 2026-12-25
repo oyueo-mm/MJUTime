@@ -6,6 +6,8 @@ import type { Point } from '../campus'
 export function side(a: Point, c: Point, inside: Point, y0 = 0) {
   const long = Math.hypot(c[0] - a[0], c[1] - a[1]), u: Point = [(c[0] - a[0]) / long, (c[1] - a[1]) / long], s = (inside[0] - a[0]) * -u[1] + (inside[1] - a[1]) * u[0] > 0 ? 1 : -1, n: Point = [-u[1] * s, u[0] * s], yaw = -Math.atan2(u[1], u[0])
   const at = (m: number, k = 0): Point => [a[0] + u[0] * m + n[0] * k, a[1] + u[1] * m + n[1] * k]
+  /** 벽에 붙은 상자. 벽 속에 묻히는 뒷면은 그리지 않는다 */
+  const slab = (b: Builder, m0: number, m1: number, h0: number, h1: number, k0: number, k1: number, tone: string) => { const [x, z] = at((m0 + m1) / 2, (k0 + k1) / 2), g = new THREE.BoxGeometry(m1 - m0, h1 - h0, Math.abs(k1 - k0)), index = Array.from(g.index!.array), cut = s > 0 ? 24 : 30; index.splice(cut, 6); g.setIndex(index); b.add(g.rotateY(yaw).translate(x, y0 + (h0 + h1) / 2, z), tone) }
   return {
     long, u, n, yaw, at, y0,
     /** 네모 고리 */
@@ -20,8 +22,8 @@ export function side(a: Point, c: Point, inside: Point, y0 = 0) {
     },
     /** 유리창: 테두리, 유리, 세로 살. split은 살 자리(0~1), shade는 깊이 들어간 창 위쪽 그늘 */
     window(b: Builder, m: number, h: number, w: number, tall: number, o: { split?: number[]; rows?: number[]; frame?: string; glass?: string; edge?: number; k?: number; shade?: boolean } = {}) {
-      const k = o.k ?? 0, e = o.edge ?? .08, f = o.frame ?? '#e6e8e6'; this.box(b, m - w / 2 - e, m + w / 2 + e, h - e, h + tall + e, k - .05, k + .05, f); this.box(b, m - w / 2, m + w / 2, h, h + tall, k - .07, k + .04, o.glass ?? '#3d6167'); if (o.shade) this.box(b, m - w / 2, m + w / 2, h + tall - .16, h + tall, k - .08, k, '#23292d')
-      for (const v of o.split ?? []) this.box(b, m - w / 2 + w * v - .035, m - w / 2 + w * v + .035, h, h + tall, k - .1, k, f); for (const v of o.rows ?? []) this.box(b, m - w / 2, m + w / 2, h + tall * v - .03, h + tall * v + .03, k - .1, k, f)
+      const k = o.k ?? 0, e = o.edge ?? .08, f = o.frame ?? '#e6e8e6'; slab(b, m - w / 2 - e, m + w / 2 + e, h - e, h + tall + e, k - .05, k + .05, f); slab(b, m - w / 2, m + w / 2, h, h + tall, k - .07, k + .04, o.glass ?? '#3d6167'); if (o.shade) slab(b, m - w / 2, m + w / 2, h + tall - .16, h + tall, k - .08, k, '#23292d')
+      for (const v of o.split ?? []) slab(b, m - w / 2 + w * v - .035, m - w / 2 + w * v + .035, h, h + tall, k - .1, k, f); for (const v of o.rows ?? []) slab(b, m - w / 2, m + w / 2, h + tall * v - .03, h + tall * v + .03, k - .1, k, f)
     },
   }
 }
