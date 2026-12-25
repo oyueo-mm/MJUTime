@@ -266,7 +266,7 @@ export class Engine {
   /** 작은 지도나 바닥을 눌러 간다. */
   jump(x: number, z: number) {
     if (!this.world || !this.walking) return
-    this.stop(); this.settle(x, z); this.drop = null
+    this.drop = null; this.stop(); this.settle(x, z)
   }
   /** 처음 화면에서 옮겨 다녔는지. 그러면 보던 곳에서 걷기를 시작한다 */
   private strayed() { const { at, distance } = campuses[this.campus].view, { x, z, distance: d } = this.rig.want; return Math.hypot(x - at[0], z - at[1]) > 25 || d < distance * .75 }
