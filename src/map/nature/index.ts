@@ -26,7 +26,8 @@ import { science } from './science'
 import { stadium } from './stadium'
 import { student } from './student'
 import { theatre } from './theatre'
+import { village } from './village'
 import { west } from './west'
 
 /** 자연캠퍼스 바닥과 놓인 것들. 장소마다 파일 하나 */
-export const nature = gather(places, hanok, lot, hill, theatre, gate, student, main, steps, quad, myeongwon, arts, science, chapelYard, engYard, coopYard, hambakYard, cultureYard, eastYard, designYard, labYard, eng3Yard, dormYard, west, stadium, outer, courts, climb, field)
+export const nature = gather(places, hanok, lot, hill, theatre, gate, student, main, steps, quad, myeongwon, arts, science, chapelYard, engYard, coopYard, hambakYard, cultureYard, eastYard, designYard, labYard, eng3Yard, dormYard, west, stadium, outer, courts, climb, field, village)
