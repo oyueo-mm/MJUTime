@@ -29,6 +29,7 @@ import { nature } from './nature'
 import { EXIT_TREES } from './exit'
 import { formwork } from './nature/form'
 import { TERRACE_HEDGES, TERRACE_TREES } from './terrace'
+import type { Way } from './ways'
 import { MIRAE_IVY, PLAZA, slab } from './works'
 
 /** 바닥 재료 */
@@ -57,9 +58,11 @@ export interface Yard {
 const bar = (long: number) => { const g = new THREE.BoxGeometry(long, .045, .045); g.setIndex([...g.index!.array].slice(12)); return g }
 /** 광장과 길가에 놓는 것들. 자리와 크기는 거리뷰를 보고 어림. */
 export class Kit {
-  readonly b = new Builder(); readonly out: THREE.Object3D[] = []; readonly blocks: Block[] = []; readonly lids: number[][] = []; readonly plants: Plant[] = []; readonly cloths: THREE.BufferGeometry[] = []
+  readonly b = new Builder(); readonly out: THREE.Object3D[] = []; readonly blocks: Block[] = []; readonly lids: number[][] = []; readonly plants: Plant[] = []; /** 나무와 떨기를 비워 둘 다리와 계단 */ readonly ways: Way[] = []; readonly cloths: THREE.BufferGeometry[] = []
   /** y는 바닥(마당과 계단까지), soil은 맨땅 높이 */
   constructor(readonly y: Level, readonly deck: (ring: Point[], at: Level) => void, readonly soil: Level) {}
+  /** 다리와 계단: 밟는 자리이면서 나무와 떨기가 들지 않는 곳 */
+  way(ring: Point[], at: Level) { this.deck(ring, at); this.ways.push({ ring, at }) }
   /** 땅보다 높은 마당. 위를 걷는다 */
   platform(ring: Point[], top: number, look: Exclude<Floor, 'grass' | 'asphalt' | 'lot'>, side = '#cfcbc0', deep = 9) {
     this.b.volume(ring, top - deep, top - .02, side); const map = new THREE.CanvasTexture(paving(look)); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12
@@ -72,7 +75,7 @@ export class Kit {
     const bar = (v: number, up: number, t: number, wide: number, color: string) => { const [x, z] = at(d / 2, v); this.b.add(new THREE.BoxGeometry(Math.hypot(d, y1 - y0), t, wide).rotateZ(pitch).rotateY(yaw).translate(x, (y0 + y1) / 2 + up, z), color) }
     bar(0, -.05, .1, w, tone); bar(0, -.45, .7, w + .3, '#bdbab0'); for (const s of [-1, 1]) { bar(s * w / 2, .3, .6, .3, rail); bar(s * w / 2, .95, .07, .08, '#9aa3a4'); for (let k = .5; k < d; k += 2) { const [x, z] = at(k, s * w / 2); this.b.box(.07, .5, .07, x, h(k) + .75, z, '#9aa3a4') } for (let k = 0; k < d; k += 4) { const m = Math.min(4, d - k), [x, z] = at(k + m / 2, s * w / 2); this.solid(x, z, m, .3, yaw, h(k + m / 2) + 1, h(k + m / 2) - 1) } }
     const floor = this.y; for (let k = 8; k < d - 2; k += 10) for (const s of [-1, 1]) { const [x, z] = at(k, s * w * .33), low = floor(x, z); if (h(k) - low > 1.6) { this.b.box(.8, h(k) - low, .8, x, (h(k) + low) / 2 - .6, z, '#c4c1b6', yaw); this.solid(x, z, .8, .8, yaw, h(k) - 1, low - 1) } }
-    this.deck([at(-.2, -w / 2), at(d + .2, -w / 2), at(d + .2, w / 2), at(-.2, w / 2)], (x, z) => h(Math.max(0, Math.min(d, (x - a[0]) * u[0] + (z - a[1]) * u[1]))))
+    this.way([at(-.2, -w / 2), at(d + .2, -w / 2), at(d + .2, w / 2), at(-.2, w / 2)], (x, z) => h(Math.max(0, Math.min(d, (x - a[0]) * u[0] + (z - a[1]) * u[1]))))
   }
   ball(x: number, y: number, z: number, r: number, sx: number, sy: number, sz: number, yaw: number, color: string, lean = 0) { this.b.add(new THREE.SphereGeometry(r, 12, 9).scale(sx, sy, sz).rotateZ(lean).rotateY(yaw).translate(x, y, z), color) }
   solid(x: number, z: number, w: number, d: number, yaw: number, top: number, bottom: number) { const c = Math.cos(yaw), s = Math.sin(yaw), p = (a: number, e: number): Point => [x + a * c + e * s, z - a * s + e * c]; this.blocks.push({ ring: [p(-w / 2, -d / 2), p(w / 2, -d / 2), p(w / 2, d / 2), p(-w / 2, d / 2)], top, bottom }) }
@@ -255,5 +258,5 @@ export const YARDS: Record<CampusId, Yard> = {
 /** 광장 짓기. y는 계단과 옥상까지 따진 높이, soil은 맨땅 높이(윗판 밑 천장은 보이므로 묻힌 면은 맨땅으로만 가린다) */
 export function furnishYards(campus: CampusId, y: Level, deck: (ring: Point[], at: Level) => void, soil: Level) {
   const kit = new Kit(y, deck, soil); YARDS[campus].build(kit); kit.out.push(...banners(kit.cloths))
-  const meshes = kit.b.finish(soil); [...meshes, ...kit.out].forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); return { objects: [...kit.out, ...meshes] as THREE.Object3D[], blocks: kit.blocks, lids: kit.lids, plants: kit.plants }
+  const meshes = kit.b.finish(soil); [...meshes, ...kit.out].forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); return { objects: [...kit.out, ...meshes] as THREE.Object3D[], blocks: kit.blocks, lids: kit.lids, plants: kit.plants, ways: kit.ways }
 }

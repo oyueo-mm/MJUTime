@@ -6,7 +6,7 @@ import type { Kit } from './yards'
 /** 도서관에서 학생회관으로 오르는 계단의 참에서 남쪽으로 이어지는 쉼 자리. 2023년 영상 두 편에서 판돌 바닥, 난간, 가로등을 봤다. 길이와 폭은 어림 */
 export function humanLedge(k: Kit) {
   const { ring, foot, up } = TERRACE_SEAT, top = k.soil(...foot) + up, steel = '#9aa3a4', stone = '#cdc7ba'
-  k.platform(ring, top, 'slab', '#a29d90', 2.6)
+  k.platform(ring, top, 'slab', '#a29d90', 2.6); k.way(ring, () => top)
   // 아래쪽 돌턱과 난간. 참으로 드나드는 북쪽만 트였다
   const out: Point[] = [[-240.35, 264.75], [-239.1, 266.2], [-238.7, 270], [-239.3, 273.6], [-240.7, 276.4], [-242.8, 276.2]]
   for (let i = 1; i < out.length; i++) { const p = out[i - 1], q = out[i], d = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(d / 1.5)), yaw = -Math.atan2(q[1] - p[1], q[0] - p[0])

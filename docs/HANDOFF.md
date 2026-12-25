@@ -25,6 +25,8 @@
 - `fly.mjs`(날 때 화면과 멈칫거림), `go.mjs h x0,z0,x1,z1`(걸어 보기), `hy.mjs h x0,z0,x1,z1 간격`(땅 높이), `rings.mjs`·`hedge2.mjs h x,z,r`(둘레 모양·떨기), `ed.py`(줄바꿈을 지키는 고치기). 인문 영상: 유튜브 05KWkcsJ4Wg(2025년), CkrnYH8wEFE(2023년), eMux2jfogJY(겨울)
 ## 함정
 - 땅이 바닥이나 계단을 뚫으면 그 자리에 `deck`이 없는 것. `deck` 아래 땅은 저절로 내려간다. 넓은 곳은 `works.ts`의 `PADS`(뒤의 것이 앞의 것을 덮음, 벽 뒤 2.4m까지)
+- 날기(`walker.ts`의 `glide`·`settle`): Space·E 위, C·Q 아래. 낮을수록 천천히, 스스로 낮춘 높이는 지키고 높이 날 때만 건물과 언덕을 넘는다. 내려다보며 가면 비스듬히 내려간다. R을 끄면 `world.perch`가 건물·담·나무·떨기에 안 걸리는 자리를 골라 0.5~1.1초에 내려앉는다
+- 새 다리와 계단은 `k.deck` 대신 `k.way`로 놓는다. 거기 든 떨기와 우듬지를 지을 때 저절로 비키거나 뺀다(`ways.ts`). `works.ts`의 계단과 문 앞은 따로 안 해도 된다. 시험 `다리·계단·길·문 앞에 나무와 떨기가 없다`(`tangle.ts`)가 풀빛 아닌 좁은 단까지 다 본다. 일부러 심은 화단이 걸리면 시험의 `BEDS`에 적는다
 - 다리나 판 밑에서 `k.y`는 윗판 높이다. 밑에 놓는 것은 `k.soil`, 담은 `lean`의 `from`으로. 뒤집힌 벽은 부딪힘도 뒤집혀 걷기 시험에 안 걸리니 눈으로 본다
 - 땅 일부만 고칠 때는 `ground.around`. 계단은 `works.ts`의 `STAIRS`, 중간 참은 `rest`. `campus.ts`, `nature/index.ts`, 함께 쓰는 `engine`·`world`·`trees`는 꼭 필요할 때만, 다른 스레드에 알리고 고친다. 자연 파일은 자연 스레드 몫
 - 건물 모양을 바꾸면 `doors.ts`(문)와 `nature/outline.ts`(윤곽)도 같이. 못 오르는 계단은 `tests/map.spec.ts`의 `KNOWN`

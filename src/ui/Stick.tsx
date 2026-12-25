@@ -1,5 +1,5 @@
 import { useRef, useState, type MouseEvent, type PointerEvent } from 'react'
-import { ArrowDown, ArrowUp, ChevronsUp, Footprints, Plane } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronsUp, Footprints, Plane, PlaneLanding } from 'lucide-react'
 
 /** 왼쪽 아래 어디든 누르면 거기서 스틱이 나온다. */
 export function Stick({ onMove }: { onMove: (x: number, y: number) => void }) {
@@ -19,7 +19,7 @@ export function Moves({ run, fly, onJump, onSink, onRun, onFly }: { run: boolean
   const hold = (act: (on: boolean) => void) => ({ onPointerDown: (event: PointerEvent<HTMLButtonElement>) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); act(true) }, onPointerUp: () => act(false), onPointerCancel: () => act(false), onContextMenu: (event: MouseEvent) => event.preventDefault() })
   return <div className="moves">
     <button aria-label="달리기" aria-pressed={run} onPointerDown={event => { event.preventDefault(); onRun() }}><Footprints size={20} /></button>
-    <button aria-label="날기" aria-pressed={fly} onPointerDown={event => { event.preventDefault(); onFly() }}><Plane size={20} /></button>
+    <button aria-label="날기" aria-pressed={fly} onPointerDown={event => { event.preventDefault(); onFly() }}>{fly ? <PlaneLanding size={20} /> : <Plane size={20} />}</button>
     {fly && <button aria-label="내려가기" {...hold(onSink)}><ArrowDown size={22} /></button>}
     <button aria-label={fly ? '올라가기' : '점프'} {...hold(onJump)}>{fly ? <ArrowUp size={27} /> : <ChevronsUp size={27} />}</button>
   </div>

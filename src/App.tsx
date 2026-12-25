@@ -22,7 +22,7 @@ const TIMES: [Time, string, typeof Sun][] = [['day', '낮', Sun], ['dusk', '노�
 const SEASONS: [Season, string, typeof Sun][] = [['spring', '봄', Flower2], ['summer', '여름', TreeDeciduous], ['autumn', '가을', Leaf], ['winter', '겨울', Snowflake]]
 const ICONS: Record<string, typeof Sun> = { food: Utensils, cafe: Coffee, store: Store, read: BookOpen, bank: Landmark, copy: Printer, dorm: BedDouble }
 const FIRST = 1971, NOW = new Date().getFullYear(), touch = matchMedia('(pointer: coarse)').matches
-declare global { interface Window { __MAP__?: () => ReturnType<Engine['debug']>; __CLIMB__?: () => ReturnType<Engine['climb']> } }
+declare global { interface Window { __MAP__?: () => ReturnType<Engine['debug']>; __CLIMB__?: () => ReturnType<Engine['climb']>; __TANGLE__?: () => ReturnType<Engine['tangled']> } }
 
 const saved = (key: string) => { try { return localStorage.getItem(key) } catch { return null } }
 const save = (key: string, value: string) => { try { localStorage.setItem(key, value) } catch { /* 저장이 막힌 브라우저 */ } }
@@ -78,7 +78,7 @@ export default function App() {
     let created: Engine
     try { created = open(lite.current) } catch (error) { if (lite.current) { fail(error); return } try { lite.current = true; created = open(true) } catch (again) { fail(again); return } }
     engine.current = created; created.setTime(timeNow.current); created.setSeason(seasonNow.current)
-    window.__MAP__ = () => created.debug(); window.__CLIMB__ = () => created.climb(); if (import.meta.env.DEV) Object.assign(window, { __ENGINE__: created })
+    window.__MAP__ = () => created.debug(); window.__CLIMB__ = () => created.climb(); window.__TANGLE__ = () => created.tangled(); if (import.meta.env.DEV) Object.assign(window, { __ENGINE__: created })
     return () => { clearTimeout(timer); created.dispose(); engine.current = null; delete window.__MAP__ }
   }, [round])
   useEffect(() => {
@@ -219,9 +219,9 @@ export default function App() {
     {mode === 'walk' && <>
       <div className="near">{touring !== null ? <b>도착까지 {touring}m</b> : stroll ? <b>{info.course.title}</b> : nearPlace ? <><b>{nearPlace.name}</b> 앞{nearPlace.inside && <span>{nearPlace.inside.slice(0, 2).join(' · ')}</span>}</> : info.name}<button aria-label="걷기 끝내기" onClick={back}><span className="word">나가기</span><X size={16} /></button></div>
       {status === 'ready' && engine.current && <MiniMap engine={engine.current} path={stroll ? tourPath : walkPath.current} listen={listen} onJump={(x, z) => engine.current?.jump(x, z)} />}
-{locked ? <><i className="cross" aria-hidden /><p className="hint">Esc로 마우스 풀기{soaring ? ' · Space 위로 · C 아래로 · R 내리기' : running && ' · 달리는 중'}</p></> : <>
+{locked ? <><i className="cross" aria-hidden /><p className="hint">Esc로 마우스 풀기{soaring ? ' · Space·E 위로 · C·Q 아래로 · R 내려앉기' : running && ' · 달리는 중'}</p></> : <>
         {!walked && <p className="hint">{touch ? '왼쪽 스틱으로 걷기 · 화면을 끌어 둘러보기' : 'W A S D 걷기 · 끌어서 둘러보기 · Shift 달리기 · R 날기'}</p>}
-        {walked && soaring && !touch && <p className="hint">Space 위로 · C 아래로 · Shift 더 빠르게</p>}
+        {walked && soaring && !touch && <p className="hint">Space·E 위로 · C·Q 아래로 · R 내려앉기</p>}
         {!touch && <div className="looks"><button className="look" onClick={() => engine.current?.lock()}><MousePointer2 size={15} />마우스로 둘러보기<kbd>F</kbd></button><button className="look" aria-pressed={running} onClick={event => { event.currentTarget.blur(); engine.current?.setRun() }}><Footprints size={15} />{soaring ? '더 빠르게' : '달리기'}<kbd>Shift</kbd></button><button className="look" aria-pressed={soaring} onClick={event => { event.currentTarget.blur(); engine.current?.setFly() }}><Plane size={15} />날기<kbd>R</kbd></button></div>}
       </>}
       {stroll && <Guide stroll={stroll} at={stop} stops={stops} onHead={head} onHold={() => engine.current?.hold()} onEnd={back} />}
