@@ -3,6 +3,7 @@ import type { Builder } from './builder'
 import type { Deck, Solid } from './buildings'
 import type { Point, SkinId } from './campus'
 import { plate } from './plate'
+import { leaves } from './entry'
 import { slab } from './works'
 
 /** 생활관 건물. 아홉 층: 1·2층 옅은 돌, 3~8층 벽돌, 9층 하얀 판. 서쪽 날개는 한 층 낮고 끝까지 벽돌.
@@ -101,7 +102,7 @@ export function buildDorm({ b, T, wall, roof }: Tools): { base: number; top: num
     for (let i = 0; i < steps; i++) { const [x, z] = at(0, start - (i + .5) * run), y = T + rise * (i + 1); b.box(w, y - T + .5, run + .01, x, (y + T - .5) / 2, z, i % 2 ? '#a9a49a' : '#b1aca1', yaw); const [ex, ez] = at(0, start - i * run - .02); b.box(w, .025, .05, ex, y + .004, ez, '#7d786f', yaw) }
     const land = [at(-wide / 2, end), at(wide / 2, end), at(wide / 2, -DEEP), at(-wide / 2, -DEEP)]; b.volume(land, T - .5, T + 3.4, '#a9a49a'); decks.push({ ring: land, at: () => T + 3.4 }, { ring: [at(-wide / 2, start), at(wide / 2, start), at(wide / 2, end - .1), at(-wide / 2, end - .1)], at: (x, z) => T + 3.4 * Math.max(0, Math.min(1, (start - ((x - O[0]) * n[0] + (z - O[1]) * n[1])) / (steps * run))) })
     for (const s of [-1, 1]) { const v = s * wide / 2; sides.push({ ring: [at(v - .12, start + .25), at(v + .12, start + .25), at(v + .12, -.1), at(v - .12, -.1)], top: T + 3.2, bottom: T - 1 }); const p = at(v, -.02), q = at(v, -DEEP); b.add(slab(p, q, .16, [T - .5, T - .5], [S, S]), '#b3b0a8'); const e = at(v, start + .25), f = at(v, 0); b.add(slab(f, e, .24, [T - .5, T - .5], [T + 2.35, T + .75]), '#d9d7cf'); for (const [x, y] of [[.5, 0], [.85, 0]]) b.add(slab(at(v, y), e, .05, [T + 2.35 + x, T + .75 + x], [T + 2.4 + x, T + .8 + x]), '#dfe3e3'); for (const o of [.1, 1.3, 2.7]) { const [x, z] = at(v, o); b.box(.05, .95, .05, x, T + 2.8 - o * .56, z, '#dfe3e3') } const r0 = at(s * (w / 2 - .1), end), r1 = at(s * (w / 2 - .1), 0); b.add(slab(r1, r0, .05, [T + 2.4, T + 4.3], [T + 2.46, T + 4.36]), '#cfd3d3') }
-    const [dx, dz] = at(0, -DEEP + .1); b.box(wide, 3.4, .16, dx, T + 5.1, dz, '#4a5355', yaw); for (let i = 0; i < 4; i++) { const [x, z] = at((i - 1.5) * .92, -DEEP + .22); b.box(.84, 2.3, .05, x, T + 4.62, z, '#5f868c', yaw); b.box(.84, .55, .05, x, T + 6.15, z, '#3d6167', yaw) } const roofing = [A, C, at(wide / 2, -DEEP), at(-wide / 2, -DEEP)]; b.volume(roofing, S - .3, S - .02, '#6f6d68') }
+    const [dx, dz] = at(0, -DEEP + .1); b.box(wide, 3.4, .16, dx, T + 5.1, dz, '#4a5355', yaw); for (let i = 0; i < 4; i++) { const [x, z] = at((i - 1.5) * .92, -DEEP + .22); b.box(.84, 2.3, .05, x, T + 4.62, z, '#5f868c', yaw); b.box(.84, .55, .05, x, T + 6.15, z, '#3d6167', yaw) } leaves(b, at(0, -DEEP + .25), T + 3.42, yaw, { pairs: 2, w: .92, h: 2.2, gap: .06 }); const roofing = [A, C, at(wide / 2, -DEEP), at(-wide / 2, -DEEP)]; b.volume(roofing, S - .3, S - .02, '#6f6d68') }
 
   // 지붕 둘레: 벽 앞 가는 기둥이 콘크리트 테를 받치고, 테와 벽 사이로 하늘이 보인다
   const crown = (line: Point[], ends: boolean) => { const dir = (i: number): Point => { const p = line[Math.max(0, i - 1)], q = line[Math.min(line.length - 1, i + 1)], d = long(p, q); return [-(q[1] - p[1]) / d, (q[0] - p[0]) / d] }, off = (i: number, d: number): Point => [line[i][0] + dir(i)[0] * d, line[i][1] + dir(i)[1] * d]

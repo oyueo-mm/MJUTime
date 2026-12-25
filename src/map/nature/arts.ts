@@ -7,8 +7,11 @@ import { masonry } from '../masonry'
 import { curb, pits } from './curb'
 import { slab } from '../works'
 import type { Kit, Yard } from '../yards'
+import { badge } from '../hang'
+import type { ArtName } from '../prints'
 import { bars, dashes, grove, hump, kerb, line, row, WHITE, YELLOW, type Line, type Tree } from './draw'
 import { boxed } from './topiary'
+import { plazaEdge, VERGE, VERGE_HEDGES } from './ledge'
 import { nearby } from './near'
 import { busStop, curve, ribbon } from './myeongwon'
 import { path } from './quad'
@@ -68,7 +71,7 @@ export const arts: Partial<Yard> = {
     { ring: [...NORTH.slice(0, 1), NB(80, 48), [246, -204], [238, -198.6], [205, -176.6], [180.6, -160], [175, -148], [183, -146], NB(-4, 39), NB(1.8, 39), ...NORTH.slice(1).reverse()], look: 'asphalt' }, { ring: [...NORTH, NB(2.6, 41), ...RAIL[0].slice(1, 3), NB(80, 44.2), [247.6, -191.6]], look: 'granite' }, { ring: [NB(2.6, 40), ...RAIL[0].slice(0, 3), NB(80, 44.2), NB(80, 38), NB(3, 38)], look: 'shade' },
     // 창조예술관 앞 광장, 안쪽 잔디와 곧은 길
     { ring: [[160.2, -135.4], [164.2, -138.4], [172.4, -143.6], [180.4, -148.3], [183.4, -146.4], [186, -145.6], [190.6, -143.6], [210.8, -114.6], [214.6, -112], [225, -93.8], [198, -77.2], [193, -74.4], [182, -88.6], [168.6, -108.6], [160.4, -120.4], [158.6, -128]], look: 'granite' },
-    { ring: [[167.4, -130.4], [169.4, -135], [182.4, -146], [184.4, -143.6], [176, -137], [171, -132]], look: 'shade' },
+    { ring: VERGE, look: 'grass' },
     { ring: [[178, -105.4], [185.6, -110.6], [192.4, -109.6], [206.6, -86.6], [198.6, -81]], look: 'shade' }, { ring: [[195.4, -108.6], [204, -109.6], [216.6, -91.6], [209.4, -87]], look: 'grass' }, { ring: [[208, -107], [212.4, -104.6], [221.6, -91.6], [218.4, -90.6]], look: 'shade' },
     { ring: [[186.4, -148], [190.8, -152], [194, -149], [195, -146.2], [190.4, -144.2], [180.2, -142.2], [178.8, -143.4]], look: 'asphalt' },
     // 네모 잔디 화단
@@ -107,30 +110,30 @@ export const arts: Partial<Yard> = {
     [152.6, -163.4, 8, 1.35], [160.9, -157, 8, .72], [134.6, -191, 8, 1.1], [140.6, -188, 0, 1.15], [147.6, -187, 8, 1.1], [149.4, -179.4, 3, 1],
     ...grove([[118, -198], [132, -204], [158, -196], [178, -187], [166, -179], [158, -173], [150, -183], [138, -190]], 4.8, [0, 3, 0, 3, 8], 1.25), [162, -168.6, 8, 1.5], [141, -194, 0, 2.3], [146.4, -190.4, 0, 2.6], [151.4, -187, 0, 2.5], [156.4, -183.4, 0, 2.7], [161.4, -180, 0, 2.4], [166.4, -183, 0, 1.8], [150, -195, 0, 1.8], ...grove([[121, -205], [136, -201], [146, -191], [152, -184], [157, -186], [150, -197], [138, -207], [122, -210]], 3.3, [4], 2.2), ...row([180, -181], [229, -212.6], 13, 7, 1.2), ...row([184, -186], [222, -211], 8, 7, 1.25), ...grove([[112, -206], [128, -204], [120, -196], [113, -197]], 4, [3], 1.05), [123.6, -188.6, 0, .9], [128.6, -190, 0, .8], [136, -180, 0, 1], [142, -170, 8, 1], [158, -166, 3, .95], [160, -170, 3, 1], [146, -176, 1, .8],
     // 광장 나무
-    ...([[183, -131.6], [191.6, -133.6], [187.6, -139.4], [181.6, -125.6], [188, -127.6], [178, -131.6]] as Point[]).map(([x, z], i): [number, number, 8, number] => [x, z, 8, .5 + i % 3 * .06]), ...([[184.6, -113.6], [189, -116.6], [192, -112], [194, -119.6], [197, -115], [200.6, -111], [205, -113]] as Point[]).map(([x, z], i): [number, number, 0, number] => [x, z, 0, .5 + i % 3 * .06]), ...row([186, -103], [199.6, -84.4], 6, 8, .95), [169.8, -136.4, 15, .8], [173.3, -139, 15, .74], [177, -141.6, 15, .86],
+    ...([[183, -131.6], [191.6, -133.6], [187.6, -139.4], [181.6, -125.6], [188, -127.6], [178, -131.6]] as Point[]).map(([x, z], i): [number, number, 8, number] => [x, z, 8, .5 + i % 3 * .06]), ...([[184.6, -113.6], [189, -116.6], [192, -112], [194, -119.6], [197, -115], [200.6, -111], [205, -113]] as Point[]).map(([x, z], i): [number, number, 0, number] => [x, z, 0, .5 + i % 3 * .06]), ...row([186, -103], [199.6, -84.4], 6, 8, .95), [168.4, -134.6, 0, .62], [173.4, -138.4, 0, .72], [177.6, -141.4, 0, .66], [165.4, -132.2, 4, 1.1],
     ...grove([[179, -104.4], [186, -109], [205, -86], [198.6, -81.4]], 4.6, [0, 0, 8], .82), ...row([199, -106], [213, -88], 4, 1, .7), ...row([211, -105], [219.6, -92], 5, 0, .72), [...DOWN(58, 7.6), 0, .8], [...DOWN(70, 9.6), 0, .7], [227.6, -97.6, 6, .8], [231.4, -99, 6, .85], [234.8, -100.8, 11, .6], [239.4, -101.6, 11, .7], [264, -108.6, 11, .42], ...row(DOWN(77, -3), DOWN(75.4, -36), 5, 15, .55), [236, -100, 0, .5], [257, -106.4, 0, .5],
     [277.4, -87.6, 5, 2.3], [279.4, -86, 5, 2.2], [280.6, -82.6, 0, .8],
     // 체육관 앞
     [208.6, -69.4, 3, 1.9, .92], [208.4, -69.6, 3, 1.75, .7], [211, -66.4, 5, .8], [207.4, -67.6, 5, .7], [199.4, -62, 8, 1.7], ...row([203.6, -57.6], [219, -31], 6, 15, .8), ...row([213.2, -61.4], [225.2, -37.6], 6, 14, .95), ...row([219, -28], [226, -17], 3, 0, .9), ...row([224, -26], [229, -17], 3, 4, .7), ...grove([[279, -91], [283, -94], [297, -90], [292, -80], [280, -80]], 4.6, [0, 3, 4], .9),
     ...grove(HILL, 3.1, [4], 1.05).filter(([x, z]) => (x - 211.8) * .553 + (z + 113.2) * .833 > 13.4), ...grove([[262, -112], [279, -122], [288, -109], [304, -109], [292, -130], [270, -128]], 7.4, [0, 4, 3], .75), [238, -113, 1, .6], ...grove([[246, 8], [256, 10], [284, 10], [296, 24], [292, 60], [276, 52], [264, 34], [254, 20]], 5.6, [3, 3, 0], 1.3),
   ],
-  hedges: [{ line: [[165.2, -132.4], [169.4, -136]], size: .9 }, { line: [[174.6, -120.8], [177.6, -116.4]], size: 1 }, { line: [[175.8, -121.6], [178.8, -117.2]], size: 1 }, { line: [[212, -103.6], [220.4, -91.6]], size: .55 }, { line: [[168.6, -72.6], [164.6, -79]], size: .6 }],
+  hedges: [{ line: [[174.6, -120.8], [177.6, -116.4]], size: 1 }, { line: [[175.8, -121.6], [178.8, -117.2]], size: 1 }, { line: [[212, -103.6], [220.4, -91.6]], size: .55 }, { line: [[168.6, -72.6], [164.6, -79]], size: .6 }],
   build: k => {
     // 네모나게 깎은 낮은 울타리: 정류장 옆 화단 셋, 길모퉁이 앞줄은 한 단 낮다
-    boxed(k, [...BEDS.map(([a, b, c, d]) => ({ line: [mid(a, b), mid(d, c)], w: Math.hypot(a[0] - b[0], a[1] - b[1]) - .3, h: .86 })), { line: [[140.7, -158.6], [149.5, -145.5]], w: .9, h: .42 }, { line: [[165.2, -134.4], [168.6, -137.4], [174, -141.4], [180.2, -145]], w: 1.1, h: .85 }], '#cfd8b0', 1.35)
+    boxed(k, [...BEDS.map(([a, b, c, d]) => ({ line: [mid(a, b), mid(d, c)], w: Math.hypot(a[0] - b[0], a[1] - b[1]) - .3, h: .86 })), { line: [[140.7, -158.6], [149.5, -145.5]], w: .9, h: .42 }, ...VERGE_HEDGES], '#cfd8b0', 1.35)
     // 길 건너 명진당 쪽 광장 턱
     curb(k, [[158.6, -128], [160.4, -120.4], [168.6, -108.6], [182, -88.6], [193, -74.4]], [[158.6, -128], [177, -96], [193, -74.4]])
     const grey = '#a3a4a2', cap = '#bcbdb9', cyl = (x: number, z: number, r: number, h: number, from: number, tone: string, top = r) => k.b.add(new THREE.CylinderGeometry(top, r, h, 14).translate(x, from + h / 2, z), tone)
     // 잔디 정원 둘레 돌담과 벽돌 마당에서 오르는 짧은 계단
     k.wall([[193.6, -75.2], [198.4, -78], [209, -84.9]], .9, grey, { cap }); k.tiers(209.7, -84.4, 1.7, 5, .3, (k.y(209.4, -87) - k.y(210.4, -83.4)) / 5, .53, '#b9bab7', .6, k.y(210.4, -83.4)); k.wall([[210.9, -86.1], [222.4, -93.4]], .8, grey, { cap }); k.wall([[180, -103], [197.4, -78.6]], .45, grey, { cap }); k.wall([[183, -103.8], [199.6, -80.4]], .45, grey, { cap })
     // 북쪽 길로 내려가는 옹벽. 위는 광장 높이, 아래는 길 높이
-    { const line: Point[] = [[162.6, -129.2], [165, -132.8], [170, -136.6], [174, -139.6], [178.8, -143.2]]; for (let i = 1; i < line.length; i++) { const top = ([x, z]: Point) => Math.max(k.y(x + 2.4, z + 3.2), k.y(x, z)) + .5; k.lean(line[i - 1], line[i], .35, top(line[i - 1]), top(line[i]), '#a3a4a2', undefined, { cap }) } }
-    // 광장 북서쪽: 비탈에 묻히며 사라지는 긴 세 단과 현수막
-    { const top = k.y(169, -125.6); k.tiers(167, -122.9, 14.6, 3, .42, .17, Math.atan2(-.759, .651), '#aeb0ae', .8, top - .5); const a: Point = [166.8, -131.4], c: Point = [170.2, -134], yaw = Math.atan2(2.6, 3.4), y = k.y(169, -131.6); k.b.box(4.1, .95, .05, (a[0] + c[0]) / 2, y + .85, (a[1] + c[1]) / 2, '#e8e2d8', yaw); for (const p of [a, c]) k.box(p[0], p[1], .07, 1.5, .07, '#8d9599') }
+    plazaEdge(k, k.y(188, -139.6) + .1)
+    // 광장 북서쪽: 비탈에 묻히며 사라지는 긴 세 단
+    { const top = k.y(169, -125.6); k.tiers(167, -122.9, 14.6, 3, .42, .17, Math.atan2(-.759, .651), '#aeb0ae', .8, top - .5); }
     // 체육관 동쪽 들머리: 현수막 거는 쇠 문틀과 흰 난간
     { const a: Point = [272.7, -86], c: Point = [277.6, -78.9], y = Math.max(k.y(...a), k.y(...c)), at = (f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f], turn = -Math.atan2(c[1] - a[1], c[0] - a[0]), bar = (f: number, h: number, w: number, tall: number, tone = '#9a9d9b', thick = .07) => { const [x, z] = at(f); k.b.box(w, tall, thick, x, y + h, z, tone, turn) }
       for (const f of [0, .045, .955, 1]) bar(f, 2.4, .07, 5.2); for (let h = .4; h < 4.8; h += .45) for (const f of [.0225, .9775]) bar(f, h, .36, .04); for (const h of [4.5, 4.95]) bar(.5, h, 8.6, .06); for (let i = 0; i <= 12; i++) bar(i / 12, 4.72, .05, .45)
-      bar(.5, 2.75, 6, .7, '#2d76b4', .04); bar(.5, 1.9, 6, .9, '#eef0ee', .04); for (const p of [a, c]) k.solid(p[0], p[1], .4, .2, turn, y + 4.9, y - 1); k.fence([[288.4, -106], [284.6, -100.2], [276.6, -91.4], [273.2, -88]], 1.05, '#dfe2e0', .5); k.fence([[273.2, -88], [274.2, -86], [275.8, -83.4], [278, -81]], 1.05, '#dfe2e0', .5) }
+      for (const [art, up] of [['ipp', 3.3], ['academy', 2.36]] as const) k.banner(art, (a[0] + c[0]) / 2, (a[1] + c[1]) / 2, 6.3, .86, up, turn, { base: y, sag: .13, to: [at(.045), at(.955)], wrap: .06 }); for (const p of [a, c]) k.solid(p[0], p[1], .4, .2, turn, y + 4.9, y - 1); k.fence([[288.4, -106], [284.6, -100.2], [276.6, -91.4], [273.2, -88]], 1.05, '#dfe2e0', .5); k.fence([[273.2, -88], [274.2, -86], [275.8, -83.4], [278, -81]], 1.05, '#dfe2e0', .5) }
     // 주차장 들머리: 광장 바닥이 길 위로 이어지고 그 밑은 어둡다
     { const top = k.y(188, -139.6) + .1, front: Point[] = [[178.7, -143.3], [184, -147.4], [193.4, -148.4]], ring: Point[] = [...front, [195.6, -146], [191, -141.4], [180.8, -139.8]], back: Point[] = [[180.2, -142.2], [190.4, -144.2], [195.2, -146]], low = k.y(188, -147)
       const strip = (a: Point, c: Point, f: number, w: number, y: number, h: number, thick: number, tone: string, out = 0) => { const d = Math.hypot(c[0] - a[0], c[1] - a[1]), n: Point = [(c[1] - a[1]) / d, -(c[0] - a[0]) / d]; k.b.box(w, h, thick, a[0] + (c[0] - a[0]) * f + n[0] * out, y + h / 2, a[1] + (c[1] - a[1]) * f + n[1] * out, tone, -Math.atan2(c[1] - a[1], c[0] - a[0])); return d }
@@ -201,8 +204,13 @@ export const arts: Partial<Yard> = {
     k.wall([[272.4, -78], [278, -81.4]], .6, '#c9c8c0'); whiteHorse(k, 244.6, -98.7, .575 + Math.PI)
   },
 }
-/** 현수막 다섯 장을 건 쇠 틀 */
-export function rack(k: Kit, x: number, z: number, yaw: number) {
-  const y = k.y(x, z), n: Point = [Math.sin(yaw), Math.cos(yaw)], u: Point = [Math.cos(yaw), -Math.sin(yaw)]; for (const m of [-3.6, 3.6]) for (const d of [0, -.7]) k.b.box(.09, 5.6, .09, x + u[0] * m + n[0] * d, y + 2.8, z + u[1] * m + n[1] * d, '#c9cdcd', yaw); for (const h of [5.05, 5.6]) k.b.box(7.3, .08, .08, x, y + h, z, '#c9cdcd', yaw); for (const [i, tone] of ['#dcebf2', '#7fc0e2', '#2f86cf', '#cfe8df', '#eef1f1'].entries()) { k.b.box(6.9, .84, .05, x + n[0] * .08, y + 4.5 - i * .97, z + n[1] * .08, tone, yaw); k.b.box(4.6, .2, .02, x + n[0] * .12, y + 4.56 - i * .97, z + n[1] * .12, i === 2 ? '#f1f5f8' : '#38557c', yaw) } k.solid(x, z, 7.4, .4, yaw, y + 5.6, y - 1)
+/** 현수막 다섯 장을 건 쇠 틀: 양옆 사다리 기둥, 위에 세모 살 들보와 동그란 학교 표. 2025년 거리뷰 두 자리 */
+export function rack(k: Kit, x: number, z: number, yaw: number, arts: readonly ArtName[] = ['award', 'science', 'ipp', 'chip', 'academy']) {
+  const y = k.y(x, z), n: Point = [Math.sin(yaw), Math.cos(yaw)], u: Point = [Math.cos(yaw), -Math.sin(yaw)], steel = '#c9cdcd', at = (m: number, d = 0): Point => [x + u[0] * m + n[0] * d, z + u[1] * m + n[1] * d]
+  for (const m of [-3.6, 3.6]) { for (const d of [0, -.7]) { const [px, pz] = at(m, d); k.b.box(.07, 5.6, .07, px, y + 2.8, pz, steel, yaw) } for (let h = .6; h < 5.2; h += .8) { const [px, pz] = at(m, -.35); k.b.box(.04, .04, .64, px, y + h, pz, steel, yaw) } }
+  for (const h of [5.05, 5.6]) k.b.box(7.3, .07, .07, x, y + h, z, steel, yaw)
+  for (let i = 0; i < 10; i++) { const [px, pz] = at(-3.24 + i * .72); k.b.add(new THREE.BoxGeometry(Math.hypot(.72, .5), .035, .035).rotateZ(i % 2 ? -.607 : .607).rotateY(yaw).translate(px, y + 5.325, pz), steel) }
+  { const [px, pz] = at(0, .07); k.hung.push(badge('seal', px, y + 5.42, pz, .4, yaw)); k.b.add(new THREE.CylinderGeometry(.41, .41, .05, 24).rotateX(Math.PI / 2).rotateY(yaw).translate(px - n[0] * .03, y + 5.42, pz - n[1] * .03), steel) }
+  arts.forEach((art, i) => { const [px, pz] = at(0, .09); k.banner(art, px, pz, 6.6, .84, 4.98 - i * .955, yaw, { base: y, sag: .06, to: [at(-3.6), at(3.6)], wrap: .06 }) }); k.solid(x, z, 7.4, .4, yaw, y + 5.6, y - 1)
 }
 function disc(k: Kit, x: number, z: number) { const y = k.y(x, z), t = 1.4, s = Math.sin(t), c = Math.cos(t); k.b.add(new THREE.CylinderGeometry(.05, .05, 3.2, 6).translate(x, y + 1.6, z), '#a7adae'); k.b.add(new THREE.CylinderGeometry(.34, .34, .04, 22).rotateX(Math.PI / 2).rotateY(t).translate(x + s * .09, y + 2, z + c * .09), '#c8332c'); k.b.add(new THREE.CylinderGeometry(.27, .27, .06, 22).rotateX(Math.PI / 2).rotateY(t).translate(x + s * .09, y + 2, z + c * .09), '#f2f1ec'); k.sign('20', x + s * .14, z + c * .14, 2, .32, t, '#22282b'); for (const [r, d, tone] of [[.52, .04, '#c8332c'], [.4, .06, '#e8b92f']] as const) k.b.add(new THREE.CylinderGeometry(r, r, d, 3).rotateX(-Math.PI / 2).rotateY(t).translate(x + s * .09, y + 2.68, z + c * .09), tone); k.b.add(new THREE.CylinderGeometry(.13, .13, .08, 14, 1, false, 0, Math.PI).rotateX(-Math.PI / 2).rotateZ(Math.PI / 2).rotateY(t).translate(x + s * .09, y + 2.56, z + c * .09), '#22282b') }
