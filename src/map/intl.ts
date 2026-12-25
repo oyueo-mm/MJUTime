@@ -1,6 +1,7 @@
 import { adminLane } from './admin'
 import * as THREE from 'three'
 import type { Builder } from './builder'
+import { leaves } from './entry'
 import type { Point } from './campus'
 import { Sheets } from './library'
 import { slab } from './works'
@@ -29,12 +30,13 @@ export function intlEast(b: Builder, L: number, T: number, attic: number) {
   for (let s = 7; s < LONG; s += 8.4) put(s, s + .13, 3.7, attic - L, .28, .42, '#dcdedd')
   for (let y = third + 3.05; y + 1 < attic - L; y += 3.05) put(7, LONG, y - .5, y + .86, 0, .05, '#cdd1d3') // 층 사이 연한 잿빛 띠
   // 남동쪽 칸: 넓은 창 두 층, 움푹한 유리문
-  pane(1.1, 6, 5.5, 7.2, 5); put(PORCH[0], PORCH[1], FIRST, 4, .02, .06, '#39474a'); for (const s of [.8, 2.6, 3.6, 4.6, 6.3]) put(s, s + .09, FIRST, 4, .05, .12, '#b9bfbf'); put(.8, 6.4, 3.5, 3.58, .05, .12, '#b9bfbf'); put(2.7, 4.6, FIRST + .05, 3.5, .06, .09, '#8fa39b')
+  pane(1.1, 6, 5.5, 7.2, 5); put(PORCH[0], PORCH[1], FIRST, 4, .02, .06, '#39474a'); for (const s of [.8, 2.6, 3.6, 4.6, 6.3]) put(s, s + .09, FIRST, 4, .05, .12, '#b9bfbf'); put(.8, 6.4, 3.5, 3.58, .05, .12, '#b9bfbf'); leaves(b, at(3.62, .12), L + FIRST, Math.PI / 2 + .0352, { w: .95, h: 2 })
   put(.5, 6.9, 4.05, 4.85, 0, 2.1, '#8c9091'); put(6.4, 6.9, 0, 4.05, 0, 2.1, '#a3a7a7'); put(.5, 6.9, 4, 4.06, 0, 2.05, '#c9cbc9')
   // 정문: 짙은 유리와 하얀 기둥 둘, 길게 나온 차양
   put(DOOR[0], DOOR[1], FIRST, 4.05, .02, .08, '#7d9496'); for (const [s0, s1] of [[DOOR[0] + 1.3, DOOR[0] + 2.4], [51, 52.1], [DOOR[1] - 1.2, DOOR[1] - .1]]) put(s0, s1, FIRST + 1.45, 3.3, .08, .1, '#5c7274'); for (let s = DOOR[0]; s <= DOOR[1]; s += 1.175) put(s, s + .08, FIRST, 4.05, .07, .13, '#9aa4a5'); put(DOOR[0], DOOR[1], 3.35, 3.42, .07, .13, '#9aa4a5')
   for (const s of [50, 53.4]) put(s, s + .75, FIRST, 4.05, .1, .7, '#b7b4ac')
   for (const [s0, s1] of [[DOOR[0] + .1, 49.9], [50.85, 53.3], [54.25, DOOR[1] - .1]]) { put(s0, s1, FIRST + 1.05, FIRST + 1.4, .09, .12, '#5c7bb0'); put(s0, s1, FIRST + .55, FIRST + 1.05, .09, .115, '#7f9296') }
+  for (const s of [48.6, 52.1, 55]) leaves(b, at(s, .13), L + FIRST, Math.PI / 2 + .0352, { w: s > 54 ? .62 : .95, h: 1.84, note: s < 50 })
   put(DOOR[0] - .7, DOOR[1] + .7, 4.05, 4.85, 0, 2.75, '#7e8b8f'); for (let o = .2; o < 2.7; o += .22) put(DOOR[0] - .7, DOOR[1] + .7, 4.01, 4.05, o, o + .12, '#a09d96'); put(DOOR[0] - .75, DOOR[1] + .75, 4.3, 4.42, 0, 2.8, '#a9b6b8'); put(DOOR[0] - .75, DOOR[1] + .75, 4.74, 4.9, 0, 2.82, '#a9b6b8')
 }
 

@@ -9,6 +9,7 @@ import { annexGlass, DOOR, DOOR_YAW, GROUND_LINE, libraryGlass, POST } from './g
 import { glassy } from './glass'
 import { plate } from './plate'
 import { adminLane } from './admin'
+import { leaves } from './entry'
 import { crackle } from './paint'
 import { stones } from './stones'
 import { lamp } from './skin'
@@ -164,8 +165,8 @@ export function buildLibrary(_: Point[], ground: Ground) {
     annex.push(annexGlass([[-136.8, 247.3], [-136.8, 239]], y - 4.4, y)); s.band([[-141.5, 247.3], [-136.8, 247.3]], y - 4.4, y, 'milk'); s.band([[-136.8, 239], [-141.5, 239]], y - 5, y, 'cement'); s.band([[-141.5, 239], [-141.5, 247.3]], y - 5, y, 'slats'); b.volume(rect(-141.4, 239.1, -136.9, 247.2), y - 5, y - 4.4, '#8d887c')
     for (const [w, d, x, z] of [[.16, 8.6, -136.74, 243.15], [.16, 8.6, -141.56, 243.15], [4.9, .16, -139.15, 238.94], [4.9, .16, -139.15, 247.36]]) b.box(w, .26, d, x, y + .1, z, '#c8b18f'); for (const z of [239, 247.3]) b.box(.16, 4.4, .16, -136.76, y - 2.2, z, '#cbc5b4')
     b.volume(rect(-141.5, 239, -136.8, 247.3), y + .02, y + .1, '#c2cdc4'); for (let z = 240; z < 247; z += 1.04) b.box(4.7, .05, .06, -139.15, y + .12, z, '#8e978f'); for (let x = -140.6; x < -137; x += .94) b.box(.06, .05, 8.3, x, y + .12, 243.15, '#8e978f')
-    b.box(.1, 2.3, 1.7, -141.56, y - 2.1, 246.3, '#33434a'); for (const z of [245.45, 246.3, 247.15]) b.box(.06, 2.3, .07, -141.62, y - 2.1, z, '#c3cbcb')
-    const line: Point[] = [[-141.4, 247.4], [-141.4, 256.6], [-138.9, 256.6], [-138.9, 247.4]]; for (let i = 1; i < 4; i++) { const p = line[i - 1], q = line[i], g = [ground.at(...p), ground.at(...q)]; b.add(slab(p, q, .16, [g[0] - 1, g[1] - 1], [g[0] + .95, g[1] + .95]), '#d3cfc3'); b.add(slab(p, q, .22, [g[0] + .95, g[1] + .95], [g[0] + 1.02, g[1] + 1.02]), '#e4e1d7'); posts.push({ ring: rect(Math.min(p[0], q[0]) - .1, Math.min(p[1], q[1]) - .1, Math.max(p[0], q[0]) + .1, Math.max(p[1], q[1]) + .1), top: Math.max(...g) + 1, bottom: Math.min(...g) - 1 }) } }
+    b.box(.1, 2.3, 1.7, -141.56, y - 2.1, 246.3, '#33434a'); for (const z of [245.45, 246.3, 247.15]) b.box(.06, 2.3, .07, -141.62, y - 2.1, z, '#c3cbcb'); leaves(b, [-141.66, 246.3], ground.at(-142.4, 246.3), -Math.PI / 2, { w: .8, h: 2.1, note: false })
+    const line: Point[] = [[-141.4, 248.8], [-141.4, 256.6], [-138.9, 256.6], [-138.9, 247.4]]; for (let i = 1; i < 4; i++) { const p = line[i - 1], q = line[i], g = [ground.at(...p), ground.at(...q)]; b.add(slab(p, q, .16, [g[0] - 1, g[1] - 1], [g[0] + .95, g[1] + .95]), '#d3cfc3'); b.add(slab(p, q, .22, [g[0] + .95, g[1] + .95], [g[0] + 1.02, g[1] + 1.02]), '#e4e1d7'); posts.push({ ring: rect(Math.min(p[0], q[0]) - .1, Math.min(p[1], q[1]) - .1, Math.max(p[0], q[0]) + .1, Math.max(p[1], q[1]) + .1), top: Math.max(...g) + 1, bottom: Math.min(...g) - 1 }) } }
   // 지붕: 풀밭, 가운데 나무 마당과 가림살, 돌 띠, 방 두 개, 천창
   b.volume(inset(ring, .3), R - .3, R, '#7e8a5a'); ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]; b.add(slab(p, q, .2, [R, R], [D + 11.04, D + 11.04]), '#dfe6e1') })
   const lay = (x0: number, z0: number, x1: number, z1: number, tone: string, up = .08) => b.box(x1 - x0, up, z1 - z0, (x0 + x1) / 2, R + up / 2, (z0 + z1) / 2, tone)
@@ -265,7 +266,7 @@ export function humanMiddle(k: Kit) {
 
   // 국제관 서쪽 현관: 계단, 하얀 벽으로 감싼 경사로, 짙은 차양
   { const T = D + 1.2, x0 = -245.9, white = '#f0f1ee'; k.b.box(.12, 2.75, 3.1, x0 - .02, T + 1.38, 247.85, '#33464a'); for (const z of [246.3, 247.3, 248.4, 249.4]) k.b.box(.14, 2.75, .1, x0 - .06, T + 1.38, z, '#a9b3b4'); k.b.box(.14, .1, 3.1, x0 - .06, T + 2.1, 247.85, '#a9b3b4')
-    k.b.box(1.35, .3, 4.6, x0 - .62, T + 2.98, 247.2, '#565d62'); k.b.box(1.45, .08, 4.8, x0 - .62, T + 3.17, 247.2, '#7a8286'); for (const [o, u, w, t] of [[-1.2, 2.55, .07, .6], [-.62, 2.28, 1.2, .07]] as const) k.b.box(w, t, .07, x0 + o, T + u, 245, '#4b5256'); k.platform([[x0 + .1, 246], [x0 + .1, 249.4], [-246.8, 249.4], [-246.8, 247.7], [-248.7, 247.7], [-247.9, 246.4], [-246, 246]], T, 'stone', '#c9c5ba', 2.4)
+    leaves(k.b, [x0 - .14, 247.85], T, -Math.PI / 2, { w: .95, h: 2.05 }); k.b.box(1.35, .3, 4.6, x0 - .62, T + 2.98, 247.2, '#565d62'); k.b.box(1.45, .08, 4.8, x0 - .62, T + 3.17, 247.2, '#7a8286'); for (const [o, u, w, t] of [[-1.2, 2.55, .07, .6], [-.62, 2.28, 1.2, .07]] as const) k.b.box(w, t, .07, x0 + o, T + u, 245, '#4b5256'); k.platform([[x0 + .1, 246], [x0 + .1, 249.4], [-246.8, 249.4], [-246.8, 247.7], [-248.7, 247.7], [-247.9, 246.4], [-246, 246]], T, 'stone', '#c9c5ba', 2.4)
     for (let i = 0; i < 6; i++) { const y = T - .17 * (i + 1), x = -246.8 - .3 * (i + .5); k.b.box(.31, y - D + 1.6, 1.6, x, (y + D - 1.6) / 2, 248.6, i % 2 ? '#c4bfb2' : '#cfcabd'); k.deck(rect(x - .16, 247.8, x + .16, 249.4), () => y) }
     // 경사로는 바깥벽과 안벽 사이를 꽉 채운다. 벽 두 줄의 자리는 항공사진, 높이는 거리뷰
     const out: Point[] = [[-254.1, 244.1], [-248.7, 247.7]], back: Point[] = [[-253.3, 242.8], [-247.9, 246.4]], y0 = k.y(-254, 243.4)
