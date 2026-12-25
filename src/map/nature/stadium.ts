@@ -29,7 +29,7 @@ export const stadium: Partial<Yard> = {
   build: k => {
     const field = k.y(300, -215), booth = (i: number) => i === 14 || i === 15
     for (let i = 0; i < N; i++) {
-      const rim = Math.max(k.y(...spot(i, 1)), k.y(...spot(i + 1, 1))) - .15, h = (r: number) => field + .5 + Math.max(2, rim - field - .5) * r / (ROWS - 1), ring = [spot(i, 0), spot(i + 1, 0), spot(i + 1, 1), spot(i, 1)], a = spot(i + .5, 0), c = spot(i + .5, 1), d = Math.hypot(c[0] - a[0], c[1] - a[1])
+      const rim = Math.max(...[1, 1.07, 1.13].flatMap(t => [k.y(...spot(i, t)), k.y(...spot(i + 1, t))])) + .04, h = (r: number) => field + .5 + Math.max(2, rim - field - .5) * r / (ROWS - 1), ring = [spot(i, 0), spot(i + 1, 0), spot(i + 1, 1), spot(i, 1)], a = spot(i + .5, 0), c = spot(i + .5, 1), d = Math.hypot(c[0] - a[0], c[1] - a[1])
       for (let r = 0; r < ROWS; r++) {
         const t = (r + .5) / ROWS, p = spot(i, t), q = spot(i + 1, t), y = h(r); k.b.add(slab(p, q, d / ROWS + .03, [field - 1, field - 1], [y, y]), r % 2 ? '#b5a98f' : '#c2b79e')
         const color = tone(i); if (color && r && !booth(i)) { const f = (e: number) => spot(i + e, t + .15 / ROWS); k.b.add(slab(f(.06), f(.94), .42, [y, y], [y + .26, y + .26]), color) }
@@ -40,7 +40,7 @@ export const stadium: Partial<Yard> = {
     { const part = (r0: number, r1: number, y0: number, y1: number, tone: string, e0 = 14, e1 = 16) => { const a = spot(e0, (r0 + r1) / 2), c = spot(e1, (r0 + r1) / 2), u = spot(15, r0), v = spot(15, r1); k.b.add(slab(a, c, Math.hypot(v[0] - u[0], v[1] - u[1]), [field + y0, field + y0], [field + y1, field + y1]), tone) }
       part(.56, .96, 0, 8.4, '#ded7c4'); part(.55, .97, 8.4, 8.7, '#efe8cf'); part(.555, .56, 5.4, 7.6, '#5f868c', 14.2, 15.8); for (let r = 0; r < 4; r++) part(.32 + r * .06, .38 + r * .06, 0, 3.4 + r * .4, r % 2 ? '#a9704a' : '#b98258'); part(.02, .36, 7.2, 7.5, '#3f82b8'); for (const o of [14.1, 15, 15.9]) for (const t of [.06, .33]) { const [x, z] = spot(o, t); k.b.box(.2, 7.2, .2, x, field + 3.6, z, '#d5d8d6') } }
     // 보도와 관중석 사이 철망, 나무 밑 돌 의자
-    { const mesh = Array.from({ length: 16 }, (_, i) => spot(i * 2, 1.05)); k.fence(mesh, 2.3, '#aab2b4', 2.6); net(k, [mesh], 2.2, '#b4bcbe', .26) }
+    { const mesh = Array.from({ length: 16 }, (_, i) => spot(i * 2, 1.08)); k.fence(mesh, 2.3, '#aab2b4', 2.6); net(k, [mesh], 2.2, '#b4bcbe', .26) }
     for (const f of [.3, .36, .42, .56, .62]) { const [x, z] = walk(PATH, f), [u, v] = walk(PATH, f + .01); k.box(x + .5, z - .3, 1.8, .45, .5, '#cfccc3', -Math.atan2(v - z, u - x), 0, true) }
     // 조명탑. 서쪽 둘은 항공사진 자리, 동쪽 둘은 짐작
     for (const [x, z] of [[284.6, -218.6], [331.6, -150.6], [361.6, -276.4], [407.6, -204]] as Point[]) { const y = k.y(x, z); k.pole(x, z, 17); for (const h of [15.4, 16.4]) for (let i = -1; i < 2; i++) k.b.box(.8, .6, .4, x + i * .82, y + h, z + i * 1.15, '#eef0ee', -.955); k.box(x, z, 3.4, .12, .9, '#8b9496', -.955, 14.8); k.solid(x, z, .4, .4, 0, y + 6, y) }
