@@ -14,9 +14,9 @@ import type { Kit } from './yards'
 export const TERRACE: Point = [-250, 254]
 export const terrace = (y: (x: number, z: number) => number) => y(...TERRACE) + .04
 
-export type Look = 'cedar' | 'milk' | 'front' | 'granite' | 'channel' | 'curtain' | 'slats' | 'louvre' | 'rubble' | 'ashlar' | 'field'
+export type Look = 'cedar' | 'milk' | 'front' | 'granite' | 'channel' | 'curtain' | 'slats' | 'louvre' | 'rubble' | 'ashlar' | 'field' | 'brick' | 'block' | 'mud'
 /** 벽지 한 장이 덮는 너비와 높이(m) */
-const SIZE: Record<Look, [number, number]> = { front: [5.2, 6.8], granite: [6, 3], channel: [2.4, 4.4], curtain: [2.6, 3.6], slats: [1.6, 3], louvre: [2, .9], rubble: [2.4, 2.4], ashlar: [3, 3], field: [5, 5], cedar: [1.6, 3], milk: [2.4, 5] }
+const SIZE: Record<Look, [number, number]> = { front: [5.2, 6.8], granite: [6, 3], channel: [2.4, 4.4], curtain: [2.6, 3.6], slats: [1.6, 3], louvre: [2, .9], rubble: [2.4, 2.4], ashlar: [3, 3], field: [5, 5], cedar: [1.6, 3], milk: [2.4, 5], brick: [1.2, 1.2], block: [1.4, 1.2], mud: [3, 1.5] }
 const papers = new Map<Look, THREE.MeshStandardMaterial>()
 function paper(look: Look) {
   const known = papers.get(look); if (known) return known
@@ -41,6 +41,12 @@ function paper(look: Look) {
       for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const q = spots[(J + dj + K) % K * K + (I + di + K) % K], dx = x - q[0] - Math.floor((I + di) / K) * N, dy = (y - q[1] - Math.floor((J + dj) / K) * N) * 1.25, d = Math.hypot(dx, dy); if (d < a) { e = a; a = d; near = q } else if (d < e) e = d }
       const gap = e - a, v = gap < 2.6 ? 40 : (72 + near[2] * 48) * (gap < 8 ? .8 : 1) * (.93 + r() * .14), moss = near[3] > .8 ? .95 : 1, i = (y * N + x) * 4; shot.data[i] = v * 1.02 * moss; shot.data[i + 1] = v; shot.data[i + 2] = v * .95 * moss; shot.data[i + 3] = 255 }
     p.putImageData(shot, 0, 0) }
+  else if (look === 'brick' || look === 'block') { // 흰 줄눈이 굵은 담: 납작한 검은 벽돌, 네모난 회색 돌
+    const [rows, cols, gx, gy] = look === 'brick' ? [10, 4, 9, 8] : [5, 4, 10, 10]; box(0, 0, n, n, look === 'brick' ? '#cfc8ba' : '#d3cfc4')
+    for (let j = 0; j < rows; j++) for (let i = -1; i < cols; i++) { const w = n / cols, h = n / rows, x = (i + (j % 2) / 2) * w, v = r(), tone = look === 'brick' ? `hsl(18 9% ${26 + v * 9}%)` : `hsl(35 4% ${56 + v * 11}%)`; box(x + gx / 2, j * h + gy / 2, w - gx, h - gy, tone); if (look === 'block') for (let q = 0; q < 14; q++) box(x + gx / 2 + r() * (w - gx - 6), j * h + gy / 2 + r() * (h - gy - 4), 6, 3, r() > .5 ? 'rgba(255,255,250,.14)' : 'rgba(30,28,26,.16)') } }
+  else if (look === 'mud') { // 황토 담, 아래쪽은 막돌
+    box(0, 0, n, n, '#bf9459'); for (let i = 0; i < 500; i++) box(r() * n, r() * n, 4 + r() * 26, 2 + r() * 8, r() > .5 ? 'rgba(236,205,150,.12)' : 'rgba(110,76,40,.1)')
+    p.drawImage(crackle(['#a39c89', '#8f8876', '#b0a894', '#99917d'], '#6d5a3e', 9, 5), 0, n * .62, n, n * .38) }
   else if (look === 'rubble') p.drawImage(crackle(['#a89a82', '#978870', '#b5a78e', '#897d6a', '#a39786', '#9c8b72'], '#4b453b', 8, 5), 0, 0, n, n) // 모난 막돌, 짙은 줄눈
   else { box(0, 0, n, n, '#b9b2a2')
     for (let j = 0; j < 8; j++) for (let i = 0; i < 5; i++) { const w = n / 5, h = n / 8, tall = (i + j) % 3 === 0; box(i * w + 2, j * h + 2, w - 4 - (tall ? w * .35 : 0), h - 4, `hsl(40 ${12 + r() * 6}% ${74 + r() * 9}%)`); if (tall) box(i * w + w * .67, j * h + 2, w * .3, h - 4, `hsl(38 12% ${70 + r() * 9}%)`) } }
