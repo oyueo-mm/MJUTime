@@ -32,6 +32,8 @@ export type Lift = { ring: Point[]; lift: (x: number, z: number) => number }
 export const PLAZA: Point = [-252.2, 293.8]
 /** 도서관 앞 계단 참에서 이어지는 쉼 자리. foot 땅에서 up만큼 위, 계단 참과 같은 높이 */
 export const TERRACE_SEAT: { ring: Point[]; foot: Point; up: number } = { foot: [-231, 262], up: 3.36, ring: [[-243.1, 264.3], [-240.3, 264.45], [-239.1, 266.2], [-238.7, 270], [-239.3, 273.6], [-240.7, 276.4], [-242.8, 276.2], [-243.35, 270]] }
+/** 쉼 자리 난간 아래에 한 단 낮게 놓인 긴 의자 자리. 위치는 사용자의 기억, 높이와 폭은 어림. 땅을 오려 내려면 볼록해야 한다 */
+export const TERRACE_STEP: { ring: Point[]; up: number } = { up: 2.5, ring: [[-239.5, 265.1], [-236.7, 265.1], [-236.2, 269], [-236.5, 272.4], [-237.1, 274.2], [-239, 274]] }
 /** 학생회관 북쪽 담 안쪽의 꺼진 자리와 그 바닥 높이(1층 바닥 3.11). 2025년 거리뷰에서 벽과 관이 길보다 아래로 이어지고, 바닥은 안 보여 어림 */
 export const SUNKEN: { ring: Point[]; up: number } = { up: 3, ring: [[-255.1, 254.2], [-255.1, 251.6], [-255.9, 250.7], [-257.4, 250.5], [-281, 250.7], [-284.4, 251.4], [-286.8, 252.7], [-288.1, 254.7], [-288.6, 257.4], [-288.7, 259.3], [-285.2, 259.3], [-256.2, 254.8]] }
 /** 미래관 서쪽 찻길: 가운데 자리, 동북쪽으로 난 방향, 높이 */
@@ -201,6 +203,6 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
       }
     }
   }
-  if (campus === 'human') ground.pits.push({ ring: SUNKEN.ring, y: ground.at(...PLAZA) - .1 + SUNKEN.up }, { ring: TERRACE_SEAT.ring, y: ground.at(...TERRACE_SEAT.foot) + TERRACE_SEAT.up - .04 })
+  if (campus === 'human') ground.pits.push({ ring: SUNKEN.ring, y: ground.at(...PLAZA) - .1 + SUNKEN.up }, { ring: TERRACE_SEAT.ring, y: ground.at(...TERRACE_SEAT.foot) + TERRACE_SEAT.up - .04 }, { ring: TERRACE_STEP.ring, y: ground.at(...TERRACE_SEAT.foot) + TERRACE_STEP.up - .04 })
   return { blocks, decks, build: () => { const meshes = b.finish((x, z) => ground.at(x, z)); if (fronts.length) meshes.push(formwork(fronts)); meshes.forEach(m => { m.castShadow = m.receiveShadow = true }); return meshes } }
 }

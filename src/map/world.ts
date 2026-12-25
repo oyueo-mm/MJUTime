@@ -111,8 +111,8 @@ export function buildWorld(campus: CampusId, data: MapData, light: boolean): Wor
     // 꺼진 자리에 걸친 면은 그 모양대로 오려 따로 담는다
     const spare: number[] = [], pits = ground.pits.map(p => ({ ...p, box: boxOf(p.ring) }))
     for (const [key, cell] of cells) cells.set(key, cell.filter(t => { if (!pits.length) return true
-      const tri = [0, 1, 2].map((c): Point => { const k = index[t + c]; return ground.point(k % n, Math.floor(k / n)) }), xs = tri.map(p => p[0]), zs = tri.map(p => p[1]), pit = pits.find(({ box }) => Math.max(...xs) > box[0] && Math.min(...xs) < box[2] && Math.max(...zs) > box[1] && Math.min(...zs) < box[3]); if (!pit) return true
-      const parts = outside(tri, pit.ring); if (parts.length === 1 && parts[0].length === 3 && Math.abs(Math.abs(area(parts[0])) - Math.abs(area(tri))) < 1e-3) return true
+      const tri = [0, 1, 2].map((c): Point => { const k = index[t + c]; return ground.point(k % n, Math.floor(k / n)) }), xs = tri.map(p => p[0]), zs = tri.map(p => p[1]), near = pits.filter(({ box }) => Math.max(...xs) > box[0] && Math.min(...xs) < box[2] && Math.max(...zs) > box[1] && Math.min(...zs) < box[3]); if (!near.length) return true
+      const parts = near.reduce<Point[][]>((list, pit) => list.flatMap(part => outside(part, pit.ring)), [tri]); if (parts.length === 1 && parts[0].length === 3 && Math.abs(Math.abs(area(parts[0])) - Math.abs(area(tri))) < 1e-3) return true
       const [a, b, c] = tri, whole = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]), put = ([x, z]: Point) => { const v = ((b[0] - a[0]) * (z - a[1]) - (x - a[0]) * (b[1] - a[1])) / whole, u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (z - a[1])) / whole, of = (list: Float32Array, o = 0, w = 1) => [1 - u - v, u, v].reduce((sum, f, i) => sum + f * list[index[t + i] * w + o], 0); spare.push(x, of(h), z, (x - data.box[0]) / span, (z - data.box[1]) / span, of(slopes, 0, 3), of(slopes, 1, 3), of(slopes, 2, 3)) }
       for (const part of parts) for (let i = 2; i < part.length; i++) { put(part[0]); put(part[i - 1]); put(part[i]) }
       return false }))
