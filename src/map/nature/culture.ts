@@ -59,6 +59,7 @@ export const cultureYard: Partial<Yard> = {
     { // 체육관 남쪽 모서리 마당에서 체육관 1층으로 내려가는 좁은 바깥 계단. 처마 밑이라 아래쪽은 어림
       const base = k.y(240, -50), top = base + 3.52, d: Point = [.416, .909], T: Point = [325.6, -32.85], B: Point = [T[0] - d[0] * 6, T[1] - d[1] * 6], off = (p: Point, s: number): Point => [p[0] + d[1] * s, p[1] - d[0] * s], tone = '#cfcdc2', pale = '#dcdbc8'
       k.tiers(...B, 1.45, 20, .3, 3.5 / 20, Math.atan2(-d[0], -d[1]), tone, .1, base); k.platform([[323.9, -38.7], [322.6, -41.6], [319, -41.6], [320, -38], [322.3, -37.7]], base, 'stone', pale, 13)
+      { const low = k.y(319.9, -44.4), n = Math.ceil((base - low) / .17); k.tiers(319.9, -41.6 - n * .28, 2.9, n, .28, (base - low) / n, Math.PI, tone, .1, low) } // 안마당에서 다시 올라오는 계단. 어림
       k.b.volume([off(B, .7), off(T, .7), off(T, -.7), off(B, -.7)], base - 13, base - 1, pale); k.lean(off(B, -.8), off(T, -.8), .16, base + .95, top + .8, pale, undefined, { from: base - 1.2 })
       k.b.box(1.1, 2.1, .16, 319.75, base + 1.05, -40.5, '#3a4347', -Math.atan2(-.823, -.568)) }
     for (let i = 0; i < 5; i++) { const [x, z] = at(-14.2, 1.2 + i * 1.35); k.box(x, z, 1.1, 1.7, 1, '#d9dbd6', FACE.yaw, 0, true); const [u, v] = at(-14.75, 1.2 + i * 1.35); k.box(u, v, .06, 1.3, .8, '#4b5358', FACE.yaw, .2) }
