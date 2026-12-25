@@ -200,7 +200,7 @@ SIZE=1.362      # 의자 높이 0.47m, 너비 1.4m에 맞춘 크기. 사진 다�
 def trunk():
     v,t,n=mesh(body(),1.,.8); m=v[t].mean(1); lo,hi=np.array([-.1,.40,-.17]),np.array([.2,.68,.17]); q=((m>lo)&(m<hi)).all(1); r=((m>lo+.006)&(m<hi-.006)).all(1)
     return [thin(v,t[~r],n,22000),thin(v,t[q],n,12000)]                                     # 깃 둘레만 촘촘하게, 6mm 겹친다
-HEAD=dict(at=(.004,.7475,0),scale=.962,nod=.025)      # 정면 사진의 렌즈로 푼 머리의 자리(두 눈 사이), 크기, 숙인 각
+HEAD=dict(at=(.004,.7465,0),scale=.965,nod=.015)      # 정면 사진의 렌즈로 푼 머리의 자리(두 눈 사이), 크기, 숙인 각
 def skull():
     """statue_head의 머리를 목깃 위에 얹는다. 이목구비 쪽을 더 촘촘하게 솎는다"""
     import statue_head as sh
