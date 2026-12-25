@@ -28,7 +28,7 @@ ${MIRROR}
 vec4 kLayer(float i,vec2 q,vec2 gx,vec2 gy){vec2 uv=vec2(vDen.x+q.x*kMetre.x,vDen.y-(i*vDen.w+vDen.w-q.y)*kMetre.y);return textureGrad(map,uv,gx,gy);}
 bool kIn(vec2 q){return q.x>0.&&q.x<vDen.z&&q.y>.02&&q.y<vDen.w-.02;}
 vec3 kInside(){
- float far=max(vRay.z,.05);vec2 m=vRay.xy/far,p=vSpot,gx=dFdx(p)*kMetre,gy=dFdy(p)*kMetre,q;vec4 c;
+ float far=max(vRay.z,.05);vec2 m=vRay.xy/far,p=vSpot,gx=dFdx(p)*kMetre,gy=dFdy(p)*kMetre,q=vec2(0.);vec4 c=vec4(0.);
  q=p+m*vDeep.z;if(kIn(q)){float g=1.+vDeep.z/far;c=kLayer(2.,q,gx*g,gy*g);if(c.a>.5)return c.rgb*.95;}
  q=p+m*vDeep.y;if(kIn(q)){float g=1.+vDeep.y/far;c=kLayer(1.,q,gx*g,gy*g);if(c.a>.5)return c.rgb*.86;}
  float tx=m.x>0.?(vDen.z-p.x)/m.x:p.x/max(-m.x,1e-4),ty=m.y>0.?(vDen.w-p.y)/m.y:p.y/max(-m.y,1e-4),t=min(vDeep.x,min(tx,ty)),dim=mix(1.,.72,t/vDeep.x),g=1.+t/far;q=p+m*t;
