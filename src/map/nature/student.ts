@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { weep } from './weep'
+import { curb } from './curb'
 import type { Point } from '../campus'
 import { edgeDistance } from '../geo'
 import type { Kit, Yard } from '../yards'
@@ -35,7 +36,7 @@ export const student: Partial<Yard> = {
     { ring: [[-10, -190], [-4, -188.6], [0, -185], [6, -176], [8, -167], [5, -165], [-9, -188]], look: 'stone' },
     { ring: [at(-20, -12), at(98, -12), at(98, -10), at(-20, -10)], look: 'shade' },
     { ring: [[29.6, -180.2], [40.2, -184.4], [54, -195.4], [67, -207], [80, -203], at(98, -10), at(44, -10), [36, -176]], look: 'shade' },
-    { ring: band(-22, 42, -10.6, -7), look: 'tan' }, { ring: band(52, 97, -12.6, -7), look: 'tan' }, { ring: band(2, 43, 7, 10.2), look: 'tan' }, { ring: band(57, 101, 7, 9.6), look: 'tan' },
+    { ring: band(-22, 42, -10.6, -7), look: 'brick' }, { ring: band(52, 97, -12.6, -7), look: 'brick' }, { ring: band(2, 43, 7, 10.2), look: 'brick' }, { ring: band(57, 101, 7, 9.6), look: 'brick' },
     // 앞길과 삼거리, 주차 마당, 뒷길
     { ring: [at(-22, -7.8), at(43, -7.8), at(52, -7.3), at(100, -7), [92, -190], at(100, 7.3), at(58, 7), at(42, 7.8), at(4, 7.9), [-.6, -127], [-14, -116.4], [-22, -111.6], [-33, -108], [-40, -99], [-60, -99], [-70, -110], [-70, -119.4], [-54, -119.4], [-44, -119.6], [-36.4, -124.8], [-33, -132], [-27.4, -136]], look: 'asphalt' },
     { ring: LOT, look: 'asphalt' },
@@ -63,6 +64,7 @@ export const student: Partial<Yard> = {
   ],
   words: [], clear: [[[-36, -150], [-32, -192], [-22, -212], [36, -242], [50, -240], [70, -214], [86, -206], [104, -196], [60, -156], [40, -150], [-2, -126], [-40, -96], [-72, -96], [-72, -122], [-40, -124]]],
   trees: [
+    [63.2, -182, 15, .8],
     // 18동 모퉁이 소나무와 다듬은 향나무
     [-46.4, -123.7, 6, .75], [-41.8, -126.9, 6, .72], [-37.6, -129.8, 6, .8], [-49.4, -123.4, 5, .8], [-40.8, -129.6, 5, .85], [-38, -134.4, 3, 1.1], ...row([-41.4, -134], [-48.6, -146.4], 7, 5, .8),
     ...[-3, 1.4, 5, 9.6, 13, 17, 20, 27, 33].map((s, i) => round(s, .56 + i * 7 % 5 * .15)), ...[58, 62.4, 65, 70, 74.6, 77, 82, 88, 92.6].map((s, i) => round(s, .56 + i % 3 * .1)), [...at(23.6, 0), 1, .8], [...at(11.4, 0), 11, .85], [...at(86, 0), 8, 1.02],
@@ -104,8 +106,13 @@ export const student: Partial<Yard> = {
       for (const o of [.2, 3.5]) { const [x, z] = p(long / 2 - 1.5, o); k.b.box(long, .1, .1, x, eave, z, '#c8ced2', yaw) } for (let m = -1.4; m < long - 1; m += 2.55) { const [x, z] = p(m, 3.5), g = k.y(x, z); k.b.box(.1, eave - g + .1, .1, x, (eave + g) / 2, z, '#c8ced2', yaw); k.solid(x, z, .2, .2, yaw, eave, g - 1) }
       const s = new Sheets(), { stone } = masonry(k, s), a = p(43.8, -.2), c = p(43.8, 5); stone([a, c], ([x]) => k.y(...p(45.6, 0)) + .25 - (a[0] - x) * .18, ([x, z]) => k.y(x - 1, z - 1.6) - .8, .5, 'field'); k.out.push(...s.finish()) }
     const cyl = (x: number, z: number, r: number, h: number, from: number, tone: string, top = r) => k.b.add(new THREE.CylinderGeometry(top, r, h, 16).translate(x, from + h / 2, z), tone)
-    // 네모갓 등과 깃발
-    for (const s of [-4.6, 35.6, 57.4, 79, 96]) { const [x, z] = at(s, 0), y = k.y(x, z); cyl(x, z, .09, 4.4, y, '#2a2c2e', .06); cyl(x, z, .2, .4, y, '#2a2c2e'); cyl(x, z, .17, .4, y + 4.4, '#efe9d6', .3); cyl(x, z, .42, .3, y + 4.8, '#26282a', .08); k.flags(x, z, .56); k.solid(x, z, .3, .3, 0, y + 5, y - 1) }
+    // 명원 둘레와 맞은편, 가운데 띠의 돌 턱
+    curb(k, [[51.4, -163.6], at(58, 7), at(98, 7.3)], [[52, -163.4], at(60, 7), at(97, 7.3)]); curb(k, [at(4, 7.9), at(40, 7.8)], [at(40, 7.8)]); curb(k, [at(-20, -7.8), at(36, -7.8)], [at(36, -7.8)]); curb(k, [at(54, -7.3), at(97, -7)], [at(55, -7.3), at(96, -7)]); { const m = bed(56, 97); curb(k, [...m, m[0]], []) }
+    // 흰 기둥 등과 깃발
+    for (const s of [-4.6, 35.6, 57.4, 79, 96]) { const [x, z] = at(s, 0), y = k.y(x, z)
+      if (x < 60) { cyl(x, z, .09, 4.4, y, '#2a2c2e', .06); cyl(x, z, .2, .4, y, '#2a2c2e'); cyl(x, z, .17, .4, y + 4.4, '#efe9d6', .3); cyl(x, z, .42, .3, y + 4.8, '#26282a', .08) } // 서쪽은 네모갓 검은 등
+      else { cyl(x, z, .1, 5.2, y, '#dfe2e1', .07); cyl(x, z, .2, .08, y, '#aeb2b1'); cyl(x, z, .15, .5, y + 5.2, '#f3f2ec'); cyl(x, z, .16, .1, y + 5.7, '#55595b') }
+      k.flags(x, z, .56); k.solid(x, z, .3, .3, 0, y + 5, y - 1) }
     // 쉼터 안쪽 돌담: 앞길 쪽 비탈을 받친다
     { const a: Point = [6.4, -167.4], c: Point = [30.6, -180.6], n = 12, p = (f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f], top = (f: number) => k.y(...p(f)) + 1.9 - f * 1.1; for (let i = 0; i < n; i++) { const q = p(i / n), e = p((i + 1) / n); k.lean(q, e, .5, top(i / n), top((i + 1) / n), i % 2 ? '#6f6a62' : '#777168', undefined, { cap: '#8d877c' }); const len = Math.hypot(e[0] - q[0], e[1] - q[1]), yaw = -Math.atan2(e[1] - q[1], e[0] - q[0]); for (let h = 0; h < 3; h++) for (let j = 0; j < 3; j++) { const f = (j + .3 + h % 2 * .4) / 3.4, x = q[0] + (e[0] - q[0]) * f, z = q[1] + (e[1] - q[1]) * f, y = k.y(x, z) + .25 + h * .45; if (y < top(i / n) - .2) k.b.box(len / 3.6, .36, .1, x - Math.sin(yaw) * .27, y, z - Math.cos(yaw) * .27, ['#5f5b54', '#87817a', '#746e66'][(i + h + j) % 3], yaw) } } }
     k.wall([[6.4, -167.4], [2.6, -173]], .6, '#777168', { cap: '#8d877c' })
