@@ -6,6 +6,7 @@ import type { Point } from './campus'
 import { inRing, type Ground } from './geo'
 import { plate } from './plate'
 import { adminLane } from './admin'
+import { crackle } from './paint'
 import { slab } from './works'
 import type { Kit } from './yards'
 
@@ -38,8 +39,9 @@ function paper(look: Look) {
       for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const q = spots[(J + dj + K) % K * K + (I + di + K) % K], dx = x - q[0] - Math.floor((I + di) / K) * N, dy = (y - q[1] - Math.floor((J + dj) / K) * N) * 1.25, d = Math.hypot(dx, dy); if (d < a) { e = a; a = d; near = q } else if (d < e) e = d }
       const gap = e - a, v = gap < 2.6 ? 40 : (72 + near[2] * 48) * (gap < 8 ? .8 : 1) * (.93 + r() * .14), moss = near[3] > .8 ? .95 : 1, i = (y * N + x) * 4; shot.data[i] = v * 1.02 * moss; shot.data[i + 1] = v; shot.data[i + 2] = v * .95 * moss; shot.data[i + 3] = 255 }
     p.putImageData(shot, 0, 0) }
-  else { const rough = look === 'rubble'; box(0, 0, n, n, rough ? '#c9bea8' : '#b9b2a2'); if (rough) for (let j = -1; j < 9; j++) for (let i = -1; i < 5; i++) { const x = (i + (j % 2 ? .5 : 0)) * n / 4, y = j * n / 8, tone = `hsl(${32 + r() * 8} ${10 + r() * 8}% ${50 + r() * 16}%)`; p.fillStyle = tone; p.beginPath(); p.moveTo(x + n / 8, y + 4); p.lineTo(x + n / 4 - 4, y + n / 8); p.lineTo(x + n / 8, y + n / 4 - 4); p.lineTo(x + 4, y + n / 8); p.closePath(); p.fill() }
-    else for (let j = 0; j < 8; j++) for (let i = 0; i < 5; i++) { const w = n / 5, h = n / 8, tall = (i + j) % 3 === 0; box(i * w + 2, j * h + 2, w - 4 - (tall ? w * .35 : 0), h - 4, `hsl(40 ${12 + r() * 6}% ${74 + r() * 9}%)`); if (tall) box(i * w + w * .67, j * h + 2, w * .3, h - 4, `hsl(38 12% ${70 + r() * 9}%)`) } }
+  else if (look === 'rubble') p.drawImage(crackle(['#a89a82', '#978870', '#b5a78e', '#897d6a', '#a39786', '#9c8b72'], '#4b453b', 8, 5), 0, 0, n, n) // 모난 막돌, 짙은 줄눈
+  else { box(0, 0, n, n, '#b9b2a2')
+    for (let j = 0; j < 8; j++) for (let i = 0; i < 5; i++) { const w = n / 5, h = n / 8, tall = (i + j) % 3 === 0; box(i * w + 2, j * h + 2, w - 4 - (tall ? w * .35 : 0), h - 4, `hsl(40 ${12 + r() * 6}% ${74 + r() * 9}%)`); if (tall) box(i * w + w * .67, j * h + 2, w * .3, h - 4, `hsl(38 12% ${70 + r() * 9}%)`) } }
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12
   const m = new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, roughness: look === 'channel' ? .42 : look === 'curtain' || look === 'front' ? .22 : .95, metalness: look === 'curtain' ? .25 : 0 }); papers.set(look, m); return m
 }
@@ -112,7 +114,6 @@ export function buildLibrary(_: Point[], ground: Ground) {
   for (const [x0, z0, x1, z1] of [[-214, 209, -205.4, 217.8], [-166.4, 206.8, -157.4, 216.6]]) { b.volume(rect(x0, z0, x1, z1), R, R + 3.4, '#cfc9ba'); b.volume(rect(x0 + .4, z0 + .4, x1 - .4, z1 - .4), R + 3.4, R + 3.45, '#a89f8f') }
   lay(-167, 191.6, -153, 206, '#8f8a80'); for (let z = 193; z < 198; z += 2) for (let x = -172; x < -154; x += 2.4) b.box(2, 1.3, .9, x, R + .7, z, '#d7dad8'); for (let x = -159; x < -151.4; x += 2) for (let z = 200; z < 212; z += 2.2) if (x > -156.6 || z < 206) b.box(.9, 1.3, 1.8, x, R + .7, z, '#d7dad8')
   const sky: Point[] = [[-192.6, 221.4], [-190.6, 220.4], [-175, 220.4], [-172.4, 224], [-173.2, 228.4], [-172, 231.4], [-173.6, 237.6], [-190.4, 238], [-193, 228]]; b.volume(sky, R, R + 1, '#dedbd0'); b.volume(inset(sky, .6), R + 1, R + 1.5, '#8fb8b8'); for (let x = -190; x < -174; x += 2.1) b.box(.1, .1, 16, x, R + 1.55, 229.2, '#d9e3e0'); for (let z = 222; z < 238; z += 2.1) b.box(18, .1, .1, -182.4, R + 1.55, z, '#d9e3e0')
-  for (const [x, z, r] of [[-195, 224, 1.2], [-195.4, 230, 1], [-194.6, 236, 1.3], [-170, 226, 1.1], [-170.2, 234, 1]]) b.add(new THREE.IcosahedronGeometry(r, 1).scale(1, .7, 1.3).translate(x, R + .5, z), '#5f7a45')
   const solid = curve(EDGE, 60), solids: Solid[] = [...posts, { ring: solid.map(p => under(p) ? deep(p) : south(p)), top: D - 1.7 }, { ring: solid, top: R + .6, bottom: D - 1.7 }, { ring: rect(-148, 239, -139, 257), top: D - 2.9 }]
   return { meshes: [...b.finish(), ...s.finish()] as THREE.Object3D[], base: ground.at(-198, 256), top: D + 13, roof: R, decks: [] as Deck[], solids, ring: solid }
 }
@@ -133,7 +134,7 @@ export function humanMiddle(k: Kit) {
   for (const line of [bridge, front, back]) { s.band(line.map(([x, z]): Point => [x, z + (line === back ? -.12 : .12)]), D - 1.05, D + .62, 'louvre'); for (let i = 1; i < line.length; i++) k.b.add(slab(line[i - 1], line[i], .22, [D - 1, D - 1], [D + .6, D + .6]), LOUVRE) }
   k.b.add(slab(...rust as [Point, Point], .2, [D - 1.7, D - 1.7], [D + 1.45, D + 1.45]), RUST); s.band(rust.map(([x, z]): Point => [x, z + .13]), D - 1.7, D + 1.5, 'slats'); s.band(rust.map(([x, z]): Point => [x, z - .13]), D, D + 1.5, 'slats')
   rail([[-248.4, S], [-238.6, S]], D + .6, .75); rail(front, D + .6, .6); rail([[-248.6, 251.4], [-212.3, 251]], D + .6, .6); thin([[-248.4, S], [-196, S]], D + 1.4, D - 1); thin(back, D + 1.4, D - 1)
-  for (const [x0, x1] of [[-238.2, -230.4], [-223.4, -216.2]]) { k.b.box(x1 - x0, .75, 1.3, (x0 + x1) / 2, D + .37, S - .85, RUST); k.b.box(x1 - x0 - .2, .1, 1.1, (x0 + x1) / 2, D + .74, S - .85, '#59482f'); for (let x = x0 + .6; x < x1 - .3; x += .8) k.ball(x, D + 1.1, S - .85, .55, 1, .85, 1, x, x % 1 > .5 ? '#6f8a35' : '#5d7a30'); k.blocks.push({ ring: rect(x0, S - 1.5, x1, S - .2), top: D + 1.4, bottom: D - 1 }) }
+  for (const [x0, x1] of [[-238.2, -230.4], [-223.4, -216.2]]) { k.b.box(x1 - x0, .75, 1.3, (x0 + x1) / 2, D + .37, S - .85, RUST); k.b.box(x1 - x0 - .2, .1, 1.1, (x0 + x1) / 2, D + .74, S - .85, '#59482f'); for (let x = x0 + .6; x < x1 - .3; x += .8) k.grow(x, D + .74, S - .85, 4, .5); k.blocks.push({ ring: rect(x0, S - 1.5, x1, S - .2), top: D + 1.4, bottom: D - 1 }) }
   for (const x of [-228.6, -226]) { k.b.box(2, .08, .55, x, D + .45, 254.6, '#7a4a35'); for (const u of [-.8, .8]) k.b.box(.08, .45, .5, x + u, D + .22, 254.6, '#3a3d40') } for (const x of [-213.4, -210.6, -207.8, -205]) { k.b.box(2.1, .08, .55, x, D + .45, 255.6, '#5d3a30'); k.b.box(2.1, .5, .06, x, D + .75, 255.95, '#5d3a30') }
   for (const [x, z] of [[-236.4, 254.4], [-226, 254.2], [-212.6, 254.6], [-204, 254.6], [-212.9, 241], [-212.8, 229]]) column(x, z, D - .95); for (const [x, z] of [[-227.6, 255.6], [-226, 256], [-224.6, 255.2]]) { k.b.add(new THREE.CylinderGeometry(.42, .36, .75, 14).translate(x, k.y(x, z) + .37, z), '#c9c5b9') }
   // 다리와 마당 밑면: 짙은 판에 네모 살
@@ -143,7 +144,8 @@ export function humanMiddle(k: Kit) {
   const ribbon = curve([[-212.2, 221.4], [-213.2, 232], [-213.6, 241.4], [-211.6, 244.6], [-203.4, 250.6], [-195, 256.8]], 40, false), off = (d: number): Point[] => ribbon.map((p, i) => { const a = ribbon[Math.max(0, i - 1)], c = ribbon[Math.min(ribbon.length - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [p[0] - (c[1] - a[1]) / l * d, p[1] + (c[0] - a[0]) / l * d] })
   for (const d of [-.95, .95]) s.band(off(d), D + 8, D + 11, 'channel'); const lane = [...off(.95), ...off(-.95).reverse()]; k.b.volume(lane, D + 8, D + 8.12, '#c9d4cc'); k.b.volume(lane, D + 10.8, D + 11, '#d3d1c5'); for (const [x, z] of [[-213.5, 242.4], [-213, 230], [-203.8, 250.2]]) column(x, z, D + 8, .42, D - .5)
   { const disc = new THREE.Mesh(new THREE.CylinderGeometry(.95, .95, .08, 28).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#4f86c6', roughness: .5 })), nine = plate('9', 1.35, '#ffffff'), x = -214.5, z = 239.5; disc.position.set(x, D + 9.5, z); disc.rotation.y = -Math.PI / 2; nine.position.set(x - .07, D + 9.5, z); nine.rotation.y = -Math.PI / 2; k.out.push(disc, nine) }
-  { const bed: Point[] = [[-207, 231], [-205.4, 231], [-204.9, 241.4], [-208, 239.8]]; k.b.volume(bed, D, D + .5, '#e3e0d6'); k.b.volume(inset(bed, .3), D + .5, D + .56, '#6d5a43'); for (let i = 0; i < 7; i++) k.ball(-206.2 - i * .06, D + .9, 232 + i * 1.25, .6, 1, .8, 1, i, '#5f7a3c'); k.blocks.push({ ring: bed, top: D + .6, bottom: D - 1 }) }
+  for (const [x, z, r] of [[-195, 224, 1], [-195.4, 230, .85], [-194.6, 236, 1.1], [-170, 226, .95], [-170.2, 234, .85]]) k.grow(x, D + 10.4, z, 4, r) // 옥상 떨기
+  { const bed: Point[] = [[-207, 231], [-205.4, 231], [-204.9, 241.4], [-208, 239.8]]; k.b.volume(bed, D, D + .5, '#e3e0d6'); k.b.volume(inset(bed, .3), D + .5, D + .56, '#6d5a43'); for (let i = 0; i < 7; i++) k.grow(-206.2 - i * .06, D + .54, 232 + i * 1.25, 4, .62); k.blocks.push({ ring: bed, top: D + .6, bottom: D - 1 }) }
   for (const [x, z] of [[-209.8, 232.4], [-210.1, 236.2], [-201.6, 232.8], [-201.4, 238.6], [-201.4, 242.6], [-201.6, 247.6]]) {
     k.b.add(new THREE.ConeGeometry(1.45, .55, 8).translate(x, D + 2.75, z), '#efece2'); k.b.add(new THREE.CylinderGeometry(.03, .03, 2.6, 8).translate(x, D + 1.3, z), '#8c8f90'); k.b.add(new THREE.CylinderGeometry(.5, .5, .04, 16).translate(x, D + .72, z), '#e6e3da'); k.b.add(new THREE.CylinderGeometry(.28, .3, .06, 12).translate(x, D + .03, z), '#77797a'); k.blocks.push({ ring: rect(x - .4, z - .4, x + .4, z + .4), top: D + .8, bottom: D - 1 })
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .5, cx = x + Math.cos(a) * .95, cz = z + Math.sin(a) * .95; k.b.box(.44, .05, .44, cx, D + .44, cz, '#4b4340', -a); k.b.box(.05, .5, .44, cx + Math.cos(a) * .2, D + .7, cz + Math.sin(a) * .2, '#4b4340', -a); k.b.box(.34, .42, .34, cx, D + .21, cz, '#3a3533', -a) }
@@ -184,7 +186,7 @@ export function humanMiddle(k: Kit) {
 
   // 유리 쉼터와 자판기, 네모 화분
   { const y = k.y(-257, 237.4), up = y + .28, x = -257, z = 234.9; k.platform([[-260, 232.8], [-252.8, 233.2], [-252.8, 237.4], [-256, 237.9], [-260, 236.8]], up, 'wood', '#4a3b33', 1.2); k.b.box(5, 2.35, 2.6, x, up + 1.18, z, '#2f4a48'); k.b.box(5.4, .4, 3, x, up + 2.5, z, '#2b2f31'); for (let i = 0; i <= 5; i++) k.b.box(.07, 2.35, .07, x - 2.5 + i, up + 1.18, z + 1.33, '#1f2224'); k.b.box(4.2, .9, .03, x, up + 1.4, z + 1.32, '#7fa09c'); k.sign('CLEAN ZONE', x - .2, z + 1.53, 2.5, .26, 0, '#e9eeee', undefined, up); k.b.box(.95, 1.9, .8, -253.6, up + .95, 235.4, '#1f7a5a'); k.b.box(.8, 1, .04, -253.6, up + 1.25, 235.82, '#cfe6dc'); k.blocks.push({ ring: rect(-259.5, 233.6, -254.5, 236.2), top: up + 2.6, bottom: y - 1 }, { ring: rect(-254.1, 235, -253.1, 235.8), top: up + 1.9, bottom: y - 1 })
-    for (const [px, pz] of [[-259.8, 238], [-258.2, 238.9], [-256.6, 239.1]]) { k.box(px, pz, 1.5, .5, .7, '#26282a', -.25, 0, true); for (const u of [-.38, .38]) k.ball(px + u, k.y(px, pz) + .85, pz + u * .25, .42, 1, 1, 1, 0, '#4f7a2e') } }
+    for (const [px, pz] of [[-259.8, 238], [-258.2, 238.9], [-256.6, 239.1]]) { k.box(px, pz, 1.5, .5, .7, '#26282a', -.25, 0, true); for (const u of [-.38, .38]) k.grow(px + u, k.y(px, pz) + .48, pz + u * .25, 4, .4) } }
   // 아랫길로 내려가는 계단 참
   rail([[-248, 257.6], [-248, 262]], g); rail([[-248, 264.6], [-248.1, 271]], g)
   // 갓 쓴 등 하나, 주황 고깔

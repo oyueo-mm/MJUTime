@@ -52,9 +52,9 @@ export function humanIntl(k: Kit) {
   // 향나무 밭과 낮은 둘레돌
   for (const [s0, s1] of [[7.4, DOOR[0] - .9], [DOOR[1] + .9, LONG]]) {
     k.wall([at(s0, 3.9), at(s1, 3.9)], .42, '#b4afa2', { cap: '#cbc7bb', thick: .28 }); k.wall([at(s0, 0), at(s0, 3.9)], .42, '#b4afa2', { cap: '#cbc7bb', thick: .28 })
-    for (let s = s0 + .8; s < s1 - .4; s += 1.05) { const [x, z] = at(s, 3.2 + Math.sin(s * 2) * .12); k.ball(x, k.y(x, z) + .42, z, .62, 1, .72, .95, s, ['#6d7a3f', '#7b7d45', '#5f7338'][Math.floor(s * 3) % 3]) }
+    for (const [o, gap, size] of [[2.95, .95, .58], [2.05, 1.15, .68], [1, 1.3, .62]]) for (let s = s0 + .7 + o * .2; s < s1 - .5; s += gap) { const [x, z] = at(s, o + Math.sin(s * 2) * .14); k.grow(x, k.y(x, z), z, 4, size * (.88 + (s * 7 % 1) * .24)) }
   }
-  JUNIPER.forEach((s, i) => { const [x, z] = at(s, 1.75), y = k.y(x, z), r = 1 + i % 3 * .08; b.box(.2, 1.7, .2, x, y + .85, z, '#5d4c3c', i); [[0, 2.75, .95], [.75, 2.05, .78], [-.72, 1.85, .82], [.15, 1.55, .85], [-.25, 3.3, .6]].forEach(([d, h, q], j) => { const [px, pz] = at(s + d * r, 1.75 + (j % 2 ? .35 : -.2)); k.ball(px, y + h * r, pz, q * r, 1.15, .72, 1, j, ['#55813f', '#628f48', '#5b8843'][(i + j) % 3]) }); k.solid(x, z, .5, .5, 0, y + 3, y - 1) })
+  JUNIPER.forEach((s, i) => { const [x, z] = at(s, 1.85), y = k.y(x, z); k.grow(x, y, z, 14, .96 + i % 3 * .06); k.solid(x, z, .5, .5, 0, y + 3, y - 1) })
   for (const s of [43.6, 45.4]) { const [x, z] = at(s, 2.2); k.pole(x, z, 11.5) }
   // 남동쪽 현관: 바닥, 동쪽으로 내려가는 계단, 남벽을 따라 내려가는 경사로
   k.platform([at(6.9, 0), at(6.9, 2.1), at(-2.1, 2.1), [-227.2, 251.3], [-227.2, 249.5], [-225.7, 249.5]], top, 'stone', '#b9b6ad', 2.2)

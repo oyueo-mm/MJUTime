@@ -108,7 +108,12 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
 
   const level = (x: number, z: number) => { let best = ground.at(x, z); for (const d of decks) if (within(x, z, d.box) && inRing(x, z, d.ring)) best = Math.max(best, d.at(x, z)); return best }
   const yard = furnishYards(campus, level, (ring, at) => { decks.push({ ring, at, box: boxOf(ring) }) }, (x, z) => ground.at(x, z)); scene.add(...yard.objects); for (const b of yard.blocks) blocks.push({ ...b, box: boxOf(b.ring) })
-  const trees = new Trees(campus, data, street, ground, outlines, built, light, level), { bulbs, poles } = lampMeshes(lamps, ground)
+  if (yard.lids.length) { // 판 땅을 덮는 판: 땅과 같은 그림
+    const at: number[] = [], paint: number[] = []; for (const [x0, x1, z0, z1, y0, y1] of yard.lids) for (const [x, z, y] of [[x0, z0, y0], [x0, z1, y1], [x1, z1, y1], [x0, z0, y0], [x1, z1, y1], [x1, z0, y0]]) { at.push(x, y, z); paint.push((x - data.box[0]) / span, (z - data.box[1]) / span) }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(paint, 2)); g.computeVertexNormals(); const lid = new THREE.Mesh(g, landMaterial); lid.receiveShadow = true; lid.userData.ground = true; scene.add(lid)
+    const up = landGeometry.getAttribute('normal'); for (const [x0, x1, z0, z1] of yard.lids) ground.around([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], .2, k => up.setXYZ(k, 0, 1, 0)) // 판 자리의 비탈 그늘이 둘레로 번지지 않게
+  }
+  const trees = new Trees(campus, data, street, ground, outlines, built, light, level, yard.plants), { bulbs, poles } = lampMeshes(lamps, ground)
   const cars = parkCars(campus, data, ground, built, (x, z) => campus === 'nature' && YARDS.nature.clear.some(ring => inRing(x, z, ring))); if (cars) scene.add(cars.near, cars.far)
   trees.group.name = 'trees'; scene.add(trees.group, bulbs, poles, ...furnish(campus, data, street, ground, (x, z) => built(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))))
 

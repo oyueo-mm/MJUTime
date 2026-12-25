@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { Builder } from './builder'
 import type { Deck, Solid } from './buildings'
 import type { Point } from './campus'
+import type { Kind } from './trees'
 import { plate } from './plate'
 import { slab } from './works'
 import type { Kit } from './yards'
@@ -13,6 +14,15 @@ export const face = (t: number, o: number): Point => [A[0] + U[0] * t + N[0] * o
 const EDGE = -1.2, WALL = -4.3, FROM = 36.3, TO = 46.4, yaw = -Math.atan2(U[1], U[0]), turn = Math.atan2(N[0], N[1])
 /** 위 바닥의 길 쪽 끝. 바깥 계단이 올라오는 자리는 비운다 */
 export const ARCADE_TOP: Point[] = [[-259, 361], face(-4.8, EDGE), face(FROM, EDGE), face(FROM, -3.1), face(TO, -3.1), face(TO, EDGE), face(47, -.7), face(54.5, -.7), face(55.6, -1.4), [-306.4, 404.4]]
+/** 옥상 운동장 동쪽 긴 풀밭과 농구장 옆 모퉁이 풀밭. 자리는 항공사진, 나무는 2026년 거리뷰에서 난간 위로 보이는 것 말고는 어림 */
+export const ROOF_LAWNS: Point[][] = [
+  [[-271.2, 302.6], [-269.4, 302.6], [-261.8, 313], [-260.1, 339.6], [-260, 361.2], face(-4.4, -2.6), face(1.2, -2.6), [-268.7, 367.6], [-271.8, 322], [-271.8, 314]],
+  [[-293.8, 374.4], [-274.2, 373.2], face(12.5, -2.6), face(35.3, -2.6), [-293.8, 391]],
+]
+export const ROOF_TREES: [number, number, Kind, number][] = [
+  [-280.4, 377.6, 0, .62], [-286.4, 383.4, 3, .5], [-290.6, 387.4, 3, .46], [-264.4, 363.2, 3, .5], [-263.2, 356.4, 2, .5], [-265.8, 346.6, 0, .52], [-264, 335.4, 2, .5], [-266.6, 324.6, 0, .5], [-265.6, 315.4, 3, .46],
+  ...([[-262.6, 360], [-262, 351.6], [-263.4, 350.2], [-262, 342], [-266.6, 340.4], [-267.4, 339.4], [-262.6, 330], [-268.4, 331.2], [-269.2, 330.2], [-264, 320.4], [-268.6, 318], [-267, 309.6], [-266.8, 354.4], [-266, 361], [-277.4, 375.6], [-282.8, 380.4], [-284, 381.6], [-288.8, 386], [-292.4, 389], [-291.8, 380.6], [-290.6, 379.6], [-285, 376.4], [-278.8, 376.6]] as Point[]).map(([x, z], i): [number, number, Kind, number] => [x, z, 4, .5 + i * 7 % 5 * .1]),
+]
 /** 위층 유리벽 */
 export const ARCADE_WALL: Point[] = [[-260.8, 361.3], face(50.5, WALL), [-303.4, 404.2]]
 type Bars = (line: [number, number, number][], up?: number, tone?: string) => void
