@@ -67,6 +67,8 @@ export const AVENUE_FLOORS: { ring: Point[]; look: 'asphalt' | 'stone' | 'sage' 
   // 상가 앞 풀빛 블록 보도. 골목에서 끊긴다
   ...WALKS.map(([a, c, o]): { ring: Point[]; look: 'sage' } => ({ ring: [avenue(a, 3.7), avenue(c, 3.7), avenue(c, o), avenue(a, o)], look: 'sage' })),
 ]
+// 네거리 서쪽 긴 건물 앞
+AVENUE_FLOORS.push({ ring: [avenue(-29.4, 7), avenue(-26, 6.6), avenue(-3, 6.6), avenue(1.6, 6.2), avenue(1.6, 8.95), avenue(-29.8, 8.95)], look: 'sage' }); AVENUE_LINES.push(run(-28.5, 1, 7.5, .32, '#b99b45'))
 AVENUE_LINES.push({ p: [[-233.6, 355.2], [-231.4, 353.4], [-230.1, 350.6], [-229.9, 348], [-230.5, 345.4], [-231.8, 343]], w: .6, tone: '#dba53a' })
 /** MCC관 앞 어린 대왕참나무. 거리뷰 다섯 자리에서 잰 줄. 이 구간은 길가 나무를 따로 심지 않는다 */
 export const OAK_SPAN: [number, number] = [15, 134]
