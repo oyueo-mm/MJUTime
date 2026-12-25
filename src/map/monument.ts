@@ -78,6 +78,9 @@ export function kangSeat(k: Kit, x: number, z: number, y: number, yaw: number) {
   const map = brass(), metal = new THREE.MeshStandardMaterial({ map, roughness: .5, metalness: .25 }), line = new THREE.MeshStandardMaterial({ color: '#94733a', roughness: .5, metalness: .3 })
   rows.forEach((a, i) => { const long = LONG[i] / BRASS * .066, s = i % 2 ? 1 : -1, g = new THREE.PlaneGeometry(long, .066).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), uv = g.getAttribute('uv'); for (let j = 0; j < 4; j++) uv.setXY(j, uv.getX(j) * LONG[i] / 1536, 1 - (i + 1 - uv.getY(j)) / 6)
     add(g, metal, a, .0155, s * (L / 2 - long / 2)); add(new THREE.BoxGeometry(.012, .006, L - long), line, a, .0125, -s * long / 2) })
+  // 구두가 판에 닿은 자리의 짙은 그늘. 없으면 발이 뜬 것처럼 보인다
+  const shade = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, map: sheet(128, 80, c => { c.scale(1, .625); const g = c.createRadialGradient(64, 64, 26, 64, 64, 63); for (const [at, a] of [[0, .72], [.3, .42], [.65, .12], [1, 0]]) g.addColorStop(at, `rgba(16,17,20,${a})`); c.fillStyle = g; c.fillRect(0, 0, 128, 128) }) })
+  for (const [a, c, turn] of [[.466, .391, -.315], [.393, .067, -.02]]) { const g = new THREE.PlaneGeometry(.56, .35).rotateX(-Math.PI / 2).rotateY(turn); add(g, shade, a, .0142, c).castShadow = false }
   // 의자 앞면의 이름. 동상의 왼쪽
   const name = (color: string, out: number, slip: number) => { const m = plate('민주열사 강경대', .074, color); (m.material as THREE.MeshStandardMaterial).metalness = .3; m.position.set(.272 + out, H - .125 - slip, -.405 - slip); m.rotation.y = Math.PI / 2; near.add(m) }; name('#5d451a', .002, .003); name('#c79c46', .008, 0)
   const lod = new THREE.LOD(); lod.addLevel(near, 0); lod.addLevel(new THREE.Object3D(), 150, .08); lod.position.set(x, y, z); lod.rotation.y = yaw; k.out.push(lod)
