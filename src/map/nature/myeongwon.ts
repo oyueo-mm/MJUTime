@@ -79,7 +79,7 @@ export const myeongwon: Partial<Yard> = {
       stone([[140.8, -118.8], [137, -125], [133, -131.6], [130.4, -136]], p => out(p) + 1.2, p => k.y(...p) - 1.4, .5, 'field'); stone([[134.4, -115.6], [138, -117.6], [133, -123.6], [129, -130]], p => out(p) + 2.5, p => k.y(...p) - 1.6, .5, 'field')
       const a = TERRACE[0], c = TERRACE[11], d = Math.hypot(c[0] - a[0], c[1] - a[1]), n: Point = [-(c[1] - a[1]) / d * .2, (c[0] - a[0]) / d * .2]; s.band([[a[0] + n[0], a[1] + n[1]], [c[0] + n[0], c[1] + n[1]]], p => k.y(...p) - 1, low, 'field'); k.out.push(...s.finish()) }
     // 둥근 생울타리 안의 흰 글자
-    k.box(98.2, -161.9, 1.5, .8, .3, '#eeeeea', .5, .25, true); k.sign('明園', 98.12, -162.06, .66, .55, Math.PI + .5, '#55604f'); k.sign('明園', 98.28, -161.74, .66, .55, .5, '#55604f')
+    k.box(98.2, -161.9, 1.5, .8, .3, '#eeeeea', .5, .25, true); k.sign('明園', 98.12, -162.06, 1.3, .95, Math.PI + .5, '#f1f1ea'); k.sign('明園', 98.28, -161.74, 1.3, .95, .5, '#f1f1ea')
     // 큰길 보도에서 오르는 돌판 계단. 잔디 비탈에 한 장씩 깔렸다
     const flags = (p: Point[], gap: number, deep: number, wide: number, high: number, tones: string[], loose = 0) => { let left = gap / 2, n = 0; for (let i = 1; i < p.length; i++) { const [a, c] = [p[i - 1], p[i]], d = Math.hypot(c[0] - a[0], c[1] - a[1]), t = -Math.atan2(c[1] - a[1], c[0] - a[0]); for (; left < d; left += gap, n++) { const f = left / d, w = Math.sin(n * 2.4) * loose; k.box(a[0] + (c[0] - a[0]) * f - (c[1] - a[1]) / d * w, a[1] + (c[1] - a[1]) * f + (c[0] - a[0]) / d * w, deep, high, wide, tones[n % tones.length], t + w * .5) } left -= d } }
     flags(CLIMB, .8, .52, 2.1, .1, ['#b5b1a5', '#a49f92', '#bab6ab'])
