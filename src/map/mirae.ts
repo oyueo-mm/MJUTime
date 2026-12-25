@@ -37,8 +37,8 @@ function guard(k: Kit, line: Point[]) {
   for (let i = 1; i < line.length; i++) { const a = line[i - 1], c = line[i], d = Math.hypot(c[0] - a[0], c[1] - a[1]), m = Math.max(1, Math.round(d / 2)); for (let j = 0; j < m; j++) { const e = (f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f], p = e(j / m), q = e((j + .92) / m), yp = k.y(...p), yq = k.y(...q); k.b.box(.11, .95, .11, p[0], yp + .47, p[1], POST); for (const v of [.35, .6, .86]) k.b.add(slab(p, q, .05, [yp + v, yq + v], [yp + v + .06, yq + v + .06]), POST); k.solid((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, d / m, .1, -Math.atan2(c[1] - a[1], c[0] - a[0]), yp + .9, yp - 1) } }
 }
 /** 콘크리트 전봇대. 아래에 노랑과 검정 띠 */
-function pylon(k: Kit, x: number, z: number) {
-  const y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.15, .2, 11, 10).translate(x, y + 5.5, z), '#8d8a83'); for (let i = 0; i < 5; i++) k.b.add(new THREE.CylinderGeometry(.205, .205, .16, 10).translate(x, y + .7 + i * .3, z), i % 2 ? '#d9b02c' : '#26282a'); k.b.box(.5, .8, .4, x, y + 6.4, z + .3, '#7d8180'); k.b.box(1.9, .1, .1, x, y + 9.6, z, '#7d8180'); k.solid(x, z, .4, .4, 0, y + 9, y - 1)
+export function pylon(k: Kit, x: number, z: number, band = true) {
+  const y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.15, .2, 11, 10).translate(x, y + 5.5, z), '#8d8a83'); if (band) for (let i = 0; i < 5; i++) k.b.add(new THREE.CylinderGeometry(.205, .205, .16, 10).translate(x, y + .7 + i * .3, z), i % 2 ? '#d9b02c' : '#26282a'); k.b.box(.5, .8, .4, x, y + 6.4, z + .3, '#7d8180'); k.b.box(1.9, .1, .1, x, y + 9.6, z, '#7d8180'); k.solid(x, z, .4, .4, 0, y + 9, y - 1)
 }
 /** 미래관 서쪽 나무. 소나무와 담 안 떨기는 거리뷰, 언덕 떨기와 길 건너 줄은 어림 */
 const beside = (i: number, f: number, d: number): Point => { const [a, b] = [MIRAE_LINE[i], MIRAE_LINE[i + 1]], p = [a[0] + a[2] * d, a[1] + a[3] * d], q = [b[0] + b[2] * d, b[1] + b[3] * d]; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f] }

@@ -47,11 +47,16 @@ export function humanStudent(k: Kit) {
   { const a: Point = [-286.1, 256.6], c: Point = [-255.5, 254.3]; k.b.add(slab(a, c, .5, [h(-1), h(-1)], [h(second), h(second)]), white); k.b.add(slab(a, c, .7, [h(6.3), h(6.3)], [h(second), h(second)]), '#d3d5d0') }
   { const line: Point[] = [[-257.4, 250.6], [-263.6, 250.6], [-270, 250.6], [-276, 250.7], [-281, 250.9], [-284.4, 251.5], [-286.8, 252.7], [-288.1, 254.7], [-288.6, 257.4], [-288.7, 259.6]], out = ([x, z]: Point): number => k.y(x + (x < -286 ? -1.4 : 0), z - (x < -286 ? .4 : 1.4)) + .5
     for (let i = 1; i < line.length; i++) { const [p, q] = [line[i - 1], line[i]], [yp, yq] = [out(p), out(q)]; k.lean(p, q, .3, yp, yq, '#8f9795', undefined, { from: Math.min(yp, yq) - 3.4 }); rail(p, q, yp - .04, yq - .04, steel, .76) }
-    for (const [x, w, tone, y] of [[-280, 6.4, '#3a3f42', .56], [-268, 6, '#e8ece6', .56]] as const) { const g = (v: number) => k.y(v, 249.2) + y - .2; k.b.add(slab([x - w / 2, 250.4], [x + w / 2, 250.4], .03, [g(x - w / 2), g(x + w / 2)], [g(x - w / 2) + .68, g(x + w / 2) + .68]), tone) }; k.wall([[-257.4, 250.6], [-256.6, 253.8]], .5, '#a9b0ae', { thick: .3 }) }
+    for (const [x, w, tone, y] of [[-281.6, 3.4, '#cfe08a', .56], [-278.4, 3, '#2fa59b', .56], [-268, 6, '#e8ece6', .56], [-270.4, 1, '#d9744f', .57]] as const) { const g = (v: number) => k.y(v, 249.2) + y - .2; k.b.add(slab([x - w / 2, 250.4], [x + w / 2, 250.4], .03, [g(x - w / 2), g(x + w / 2)], [g(x - w / 2) + .68, g(x + w / 2) + .68]), tone) }; k.wall([[-257.4, 250.6], [-256.6, 253.8]], .5, '#a9b0ae', { thick: .3 }) }
 
   // 북쪽 벽에 붙은 굴뚝 기둥과 배기관
   { const n = (m: number, d: number): Point => [-255.5 - .99719 * m - .07495 * d, 254.3 + .07495 * m - .99719 * d], put = (m: number, d: number, w: number, y0: number, y1: number, t: number, tone: string) => k.b.box(w, h(y1) - h(y0), t, n(m, d)[0], (h(y0) + h(y1)) / 2, n(m, d)[1], tone, .075); put(7.5, .3, .62, 5.6, 13.1, .6, '#e4e5e1')
     for (const [m, r] of [[4.2, .13], [4.6, .1]]) k.b.add(new THREE.CylinderGeometry(r, r, 8, 10).translate(n(m, .45)[0], h(9), n(m, .45)[1]), '#a9adae'); put(4, .5, .9, 12.6, 14.2, .7, '#dfe0dc'); put(3.2, .5, .8, 14, 20, .7, '#dfe0dc') }
+
+  // 북동 모서리: 벽을 따라 꺾이는 굵은 회색 관, 노란 가스 밸브, 파란 세움 표지. 2025년 거리뷰
+  { const n = (m: number, d: number): Point => [-255.5 - .99719 * m - .07495 * d, 254.3 + .07495 * m - .99719 * d], y = k.y(-257.4, 250), tone = '#9aa0a1', pipe = (m0: number, m1: number, d: number, up: number, r: number) => { const [x, z] = n((m0 + m1) / 2, d); k.b.add(new THREE.CylinderGeometry(r, r, m1 - m0, 12).rotateZ(Math.PI / 2).rotateY(.075).translate(x, y + up, z), tone) }, drop = (m: number, d: number, lo: number, hi: number, r: number, c = tone) => { const [x, z] = n(m, d); k.b.add(new THREE.CylinderGeometry(r, r, hi - lo, 12).translate(x, y + (lo + hi) / 2, z), c) }
+    pipe(.5, 5.4, .55, .95, .15); pipe(1.5, 5.4, .55, .5, .12); drop(.5, .55, -.9, 1.05, .15); drop(1.5, .55, -.9, .58, .12); drop(3.4, .5, .95, 2.4, .1); for (const m of [2.2, 4.3]) { drop(m, .75, .62, .92, .09, '#d8ad2f'); drop(m, .55, -.6, .5, .05, '#6f7577') }
+    k.b.box(.34, .95, .05, -257.7, y + 1.05, 250.32, '#2b57a5'); k.b.box(.24, .6, .06, -257.7, y + 1.1, 250.3, '#dfe6f2') }
 
   // 서쪽: 편의점 문, 붉은 경사로 두 번 꺾기, 남북 계단
   const mid = lane + 1.05, L0 = 7.2, L1 = 17.9, deck = (ring: Point[], y: number) => { k.b.volume(ring, h(y - .16), h(y), red); k.deck(ring, () => h(y)); k.blocks.push({ ring, top: h(y - .02), bottom: h(y - .3) }) }
