@@ -6,6 +6,7 @@ import type { Point } from './campus'
 import { inRing, type Ground } from './geo'
 import { plate } from './plate'
 import { adminLane } from './admin'
+import { crackle } from './paint'
 import { slab } from './works'
 import type { Kit } from './yards'
 
@@ -38,8 +39,9 @@ function paper(look: Look) {
       for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const q = spots[(J + dj + K) % K * K + (I + di + K) % K], dx = x - q[0] - Math.floor((I + di) / K) * N, dy = (y - q[1] - Math.floor((J + dj) / K) * N) * 1.25, d = Math.hypot(dx, dy); if (d < a) { e = a; a = d; near = q } else if (d < e) e = d }
       const gap = e - a, v = gap < 2.6 ? 40 : (72 + near[2] * 48) * (gap < 8 ? .8 : 1) * (.93 + r() * .14), moss = near[3] > .8 ? .95 : 1, i = (y * N + x) * 4; shot.data[i] = v * 1.02 * moss; shot.data[i + 1] = v; shot.data[i + 2] = v * .95 * moss; shot.data[i + 3] = 255 }
     p.putImageData(shot, 0, 0) }
-  else { const rough = look === 'rubble'; box(0, 0, n, n, rough ? '#c9bea8' : '#b9b2a2'); if (rough) for (let j = -1; j < 9; j++) for (let i = -1; i < 5; i++) { const x = (i + (j % 2 ? .5 : 0)) * n / 4, y = j * n / 8, tone = `hsl(${32 + r() * 8} ${10 + r() * 8}% ${50 + r() * 16}%)`; p.fillStyle = tone; p.beginPath(); p.moveTo(x + n / 8, y + 4); p.lineTo(x + n / 4 - 4, y + n / 8); p.lineTo(x + n / 8, y + n / 4 - 4); p.lineTo(x + 4, y + n / 8); p.closePath(); p.fill() }
-    else for (let j = 0; j < 8; j++) for (let i = 0; i < 5; i++) { const w = n / 5, h = n / 8, tall = (i + j) % 3 === 0; box(i * w + 2, j * h + 2, w - 4 - (tall ? w * .35 : 0), h - 4, `hsl(40 ${12 + r() * 6}% ${74 + r() * 9}%)`); if (tall) box(i * w + w * .67, j * h + 2, w * .3, h - 4, `hsl(38 12% ${70 + r() * 9}%)`) } }
+  else if (look === 'rubble') p.drawImage(crackle(['#a89a82', '#978870', '#b5a78e', '#897d6a', '#a39786', '#9c8b72'], '#4b453b', 8, 5), 0, 0, n, n) // 모난 막돌, 짙은 줄눈
+  else { box(0, 0, n, n, '#b9b2a2')
+    for (let j = 0; j < 8; j++) for (let i = 0; i < 5; i++) { const w = n / 5, h = n / 8, tall = (i + j) % 3 === 0; box(i * w + 2, j * h + 2, w - 4 - (tall ? w * .35 : 0), h - 4, `hsl(40 ${12 + r() * 6}% ${74 + r() * 9}%)`); if (tall) box(i * w + w * .67, j * h + 2, w * .3, h - 4, `hsl(38 12% ${70 + r() * 9}%)`) } }
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12
   const m = new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, roughness: look === 'channel' ? .42 : look === 'curtain' || look === 'front' ? .22 : .95, metalness: look === 'curtain' ? .25 : 0 }); papers.set(look, m); return m
 }

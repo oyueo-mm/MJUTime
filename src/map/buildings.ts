@@ -99,7 +99,7 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
         const A: Point = [-396.3, 292.2], u: Point = [.99895, -.04578], L = 98.3, D = 18.6, P = 3.3, W = 5.33, x0 = 6.6, R = y + 33.7, turn = -Math.atan2(u[1], u[0]), at = (m: number, d: number): Point => [A[0] + u[0] * m - u[1] * d, A[1] + u[1] * m + u[0] * d]
         const bar = (m: number, d: number, w: number, y0: number, y1: number, t: number, tone: string) => { const [x, z] = at(m, d); b.box(w, y1 - y0, t, x, (y0 + y1) / 2, z, tone, turn) }, quad = (m0: number, m1: number, d0: number, d1: number) => [at(m0, d0), at(m1, d0), at(m1, d1), at(m0, d1)]
         const north = facing(0, -1), WHITE = '#e9e7e2', CREAM = '#dfd3b8', BLUE = '#7f8fa8', low = R - 31.38, mid = R - 8.28; top = R - .9
-        wall(rings, y, top, 'mainend', { only: i => !north(i) }); wall(rings, y, low, 'blank', { only: north }); wall(rings, low, mid, 'h-main', { only: north }); wall(rings, mid, top, 'mainwhite', { only: north }); roof(rings, top, '#6f9a78', WHITE, .95)
+        wall(rings, y, top, 'mainend', { only: i => !north(i) }); wall(rings, y, low, 'blank', { only: north }); roof(rings, top, '#6f9a78', WHITE, .95)
         // 남쪽: 위 두 층은 흰 벽, 그 아래는 살구색 띠와 두 층씩 엇갈린 파란 칸
         const face = quad(x0, x0 + W * 16, .02, .2), front = (i: number) => i === 2; wall([face], low, mid, 'h-main', { only: front }); wall([face], mid, R - .1, 'mainwhite', { only: front }); bar(x0 + W * 8, .1, W * 16, R - .1, R, .3, WHITE)
         for (let n = 2; n <= 8; n++) { const sill = low + (n - 2) * P, cross = [0, ...Array.from({ length: 15 }, (_, i) => i + 1).filter(g => n > 2 && (g % 2 ? n % 2 : n % 2 === 0)), 16]
@@ -107,6 +107,18 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
           for (let g = 1; g < 16; g++) { bar(x0 + g * W, .23, 1.7, sill + .95, sill + 2.8, .08, BLUE); if (cross.includes(g)) bar(x0 + g * W, .22, 1.7, sill - .55, sill + 1, .08, BLUE) } }
         bar(x0 + W * 8, .3, W * 16, mid - .5, mid + .95, .24, CREAM)
         for (const g of [0, 2, 4, 6, 10, 12, 14, 16]) bar(x0 + g * W, .42, .13, low - .4, R - 1.3, .13, '#5d5a56')
+        // 북쪽: 2층부터 0.9m 내민 잿빛 벽과 파란 세로 칸, 1층은 기둥 사이 쇠창살 창. 2025년 거리뷰 두 자리. 서쪽 절반은 남쪽 규칙을 따라 어림
+        { const N = -19.5, PALE = '#d3d5d3', NB = '#7f91ab', out = quad(x0, x0 + W * 16, N, -18.6); wall([out], low, top, 'mainwhite', { only: i => i === 0 })
+          for (const [m0, m1] of [[0, x0], [x0 + W * 16, L]]) bar((m0 + m1) / 2, -19.05, m1 - m0, low, top, .9, PALE); bar(L / 2, -19.05, L, low - .12, low + .02, .9, '#6f7376'); bar(L / 2, -19.1, L, top - .02, top + .85, .95, WHITE)
+          for (let n = 2; n <= 10; n++) { const sill = low + (n - 2) * P; if (sill + 3 > top + 1) break; bar(x0 + W * 8, N - .06, W * 16, sill - .5, sill + .95, .16, PALE)
+            for (let g = 1; g < 16; g++) { bar(x0 + g * W, N - .1, 1.3, sill + .95, sill + 2.8, .1, NB); if (n > 2 && (g % 2 ? n % 2 : n % 2 === 0)) bar(x0 + g * W, N - .12, 1.3, sill - .55, sill + 1, .12, NB) } }
+          bar(L / 2, -18.68, L, y - 2.6, low, .14, '#8b8f91'); for (let g = 0; g <= 16; g++) { const m = x0 + g * W; bar(m, -19.25, .8, y - 2.6, low, .55, '#c7cac9'); if (g % 2) bar(m - .75, N - .2, .13, y - 1, R - 1.3, .13, '#4f5254'); if (g === 16) continue
+            bar(m + W / 2, -18.8, 3.7, low - 2.35, low - .55, .1, '#3b4246'); for (let i = 0; i <= 12; i++) bar(m + W / 2 - 1.85 + i * 3.7 / 12, -18.88, .04, low - 2.35, low - .55, .04, '#a3a9ab'); bar(m + W / 2, -18.8, 3.2, y - .75, y - .35, .08, '#33383b') }
+          bar(L - .4, -19.05, .85, y - 2.6, low, .9, '#c7cac9')
+          // 북쪽으로 내민 살구빛 날개. 폭과 길이는 항공사진 어림
+          const wing: Point[] = [[-354, 252], [-338, 251.4], [-337.2, 270.4], [-353.4, 271]], up = mid - 1.4, SAND = '#d8d2bf'; b.volume(wing, y - 3, up, SAND); roof([wing], up, '#7ba683', '#e2ddcc', .9); solids.push({ ring: wing, top: up })
+          for (const i of [0, 1, 3]) { const p = wing[i], q = wing[(i + 1) % 4], d = Math.hypot(q[0] - p[0], q[1] - p[1]), v: Point = [(q[0] - p[0]) / d, (q[1] - p[1]) / d], o: Point = [v[1], -v[0]], a = -Math.atan2(v[1], v[0]), set = (m: number, w: number, y0: number, y1: number, t: number, tone: string) => b.box(w, y1 - y0, t, p[0] + v[0] * m + o[0] * t / 2, (y0 + y1) / 2, p[1] + v[1] * m + o[1] * t / 2, tone, a)
+            for (let n = 0; n < 7; n++) { const h = low + 1.3 + n * 3.15; if (h + 1.2 > up) break; for (const m of [d * .27, d * .72]) { if (h < foot([p[0] + v[0] * m + o[0], p[1] + v[1] * m + o[1]]) + .4) continue; set(m, d * .36, h - .08, h + .98, .06, '#efece2'); set(m, d * .36 - .16, h, h + .9, .09, '#56666a'); for (const e of [-.17, 0, .17]) set(m + e * d * .5, .07, h, h + .9, .12, '#d9dbd6') } } } }
         // 양 끝 계단칸: 흰 기둥 사이로 키 큰 유리
         for (const [m0, m1] of [[1.7, 5.8], [93.1, 97.2]]) { bar((m0 + m1) / 2, .14, m1 - m0 + 1.6, low - .4, R - 1.2, .26, '#d9d8d4'); for (const m of [m0 - .55, m1 + .45]) bar(m, .3, .9, low - .4, R, .5, WHITE)
           for (const [t0, t1] of [[2.1, 4.9], [6.4, 9.6], ...Array.from({ length: 6 }, (_, i) => [10.2 + i * P, 12.95 + i * P])]) { const c = (m0 + m1) / 2, w = m1 - m0; bar(c, .3, w, R - t1, R - t0, .08, '#6f8285'); for (let i = 0; i <= 4; i++) bar(m0 + w * i / 4, .36, .07, R - t1, R - t0, .08, '#c3c7c5'); for (let i = 0; i <= 3; i++) { const h = R - t1 + (t1 - t0) * i / 3; bar(c, .36, w, h - .035, h + .035, .08, '#c3c7c5') } bar(c, .42, w, R - t1 - .3, R - t1 - .1, .3, WHITE) } }
