@@ -431,13 +431,15 @@ export class Engine {
     const view = this.camera.getWorldDirection(new THREE.Vector3()); this.events.onHeading(Math.atan2(view.x, -view.z) * 180 / Math.PI)
   }
   private passing = false; private busAt = 0; private readonly passed = { at: 0, cost: 16 }
-  /** 버스를 움직이고, 버스에 닿은 사람은 밀어낸다. 보이는 버스가 움직였으면 true */
+  /** 버스와 잉어를 움직이고, 버스에 닿은 사람은 밀어낸다. 보이는 것이 움직였으면 true */
   private drive(dt: number) {
-    const { buses } = this.world!, { walker } = this; if (!buses) return false
-    const afoot = this.walking && !walker.flying && !walker.landing, moved = buses.advance(dt, this.camera.position, this.view, this.sun.position.clone().sub(this.sun.target.position), afoot ? walker : null), out = afoot ? buses.shove(walker.x, walker.z, .45, walker.level) : null
+    const { buses, koi } = this.world!, { walker } = this, afoot = this.walking && !walker.flying && !walker.landing, swum = koi?.advance(dt, this.camera.position, this.view, afoot ? walker : null, this.still) ?? false
+    if (!buses) return swum
+    const moved = buses.advance(dt, this.camera.position, this.view, this.sun.position.clone().sub(this.sun.target.position), afoot ? walker : null), out = afoot ? buses.shove(walker.x, walker.z, .45, walker.level) : null
     if (out) { [walker.x, walker.z] = this.world!.push(...out, .5, walker.level); this.seen() }
-    return moved
+    return moved || swum
   }
+  private readonly still = reduced()
   private readonly view = new THREE.Frustum(); private readonly through = new THREE.Matrix4()
   /** 화면에도 그림자에도 안 드는 나무와 차를 빼 둔다 */
   private thin() {
