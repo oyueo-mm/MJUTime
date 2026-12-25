@@ -1,6 +1,5 @@
 import { ArrowUpDown, Footprints, Link } from 'lucide-react'
 import { placesOf, spotsOf, type CampusId } from '../map/campus'
-import { entryOf } from '../map/doors'
 import type { Path } from '../map/route'
 
 export interface Trip { from: string; to: string }
@@ -14,7 +13,6 @@ export function RouteSheet({ campus, trip, path, room, onChange, onFollow, onSha
       <div className="actions"><button className="primary" onClick={onFollow}><Footprints size={16} />걸어서 가기</button>
         <button className="second" onClick={onShare}><Link size={16} />공유</button></div>
       {room && <p className="goal">도착하면 <b>{room}</b></p>}
-      <p className="small">시간은 어림값{[trip.from, trip.to].some(id => entryOf(id)?.guess) && '. 입구 자리도 어림'}</p>
     </> : <p className="empty">{!trip.to ? `지도에서 눌러도 돼요` : trip.from === trip.to ? '출발과 도착이 같아요' : '이어진 길을 못 찾았어요'}</p>}
   </section>
 }

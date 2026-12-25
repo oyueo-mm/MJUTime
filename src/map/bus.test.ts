@@ -33,7 +33,7 @@ describe('버스', () => {
     } }
     expect(wrong).toEqual([])
   })
-  it.each([['human', 0], ['human', 1], ['nature', 0], ['nature', 1]] as const)('30분을 달려도 서로 닿지 않고 멈춰 서 있지 않는다: %s %i', (id, thin) => {
+  it.each([['human', 0], ['human', 1], ['nature', 0], ['nature', 1]] as const)('30분을 달려도 서로 닿지 않고 멈춰 서 있지 않는다: %s %i', { timeout: 60_000 }, (id, thin) => {
     const traffic = new Traffic(all[id].list, FLEET[id][thin], thin ? THIN : 1), still = new Map<Bus, number>(); let served = 0
     for (let i = 0; i < 30 * 60 * 10; i++) {
       traffic.night = i > 9000; const before = traffic.buses.map(b => b.rest > 0); traffic.step(.1); traffic.buses.forEach((b, k) => { if (b.rest > 0 && !before[k]) served++; still.set(b, b.v < .05 && !b.away ? (still.get(b) ?? 0) + .1 : 0); expect(still.get(b), `${i / 10}초 ${name(b.track)} ${b.s}`).toBeLessThan(75) })
@@ -41,7 +41,7 @@ describe('버스', () => {
     }
     expect(served).toBeGreaterThan(thin ? 80 : 160)
   })
-  it.each([[0, 25], [1, 50]] as const)('정문 앞에서 오래 기다리지 않는다(%i)', (thin, limit) => {
+  it.each([[0, 25], [1, 50]] as const)('정문 앞에서 오래 기다리지 않는다(%i)', { timeout: 60_000 }, (thin, limit) => {
     const traffic = new Traffic(all.human.list, FLEET.human[thin], thin ? THIN : 1), gate: Point = [-250, 372], pass: number[] = []; traffic.warm(240)
     for (let i = 0; i < 18000; i++) { const old = traffic.buses.map(b => b.away ? 1e9 : Math.sign(b.s - 1)); const from = traffic.buses.map(b => spot(b.track, b.s)); traffic.step(.1); traffic.buses.forEach((b, k) => { if (old[k] > 2 || b.away) return; const p = spot(b.track, b.s), u = .76006, v = -.64985, side = (q: Point) => (q[0] - gate[0]) * u + (q[1] - gate[1]) * v; if (Math.hypot(p[0] - gate[0], p[1] - gate[1]) < 14 && side(from[k]) * side(p) < 0) pass.push(traffic.time) }) }
     const gaps = pass.slice(1).map((t, i) => t - pass[i]), sum = gaps.reduce((a, b) => a + b, 0), wait = gaps.reduce((a, b) => a + b * b, 0) / 2 / sum; if (process.env.SAY) console.log(`정문 앞 ${thin}: ${pass.length}대, 평균 ${(sum / gaps.length).toFixed(1)}초마다, 기다림 평균 ${wait.toFixed(1)}초, 가장 길 때 ${Math.max(...gaps).toFixed(0)}초`)

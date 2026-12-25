@@ -26,6 +26,8 @@ const TOUR = 7.5, WALK = 4.6, RUN = 11, FLY = 30, DASH = 62, UP = 26, RAD = Math
 const breath = () => new Promise<void>(done => { const { port1, port2 } = new MessageChannel(); port1.onmessage = () => { port1.close(); done() }; port2.postMessage(0) }), STALE = new Error('stale')
 const turn = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+/** 겹친 이름표가 비켜 설 자리. 가까운 것부터, 되도록 위아래로 */
+const ASIDE = [0, -26, 26, -52, 52, -78, 78].flatMap(dx => Array.from({ length: 17 }, (_, i) => [dx, (i - 8) * 26])).sort((a, b) => Math.hypot(a[0] * 1.5, a[1]) - Math.hypot(b[0] * 1.5, b[1]))
 
 /** 화면이 바뀔 때만 그린다. 가만히 두면 GPU를 쓰지 않는다. */
 export class Engine {
@@ -320,7 +322,7 @@ export class Engine {
     const { x, z, eye, yaw, pitch } = this.walker, { camera, drop } = this; camera.position.set(x, eye, z); camera.rotation.set(pitch, yaw, 0, 'YXZ'); this.dirty = true
     if (drop) { const t = Math.min(1, drop.at / .95), e = 1 - (1 - t) ** 3; camera.position.lerpVectors(drop.from, camera.position.clone(), e); camera.quaternion.slerpQuaternions(drop.turn, camera.quaternion.clone(), e) }
     let best: string | null = null, distance = 32
-    for (const [id, model] of this.world!.models) if (model.group.visible) for (const ring of model.rings) { let d = edgeDistance(x, z, ring); if (d < 32 && [4, 8, 12, 16, 20, 24, 28].some(ahead => inRing(x - Math.sin(yaw) * ahead, z - Math.cos(yaw) * ahead, ring))) d *= .4 /* 마주 보는 건물을 먼저 친다 */; if (d < distance) { distance = d; best = id } }
+    for (const [id, model] of this.world!.models) if (model.group.visible) for (const ring of model.rings) { let d = edgeDistance(x, z, ring); if (d < 32 && [4, 8, 12, 16, 20, 24, 28].some(ahead => inRing(x - Math.sin(yaw) * ahead, z - Math.cos(yaw) * ahead, ring))) d *= .4 /* 마주 보는 건물을 먼저 친다 */; else d = Math.max(d, 8) /* 등진 건물은 바로 뒤에 있어도 20m 앞의 건물에 진다 */; if (d < distance) { distance = d; best = id } }
     const { flying, level } = this.walker
     for (const [id, { model, low, high }] of this.tags) if (!model && (flying || level > low - 7 && level < high + 7)) { const d = nearness(SITES[id], x, z, yaw); if (d !== null && d < distance) { distance = d; best = id } } // 옥상과 길처럼 위아래로 겹친 곳은 높이로 가른다
     this.setNear(best); this.events.onPose(x, z, yaw)
@@ -500,13 +502,17 @@ export class Engine {
       const tag = this.tags.get(id)!; v.fromArray(tag.at); const distance = v.distanceTo(this.camera.position); v.project(this.camera)
       const at = (v.x + 1) / 2 * w, own = label.firstElementChild?.textContent?.length ?? 0, half = Math.max(own, (label.textContent?.length ?? 0) - own) * 6.5 + 14, tall = own ? 45 : 30, high = (1 - v.y) / 2 * h, y = this.walking && !tag.model && id === this.near && v.z < 1 && high < 110 && high > -h ? 110 : high // 바로 앞의 높은 조각은 이름표가 화면 위로 나가지 않게
       // 오른쪽 단추 줄에 가리면 그 옆으로 비킨다. 자리에서 너무 멀어지면 그대로 두어 숨긴다
-      const wall = y > shade[1] && y - 30 < shade[3] ? shade[0] - 4 : w, x = at + half > wall && at < wall ? wall - half : at
-      return { id, label, tag, x, half, tall, y, distance, behind: v.z > 1 || at + half > wall && at >= wall }
+      const wall = y > shade[1] && y - 30 < shade[3] ? shade[0] - 4 : w, marked = Boolean(this.marks?.has(id)) && v.z < 1 && at > -60 && at < w + 60, x = at + half > wall && (at < wall || marked) ? wall - half : at
+      return { id, label, tag, x, half, tall, y, distance, marked, behind: v.z > 1 || !marked && at + half > wall && at >= wall }
     }).sort((a, b) => Number(b.id === this.selected) - Number(a.id === this.selected) || (this.walking ? Number(b.id === this.near) - Number(a.id === this.near) : 0) || Number(!a.tag.model) - Number(!b.tag.model) || (a.tag.place.opened ? 0 : 1) - (b.tag.place.opened ? 0 : 1) || a.distance - b.distance)
-    for (const { id, label, tag, x, half, tall, y, distance, behind } of items) {
+    for (const { id, label, tag, x: aim, half, tall, y: spot, distance, behind, marked } of items) {
+      const top = tall + this.roofline + 1, stand = marked && spot > top - 90 ? Math.max(spot, top) : spot // 모아 볼 때는 하나도 빠지지 않게, 화면 가장자리와 먼저 놓인 이름표를 비켜 놓는다
+      const clash = (x: number, y: number) => used.some(u => x - half < u[2] && x + half > u[0] && y - tall < u[3] && y + 4 > u[1]), inside = (x: number) => Math.min(Math.max(x, half + 1), w - half - 1)
+      let x = marked ? inside(aim) : aim, y = stand
+      if (marked && clash(x, y)) { const free = ASIDE.map(([dx, dy]) => [inside(aim + dx), stand + dy]).find(([x, y]) => y > top - 1 && y < h && !clash(x, y)); if (free) [x, y] = free }
       const far = tag.model ? this.walking ? this.walker.flying ? 700 : 170 : 2600 : this.walking ? this.walker.flying ? 450 : 110 : this.marks ? 2600 : 900 // 명소는 가까워져야 뜬다
       const box = [x - half, y - tall, x + half, y + 4]
-      const show = !behind && !this.pins.some(pin => pin.el.textContent === tag.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && (!tag.model || tag.model.group.visible) && distance < far && x > half && x < w - half && y > tall + this.roofline && y < h && !used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1]) && !((this.walking ? id !== this.near : id !== this.selected && !label.classList.contains('is-selected') && !this.marks && (!tag.model || this.rig.now.tilt < .52)) && this.hides(id, tag)) // 지도에서도 건물 뒤의 명소와, 낮게 볼 때 가린 건물은 이름을 감춘다
+      const show = !behind && !this.pins.some(pin => pin.el.textContent === tag.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && (!tag.model || tag.model.group.visible) && distance < far && x > half && x < w - half && y > tall + this.roofline && y < h && !clash(x, y) && !((this.walking ? id !== this.near : id !== this.selected && !label.classList.contains('is-selected') && !this.marks && (!tag.model || this.rig.now.tilt < .52)) && this.hides(id, tag)) // 지도에서도 건물 뒤의 명소와, 낮게 볼 때 가린 건물은 이름을 감춘다
       label.style.visibility = show ? 'visible' : 'hidden'; if (show) { used.push(box); label.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)` }
     }
   }
