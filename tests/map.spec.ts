@@ -3,6 +3,8 @@ import { expect, test, type Page } from '@playwright/test'
 const state = (page: Page) => page.evaluate(() => window.__MAP__!())
 const mode = (page: Page, name: string) => page.getByRole('navigation', { name: '보기 방식' }).getByRole('button', { name }).click()
 async function open(page: Page, hash = '') { await page.goto(`./${hash}`); await expect(page.locator('main')).toHaveAttribute('data-status', 'ready', { timeout: 40_000 }) }
+/** 휴대폰에서는 접혀 있는 단추 */
+const tool = async (page: Page, name: RegExp | string) => { const more = page.getByRole('button', { name: '더 보기' }); if (await more.isVisible() && await more.getAttribute('aria-expanded') === 'false') await more.click(); await page.getByRole('button', { name }).click() }
 let errors: string[] = []
 test.beforeEach(({ page }) => { errors = []; page.on('pageerror', error => errors.push(error.message)) })
 test.afterEach(() => expect(errors).toEqual([]))
@@ -98,8 +100,8 @@ for (const [campus, least] of [['human', 200], ['nature', 500]] as const) test(`
   expect(fails.filter(f => !KNOWN[campus].some(([x, z]) => Math.hypot(f.at[0] - x, f.at[1] - z) < 2)).map(f => `${f.at.map(v => v.toFixed(1))} ${f.way}`)).toEqual([])
 })
 test('계절과 조작법', async ({ page }) => {
-  await open(page); await page.getByRole('button', { name: /^여름/ }).click(); expect((await state(page)).season).toBe('autumn')
-  await page.getByRole('button', { name: '조작법' }).click(); const help = page.getByRole('dialog', { name: '조작법' }); await expect(help.getByText('East Asian Buildings')).toBeVisible()
+  await open(page); await tool(page, /^여름/); expect((await state(page)).season).toBe('autumn')
+  await tool(page, '조작법'); const help = page.getByRole('dialog', { name: '조작법' }); await expect(help.getByText('East Asian Buildings')).toBeVisible()
   await page.keyboard.press('Escape'); await expect(help).toHaveCount(0)
 })
 test('끌면 옮겨지고 휠로 확대된다', async ({ page }) => {
@@ -111,7 +113,7 @@ test('끌면 옮겨지고 휠로 확대된다', async ({ page }) => {
 })
 test('모아 보기와 밤 화면', async ({ page }) => {
   await open(page, '#nature'); await page.getByRole('button', { name: '카페' }).click(); await expect(page.locator('.map-label.is-mark')).toHaveCount(6); await expect(page.locator('.map-label', { hasText: '파리바게뜨 4층' })).toBeVisible()
-  for (const name of [/^낮/, /^노을/]) await page.getByRole('button', { name }).click(); expect((await state(page)).time).toBe('night')
+  for (const name of [/^낮/, /^노을/]) await tool(page, name); expect((await state(page)).time).toBe('night')
   await page.reload(); await expect(page.locator('main')).toHaveAttribute('data-status', 'ready', { timeout: 40_000 }); expect((await state(page)).time).toBe('night')
 })
 test('3D가 끊기면 보던 캠퍼스로 스스로 되살아나고, 지도 파일이 없으면 알맞게 알린다', async ({ page }) => {
@@ -119,4 +121,27 @@ test('3D가 끊기면 보던 캠퍼스로 스스로 되살아나고, 지도 파�
   await expect(page.locator('main')).toHaveAttribute('data-status', 'loading'); await expect(page.locator('main')).toHaveAttribute('data-status', 'ready', { timeout: 40_000 }); expect(await state(page)).toMatchObject({ campus: 'nature', missing: [] })
   await page.route(/\/human-[^/]*\.js/, route => route.abort()); await page.getByRole('group', { name: '캠퍼스' }).getByRole('button', { name: /인문/ }).click()
   await expect(page.getByRole('heading', { name: '지도를 불러오지 못했어요' })).toBeVisible(); await expect(page.getByRole('button', { name: '새로고침' })).toBeVisible()
+})
+// 휴대폰: 세로와 눕힌 화면에서 단추가 화면 밖으로 나가거나 다른 것에 가리지 않는다
+for (const [name, width, height] of [['세로', 360, 640], ['눕힘', 740, 340], ['작게 눕힘', 568, 300]] as const) test(`휴대폰 ${name}: 단추가 모두 눌린다`, async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', '손가락 화면만'); await page.setViewportSize({ width, height }); await open(page)
+  const hidden = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('main button, main select, main input')].filter(el => !el.matches('.map-label, .map-door')).flatMap(el => {
+    const box = el.closest('.chips, .list, .card, .sheet, .extra'); if (box?.matches('.chips, .list')) return []
+    if (box) el.scrollIntoView({ block: 'nearest' }); const r = el.getBoundingClientRect(); if (!r.width) return []
+    const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, top = document.elementFromPoint(x, y), label = el.getAttribute('aria-label') ?? el.textContent
+    return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight ? [`${label} 잘림`] : top && (el.contains(top) || top.closest('label')?.contains(el)) ? [] : [`${label} 가림: ${top?.className}`]
+  }))
+  expect(await hidden()).toEqual([]); await page.getByRole('button', { name: '더 보기' }).click(); expect(await hidden()).toEqual([])
+  for (const next of ['코스', '시간여행', '길찾기', '걷기']) { await mode(page, next); if (next === '길찾기') { await page.getByLabel('도착', { exact: true }).selectOption('h-main'); await expect(page.getByRole('button', { name: '미리 걷기' })).toBeVisible() } expect(await hidden(), next).toEqual([]) }
+  await page.getByRole('button', { name: '날기' }).dispatchEvent('pointerdown', { pointerId: 1 }); await expect(page.getByRole('button', { name: '내려가기' })).toBeVisible(); expect(await hidden(), '날기').toEqual([])
+})
+test('휴대폰: 뒤로 가기는 열린 것부터 닫고, 두 번 누르면 가까워진다', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', '손가락 화면만'); await page.goto('about:blank'); await open(page)
+  await mode(page, '걷기'); await expect.poll(async () => (await state(page)).walking).toBe(true); await page.goBack(); await expect.poll(async () => (await state(page)).walking).toBe(false)
+  await mode(page, '코스'); await page.goBack(); await expect(page.getByRole('region', { name: '안내 코스' })).toHaveCount(0); expect(page.url()).toContain('MJUTime')
+  await page.getByRole('button', { name: '처음 화면' }).click(); await page.waitForTimeout(300)
+  await expect.poll(async () => (await state(page)).flying).toBe(false); const far = (await state(page)).view.distance, { width, height } = page.viewportSize()!
+  const cdp = await page.context().newCDPSession(page), at = Date.now() / 1000 // 화면이 느려도 0.1초 간격으로 누른 것으로 보낸다
+  await Promise.all([0, 1, 2, 3].map(i => cdp.send('Input.dispatchTouchEvent', { type: i % 2 ? 'touchEnd' : 'touchStart', touchPoints: i % 2 ? [] : [{ x: width * .3, y: height * .72 }], timestamp: at + i * .05 }))); await expect.poll(async () => (await state(page)).view.distance).toBeLessThan(far * .5); await expect(page.getByRole('complementary')).toHaveCount(0)
+  await page.getByLabel('건물 찾기').fill('종합관'); await page.getByRole('navigation', { name: '건물 목록' }).getByRole('button').first().click(); await expect(page.getByRole('complementary')).toBeVisible(); await page.goBack(); await expect(page.getByRole('complementary')).toHaveCount(0)
 })
