@@ -32,8 +32,8 @@ export type Pad = { ring: Point[]; at: [Point, Point]; drop?: number; sharp?: bo
 export type Survey = { ring: Point[]; from: Point; spots: [number, number, number][]; soft?: number; plane?: boolean }
 /** 있는 땅 위에 더하는 둔덕. lift는 그 자리에서 더할 높이 */
 export type Lift = { ring: Point[]; lift: (x: number, z: number) => number }
-/** 식으로 적은 비탈. from의 땅을 0으로 놓고 shape가 그 자리의 높이를 준다. soft는 바깥 땅과 섞는 폭 */
-export type Shape = { ring: Point[]; from: Point; shape: (x: number, z: number) => number; soft: number }
+/** 식으로 적은 비탈. from의 땅을 0으로 놓고 shape가 그 자리의 높이를 준다. edge를 적으면 고르기 전 그 점들의 높이를 셋째로 받는다. soft는 바깥 땅과 섞는 폭 */
+export type Shape = { ring: Point[]; from: Point; shape: (x: number, z: number, edge: number[]) => number; soft: number; edge?: Point[] }
 /** 계단 밑 땅을 깎는다. 양 끝 [x, 높이를 재는 자리, 더하는 높이]를 x를 따라 잇고, 그보다 높은 땅만 낮춘다 */
 export type Trench = { ring: Point[]; under: [[number, Point, number], [number, Point, number]]; soft: number }
 /** 학생회관 앞을 잴 때 0으로 놓은 자리 */
@@ -170,8 +170,8 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
     ground.around(ring, soft, (k, p) => { const far = inRing(...p, ring) ? 0 : edgeDistance(...p, ring); if (far > soft) return; const want = ya + (yc - ya) * Math.max(0, Math.min(1, (p[0] - xa) / (xc - xa))), t = far / soft; if (ground.heights[k] > want) ground.heights[k] += (want - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) })
   } else if ('lift' in pad) ground.around(pad.ring, 0, (k, p) => { if (inRing(...p, pad.ring)) ground.heights[k] += pad.lift(...p) })
   else if ('shape' in pad) {
-    const { ring, from, shape, soft } = pad, zero = ground.at(...from)
-    ground.around(ring, soft, (k, p) => { const far = inRing(...p, ring) ? 0 : edgeDistance(...p, ring); if (far > soft) return; const t = soft ? far / soft : 0; ground.heights[k] += (zero + shape(...p) - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) })
+    const { ring, from, shape, soft } = pad, zero = ground.at(...from), edge = (pad.edge ?? []).map(p => ground.at(...p) - zero)
+    ground.around(ring, soft, (k, p) => { const far = inRing(...p, ring) ? 0 : edgeDistance(...p, ring); if (far > soft) return; const t = soft ? far / soft : 0; ground.heights[k] += (zero + shape(...p, edge) - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) })
   } else if ('spots' in pad) {
     const { ring, from, spots, soft = 3, plane } = pad, zero = ground.at(...from)
     ground.around(ring, soft, (k, p) => { const far = inRing(...p, ring) ? 0 : edgeDistance(...p, ring); if (far > soft) return; const high = plane ? tilt(spots, p) : blend(spots, p), t = soft ? far / soft : 0; ground.heights[k] += (zero + high - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) })
