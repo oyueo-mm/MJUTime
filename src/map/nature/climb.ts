@@ -1,3 +1,4 @@
+import * as THREE from 'three'
 import type { Point } from '../campus'
 import type { Survey } from '../works'
 import type { Kit, Yard } from '../yards'
@@ -19,11 +20,14 @@ function build(k: Kit) {
     for (const s of [-1, 1]) { const o = s * (W / 2 + .15); k.lean(at(m, o), at(end, o), .3, low + .55, high + .55, '#d3d1c8', undefined, { cap: '#e4e2da', from: low - 1.2 }); if (i < 2) k.lean(at(end, o), at(end + LAND, o), .3, high + .55, high + .55, '#d3d1c8', undefined, { cap: '#e4e2da', from: low - 1.2 }) }
   }
   // 계단 옆 작은 벽돌 창고
-  k.box(-29.4, 95.6, 2.6, 2.3, 2, '#7a4a3c', .1, 0, true); k.box(-29.4, 95.6, 3, .14, 2.4, '#5b4a44', .1, 2.3); k.box(-28.1, 95.5, .08, 1.7, .9, '#cfcabd', .1, .1)
+  k.box(-32, 99.6, 2, 2.2, 2.4, '#7a4a3c', .1, 0, true); k.box(-32, 99.6, 2.3, .14, 2.7, '#5b5450', .1, 2.2); k.box(-30.98, 99.5, .06, 1, .8, '#4d2f29', .1, .9)
+  // 보도 뒤 콘크리트 배수로, 굽은 길 표지
+  for (const line of [[[-26.2, 65.3], [-28.6, 85.6]], [[-28.4, 91.2], [-28.2, 111.4], [-32.3, 124.6], [-37.4, 134.2], [-46.9, 148], [-55.8, 153.4], [-67.6, 159]]] as Point[][]) { k.strip(line, .55, '#a29e93', .05); k.strip(line, .28, '#6f6b61', .06) }
+  { const x = -25.4, z = 108.2, y = k.y(x, z), face = Math.PI + .3; k.b.box(.06, 2.6, .06, x, y + 1.3, z, '#9aa1a3'); for (const [r, tone, o] of [[.5, '#c8372f', 0], [.38, '#f0bf2e', .02]] as [number, string, number][]) k.b.add(new THREE.CylinderGeometry(r, r, .03, 3).rotateX(Math.PI / 2).rotateZ(Math.PI).rotateY(face).translate(x + Math.sin(face) * (.05 + o), y + 2.35, z + Math.cos(face) * (.05 + o)), tone) }
 }
 export const climb: Partial<Yard> = {
   // 갈림길의 노란 턱과 횡단보도
-  lines: [...hump([-24.4, 72], [-20.6, 72], [0, 3], 4), ...bars([-25, 76], [-18.8, 76], [0, 5], 6, .5), ...hump([-24.2, 84.4], [-19.4, 84.4], [0, 2.6], 4), ...hump([-13.6, 80.4], [-9.4, 80], [.4, 3], 4)],
-  clear: [[at(-1, -3.4), at(LONG + 3, -3.4), at(LONG + 3, 3.4), at(-1, 3.4)], [[-32, 93], [-26, 93], [-26, 98], [-32, 98]]],
+  lines: [...hump([-24.4, 72], [-20.6, 72], [0, 3], 4), ...bars([-25, 76], [-18.8, 76], [0, 5], 6, .5), ...hump([-24.2, 84.4], [-19.4, 84.4], [0, 2.6], 4), ...hump([-13.6, 80.4], [-9.4, 80], [.4, 3], 4), ...hump([-25.6, 102.4], [-19.4, 102.4], [0, 2.8], 6)],
+  clear: [[at(-1, -3.4), at(LONG + 3, -3.4), at(LONG + 3, 3.4), at(-1, 3.4)], [[-35, 97], [-28.6, 97], [-28.6, 102.4], [-35, 102.4]]],
   build,
 }
