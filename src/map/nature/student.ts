@@ -1,13 +1,14 @@
 import * as THREE from 'three'
 import { willow } from './weep'
 import { curb } from './curb'
+import { skyway } from './hall'
 import type { Point } from '../campus'
 import { edgeDistance } from '../geo'
 import type { Kit, Yard } from '../yards'
 import { Sheets } from '../library'
 import { masonry } from '../masonry'
 import { path } from './quad'
-import { bars, dashes, grove, hump, kerb, line, row, YELLOW, type Tree } from './draw'
+import { bars, dashes, grove, hump, kerb, line, row, WHITE, YELLOW, type Tree } from './draw'
 
 /** 학생회관 앞길 좌표: s는 길을 따라 동북쪽으로, t는 길 가운데에서 남쪽으로 */
 const at = (s: number, t: number): Point => [3 + .845 * s + .535 * t, -143 - .535 * s + .845 * t]
@@ -62,7 +63,9 @@ export const student: Partial<Yard> = {
     ...bars([45, -177], [52.2, -164.8], [2.7, -1.6], 13), ...bars([34.6, -175.6], [42.4, -180.2], [1.5, 2.5], 9), ...bars([41.4, -156.2], [47.6, -160.2], [.9, 1.6], 8), ...bars([82.6, -201.2], [90.4, -189.2], [2.8, -1.6], 13), ...bars([94.2, -192.4], [103, -200.6], [1.8, 2.7], 12),
     ...hump([49.4, -179.4], [51.7, -175.7], [2.9, -1.8], 3, .62), ...hump([50.8, -171.8], [53.7, -167], [3.1, -1.9], 4, .62), ...hump([30, -166.8], [32, -163.2], [2.9, -1.8], 3, .62), ...hump([33, -161], [36.3, -156], [3, -1.8], 4, .62), ...hump([-3.8, -137], [-1, -132.2], [2.4, -1.4], 4, .62), ...hump([82, -192.6], [84.8, -187.8], [2.8, -1.7], 4, .62),
     // 장애인 주차 두 칸과 주차선
-    ...[0, 1].map(i => line([[33.4 + i * 3.3, -190.9 - i * 2.1], [36 + i * 3.3, -195 - i * 2.1]], 2.5, '#3f8fd0')), ...[0, 1].map(i => line([[34 + i * 3.3, -191.9 - i * 2.1], [35.4 + i * 3.3, -194.1 - i * 2.1]], .9, '#e8eef2')), ...Array.from({ length: 9 }, (_, i) => line([[38.4 + i * 2.25, -192.8 - i * 1.45], [41.2 + i * 2.25, -197.2 - i * 1.45]], .1)), line([[-43.4, -119], [-40.6, -114.4]], .45), line([[-29.4, -121.4], [-25.6, -116]], .45),
+    // 푸른 칸에 흰 빗금과 휠체어 표시 자리
+    line([[33.6, -189.6], [38.9, -193.1]], 4.6, '#3f9fd8'), line([[35, -187.6], [40.2, -191.1], [37.6, -195.1], [32.3, -191.6], [35, -187.6]], .14, WHITE), ...[1.9, 3.9, 4.4].map(m => line([[35 + m * .83, -187.6 - m * .56], [32.4 + m * .83, -191.6 - m * .56]], .13, WHITE)), ...Array.from({ length: 5 }, (_, i) => line([[34.7 - i * .5 + 1.62, -188.1 - i * .78 - 1.1], [34.2 - i * .5 + 3.2, -188.9 - i * .78 - 1.5]], .16, WHITE)), ...[[33.9, -189.9], [38.1, -192.7]].map(([x, z]) => line([[x + .3, z - .45], [x - .3, z + .45]], .7, '#e8eef2')),
+    ...Array.from({ length: 9 }, (_, i) => line([[38.4 + i * 2.25, -192.8 - i * 1.45], [41.2 + i * 2.25, -197.2 - i * 1.45]], .1)), line([[-43.4, -119], [-40.6, -114.4]], .45), line([[-29.4, -121.4], [-25.6, -116]], .45),
   ],
   words: [], clear: [[[-36, -150], [-32, -192], [-22, -212], [36, -242], [50, -240], [70, -214], [86, -206], [104, -196], [60, -156], [40, -150], [-2, -126], [-40, -96], [-72, -96], [-72, -122], [-40, -124]]],
   trees: [
@@ -70,7 +73,7 @@ export const student: Partial<Yard> = {
     // 18동 모퉁이 소나무와 다듬은 향나무
     [-46.4, -123.7, 6, .75], [-41.8, -126.9, 6, .72], [-37.6, -129.8, 6, .8], [-49.4, -123.4, 5, .8], [-40.8, -129.6, 5, .85], [-38, -134.4, 3, 1.1], ...row([-41.4, -134], [-48.6, -146.4], 7, 5, .8),
     ...[-3, 1.4, 5, 9.6, 13, 17, 20, 27, 33].map((s, i) => round(s, .56 + i * 7 % 5 * .15)), ...[58, 62.4, 65, 70, 74.6, 77, 82, 88, 92.6].map((s, i) => round(s, .56 + i % 3 * .1)), [...at(23.6, 0), 1, .8], [...at(11.4, 0), 11, .85], [...at(86, 0), 8, 1.02],
-    ...row(at(-13, -9), at(35, -9), 8, 2, 1.12), ...row(at(54.6, -9.2), at(94, -9.2), 6, 2, 1.05), ...row(at(9, 9), at(40, 9), 5, 0, .62), ...row(at(60, 10.4), at(98, 10.4), 6, 0, .64),
+    ...row(at(-13, -9), at(35, -9), 8, 2, .86), ...row(at(54.6, -9.2), at(94, -9.2), 6, 2, 1.05), ...row(at(9, 9), at(40, 9), 5, 0, .62), ...row(at(60, 10.4), at(98, 10.4), 6, 0, .64),
     // 쉼터의 나무
     [8, -174.4, 8, .72], [12.6, -178, 11, .72], [16.4, -175.6, 8, .74], [20, -180.6, 0, .58], [23.6, -181.4, 8, .62], [5.4, -177.4, 1, .5], [28.4, -181.6, 0, .85], [14, -183, 8, .58], [12, -193, 0, .55], [6, -189.6, 0, .5],
     ...grove([at(-14, -11.6), at(36, -11.6), [28, -178.6], [7, -165.4], [4, -160], [-10, -154.6], [-22, -146]], 3.6, [4, 4, 8, 0], .9).filter(([x, z]) => edgeDistance(x, z, PATH_IN) > 3 && edgeDistance(x, z, [BALCONY.at(2, 1.4), BALCONY.at(7, 1.4)]) > 2.6), [...at(-3, -13.6), 11, .75], [...at(-6.6, -14), 11, .7],
@@ -81,11 +84,11 @@ export const student: Partial<Yard> = {
     [-45.6, -187, 6, .62], [-41.4, -180.6, 6, .66], [-37, -173, 6, .6], [-33, -166, 6, .64], [-29.6, -160.6, 11, .6], [-27.4, -156, 6, .6], [-25, -151.6, 11, .55], [-42, -199, 8, .8], [-50, -199, 6, .8],
     ...row([-42.6, -186], [-26, -157], 9, 4, .5),
   ],
-  hedges: [{ line: [[-41.0, -104.0], [-37.3, -99.6]], size: 1.05, gap: .9 }, { line: [at(-18, -11.2), at(2, -11.2)], size: .85 }, { line: [at(-18, -12.3), at(1.6, -12.3)], size: .85 }, { line: [at(7.6, -11.2), at(34, -11.2)], size: .85 }, { line: [at(8, -12.3), at(20, -12.3)], size: .85 }, { line: [at(55, -13.2), at(94, -13.2)], size: 1.35, gap: 1.2 }, { line: [at(55, -14.6), at(94, -14.6)], size: 1.6, gap: 1.4 }, { line: [[30.4, -193.9], [52.4, -208.1]], size: .68, gap: .8 }, { line: [[1, -187.6], [14, -196]], size: .5 }, { line: [[13.8, -228.4], [10.4, -231.2]], size: .6 }],
+  hedges: [{ line: [[-41.0, -104.0], [-37.3, -99.6]], size: 1.05, gap: .9 }, { line: [at(-18, -11.2), at(2, -11.2)], size: .85 }, { line: [at(-18, -12.3), at(1.6, -12.3)], size: .85 }, { line: [at(7.6, -11.2), at(34, -11.2)], size: .85 }, { line: [at(8, -12.3), at(20, -12.3)], size: .85 }, { line: [at(55, -13.2), at(94, -13.2)], size: 1.35, gap: 1.2 }, { line: [at(55, -14.6), at(94, -14.6)], size: 1.6, gap: 1.4 }, { line: [[30.4, -193.9], [52.4, -208.1]], size: .52, gap: .95 }, { line: [[1, -187.6], [14, -196]], size: .5 }, { line: [[13.8, -228.4], [10.4, -231.2]], size: .6 }],
   build: k => {
     // 학생회관 동쪽 들머리의 넓은 돌계단
     { const a: Point = [52.4, -209.2], d = Math.hypot(12.4, 20.2), u: Point = [-12.4 / d, -20.2 / d], n: Point = [-u[1], u[0]], p = (m: number, o: number): Point => [a[0] + u[0] * m + n[0] * o, a[1] + u[1] * m + n[1] * o], G = k.y(24, -197), foot = Math.min(k.y(...p(1, 4.2)), k.y(...p(5, 4.2))), c = p(2.9, 4), yaw = Math.atan2(n[0], n[1])
-      k.tiers(c[0], c[1], 4.6, 8, .33, (G - foot) / 8, yaw, '#85888a', 2.1, foot)
+      k.tiers(c[0], c[1], 4.6, 7, .36, (G - foot) / 7, yaw, '#85888a', 2.1, foot)
       for (const m of [.55, 5.25]) { rail(k, p(m, 1.4), p(m, 4), G, foot + .16); rail(k, p(m, -.3), p(m, 1.4), G, G) } }
     // 복지관 남쪽 바깥 계단: 둥근 창 뚫린 판 앞뒤로 꺾어 오른다
     { const { at: q, yaw, door, storey } = BALCONY, g = k.y(...door), n = 9, run = .33, rise = storey / n / 2, slab = (m0: number, m1: number, o0: number, o1: number, top: number, t: number, tone: string) => { const [x, z] = q((m0 + m1) / 2, (o0 + o1) / 2); k.b.box(m1 - m0, t, o1 - o0, x, top - t / 2, z, tone, yaw); k.solid(x, z, m1 - m0, o1 - o0, yaw, top, top - t) }, side = 6.67, turn = side - n * run
@@ -131,11 +134,10 @@ export const student: Partial<Yard> = {
     // 버스 회차 앞 큰 현수막 틀
     { const x = -59.6, z = -95.2, yaw = 2.264, y = k.y(x, z) - .4, n: Point = [Math.sin(yaw), Math.cos(yaw)], u: Point = [Math.cos(yaw), -Math.sin(yaw)]; for (const s of [-3.5, 3.5]) k.b.box(.25, 8.4, .35, x + u[0] * s, y + 4.2, z + u[1] * s, '#4d5257', yaw); k.b.box(7, 2, .3, x, y + 7.2, z, '#3f3a42', yaw); k.sign('함께의 가치를 아는 인재', x + n[0] * .18, z + n[1] * .18, 7.4, .5, yaw, '#e9e4ec', undefined, y); for (const [i, tone] of ['#e9f0f2', '#3f8fc8', '#dfe9f0', '#e6b9c6', '#4aa79b'].entries()) k.b.box(6.7, .92, .06, x + n[0] * .1, y + 5.6 - i * 1.05, z + n[1] * .1, tone, yaw); k.solid(x, z, 7.2, .5, yaw, y + 8, y - 1) }
     // 건물 뒤 철골 다리: 흰 살 옆면
-    { const steel = '#6d655c', p0: Point = [6.4, -212.8], p1: Point = [1.4, -221.4], q = k.y(5, -217) + 4.7, len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), t = -Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), at2 = (f: number, e: number): Point => [p0[0] + (p1[0] - p0[0]) * f + Math.sin(t) * e, p0[1] + (p1[1] - p0[1]) * f + Math.cos(t) * e]; const m = at2(.5, 0); k.b.box(len, .3, 5.8, m[0], q, m[1], '#8a847a', t); for (let i = 0; i <= 4; i++) { const c = at2(i / 4, 0); k.b.box(.22, .42, 6, c[0], q - .34, c[1], steel, t) }
+    { const steel = '#6d655c', p0: Point = [6.4, -212.8], p1: Point = [1.4, -221.4], q = k.y(5, -217) + 5.1, len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), t = -Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), at2 = (f: number, e: number): Point => [p0[0] + (p1[0] - p0[0]) * f + Math.sin(t) * e, p0[1] + (p1[1] - p0[1]) * f + Math.cos(t) * e]; const m = at2(.5, 0); k.b.box(len, .3, 5.8, m[0], q, m[1], '#8a847a', t); for (let i = 0; i <= 4; i++) { const c = at2(i / 4, 0); k.b.box(.22, .42, 6, c[0], q - .34, c[1], steel, t) }
       for (const e of [-2.8, 2.8]) { for (const f of [.04, .96]) { const c = at2(f, e); k.box(c[0], c[1], .3, q - k.y(...c), .3, steel, t, 0, true) } { const c = at2(.5, e * .97); k.b.box(len, 4.3, .05, c[0], q + 2.3, c[1], '#77838a', t) } for (let i = 0; i < 15; i++) { const c = at2(.5, e); k.b.box(len, i === 7 ? .24 : .13, .14, c[0], q + .3 + i * .29, c[1], '#d3d9da', t) } for (const f of [0, .25, .5, .75, 1]) { const c = at2(f, e); k.b.box(.1, 4.4, .16, c[0], q + 2.3, c[1], '#b4bcbe', t) } }
       const s0 = at2(1, -2), s1: Point = [s0[0] - 6.4, s0[1] + 3.8], y1 = k.y(...s1), N = 16; for (let i = 0; i < N; i++) { const f = (i + .5) / N, y = q + (y1 - q) * f; k.b.box(.42, .06, 1.3, s0[0] + (s1[0] - s0[0]) * f, y, s0[1] + (s1[1] - s0[1]) * f, '#7a7268', .54) } for (const e of [-.65, .65]) k.b.add(slab2(s0, s1, e, q, y1), steel) }
-    // 복지관과 잇는 초록 유리 통로
-    { const a: Point = [-3.6, -195.4], c: Point = [-13.4, -193.2], y = k.y(-9, -194) + 4.2, d = Math.hypot(c[0] - a[0], c[1] - a[1]), t = -Math.atan2(c[1] - a[1], c[0] - a[0]), x = (a[0] + c[0]) / 2, z = (a[1] + c[1]) / 2; k.b.box(d, .3, 3.4, x, y, z, '#8b9a96', t); k.b.box(d, 1.6, 3.2, x, y + .9, z, '#5f868c', t); k.b.add(new THREE.CylinderGeometry(1.7, 1.7, d, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).scale(1, .7, 1).rotateY(t).translate(x, y + 1.7, z), '#5fa894') }
+    skyway(k)
   },
 }
 function slab2(a: Point, c: Point, e: number, y0: number, y1: number) { const d = Math.hypot(c[0] - a[0], c[1] - a[1]), nx = -(c[1] - a[1]) / d * e, nz = (c[0] - a[0]) / d * e; return new THREE.BoxGeometry(Math.hypot(d, y1 - y0), .25, .06).rotateZ(Math.atan2(y1 - y0, d)).rotateY(-Math.atan2(c[1] - a[1], c[0] - a[0])).translate((a[0] + c[0]) / 2 + nx, (y0 + y1) / 2 - .05, (a[1] + c[1]) / 2 + nz) }
