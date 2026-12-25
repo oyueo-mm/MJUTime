@@ -34,7 +34,7 @@ export function humanLetters(k: Kit) {
   for (const [x, z, yaw] of [[-353.9, 437, .1], [-353.9, 427.8, .1], [-337.6, 425, .1], [-373, 424.7, .4]]) {
     const y = k.y(x, z), tone = '#80878a'
     k.b.add(new THREE.CylinderGeometry(.06, .1, 7.4, 10).translate(x, y + 3.7, z), tone); k.b.add(new THREE.CylinderGeometry(.17, .19, .35, 12).translate(x, y + .17, z), tone); k.solid(x, z, .3, .3, 0, y + 7.4, y - 1)
-    for (const side of [-1, 1]) k.b.add(new THREE.BoxGeometry(1.5, .07, .2).translate(.75, 0, 0).rotateZ(.2).rotateY(side > 0 ? yaw : yaw + Math.PI).translate(x, y + 7.2, z), tone);
+    for (const side of [-1, 1]) k.b.add(new THREE.BoxGeometry(1.5, .07, .2).translate(.75, 0, 0).rotateZ(.2).rotateY(side > 0 ? yaw : yaw + Math.PI).translate(x, y + 7.2, z), tone); k.lights.push([x, z]); for (const o of [-1.2, 1.2]) k.lens(new THREE.BoxGeometry(.6, .03, .16).rotateZ(o * .167), x + Math.cos(yaw) * o, y + 7.395, z - Math.sin(yaw) * o, yaw)
   }
   // 글자 앞 긴 의자
   { const x = -350, z = 438.4, y = k.y(x, z); k.b.box(2.2, .08, .5, x, y + .46, z, '#c9cbc6', .06); for (const d of [-.85, .85]) k.b.box(.1, .44, .42, x + d, y + .22, z, '#8f9492', .06); k.solid(x, z, 2.2, .5, .06, y + .5, y - .5) }

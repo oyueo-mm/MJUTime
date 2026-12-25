@@ -29,7 +29,7 @@ const WALK: Point[] = [[62, -293.6], [62.8, -288], [61.8, -281], [62.6, -275], [
 /** 산책길 가운데 등: 네모난 회색 기둥 위에 지붕처럼 꺾인 납작한 갓 */
 function mast(k: Kit, x: number, z: number, yaw: number) {
   k.lights.push([x, z]); const y = k.y(x, z), tone = '#6b7377', c = Math.cos(yaw), s = Math.sin(yaw), at = (a: number, u: number, d: number): [number, number, number] => [x + a * c + d * s, y + u, z - a * s + d * c]
-  k.b.box(.15, 5.5, .15, x, y + 2.75, z, tone, yaw); k.b.box(.34, .06, .34, x, y + .05, z, tone, yaw); k.b.box(.8, .1, .5, x, y + 5.5, z, tone, yaw); k.b.box(.66, .03, .38, x, y + 5.44, z, '#f3ecd6', yaw)
+  k.b.box(.15, 5.5, .15, x, y + 2.75, z, tone, yaw); k.b.box(.34, .06, .34, x, y + .05, z, tone, yaw); k.b.box(.8, .1, .5, x, y + 5.5, z, tone, yaw); k.lens(new THREE.BoxGeometry(.66, .03, .38), x, y + 5.44, z, yaw)
   for (const e of [-1, 1]) { k.face([at(-.4, 5.86, 0), at(.4, 5.86, 0), at(.4, 5.55, e * .25), at(-.4, 5.55, e * .25)], tone); k.face([at(e * .4, 5.55, -.25), at(e * .4, 5.55, .25), at(e * .4, 5.86, 0), at(e * .4, 5.86, 0)], tone) }
   k.solid(x, z, .2, .2, yaw, y + 5.5, y - 1)
 }
