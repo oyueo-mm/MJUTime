@@ -7,15 +7,35 @@ export const toShape = (ring: Point[]) => new THREE.Shape(ring.map(([x, z]) => n
 const GLASS = new Set(['#7fb2b4', '#5f868c', '#3d6167', '#7fb4d0', '#8cc0c4', '#8fb4c4'])
 export const glow = '#ffcf8a'
 
+/** 자연석: 비스듬한 켜와 흰 줄, 이끼 낀 윗면을 자리마다 계산한다 */
+function rock() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 })
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRock;varying vec3 vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRock=(modelMatrix*vec4(position,1.)).xyz;vUp=normal;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vRock;varying vec3 vUp;
+float rh(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+float rn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(rh(i),rh(i+vec3(1,0,0)),f.x),mix(rh(i+vec3(0,1,0)),rh(i+vec3(1,1,0)),f.x),f.y),mix(mix(rh(i+vec3(0,0,1)),rh(i+vec3(1,0,1)),f.x),mix(rh(i+vec3(0,1,1)),rh(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{ vec3 p=vRock;float e=length(fwidth(p)),near=1.-smoothstep(.03,.2,e);
+  float bed=dot(p,vec3(.75,1.45,.55))+rn(p*.6)*1.9,grain=rn(vec3(bed*6.,p.xz*.8)),fine=rn(p*11.);
+  float vein=(1.-smoothstep(.0,.028+e*1.6,abs(fract(bed*.85+rn(p*2.1)*.35)-.5)))*smoothstep(.45,.75,rn(p*1.1+4.)),crack=(1.-smoothstep(.0,.045+e*2.,abs(fract(bed*.5+rn(p*.9+7.)*.5)-.5)))*smoothstep(.3,.6,rn(p*.7+11.));
+  vec3 c=diffuseColor.rgb*(.72+.4*rn(p*.7)+.34*(grain-.5)+.24*(fine-.5)*near);c=mix(c,vec3(.66,.66,.64),vein*.55*near);c*=1.-.55*crack*near;
+  float moss=smoothstep(.45,.95,normalize(vUp).y)*smoothstep(.35,.7,rn(p*1.9+2.));diffuseColor.rgb=mix(c,vec3(.2,.27,.1),moss*.6); }`)
+  }
+  m.customProgramCacheKey = () => 'rock'; return m
+}
 /** 색을 꼭짓점에 담아 건물마다 한두 번만 그리는 조립기. */
 export class Builder {
-  private readonly parts: Record<'solid' | 'glass', THREE.BufferGeometry[]> = { solid: [], glass: [] }
-  add(geometry: THREE.BufferGeometry, color: string) {
+  private readonly parts: Record<'solid' | 'glass' | 'rock', THREE.BufferGeometry[]> = { solid: [], glass: [], rock: [] }
+  /** 색 앞에 rock을 붙이면 돌결을 입는다: 'rock#8d918d' */
+  add(geometry: THREE.BufferGeometry, paint: string) {
+    const stone = paint.startsWith('rock'), color = stone ? paint.slice(4) : paint
     const flat = geometry.index ? geometry.toNonIndexed() : geometry; if (flat !== geometry) geometry.dispose()
     flat.deleteAttribute('uv')
     const count = flat.getAttribute('position').count, { r, g, b } = new THREE.Color(color), values = new Float32Array(count * 3)
     for (let i = 0; i < count; i++) { values[i * 3] = r; values[i * 3 + 1] = g; values[i * 3 + 2] = b }
-    flat.setAttribute('color', new THREE.BufferAttribute(values, 3)); this.parts[GLASS.has(color) ? 'glass' : 'solid'].push(flat)
+    flat.setAttribute('color', new THREE.BufferAttribute(values, 3)); this.parts[stone ? 'rock' : GLASS.has(color) ? 'glass' : 'solid'].push(flat)
   }
   box(w: number, h: number, d: number, x: number, y: number, z: number, color: string, angle = 0) { this.add(new THREE.BoxGeometry(w, h, d).rotateY(angle).translate(x, y, z), color) }
   volume(shape: Point[] | THREE.Shape, bottom: number, top: number, color: string) {
@@ -30,12 +50,12 @@ export class Builder {
   }
   /** floor를 주면 땅에 묻혀 보일 일이 없는 밑면을 버린다 */
   finish(floor?: (x: number, z: number) => number) {
-    const meshes = (['solid', 'glass'] as const).filter(kind => this.parts[kind].length).map(kind => {
+    const meshes = (['solid', 'glass', 'rock'] as const).filter(kind => this.parts[kind].length).map(kind => {
       const merged = mergeGeometries(this.parts[kind]); if (floor) unbury(merged, floor); this.parts[kind].forEach(part => part.dispose())
-      const mesh = new THREE.Mesh(merged, new THREE.MeshStandardMaterial(kind === 'glass' ? { vertexColors: true, roughness: .16, metalness: .45, emissive: glow, emissiveIntensity: 0 } : { vertexColors: true, roughness: .85 }))
+      const mesh = new THREE.Mesh(merged, kind === 'rock' ? rock() : new THREE.MeshStandardMaterial(kind === 'glass' ? { vertexColors: true, roughness: .16, metalness: .45, emissive: glow, emissiveIntensity: 0 } : { vertexColors: true, roughness: .85 }))
       mesh.userData.glass = kind === 'glass'; return mesh
     })
-    this.parts.solid = []; this.parts.glass = []; return meshes
+    this.parts.solid = []; this.parts.glass = []; this.parts.rock = []; return meshes
   }
 }
 function unbury(g: THREE.BufferGeometry, floor: (x: number, z: number) => number) {
