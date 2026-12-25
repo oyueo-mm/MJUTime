@@ -298,7 +298,7 @@ export function humanMiddle(k: Kit) {
   rail([[-248, 214], [-248, 240.6]], g, .95, '#8f979a'); for (let i = 0; i < 9; i++) k.grow(-251.4 + i % 2 * .7, k.y(-251.4, 228.6 + i * 1.35), 228.6 + i * 1.35, 4, .62 + i * .37 % 1 * .3)
   // 갓 쓴 등 하나, 주황 고깔
   for (const [x, z] of [[-279, 241.4], [-250.6, 241.1]]) { const y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.045, .07, 6.2, 10).translate(x, y + 3.1, z), '#84898a'); for (const w of [-1, 1]) { k.b.box(1.2, .05, .05, x + w * .6, y + 6, z, '#a9afb0'); k.ball(x + w * 1.2, y + 5.8, z, .32, 1.2, .8, 1.2, 0, '#e9ebe6') } }
-  for (const [x, z] of [[-273, 248.8], [-269.4, 249.2], [-266, 249.3]]) { const y = k.y(x, z); k.b.add(new THREE.ConeGeometry(.17, .7, 12).translate(x, y + .38, z), '#e2542b'); k.b.box(.4, .05, .4, x, y + .03, z, '#c9452a'); k.b.add(new THREE.CylinderGeometry(.09, .11, .12, 12).translate(x, y + .45, z), '#f1f1ee') }
+  for (const [x, z] of [[-273, 251.4], [-269.4, 251.5], [-266, 251.3]]) { const y = k.y(x, z); k.b.add(new THREE.ConeGeometry(.17, .7, 12).translate(x, y + .38, z), '#e2542b'); k.b.box(.4, .05, .4, x, y + .03, z, '#c9452a'); k.b.add(new THREE.CylinderGeometry(.09, .11, .12, 12).translate(x, y + .45, z), '#f1f1ee') }
   k.out.push(...s.finish())
 }
 /** 벽돌담: 줄눈 보이는 벽돌 앞뒤에 돌 뚜껑 */
