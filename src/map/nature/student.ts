@@ -1,9 +1,8 @@
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { weep } from './weep'
 import type { Point } from '../campus'
 import { edgeDistance } from '../geo'
 import type { Kit, Yard } from '../yards'
-import { drape } from '../ivy'
 import { Sheets } from '../library'
 import { masonry } from '../masonry'
 import { path } from './quad'
@@ -94,8 +93,7 @@ export const student: Partial<Yard> = {
       // 문 앞 난간과 세운 알림판
       for (const m of [6.7, 10.2]) rail(k, q(m, 4.6), q(m, 7), k.y(...q(m, 4.6)), k.y(...q(m, 7))); for (const [m, tone] of [[9.7, '#7a4f9e'], [10.1, '#2d3f86']] as [number, string][]) { const [x, z] = q(m, 2); k.box(x, z, .5, 1.6, .1, tone, yaw, 0, true) } }
     // 1공학관 앞 늘어진 벚나무 셋: 가지가 사람 키까지 내려온다
-    const before = k.out.length; for (const [x, z, w] of [[-31.4, -104, 4.3], [-26.4, -107.6, 4.1], [-29, -98.6, 3.6]]) { const y = k.y(x, z); for (const [q, up, len] of [[1, 3.9, 2.7], [.66, 4.8, 2.5]]) for (let i = 0; i < 9; i++) { const a = i * Math.PI * 2 / 9 + q * 3, c = a + Math.PI * 2 / 9, m = (a + c) / 2; drape(k, [x + Math.cos(a) * w * q, z + Math.sin(a) * w * q], [x + Math.cos(c) * w * q, z + Math.sin(c) * w * q], [y + up + Math.sin(i * 2.3) * .35, y + up + Math.sin((i + 1) % 9 * 2.3) * .35], [Math.cos(m), Math.sin(m)], len) } }
-    { const parts = k.out.splice(before) as THREE.Mesh[], one = new THREE.Mesh(mergeGeometries(parts.map(p => p.geometry)), parts[0].material); one.castShadow = parts[0].castShadow; one.receiveShadow = parts[0].receiveShadow; k.out.push(one) }
+    weep(k, [[-31.4, -104, 4.3, 3.9, 2.7], [-26.4, -107.6, 4.1, 3.9, 2.7], [-29, -98.6, 3.6, 3.9, 2.7]])
     k.bench(-40.4, -123, -.61)
     // 옆길가 잔디에 놓인 석물과 둥근 등
     k.globe(-21, -207.4); for (const [x, z, w, d, h, t] of [[-17.8, -210.4, 1.7, .9, .5, -.55], [-19.6, -209.4, 1.1, .7, .35, -.4], [-22.4, -207.6, 1.6, .9, .45, -.6], [-25.6, -205.8, 1.3, .7, .3, -.5], [-28.4, -204.2, .9, .7, .4, -.3]]) k.box(x, z, w, h, d, '#b9b4a8', t, 0, true); k.ball(-17.8, k.y(-17.8, -210.4) + .72, -210.4, .36, 1.2, .8, .9, .4, '#8f897c')
