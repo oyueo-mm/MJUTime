@@ -110,7 +110,7 @@ export function buildNature(t: Tools): Built | null {
       wall([at(.985)], y, low, 'stucco', { down: true }); wall([at(.985)], low, G, 'mjstone'); wall([ring], G, T, 'mjgrid'); wall([at(.975)], T, top, 'mjgrid'); b.volume(ring, G - .35, G, pale); lip(ring, T - .1, .5, '#f3f4f1', .3); roof([ring], top + .1, '#dadcd8', dark, 1.5); lip(ring, top, 1.1, dark, 1.5)
       const sides = ring.map((p, i) => face(ring[(i + 1) % 4], p)); for (const s of sides) { const n = Math.round(s.d / 6.2); for (let i = 0; i <= n; i++) { const q = Math.max(.7, Math.min(s.d - .7, i * s.d / n)); stick(b, s, q, 1, low - .3, G - 1.3, .5, '#c3c5c0', .05); stick(b, s, q, 1.5, G - 1.3, G - .3, .7, '#cbcdc8', .1) } }
       // 모서리 돌판
-      for (const s of sides) for (const q of [2.4, s.d - 2.4]) { stick(b, s, q, 4.8, G, T - .05, .3, '#b9bbb7', .12); for (let h = 1.2; h < 11; h += 1.2) stick(b, s, q, 4.8, G + h, G + h + .04, .04, '#969995', .28) }
+      for (const s of sides) for (const q of [1.7, s.d - 1.7]) { stick(b, s, q, 3.4, G, T - .05, .3, '#c6c8c4', .12); for (let h = .9; h < 11; h += .9) stick(b, s, q, 3.4, G + h, G + h + .05, .04, '#9da09c', .28); for (const o of [-.6, .6]) stick(b, s, q + o, .05, G, T - .05, .04, '#a6a9a5', .28) }
       // 테라스를 받친 벽돌담, 공원 쪽 돌담
       const brick = face(TERRACE[1], TERRACE[0]), out = (p: Point, q: Point): Point[] => { const s = face(p, q); return [p, q, s.at(s.d, -.5), s.at(0, -.5)] }, a = brick.at(0, .12), c = brick.at(brick.d, .12); wall([out(a, c)], y - 3, low, 'redwall', { down: true })
       { const e = face(TERRACE[0], TERRACE[11]); wall([out(e.at(-.1, .1), e.at(e.d, .1))], y - 3, low, 'slateblank', { down: true }) }
