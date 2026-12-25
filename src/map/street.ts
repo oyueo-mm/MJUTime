@@ -6,7 +6,7 @@ import { inRing, type MapData } from './geo'
 export const ROAD: Record<string, number> = { trunk: 16, trunk_link: 8, primary: 15, secondary: 12, tertiary: 10, residential: 6, unclassified: 6, service: 5.5, pedestrian: 5, living_street: 5, footway: 2.4, steps: 2.4, path: 1.6, track: 2.6, cycleway: 2.4 }
 export interface Lane { k: string; p: Point[]; w: number; /** 옆 보도 폭 */ side: number; /** 가운데 노란 선 */ mid: boolean; /** 차로 점선 */ lanes: number; /** 가장자리 노란 선. 1과 -1은 한쪽만 */ edge: boolean | 1 | -1; /** 노란 선이 턱에서 떨어진 거리(m). 없으면 .4 */ inset?: number; /** 붉은 자전거길 없이 잿빛 보도만 */ grey?: boolean; campus: boolean; box: number[]; /** 선을 손으로 그린 큰길 */ drawn?: boolean }
 /** 길을 가로지르는 줄무늬. u는 차가 가는 방향 */
-export interface Crossing { x: number; z: number; u: Point; w: number; depth: number; hump: boolean; signal: boolean; /** 정지선을 손으로 그린 곳 */ drawn?: boolean }
+export interface Crossing { x: number; z: number; u: Point; w: number; depth: number; hump: boolean; signal: boolean; /** 정지선을 손으로 그린 곳 */ drawn?: boolean; /** 엇갈린 줄 수 */ rows?: number }
 export interface Street { lanes: Lane[]; crossings: Crossing[]; signals: { x: number; z: number; u: Point; w: number }[]; stops: { x: number; z: number; yaw: number; name: string }[]; words: { x: number; z: number; u: Point; text: string }[]; median: Point[]; fence: Point[][] }
 
 /** 지나는 점으로 고른 길의 폭과 선. 항공사진과 거리뷰를 보고 잰 어림값. */

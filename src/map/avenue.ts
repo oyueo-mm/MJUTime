@@ -27,10 +27,15 @@ export function straighten(roads: Road[]): Road[] {
   return [...roads.filter(r => r !== main).map(trim).map(r => r.p.some(p => moved.has(p.join())) ? { ...r, p: r.p.map(p => moved.get(p.join()) ?? p) } : r), ...out]
 }
 
-/** 횡단보도: 정문 앞, 행정동 앞, 노란 횡단보도 */
-export const AVENUE_CROSS: Crossing[] = ([[153, -1.8, 9.6, 5.6, false, true], [181.3, -.8, 7.6, 5.6, false, true], [70, -2.4, 8.6, 3.6, true, false]] as [number, number, number, number, boolean, boolean][]).map(([s, o, w, depth, hump, signal]) => { const [x, z] = avenue(s, o); return { x, z, u: U, w, depth, hump, signal, drawn: true } })
-/** 가운데 울타리: 검정·노랑 기둥 */
-export const AVENUE_FENCE: Point[][] = [[avenue(14, -2.2), avenue(66, -2.2)], [avenue(76, -3.3), avenue(147, -3.3)]]
+/** 횡단보도: 정문 앞, 행정동 앞. 둘 다 엇갈린 두 줄이다(2026년 7월 거리뷰) */
+export const AVENUE_CROSS: Crossing[] = ([[153, -1.8, 9.6, 5.6, false, true], [181.3, -.8, 7.6, 5.6, false, true]] as [number, number, number, number, boolean, boolean][]).map(([s, o, w, depth, hump, signal]) => { const [x, z] = avenue(s, o); return { x, z, u: U, w, depth, hump, signal, drawn: true, rows: 2 } })
+/** 가운데 띠: 두 노란 줄 사이의 시멘트 바닥. 과속방지턱을 지나며 학교 쪽으로 옮겨 간다. [s, 학교 쪽 줄, 상가 쪽 줄] */
+const STRIP: [number, number, number][] = [[2, -2.15, -1.2], [71.5, -2.15, -1.2], [77.5, -3.1, -2.15], [147.4, -3.1, -2.15]]
+const strip = (a: number, b: number): Point[] => STRIP.map(q => avenue(q[0], q[1] * a + q[2] * b))
+/** 가운데 울타리: 검정·노랑 기둥. 횡단보도 사이에서 끊기지 않는다 */
+export const AVENUE_FENCE: Point[][] = [0, 1, 2].map(i => strip(.12, .88).slice(i, i + 2))
+/** TOYPOY 앞 과속방지턱 */
+const HUMP = { s: 69.2, deep: 3.3 }
 
 const WHITE = '#eceae2', YELLOW = '#d8a92c', PINK = '#e58fae'
 type Mark = { p: Point[]; w: number; tone: string }
@@ -41,23 +46,28 @@ const arrow = (s: number, o: number, way: 1 | -1, turn = 0): Mark[] => { const a
   const head: Mark[] = [line([at(.9, 0), at(2.4, 0)], .3), line([at(1, 0), at(1.7, 0)], .62), line([at(1, 0), at(1.3, 0)], .9)], side: Mark[] = turn ? [line([at(-.6, 0), at(.5, turn * .75)], .2), line([at(.2, turn * .55), at(.55, turn * .8)], .75)] : []
   return [line([at(-2.4, 0), at(1, 0)], .2), ...head, ...side] }
 const diamond = (s: number, o: number): Mark => ({ p: [avenue(s - 2.4, o), avenue(s, o - .8), avenue(s + 2.4, o), avenue(s, o + .8), avenue(s - 2.4, o)], w: .18, tone: WHITE })
+/** 노랑·하양 빗줄로 채운 네모 */
+const slant = (s: number, deep: number, o0: number, o1: number): Mark[] => { const n = Math.round((o1 - o0) / .42), step = (o1 - o0) / n, lean = 1.3, cut = (o: number) => Math.max(o0, Math.min(o1, o)), out: Mark[] = [{ p: [avenue(s - deep / 2, (o0 + o1) / 2), avenue(s + deep / 2, (o0 + o1) / 2)], w: o1 - o0, tone: '#e6e3d8' }]
+  for (let i = -3; i < n + 3; i += 2) { const o = o0 + (i + .5) * step, at = (t: number) => o - lean / 2 + lean * t, t0 = (cut(at(0)) - at(0)) / lean, t1 = 1 - (at(1) - cut(at(1))) / lean; if (t1 - t0 > .08) out.push({ p: [avenue(s - deep / 2 + deep * t0, at(t0)), avenue(s - deep / 2 + deep * t1, at(t1))], w: step, tone: '#e0aa26' }) } return out }
 export const AVENUE_LINES: Mark[] = [
-  // 가운데 노란 두 줄. 노란 횡단보도와 정문 앞 횡단보도에서 끊긴다
-  ...[-.16, .16].flatMap(d => [run(2, 66, -2.2 + d, .13, YELLOW), run(72.4, 77, -2.4 + d, .13, YELLOW, -3.3 + d), run(77, 147.4, -3.3 + d, .13, YELLOW)]), run(185, 196, -3, .14, WHITE), run(196, LONG, -1.5, .13, YELLOW),
+  // 과속방지턱: 노랑과 하양 빗줄. 가운데 띠 양옆으로 나뉜다
+  ...([[-6.45, -2.25], [-1.1, 2.9]] as Point[]).flatMap(([o0, o1]) => slant(HUMP.s, HUMP.deep, o0, o1)),
+  // 가운데 띠와 노란 두 줄. 동쪽은 끊어진 한 줄
+  { p: strip(.5, .5), w: 1, tone: '#aaa79d' }, { p: strip(1, 0), w: .15, tone: YELLOW }, { p: strip(0, 1), w: .15, tone: YELLOW }, run(185, 192, -1.4, .15, YELLOW), ...dashes(196, LONG, -1.4, 3, 5).map(m => ({ ...m, w: .15, tone: YELLOW })),
   // 턱 옆 노란 줄
-  ...Array.from({ length: 17 }, (_, i) => run(3 + i * 3.8, 5 + i * 3.8, -6.55, .26, YELLOW)), run(73, 146, -6.6, .13, YELLOW), ...[188, 200, 212, 224, 236, 248, 260, 272].map(s => run(s, s + 5, -4.6, .15, YELLOW)), run(20, 67, 3, .13, YELLOW), run(73, 110, 3, .13, YELLOW), run(119, 143, 3, .13, YELLOW), run(157, 178, 2.95, .2, '#b8463e'), run(185, LONG, 3, .13, YELLOW),
+  ...Array.from({ length: 29 }, (_, i) => run(2.4 + i * 5, 5.4 + i * 5, -6.3, .18, YELLOW)).filter((_, i) => i !== 13), ...[188, 200, 212, 224, 236, 248, 260, 272].map(s => run(s, s + 5, -4.6, .15, YELLOW)), run(20, 110, 3, .13, YELLOW), run(119, 143, 3, .13, YELLOW), run(157, 178, 2.95, .2, '#b8463e'), run(185, LONG, 3, .13, YELLOW),
   // 차로 점선
-  ...dashes(77, 146, -.4), ...dashes(188, LONG, -1.5 + 1.9), ...dashes(2, 17, -4.6, 3, 2),
+  ...dashes(77, 146, -.3), ...dashes(2, 17, -4.6, 3, 2),
   // 정지선
   { p: [avenue(1.4, -2.4), avenue(1.4, -6.5)], w: .4, tone: WHITE }, ...arrow(6.4, -3.4, -1), ...arrow(6.4, -5.7, -1, -1),
-  { p: [avenue(146.8, -3.1), avenue(146.8, 2.6)], w: .45, tone: WHITE }, { p: [avenue(187.6, -4.2), avenue(187.6, -1.6)], w: .4, tone: WHITE }, { p: [avenue(67, -1.9), avenue(67, 3)], w: .4, tone: WHITE }, { p: [avenue(73, -6.4), avenue(73, -2.9)], w: .4, tone: WHITE },
+  { p: [avenue(146.8, -3.1), avenue(146.8, 2.6)], w: .45, tone: WHITE }, { p: [avenue(187.6, -4.2), avenue(187.6, -1.6)], w: .4, tone: WHITE }, { p: [avenue(264.6, -1.2), avenue(264.6, 2.8)], w: .4, tone: WHITE },
   // 정문 앞 갈림길: 분홍 유도선과 짧은 점선
-  run(156.6, 166, -5.1, .42, PINK, -4.5), run(166, 178, -4.5, .42, PINK, -3.1), ...dashes(157, 178, -1.1, .9, .9), ...dashes(158, 178, -3.4, .9, .9, -1.7),
-  ...arrow(79.5, -1.7, 1), ...arrow(94, -1.7, 1, -1), ...arrow(115.6, -1.8, 1, -1), ...arrow(122.6, -1.7, 1), ...arrow(143, -2.1, 1, -1), ...arrow(143, 1.3, 1), ...arrow(56, -4.6, -1), ...arrow(59, .6, 1), ...arrow(193.6, 1.6, 1),
-  diamond(25, -4.5), diamond(87.4, 1.1), diamond(244.3, -3.4), diamond(243.5, 1.5),
+  run(156.6, 178, -4.5, .42, PINK, -3.4), ...dashes(157, 178, -1.1, .9, .9), ...dashes(158, 178, -3.4, .9, .9, -1.7),
+  ...arrow(83, -1.4, 1), { p: [avenue(79.2, -1.9), avenue(81.2, -.9)], w: .24, tone: WHITE }, { p: [avenue(79.2, -.9), avenue(81.2, -1.9)], w: .24, tone: WHITE }, ...arrow(94, -1.7, 1, -1), ...arrow(115.6, -1.8, 1, -1), ...arrow(122.6, -1.7, 1), ...arrow(143, -2.1, 1, -1), ...arrow(143, 1.3, 1), ...arrow(63, -4.5, -1), ...arrow(59, .6, 1),
+  diamond(20, -4.5), diamond(87.4, 1.1), diamond(244.3, -3.4), diamond(243.5, 1.5),
 ]
 /** 어린이 보호구역 제한 속도 */
-export const AVENUE_WORDS: { at: Point; u: Point; text: string }[] = [[87.4, -1.8, 1], [137.2, -2, 1], [144, -5.2, -1], [32, -4.5, -1], [195, -3, -1], [258.5, -3.4, -1]].map(([s, o, way]) => ({ at: avenue(s, o), u: [U[0] * way, U[1] * way], text: '30' }))
+export const AVENUE_WORDS: { at: Point; u: Point; text: string }[] = [[87.4, -1.8, 1], [117.4, -1.5, 1], [117.4, 1.4, 1], [137.2, -1.6, 1], [137.2, 1.4, 1], [144, -5.2, -1], [32, -4.5, -1], [195, -3, -1], [256, -3.4, -1], [256, .9, 1]].map(([s, o, way]) => ({ at: avenue(s, o), u: [U[0] * way, U[1] * way], text: '30' }))
 const WALKS: [number, number, number][] = [[3, 17.4, 7.6], [19, 33, 7.6], [35, 48, 7.6], [50, 62, 7.8], [65, 112.3, 8.4], [119, 146.3, 8.6], [150.5, 202, 7.6], [204.7, 227.8, 7.2], [232.4, 276, 7]]
 for (const [a, c] of WALKS) AVENUE_LINES.push(run(a + .4, c - .4, 5.7, .32, '#b99b45')) // 점자 띠
 /** 정문 모퉁이의 둥근 턱과 상가 쪽 보도 */

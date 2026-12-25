@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { CampusId, Point } from './campus'
 import { inRing, middle, type MapData } from './geo'
-import { shift, type Street } from './street'
+import { shift, type Lane, type Street } from './street'
 import { DRY, FAKE, grounds, OLD } from './nature/pitch'
 import { BANK, ENTRY } from './nature/stadium'
 import { LANES, LETTERS, TURF } from './nature/track'
@@ -144,9 +144,10 @@ export class Painter {
     for (const l of walk) if (l.k === 'steps') { c.lineCap = 'butt'; c.setLineDash([.32, .06]); line(l.p, l.w, '#c4bfb2'); c.setLineDash([.06, .32]); line(l.p, l.w, '#6d695f'); c.setLineDash([]); c.lineCap = 'round' }
     // 보도, 연석, 아스팔트 순서로 겹친다
     for (const l of drive) if (l.side) { line(l.p, l.w + l.side * 2 + .5, '#a39f94'); line(l.p, l.w + l.side * 2, campus === 'nature' ? brick : stone); if (campus === 'human') { if (l.drawn) { if (l.w > 9) line(shift(l.p, -l.w / 2 - 1.35), 1.95, pink) } else if (!l.grey) line(l.p, l.w + 2.6, pink) } }
-    for (const l of drive) { line(l.p, l.w + .9, '#8a877e'); line(l.p, l.w + .55, l.side || l.campus ? '#d2cfc6' : campus === 'human' ? '#8f908b' : '#b8b5ab') }
+    const main = (l: Lane) => campus === 'human' && l.k === 'tertiary', NEW = '#6a6866' // 거북골로는 새로 깔아 짙다
+    for (const l of drive) { line(l.p, l.w + .9, '#8a877e'); line(l.p, l.w + .55, main(l) ? '#b4b1a7' : l.side || l.campus ? '#d2cfc6' : campus === 'human' ? '#8f908b' : '#b8b5ab') }
     const tar = campus === 'nature' ? '#96918a' : '#87827a' // 자연캠 길은 오래 바래 밝은 회색이다
-    for (const l of drive) line(l.p, l.w, l.side || l.campus ? tar : campus === 'nature' ? '#949390' : '#8f8b85')
+    for (const l of drive) line(l.p, l.w, main(l) ? NEW : l.side || l.campus ? tar : campus === 'nature' ? '#949390' : '#8f8b85')
     // 차선. 교차로 안은 지운다.
     c.lineCap = 'butt'; const yellow = '#d8a92c', white = '#eceae2'
     for (const l of drive) {
@@ -155,23 +156,24 @@ export class Painter {
       if (l.lanes > 2) { c.setLineDash([3, 5]); for (let k = 1; k < l.lanes; k++) { const s = -l.w / 2 + l.w * k / l.lanes; if (Math.abs(s) > .8 || !l.mid) line(shift(l.p, s), .14, white) } c.setLineDash([]) }
     }
     const joints = new Map<string, { p: Point; n: number; w: number }>(); for (const l of drive) l.p.forEach((q, i) => { const key = q.join(), have = joints.get(key) ?? { p: q, n: 0, w: 0 }; have.n += i && i < l.p.length - 1 ? 2 : 1; have.w = Math.max(have.w, l.w); joints.set(key, have) })
-    c.lineCap = 'round'; for (const l of drive) l.p.forEach((q, i) => { const j = joints.get(q.join())!; if (j.n < 3) return; const color = l.side || l.campus ? tar : campus === 'nature' ? '#949390' : '#8f8b85'; for (const n of [l.p[i - 1], l.p[i + 1]]) if (n) { const d = Math.hypot(n[0] - q[0], n[1] - q[1]) || 1, t = Math.min(1, (j.w / 2 + .6) / d); line([q, [q[0] + (n[0] - q[0]) * t, q[1] + (n[1] - q[1]) * t]], l.w - .02, color) } })
+    c.lineCap = 'round'; for (const l of drive) l.p.forEach((q, i) => { const j = joints.get(q.join())!; if (j.n < 3) return; const color = main(l) ? NEW : l.side || l.campus ? tar : campus === 'nature' ? '#949390' : '#8f8b85'; for (const n of [l.p[i - 1], l.p[i + 1]]) if (n) { const d = Math.hypot(n[0] - q[0], n[1] - q[1]) || 1, t = Math.min(1, (j.w / 2 + .6) / d); line([q, [q[0] + (n[0] - q[0]) * t, q[1] + (n[1] - q[1]) * t]], l.w - .02, color) } })
     const open = data.areas.filter(a => a.k === 'pitch' && seen(a.p) && !(campus === 'nature' && (a.s === 'volleyball' || a.s === 'basketball' || OLD.some(at => inRing(...at, a.p)))) && !this.skip.some(ring => inRing(...middle(a.p), ring)))
     const bowl = open.filter(a => !a.s && a.p.length > 6); for (const a of bowl) fill(a.p, '#a79f8b') // 트랙을 품은 운동장 터
     c.lineCap = 'round'
     for (const { ring, look } of YARDS[campus].floors) if (seen(ring)) { if (look !== 'asphalt' && look !== 'lot') line(ring, .3, look === 'grass' ? '#d2cfc6' : look === 'shade' ? '#7e8653' : look === 'ivy' ? '#6d9246' : '#a9a498', true); fill(ring, look === 'grass' ? p.grass : look === 'asphalt' ? tar : look === 'lot' ? campus === 'nature' ? '#a29f99' : '#969893' : look === 'brick' ? brick : FLAT[look], look === 'asphalt' || look === 'lot' ? 'asphalt' : LAID[look]) }
+    for (const l of drive) if (l.drawn) line(l.p, l.w, NEW) // 정문 앞 옛 아스팔트 위로도 새 길이 지나간다
     if (campus === 'human' && fine) for (const [x, z, kind] of YARDS.human.trees) if (kind === 8 || kind === 12) { const ring = grate([x, z]); if (ring && seen(ring)) { line(ring, .16, '#8f918e', true); fill(ring, '#55585a') } }
     c.lineCap = 'butt'
-    for (const { x, z, u, w, depth, hump, drawn } of street.crossings) {
+    for (const { x, z, u, w, depth, hump, drawn, rows = 1 } of street.crossings) {
       if (x < at.x - 12 || x > at.x + at.size + 12 || z < at.z - 12 || z > at.z + at.size + 12) continue
       const v: Point = [-u[1], u[0]], spot = (a: number, b: number): Point => [x + u[0] * a + v[0] * b, z + u[1] * a + v[1] * b], n = Math.max(3, Math.round(w / 1.05))
       if (hump) fill([spot(-depth / 2, -w / 2), spot(depth / 2, -w / 2), spot(depth / 2, w / 2), spot(-depth / 2, w / 2)], '#7d7a70')
-      for (let i = 0; i < n; i++) { const b = -w / 2 + w * (i + .5) / n, lean = hump ? depth * .22 : 0; if (hump && i % 2) continue; line([spot(-depth / 2, b - lean), spot(depth / 2, b + lean)], hump ? .75 : .5, hump ? '#e0b43a' : white) }
+      for (let i = 0; i < n; i++) { const b = -w / 2 + w * (i + .5) / n, lean = hump ? depth * .22 : 0; if (hump && i % 2) continue; if (rows > 1) for (const s of [-1, 1]) line([spot(s * depth / 2, b + s * .26), spot(s * .12, b + s * .26)], .5, white); else line([spot(-depth / 2, b - lean), spot(depth / 2, b + lean)], hump ? .75 : .5, hump ? '#e0b43a' : white) }
       if (!hump && !drawn && w > 7) for (const s of [-1, 1]) line([spot(s * (depth / 2 + 2), s > 0 ? -w / 2 + .5 : .3), spot(s * (depth / 2 + 2), s > 0 ? -.3 : w / 2 - .5)], .42, white) // 정지선
       if (campus === 'human' && w > 7) for (const s of [-1, 1]) fill([spot(-depth / 2, s * (w / 2 + .5)), spot(depth / 2, s * (w / 2 + .5)), spot(depth / 2, s * (w / 2 + 1.1)), spot(-depth / 2, s * (w / 2 + 1.1))], '#e3b92f', 'dots') // 점자블록
     }
     if (cell < .3) for (const { x, z, u, text } of street.words) { c.save(); c.translate(x, z); c.rotate(Math.atan2(u[1], u[0]) + Math.PI / 2); c.scale(1, 2.3); c.fillStyle = white; c.font = '700 1.7px "Malgun Gothic",sans-serif'; c.textAlign = 'center'; c.fillText(text, 0, 0); c.restore() }
-    for (const [x, z, ux, uz, w, depth] of YARDS[campus].cross) for (let i = 0, n = Math.round(w / 1.05); i < n; i++) { const b = -w / 2 + w * (i + .5) / n; line([[x + ux * depth / 2 - uz * b, z + uz * depth / 2 + ux * b], [x - ux * depth / 2 - uz * b, z - uz * depth / 2 + ux * b]], .5, white) }
+    for (const [x, z, ux, uz, w, depth, rows] of YARDS[campus].cross) for (let i = 0, n = Math.round(w / 1.05); i < n; i++) { const b = -w / 2 + w * (i + .5) / n, bar = (a: number, c: number, o: number) => line([[x + ux * a - uz * o, z + uz * a + ux * o], [x + ux * c - uz * o, z + uz * c + ux * o]], .5, white); if (rows) for (const s of [-1, 1]) bar(s * depth / 2, s * .12, b + s * .26); else bar(depth / 2, -depth / 2, b) }
     for (const { p, w, tone } of YARDS[campus].lines ?? []) line(p, w, tone ?? yellow)
     if (cell < .3) for (const [x, z, ux, uz, text, size, tone, tall] of YARDS[campus].words) { c.save(); c.translate(x, z); c.rotate(Math.atan2(uz, ux) + Math.PI / 2); c.scale(1, tall ?? 1); c.fillStyle = tone ?? yellow; c.font = `800 ${size}px "Malgun Gothic",sans-serif`; c.textAlign = 'center'; c.fillText(text, 0, 0); c.restore() }
     c.lineCap = 'round'

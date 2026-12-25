@@ -47,14 +47,14 @@ export function furnish(campus: CampusId, data: MapData, street: Street, ground:
   }
   if (panes.length) out.push(new THREE.Mesh(mergeGeometries(panes), new THREE.MeshStandardMaterial({ color: '#a9cdd0', transparent: true, opacity: .32, roughness: .2, depthWrite: false })))
   // 거북골로 가운데 울타리: 검정·노랑 기둥
-  for (const [p, q] of street.fence) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), a = -Math.atan2(q[1] - p[1], q[0] - p[0]), n = Math.floor(d / 2); for (let k = 0; k <= n; k++) { const x = p[0] + (q[0] - p[0]) * k / n, z = p[1] + (q[1] - p[1]) * k / n, y = at(x, z); b.add(rod(.07, .85, x, y, z), '#2a2c2e'); for (const h of [.35, .62]) b.add(rod(.075, .12, x, y + h, z), '#e3b52f'); if (k < n) for (const h of [.4, .72]) b.box(d / n, .05, .05, x + (q[0] - p[0]) / n / 2, at(x, z) + h, z + (q[1] - p[1]) / n / 2, '#33373a', a) } }
+  for (const [p, q] of street.fence) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), a = -Math.atan2(q[1] - p[1], q[0] - p[0]), n = Math.max(1, Math.round(d / 2)); for (let k = 0; k <= n; k++) { const x = p[0] + (q[0] - p[0]) * k / n, z = p[1] + (q[1] - p[1]) * k / n, y = at(x, z); b.add(rod(.07, .85, x, y, z), '#2a2c2e'); for (const h of [.35, .62]) b.add(rod(.075, .12, x, y + h, z), '#e3b52f'); if (k < n) for (const h of [.42, .74]) b.box(d / n, .028, .028, x + (q[0] - p[0]) / n / 2, at(x, z) + h, z + (q[1] - p[1]) / n / 2, '#6b6742', a) } }
   // 긴 의자
   const seats: { x: number; y: number; z: number; yaw: number }[] = [], sit = (x: number, z: number, yaw: number) => { if (free(x, z)) seats.push({ x, y: at(x, z), z, yaw }) }
   if (campus === 'nature') { for (const [x, z, a] of [[112, -30, .55], [118, -22, .55], [104, -26, .55], [150, -160, 2.6], [158, -164, 2.6], [170, -148, -.5], [96, 44, 1], [60, -36, .55], [38, -16, .55], [72, -118, 2.2], [108, -148, 1], [100, -130, 1], [226, 44, .5]]) sit(x, z, a) } else for (const [x, z, a] of [[-287, 291, 0], [-279, 291, 0], [-258, 302, .9], [-252, 312, .9], [-339, 433, 0], [-322, 433, 0], [-348, 446, .6], [-312, 425, 0], [-236, 326, 2.4]]) sit(x, z, a)
   if (seats.length) out.push(scatter([[box(1.8, .07, .5, 0, .44), '#a8754b'], [box(1.8, .4, .06, 0, .74, -.25), '#a8754b'], [box(.07, .44, .46, -.75, .22), '#454b4f'], [box(.07, .44, .46, .75, .22), '#454b4f']], seats))
   // 말뚝: 큰길 횡단보도 앞
   const posts = campus === 'human' ? street.crossings.filter(c => c.w > 8 && inRing(c.x, c.z, [[-330, 260], [-90, 260], [-90, 470], [-330, 470]])).flatMap(c => { const v: Point = [-c.u[1], c.u[0]]; return [-1, 1].flatMap(s => [-1.5, 0, 1.5].map(k => { const x = c.x + v[0] * s * (c.w / 2 + 1.5) + c.u[0] * k, z = c.z + v[1] * s * (c.w / 2 + 1.5) + c.u[1] * k; return { x, y: at(x, z), z } })) }) : []
-  if (posts.length) out.push(scatter([[rod(.09, .8), '#c9ccca'], [rod(.095, .1, 0, .6), '#e3b52f']], posts))
+  if (posts.length) out.push(scatter([[rod(.07, .85), '#3b3f43'], [rod(.072, .06, 0, .7), '#8f9598']], posts))
   const meshes = b.finish(at); meshes.forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); void data; return [...out, ...meshes]
 }
 /** 캠퍼스 안 길가의 가로등. 위치는 장식. */
