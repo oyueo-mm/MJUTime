@@ -20,12 +20,12 @@ const DOORS: Record<string, Door> = {
   'n-eng5': { at: [67.7, -51.8, 71.1, -53.9] },
   'n-culture': { at: [341.8, -72.3, 346.6, -75.3], low: true },
   'n-gym': { at: [264.7, -62.7, 262, -66.9] },
-  'n-eng2': { at: [-16.6, 16.5, -20, 18.6], low: true },
+  'n-eng2': { at: [7.2, 7, 23, -4.9], low: true },
   'n-hambak': { at: [144.1, 20.5, 141.8, 17.2], low: true },
   'n-athlete': { at: [411.5, -10.1, 408.9, -14.4], low: true },
   'n-rotc': { at: [393.6, -88.7, 390.2, -86.7] },
   'n-design': { at: [-93.2, 105.9, -90.7, 109.1], low: true },
-  'n-eng4': { at: [-266, 273.4, -262.4, 270.7], back: 5 },
+  'n-eng4': { at: [-277, 293.6, -273.4, 298.4], low: true },
   'n-lab14': { at: [-283.9, 330.7, -280.8, 328.2] },
   'n-lab15': { at: [-238.9, 291.3, -241.4, 288.2] },
   'n-bangmok': { at: [45.2, 56.6, 48.6, 54.4] },
@@ -41,7 +41,7 @@ const DOORS: Record<string, Door> = {
   'n-dorm3': { at: [-349.9, -199.8, -347.8, -191] },
   'n-dorm4': { at: [-275.6, -244.7, -275.4, -238.3] },
   'n-dorm5': { at: [-376.2, -239.5, -377.7, -233.3] },
-  'n-dormb': { at: [-335, -238.6, -335, -234.6], guess: true },
+  'n-dormb': { at: [-334.2, -238.6, -333.4, -234.6], guess: true },
   'n-tennis': { at: [-75.8, 358.4, -72.8, 361.1] },
 }
 export interface Entry { door: Point; front: Point; back: number; low: number | null; guess: boolean }

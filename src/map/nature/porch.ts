@@ -6,6 +6,7 @@ import { inRing } from '../geo'
 import { curb } from './curb'
 import { line, WHITE, type Line } from './draw'
 import { nearby } from './near'
+import { bridge2 } from './portico'
 import { side, type Side } from './side'
 import { boxed } from './topiary'
 
@@ -158,7 +159,7 @@ export const porch: Partial<Yard> = {
   ],
   words: [3.5, 4.5].map((i): Yard['words'][number] => [...BAY(i, -3), -D[0], -D[1], 'EV', 1.15, WHITE, 1.5]),
   build: k => {
-    yard3(k); between(k); coopFront(k); racks(k)
+    yard3(k); bridge2(k); between(k); coopFront(k); racks(k)
     for (const path of [[[-35.6, -10], [-21.6, 13.4], [-19, 12]], [[-19.4, 19.6], [-7.4, 39], [-3.4, 36.4]]] as Point[][]) pickets(k, path, 1.35, '#a9b0b3')
     // 2공학관 문 앞 길 어귀의 돌기둥과 등
     k.box(-25.6, 22.1, .5, .55, .5, '#a5a49c', .56, 0, true); lamp(k, [-25.2, 15], 1.0, 4.6); lamp(k, [-21.7, 20.9], 1.0, 4.6)
