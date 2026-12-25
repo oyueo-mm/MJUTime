@@ -319,7 +319,7 @@ export function buildShops(foot: (p: Point) => number, each: (ring: Point[], top
     { const p = avenue(s1 - .3, LOTS.wedge[2] + .3), y = foot(p); b.add(new THREE.CylinderGeometry(.4, .4, 4.5, 14).translate(p[0], y + 2, p[1]), '#5b6d80') }
   }
   { // 전봇대와 늘어진 전깃줄. 자리는 거리뷰 방위로 어림(2m), 높이는 어림
-    const at = [-62, -30.6, -9, 33.4, 62.4, 116, 147, 172.6, 193, 224.6, 250, 276.8, 307.6, 337.6], off = (i: number) => i === 1 || i === 2 ? 6.8 : 4.55, tops = at.map((s, i) => foot(avenue(s, off(i))))
+    const at = [-62, -30.6, -9, 33.4, 62.4, 116, 147, 172.6, 193, 224.6, 250, 276.8, 307.6, 337.6], off = (i: number) => i === 0 ? 5.9 : i < 3 ? 6.8 : 4.55, tops = at.map((s, i) => foot(avenue(s, off(i))))
     at.forEach((s, i) => { const O2 = off(i), [x, z] = avenue(s, O2), y = tops[i], bar = (h: number, long: number) => b.box(.09, .09, long, x, y + h, z, '#7f8582', yaw)
       b.add(new THREE.CylinderGeometry(.12, .19, 11, 10).translate(x, y + 5.2, z), '#a3a29b'); for (let k = 0; k < 5; k++) b.add(new THREE.CylinderGeometry(.183, .185, .16, 10, 1, true).translate(x, y + .5 + k * .16, z), k % 2 ? '#d9b02e' : '#2c2d2c'); b.add(new THREE.CylinderGeometry(.176, .18, .55, 10, 1, true).translate(x, y + 1.75, z), '#dcdcd4')
       bar(10.2, 1.8); bar(9.3, 1.5); if (i % 3 !== 1) for (const e of i % 2 ? [-.42, .42] : [.45]) { const [px, pz] = avenue(s + e, O2 + .1); b.add(new THREE.CylinderGeometry(.29, .29, .95, 12).translate(px, y + 8.2, pz), '#9aa09e'); b.add(new THREE.CylinderGeometry(.06, .06, .22, 6).translate(px, y + 8.78, pz), '#6a5a4c') }
