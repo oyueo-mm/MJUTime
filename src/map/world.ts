@@ -23,6 +23,8 @@ import { readStreet } from './street'
 import { Trees, type Season } from './trees'
 import { Tufts } from './tuft'
 import { groundwork } from './works'
+import { Birds } from './birds'
+import { Drift } from './drift'
 import { Cats } from './cats'
 import { Koi, type Pool } from './koi'
 import { furnishYards, YARDS } from './yards'
@@ -39,6 +41,8 @@ export interface World {
   buses: Buses
   /** 캠퍼스에 사는 고양이와 명지호수의 잉어 */
   cats: Cats; koi: Koi | null
+  /** 까치와 비둘기 */
+  birds: Birds; /** 흩날리는 꽃잎, 잎, 눈 */ drift: Drift
   scene: THREE.Group; blocks: Block[]; decks: (Deck & { box: number[]; model?: Model })[]; ground: Ground; land: THREE.Group; models: Map<string, Model>; box: number[]
   /** 작은 지도에 쓰는 그림 */
   plan: HTMLCanvasElement
@@ -256,8 +260,10 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
     return (x: number, z: number, level?: number) => { const i = Math.floor(z - z0) * n + Math.floor(x - x0); return level === undefined ? out[i] ?? 4 : Math.abs(bed[i] - level) < 1.2 ? 12 : 1 } // 단 위의 화단도 돌아간다
   }
   const cats = new Cats(campus, { floor, blocked }); scene.add(cats.group)
+  const birds = new Birds(campus, { floor, blocked, roof, plants: trees.list }, light); scene.add(birds.group)
+  const drift = new Drift(trees.list, floor, light); scene.add(drift.mesh)
   return {
-    plants: trees.list, ways, buses, cats, koi, scene, ground, land, models, blocks, decks, floor, push, blocked, roof, perch, covered, box: data.box, plan: painter.plan,
+    plants: trees.list, ways, buses, cats, koi, birds, drift, scene, ground, land, models, blocks, decks, floor, push, blocked, roof, perch, covered, box: data.box, plan: painter.plan,
     settle: renderer => painter.release(renderer, Math.ceil(data.box[2] - data.box[0])),
     busy: () => painter.busy, advance(renderer, count) { const done = painter.advance(renderer, count); if (done) regrow = true; return done },
     thin(eye, view, sun) { if (view && tufts) { tufts.move(eye.x, eye.z, eye.y, afoot && eye.y - floor(eye.x, eye.z) < 4, regrow); regrow = false } skim(view ? eye : null); trees.thin(eye); trees.cull(view ?? null, sun ?? null); cars?.cull(eye, close, view ?? null, sun ?? null) },
@@ -269,9 +275,9 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
       for (let m = 1; m <= e.back; m++) { const p: Point = [e.front[0] + dx / d * m, e.front[1] + dz / d * m], y = floor(...p, level), q = push(...p, .6, y); if (Math.abs(y - level) > .75 || Math.hypot(q[0] - p[0], q[1] - p[1]) > .02) break; at = p; level = y }
       return { at: push(...at, .6, level), level, look: e.door }
     },
-    setSeason(season) { trees.setSeason(season); const [r, g, b, dry] = ({ spring: [1.02, 1.03, .95, .05], summer: [1, 1, 1, 0], autumn: [1.18, 1, .78, .25], winter: [1.3, 1.1, .8, .8] })[season]; grass.value.set(r, g, b, dry) },
+    setSeason(season) { trees.setSeason(season); drift.setSeason(season); const [r, g, b, dry] = ({ spring: [1.02, 1.03, .95, .05], summer: [1, 1, 1, 0], autumn: [1.18, 1, .78, .25], winter: [1.3, 1.1, .8, .8] })[season]; grass.value.set(r, g, b, dry) },
     setLights(level) {
-      lamp.value = level; buses.setLights(level); landMaterial.emissiveIntensity = level * .62; bulbs.material.color.set(level ? '#ffe2ad' : '#dfe3e4')
+      lamp.value = level; buses.setLights(level); birds.setNight(level > .5); drift.setLights(level); landMaterial.emissiveIntensity = level * .62; bulbs.material.color.set(level ? '#ffe2ad' : '#dfe3e4')
       scene.traverse(object => { if (object instanceof THREE.Mesh && object.userData.glass) (object.material as THREE.MeshStandardMaterial).emissiveIntensity = level * .3 })
     },
     dispose() {
