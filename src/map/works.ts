@@ -28,7 +28,7 @@ export const PLAZA: Point = [-252.2, 293.8]
 /** 미래관 서쪽 찻길: 가운데 자리, 동북쪽으로 난 방향, 높이 */
 export const MIRAE_LINE: [number, number, number, number, number][] = [[-472, 297, .744, -.667, 0], [-484.4, 283.2, .744, -.667, 1.75], [-495.2, 271.1, .726, -.687, 3.6], [-507.1, 259.2, .85, -.53, 6.4]]
 /** 축대 위와 언덕을 덮은 덩굴 */
-export const MIRAE_IVY = [[1, 8.7, 1], [1, 11.6, 1.2], [1, 13, 1.3], [2, 8.7, 1], [2, 11.6, 1.2], [2, 13, 1.3]].map(([i, d, size]) => ({ line: [i, i + 1].map((j): Point => [MIRAE_LINE[j][0] + MIRAE_LINE[j][2] * d, MIRAE_LINE[j][1] + MIRAE_LINE[j][3] * d]), size })).concat([{ line: [[-500.4, 254.6], [-494.4, 251.6]], size: 1.4 }, { line: [[-499, 252.4], [-493.4, 249.6]], size: 1.4 }, { line: [[-477, 278], [-468, 276], [-459, 277.4]], size: 1.2 }, { line: [[-475, 275], [-467, 273], [-459, 274.6]], size: 1.3 }, { line: [[-476, 271], [-466, 270], [-457, 271.6]], size: 1.3 }, { line: [[-470, 279.4], [-464, 279.6], [-458.8, 279.4]], size: 1 }])
+export const MIRAE_IVY = [[1, 8.7, 1], [1, 11.6, 1.2], [1, 13, 1.3], [2, 8.7, 1], [2, 11.6, 1.2], [2, 13, 1.3]].map(([i, d, size]) => ({ line: [i, i + 1].map((j): Point => [MIRAE_LINE[j][0] + MIRAE_LINE[j][2] * d, MIRAE_LINE[j][1] + MIRAE_LINE[j][3] * d]), size })).concat([{ line: [[-500.4, 254.6], [-494.4, 251.6]], size: 1.4 }, { line: [[-499, 252.4], [-493.4, 249.6]], size: 1.4 }, { line: [[-476, 270.8], [-466, 270], [-452, 270.6], [-440, 270.4]], size: 1.4 }])
 export const MIRAE_ROAD = (near: number, far: number, from = 0): Point[] => { const row = (d: number) => MIRAE_LINE.slice(from).map(([x, z, nx, nz]): Point => [x + nx * d, z + nz * d]); return [...row(near), ...row(far).reverse()] }
 const PADS: Record<CampusId, (Pad | Survey)[]> = {
   human: [
