@@ -44,12 +44,12 @@ export const ROOF_TREES: [number, number, Kind, number][] = [
   ...([[-353, 375.4, .62], [-352.6, 377.9, .7], [-350.2, 378.7, .66], [-349, 376.4, .6], [-350.6, 374.9, .58], [-353.8, 377, .5], [-340.2, 397, .42], [-334, 398.6, .5], [-324.4, 396.4, .44], [-324, 400.6, .5], [-311, 398.6, .46], [-303.4, 397.4, .5], [-300.4, 394.4, .44], [-331.2, 402.4, .4], [-317, 402.6, .42]] as const).map(([x, z, s]): [number, number, Kind, number] => [x, z, 4, s]),
   // 농구장 옆 모퉁이의 소나무 무리와 그 둘레 떨기, 난간을 따라 난 떨기
   [-287.4, 380.4, 3, .7], [-284.6, 377.9, 3, .78], [-289.4, 377.2, 3, .62], [-281, 376.6, 3, .6], [-278.4, 378.6, 6, .62],
-  ...([[-290.8, 380.4, .6], [-286, 382.6, .66], [-282.6, 380.2, .56], [-279.8, 375.4, .5], [-290.6, 386.6, .7], [-289, 388.2, .62], [-291.4, 389, .66], [-275.6, 376, .46], [-272.8, 375, .4], [-265, 363.2, .5], [-261.4, 340.4, .95], [-262, 342, .7], [-261.8, 351.6, .5], [-265.4, 332.6, .42], [-263, 325.6, .5], [-267.4, 350.4, .4], [-266.6, 311, .56]] as const).map(([x, z, s]): [number, number, Kind, number] => [x, z, 4, s]),
+  ...([[-290.8, 380.4, .6], [-286, 382.6, .66], [-282.6, 380.2, .56], [-279.8, 375.4, .5], [-290.6, 386.6, .7], [-289, 388.2, .62], [-291.4, 389, .66], [-275.6, 376, .46], [-274.6, 374, .4], [-265, 363.2, .5], [-261.4, 340.4, .95], [-262, 342, .7], [-261.8, 351.6, .5], [-265.4, 332.6, .42], [-263, 325.6, .5], [-267.4, 350.4, .4], [-266.6, 311, .56]] as const).map(([x, z, s]): [number, number, Kind, number] => [x, z, 4, s]),
   [-262.9, 330.6, 8, .74], [-263.4, 357, 8, .66], [-266.4, 318.6, 8, .6],
 ]
 
 const X0 = -357, Z0 = 300, WIDE = 100, DEEP = 106
-let looks: { soil: THREE.MeshStandardMaterial; grass: THREE.MeshStandardMaterial } | null = null
+let looks: { soil: THREE.MeshStandardMaterial; grass: THREE.Material } | null = null
 fresh(() => { looks = null })
 const dice = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
 
@@ -83,15 +83,17 @@ function blades() {
     else if (i % 4 === 0) { c.strokeStyle = '#cdbb88'; c.lineWidth = 3.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(tip, S - tall + 3); c.lineTo(tip + (tip - x) * .12, S - tall + 13); c.stroke() }
   }
   const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8
-  return new THREE.MeshStandardMaterial({ map, alphaTest: .34, side: THREE.DoubleSide, roughness: 1, vertexColors: true })
+  const look = new THREE.MeshLambertMaterial({ map, alphaTest: .34, side: THREE.DoubleSide, vertexColors: true })
+  look.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;') } // 뒤에서 보아도 땅과 같은 빛을 받는다
+  return look
 }
 
-/** 풀 포기를 한 덩어리로 심는다. 두 장을 엇갈려 세우고 빛은 땅처럼 위에서 받는다 */
+/** 풀 포기를 한 덩어리로 심는다. 큰 것만 두 장을 엇갈려 세우고(칠하는 점을 줄인다) 빛은 땅처럼 위에서 받는다 */
 function sward(field: number, look: THREE.Material) {
   const at: number[] = [], uv: number[] = [], up: number[] = [], tone: number[] = [], random = dice(23), color = new THREE.Color()
   const tuft = (x: number, z: number, tall: number, flower: boolean) => {
-    const turn = random() * 3, wide = .28 + tall * (.9 + random() * .5), u0 = flower ? .5 : 0, dry = random(); color.setHSL(.17 + (1 - dry) * .05, .2, .8 + random() * .2)
-    for (const a of [turn, turn + 1.57]) { const dx = Math.cos(a) * wide / 2, dz = Math.sin(a) * wide / 2, y = field + .03; for (const [s, t] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]) { at.push(x + dx * s, y + tall * t, z + dz * s); uv.push(u0 + (s + 1) / 4, t); up.push(0, 1, 0); tone.push(color.r, color.g, color.b) } }
+    const turn = random() * 3, wide = .28 + tall * (.9 + random() * .5), u0 = flower ? .5 : 0, dry = random(); color.setHSL(.27 + (1 - dry) * .08, .26, .68 + random() * .16)
+    for (const a of tall < .3 ? [turn] : [turn, turn + 1.57]) { const dx = Math.cos(a) * wide / 2, dz = Math.sin(a) * wide / 2, y = field + .03; for (const [s, t] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]) { at.push(x + dx * s, y + tall * t, z + dz * s); uv.push(u0 + (s + 1) / 4, t); up.push(0, 1, 0); tone.push(color.r, color.g, color.b) } }
   }
   const taken = (x: number, z: number) => STAGES.some(([a, , b, c, d]) => x > a - .3 && x < b + .3 && z > c - .3 && z < d + .3) || SEATS.some(([a, b]) => x > a - .5 && x < b + .5 && Math.abs(z - SEAT_Z) < .8)
   for (const [i, ring] of LAWNS.entries()) {
