@@ -21,8 +21,7 @@
 - 측량 등고선으로 만든 인문 땅: `.preview/local/topo/human.json`(sha1 `e9537e881e11`), `.preview/local/human-topo.json`, `.preview/live`. 국외 반출 확인 전에는 커밋·푸시·전송 금지. `pc.config.ts`가 5174와 5173에만 끼운다. 저장소의 인문 땅은 위성 자료(측량점과 평균 5.6m 차이, PC용은 0.7m)이고 `check`는 이것으로 돈다. 공개 배포 전에 풀어야 할 문제
 - 거리뷰·항공사진·유튜브·학교 사진은 보기만. 그림, 자리 번호, 여는 스크립트를 커밋하지 않는다(`.preview/`는 git이 무시)
 ## 도구 (`.preview/`, 5174가 켜져 있어야 함)
-- `look.mjs 이름:h:w:x,z,yaw,pitch …`(걷는 눈, yaw 0 북, + 서쪽) / `이름:h:x,z,거리,방향,각`. 여러 자리를 한 번에 찍고 `python .preview/join.py 2 900 이름들` → `shots/join.jpg` 한 장만 본다
-- `pair.mjs 이름:h:x,z,방위각`: 왼쪽 거리뷰, 오른쪽 우리 지도(`CACHE=1`이면 거리뷰 재사용)
+- `look.mjs 이름:h:w:x,z,yaw,pitch …`(걷는 눈, yaw 0 북, + 서쪽) / `이름:h:x,z,거리,방향,각`. 여러 자리를 한 번에 찍고 `python .preview/join.py 2 900 이름들` → `shots/join.jpg` 한 장만 본다 / `pair.mjs 이름:h:x,z,방위각`: 왼쪽 거리뷰, 오른쪽 우리 지도(`CACHE=1`이면 거리뷰 재사용)
 - `fly.mjs`(날 때 화면과 멈칫거림), `go.mjs h x0,z0,x1,z1`(걸어 보기), `hy.mjs h x0,z0,x1,z1 간격`(땅 높이), `rings.mjs`·`hedge2.mjs h x,z,r`(둘레 모양·떨기), `ed.py`(줄바꿈을 지키는 고치기). 인문 영상: 유튜브 05KWkcsJ4Wg(2025년), CkrnYH8wEFE(2023년), eMux2jfogJY(겨울. MCC 12~18초, 종합관 앞 50초)
 ## 함정
 - 땅이 바닥이나 계단을 뚫으면 그 자리에 `deck`이 없는 것. `deck` 아래 땅은 저절로 내려간다. 넓은 곳은 `works.ts`의 `PADS`(뒤의 것이 앞의 것을 덮음, 벽 뒤 2.4m까지)

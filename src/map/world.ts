@@ -5,6 +5,7 @@ import { low, type Stand, type Way } from './ways'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { campuses, placesOf, type CampusId, type Point } from './campus'
 import { Builder, toShape } from './builder'
+import { Buses } from './bus'
 import { buildPlace, walls, type Deck, type Model } from './buildings'
 import far from './far.json'
 import { area, edgeDistance, Ground, inRing, middle, outside, type MapData } from './geo'
@@ -31,6 +32,8 @@ export interface World {
   plants: readonly Stand[]
   /** 나무와 떨기를 비워 둔 다리, 계단, 문 앞 */
   ways: readonly Way[]
+  /** 정문 앞 큰길의 7734·7612 버스. 인문에만 있다 */
+  buses: Buses | null
   scene: THREE.Group; blocks: Block[]; decks: (Deck & { box: number[]; model?: Model })[]; ground: Ground; land: THREE.Group; models: Map<string, Model>; box: number[]
   /** 작은 지도에 쓰는 그림 */
   plan: HTMLCanvasElement
@@ -68,7 +71,7 @@ const within = (x: number, z: number, b: number[], m = 0) => x > b[0] - m && x <
 
 /** 가장자리가 흐트러지는 바닥 */
 const SOFT = `\n#define SOFT(k) (${['grass', 'loose', 'ivy', 'litter'].map(name => `(k)==${GRAINS.indexOf(name as 'grass')}`).join('||')})\n`
-export function buildWorld(campus: CampusId, data: MapData, light: boolean): World {
+export function buildWorld(campus: CampusId, data: MapData, light: boolean, calm = false): World {
   const sheets = grains(light)
   const scene = new THREE.Group(), ground = new Ground(data), models = new Map<string, Model>(), named = new Set<string>(campus === 'nature' ? SPLIT : []), blocks: Block[] = [], decks: (Deck & { box: number[]; model?: Model })[] = [], outlines: Point[][] = [], street = readStreet(campus, data)
   const works = groundwork(campus, ground, street, data.buildings.map(q => q.p)) // 축대와 바깥 계단. 땅을 먼저 고른다
@@ -166,6 +169,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
   trees.group.name = 'trees'; scene.add(trees.group, bulbs, poles, ...furnish(campus, data, street, ground, (x, z) => built(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))))
 
   const skim = lighten(scene, new Set([land, ...[...models.values()].map(m => m.group)]))
+  const buses = campus === 'human' ? new Buses(data, street, ground, light, calm) : null; if (buses) scene.add(buses.group) // 움직이므로 합치기(lighten) 뒤에 넣는다
   let close = false, afoot = false, regrow = false
 
   const alive = (model?: Model) => !model || model.group.visible
@@ -236,7 +240,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
     return (x: number, z: number) => out[Math.floor(z - z0) * n + Math.floor(x - x0)] ?? 4
   }
   return {
-    plants: trees.list, ways, scene, ground, land, models, blocks, decks, floor, push, blocked, roof, perch, covered, box: data.box, plan: painter.plan,
+    plants: trees.list, ways, buses, scene, ground, land, models, blocks, decks, floor, push, blocked, roof, perch, covered, box: data.box, plan: painter.plan,
     settle: renderer => painter.release(renderer, Math.ceil(data.box[2] - data.box[0])),
     busy: () => painter.busy, advance(renderer, count) { const done = painter.advance(renderer, count); if (done) regrow = true; return done },
     thin(eye, view, sun) { if (view && tufts) { tufts.move(eye.x, eye.z, eye.y, afoot && eye.y - floor(eye.x, eye.z) < 4, regrow); regrow = false } skim(view ? eye : null); trees.thin(eye); trees.cull(view ?? null, sun ?? null); cars?.cull(eye, close, view ?? null, sun ?? null) },
@@ -250,11 +254,11 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
     },
     setSeason(season) { trees.setSeason(season); const [r, g, b, dry] = ({ spring: [1.02, 1.03, .95, .05], summer: [1, 1, 1, 0], autumn: [1.18, 1, .78, .25], winter: [1.3, 1.1, .8, .8] })[season]; grass.value.set(r, g, b, dry) },
     setLights(level) {
-      lamp.value = level; landMaterial.emissiveIntensity = level * .62; bulbs.material.color.set(level ? '#ffe2ad' : '#dfe3e4')
+      lamp.value = level; buses?.setLights(level); landMaterial.emissiveIntensity = level * .62; bulbs.material.color.set(level ? '#ffe2ad' : '#dfe3e4')
       scene.traverse(object => { if (object instanceof THREE.Mesh && object.userData.glass) (object.material as THREE.MeshStandardMaterial).emissiveIntensity = level * .3 })
     },
     dispose() {
-      painter.dispose(); dropGrains(sheets)
+      painter.dispose(); dropGrains(sheets); buses?.dispose()
       scene.traverse(object => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); (object.material as THREE.Material).dispose(); if (object instanceof THREE.InstancedMesh) object.dispose() } })
     },
   }
