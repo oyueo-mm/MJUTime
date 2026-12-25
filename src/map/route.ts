@@ -38,6 +38,7 @@ export class Paths {
   private stride(a: Cell, x: number, z: number): { to: Cell; cost: number } | null {
     const mx = (a.x + x) / 2, mz = (a.z + z) / 2, my = this.space.floor(mx, mz, a.y); if (Math.abs(my - a.y) > LIFT) return null
     const to = this.cell(x, z, my); if (!to.open || Math.abs(to.y - my) > LIFT || !(a.roomy && to.roomy) && !this.space.clear(mx, mz, BODY, my)) return null
+    for (const f of [.15, .3, .7, .85]) if (Math.abs(this.space.floor(a.x + (x - a.x) * f, a.z + (z - a.z) * f, f < .5 ? a.y : to.y) - (f < .5 ? a.y : to.y)) > LIFT) return null // 칸 사이에 낀 얇고 낮은 담
     const d = Math.hypot(x - a.x, z - a.z), rise = to.y - a.y, tilt = Math.abs(rise) / d, bare = to.cost > 1.4 || Math.abs(to.y - this.space.soil(x, z)) < .06
     return { to, cost: d * (a.cost + to.cost) / 2 / PACE + Math.max(0, rise) / CLIMB + (bare && tilt > .3 ? d * (tilt - .3) * 14 / PACE : 0) } // 맨 비탈은 되도록 피한다
   }

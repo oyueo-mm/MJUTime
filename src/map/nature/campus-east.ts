@@ -1,4 +1,5 @@
 import type { Point } from '../campus'
+import { gateway, opened } from './gateway'
 import type { Built, Tools } from './buildings'
 import type { Kit, Yard } from '../yards'
 import { kerb, line, row } from './draw'
@@ -55,7 +56,9 @@ export const eastYard: Partial<Yard> = {
   hedges: [{ line: [[397.6, -115.2], [402.4, -123.8], [409.4, -131], [418, -137.8]], size: 1.5 }, { line: [[385, -104], [395.6, -111.8], [403.8, -117.6], [413.4, -122.4], [424.8, -121.6]], size: .8 }],
   build: k => {
     // 테니스장: 초록 울타리에 아래쪽 바람막이, 조명 기둥
-    for (let i = 0; i < 4; i++) { const [a, c] = [COURT[i], COURT[(i + 1) % 4]]; k.fence([a, c], 3.2, '#6fbf4a', 2.6); const d = Math.hypot(c[0] - a[0], c[1] - a[1]), yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]), m: Point = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]; k.b.box(d, 1.75, .03, m[0], k.y(...m) + 1.05, m[1], '#4fae8f', yaw) }
+    // 문은 주차장 쪽 서쪽 변에 있다(2025년 거리뷰 두 장에서 잰 자리)
+    const { line, door } = opened(COURT, 3, 40.4, 42.4); gateway(k, door, [412, -60], 3.2, '#6fbf4a', 1)
+    for (let i = 1; i < line.length; i++) { const [a, c] = [line[i - 1], line[i]]; k.fence([a, c], 3.2, '#6fbf4a', 2.6); const d = Math.hypot(c[0] - a[0], c[1] - a[1]), yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]), m: Point = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]; k.b.box(d, 1.75, .03, m[0], k.y(...m) + 1.05, m[1], '#4fae8f', yaw) }
     for (const [x, z] of [[389.6, -53], [396.6, -41.4], [433, -76], [440, -62], [402, -80], [425.6, -39]]) { k.pole(x, z, 9); const y = k.y(x, z) + 9; k.b.box(2.6, .08, .08, x, y, z, '#cfd3d3', .55); for (const o of [-1.1, -.4, .4, 1.1]) k.b.box(.42, .3, .3, x + o * .85, y - .25, z - o * .52, '#e6e9e8', .55) }
     // 남동쪽 관중석과 파란 지붕
     // 체육문화관 앞: 돌계단 여섯 단, 왼쪽 낮은 기둥, 오른쪽 돌 붙인 경사로. 단 수와 높이는 거리 사진으로 어림
