@@ -28,12 +28,19 @@ export class Builder {
     lower.forEach((a, i) => { const j = (i + 1) % lower.length, b = lower[j], c = upper[j], d = upper[i]; values.push(a[0], bottom, a[1], b[0], bottom, b[1], c[0], top, c[1], a[0], bottom, a[1], c[0], top, c[1], d[0], top, d[1]) })
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(values, 3)); g.computeVertexNormals(); this.add(g, color)
   }
-  finish() {
+  /** floor를 주면 땅에 묻혀 보일 일이 없는 밑면을 버린다 */
+  finish(floor?: (x: number, z: number) => number) {
     const meshes = (['solid', 'glass'] as const).filter(kind => this.parts[kind].length).map(kind => {
-      const merged = mergeGeometries(this.parts[kind]); this.parts[kind].forEach(part => part.dispose())
+      const merged = mergeGeometries(this.parts[kind]); if (floor) unbury(merged, floor); this.parts[kind].forEach(part => part.dispose())
       const mesh = new THREE.Mesh(merged, new THREE.MeshStandardMaterial(kind === 'glass' ? { vertexColors: true, roughness: .16, metalness: .45, emissive: glow, emissiveIntensity: 0 } : { vertexColors: true, roughness: .85 }))
       mesh.userData.glass = kind === 'glass'; return mesh
     })
     this.parts.solid = []; this.parts.glass = []; return meshes
   }
+}
+function unbury(g: THREE.BufferGeometry, floor: (x: number, z: number) => number) {
+  const p = g.getAttribute('position').array, n = g.getAttribute('normal').array, keep: number[] = []
+  for (let i = 0; i < p.length; i += 9) if (n[i + 1] > -.99 || ![0, 3, 6].every(k => p[i + k + 1] < floor(p[i + k], p[i + k + 2]) - .03)) keep.push(i)
+  if (keep.length * 9 === p.length) return
+  for (const name of Object.keys(g.attributes)) { const from = g.getAttribute(name).array as Float32Array, to = new Float32Array(keep.length * 9); keep.forEach((i, k) => to.set(from.subarray(i, i + 9), k * 9)); g.setAttribute(name, new THREE.BufferAttribute(to, 3)) }
 }
