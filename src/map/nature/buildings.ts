@@ -178,7 +178,7 @@ export function buildNature(t: Tools): Built | null {
         stick(b, L, 3.5, 7.1, g - .6, low, .2, '#43322d', .02); for (let h = .35; h < low - g; h += .35) stick(b, L, 3.5, 7.1, g + h, g + h + .03, .03, '#5a4640', .14)
         stick(b, L, 8.85, 3.6, g - .4, g + 2.62, .2, '#17191b', 0); for (const [q, w] of [[7.3, .12], [8.3, .06], [9.2, .06], [10.1, .06]]) stick(b, L, q, w, g, g + 2.6, .06, '#8b9194', .13); stick(b, L, 8.7, 2.9, g + 2.1, g + 2.16, .06, '#8b9194', .13)
         stick(b, L, 7.75, .6, g, g + 1.6, .08, '#d9d6d0', .3); stick(b, L, 7.75, .6, g + 1.1, g + 1.6, .02, '#c5402f', .35); const [ax, az] = side.at(side.d / 2, .5); b.box(.9, .9, .5, ax, g + .45, az, '#4c5155', Math.atan2(side.n[0], side.n[1])) }
-      no(face([165.6, -72], [159.9, -80.9]).at(5.4, .4), low - .9, .851, -.525, '#ece9e2', .6, 'LIBRARY')
+      no(face([165.6, -72], [159.9, -80.9]).at(5.4, .4), low - 1.05, .851, -.525, '#ece9e2', .6, 'LIBRARY'); no(face([165.6, -72], [159.9, -80.9]).at(5.4, .4), low - .48, .851, -.525, '#ece9e2', .3, 'MYONGJI UNIVERSITY')
       // 회색 계단탑: 찻길 쪽과 마당 쪽
       const e = face(ring[3], ring[0]), slots = (s: Face, mid: number, wide: number, base: number) => { for (let i = 0; i < 6; i++) for (const [o, w, up] of [[-.4, .1, 1.3], [-.14, .06, .6], [-.02, .06, .6], [.2, .06, 1.6], [.31, .06, 1.6], [.42, .09, 2.3]]) if ((i * 3 + Math.round(o * 50)) % 7) stick(b, s, mid + o * wide, w * wide, base + 1.4 + i * 3.4 + up * .5, base + 2.4 + i * 3.4 + up * .5, .1, '#39464d', .46) }
       stick(b, e, 29, 12.4, low - .4, top + 1.5, 2.8, '#a9a69d', -1.1); wall([[e.at(22.7, .4), e.at(35.3, .4), e.at(35.3, -2.5), e.at(22.7, -2.5)]], low - .4, top + 1.4, 'mjblank'); slots(e, 29, 12.6, low)

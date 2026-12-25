@@ -51,3 +51,12 @@ export function diamonds() {
   for (let i = 0; i < 5000; i++) { c.fillStyle = i % 2 ? 'rgba(255,250,235,.10)' : 'rgba(40,34,26,.12)'; c.fillRect(r() * N, r() * N, 2, 2) }
   return canvas
 }
+
+/** 굽은 가지에서 늘어진 잎 한 가닥. points는 위에서 아래로 [바깥으로, 높이], 폭은 w */
+export function fronds(k: Kit, list: { x: number; z: number; a: number; w: number; points: [number, number][] }[]) {
+  const at: number[] = [], uv: number[] = []
+  list.forEach(({ x, z, a, w, points }, i) => { const c = Math.cos(a), s = Math.sin(a), n = points.length - 1, shift = i * .37 % 1, run = points.map(() => 0); for (let j = 1; j <= n; j++) run[j] = run[j - 1] + Math.hypot(points[j][0] - points[j - 1][0], points[j][1] - points[j - 1][1])
+    const put = (j: number, e: number) => { const [o, y] = points[j], half = w * e * (.45 + .55 * Math.min(1, j / 2)); at.push(x + c * o - s * half, y, z + s * o + c * half); uv.push(shift + e * w / 3.2, 1 - run[j] / run[n] * .97) }
+    for (let j = 0; j < n; j++) for (const [p, e] of [[j, -.5], [j + 1, -.5], [j + 1, .5], [j, -.5], [j + 1, .5], [j, .5]]) put(p, e) })
+  mesh(k, at, uv, 'drape')
+}
