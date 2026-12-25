@@ -5,8 +5,8 @@ import type { Kit, Yard } from '../yards'
 import { grove, kerb, line, row } from './draw'
 import { arc, side } from './side'
 
-/** 원본 지도의 네모 두 채. 창고로 새로 그린다 */
-export const SHED_OSM = new Set(['778045650', '778045651'])
+/** 원본 지도의 네모 세 채. 창고와 매점으로 새로 그린다 */
+export const SHED_OSM = new Set(['778045650', '778045651', '778045635'])
 /** 야외극장 객석: 가운데와 안팎 반지름, 각도. 항공사진에서 읽음 */
 const X = -166, Z = 243, IN = 35, OUT = 55.6, A0 = 147, A1 = 219, ROWS = 15, RISE = .3
 const ring = (r0: number, r1: number, a0 = A0, a1 = A1): Point[] => [...arc(X, Z, r0, a0, a1, 14), ...arc(X, Z, r1, a1, a0, 14)]
