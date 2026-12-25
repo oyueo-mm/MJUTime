@@ -12,8 +12,10 @@ for (const [campus, want] of Object.entries(GROUND)) {
   const { terrain } = JSON.parse(readFileSync(`src/map/data/${campus}.json`, 'utf8')), got = createHash('sha1').update(JSON.stringify(terrain)).digest('hex').slice(0, 12)
   if (got !== want) wrong.push(`${campus} 땅이 확인한 공개 자료와 다름 (${got})`)
 }
+/** 원본 자료처럼 보이지만 확인한 것. 동상 머리: MakeHuman(CC0) 모양을 맞춘 꼭짓점과 카메라 자리뿐, 사진은 없다 */
+const KNOWN = new Set(['scripts/map/statue_head.npz'])
 const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean)
-for (const file of files) if (/\.(tif|npy|npz|shp|dxf|gpkg|mp4|webm)$/i.test(file) || /(^|\/)(topo|positions|views)[^/]*\.json$/i.test(file)) wrong.push(`원본 자료로 보임: ${file}`)
+for (const file of files) if (!KNOWN.has(file) && (/\.(tif|npy|npz|shp|dxf|gpkg|mp4|webm)$/i.test(file) || /(^|\/)(topo|positions|views)[^/]*\.json$/i.test(file))) wrong.push(`원본 자료로 보임: ${file}`)
 const dist = process.argv[2]
 if (dist) for (const name of readdirSync(dist, { recursive: true })) {
   const path = join(dist, name); if (!statSync(path).isFile()) continue
