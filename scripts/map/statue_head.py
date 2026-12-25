@@ -5,7 +5,7 @@ HEAD=plain으로 돌리면 이목구비 없는 매끈한 머리가 나온다."""
 import os
 import numpy as np, igl
 from skimage.draw import polygon2mask
-from scipy.ndimage import distance_transform_edt as edt, gaussian_filter, map_coordinates
+from scipy.ndimage import distance_transform_edt as edt, gaussian_filter, label, map_coordinates
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation as Ro
 from clay import Clay, curve
@@ -44,9 +44,13 @@ class Face(Clay):
     def soft(s,c,r,sig):
         """둘레를 문질러 고른다"""
         c=np.atleast_2d(c); lo=np.maximum(0,((c.min(0)-r*1.6-s.lo)/s.step).astype(int)); hi=np.minimum(s.f.shape,((c.max(0)+r*1.6-s.lo)/s.step).astype(int)+1); sl=tuple(slice(a,b) for a,b in zip(lo,hi)); a=s.f[sl]; g=gaussian_filter(a,sig/s.step); I=np.stack(np.meshgrid(*[np.arange(l,h) for l,h in zip(lo,hi)],indexing='ij'),-1)*s.step+s.lo; d=cKDTree(c).query(I.reshape(-1,3))[0].reshape(a.shape); k=np.clip(1.5-d/r,0,1); k=k*k*(3-2*k); s.f[sl]=a*(1-k)+g*k
+    def solid(s):
+        """입안과 콧속처럼 갇힌 빈 곳을 살로 채운다"""
+        out=np.pad(s.f>.0004,1,constant_values=True); n,_=label(out); n=n[1:-1,1:-1,1:-1]==n[0,0,0]; d=edt(~n)*s.step; s.f=np.where(n,s.f,np.minimum(s.f,1.5*s.step-d)).astype(np.float32)
     def mesh(s):
         v,t,n=draw(s,.8); return v,t[:,::1],n
-def sculpt(H):
+def forms(H):
+    """큰 덩어리와 면"""
     mm=.001; H.egg((.045,-.068,0),(.044,.055,.036),.002); H.egg((.055,-.035,0),(.032,.02,.014),.002)
     H.soft(H.line('left',[(375,1310),(448,1335),(600,1325),(760,1265),(850,1195)]),.008,.003); H.soft(H.line('right',[(300,515),(350,545),(420,565),(480,556)]),.008,.003)
     m=H.line('low',[(243,421),(258,421),(293,417),(330,416),(349,416)]); H.limb([(*(p-[.0068,0,0]),.0055) for p in m],.004); H.limb([(*(p-[.0135,0,0]),.0105) for p in m],.004); H.limb([(*(p-[.024,0,0]),.014) for p in m],.004)     # 입안과 콧속을 메운다
@@ -69,40 +73,67 @@ def sculpt(H):
         H.brush(H.on('low',[e['lid']]),8*mm,.9*mm); H.brush(H.line(e['v'],e['up'])+[0,.0024,0],2.4*mm,2.0*mm,end=.12)
         H.brush(H.line('low',e['orb'][:5]),2.6*mm,-.8*mm); H.soft(H.line('low',e['tail']),.0065,.0018); H.brush(H.line('low',e['bag']),1.8*mm,-1.1*mm); 
         H.soft(H.on('low',[e['lid']]),.009,.0018)
-        up=H.line(e['v'],e['up']); lo=H.line(e['v'],e['lo']); t=np.linspace(0,1,len(up)); lo=np.stack([np.interp(t,np.linspace(0,1,len(lo)),lo[:,i]) for i in range(3)],1); up=up*.88+lo*.12; mid=(up+lo)/2; hh=np.maximum(np.linalg.norm(up-lo,axis=1)/2,.0006)
-        N=H.nor(mid); c=[(*(p-q*(k*.0022)),r*.96) for k in (0,1,2) for p,q,r in list(zip(mid,N,hh))[::1 if k%2==0 else -1]]; ball=mid[len(mid)//2]-np.array([.0165+.0037,-.0005,0])
-        H.limb(c,.0007,cut=True); H.egg(ball,(.0165,.0165,.0185),.0006)
-        H.brush(up+[0,.0008,0],1.1*mm,1.3*mm); H.brush(lo,1.*mm,.7*mm); H.brush(H.line('low',e['tail']),1.1*mm,-1.3*mm,end=.35)
-        i=H.on('low',[e['iris']])[0]; H.egg(i+[.0004,-.0004,0],(.0036,.0056,.0052),.0006,cut=True); H.egg(i+[-.0026,-.0004,.0008],(.0022,.0014,.0012),.0004); H.egg(i+[-.0030,-.0022,-.0022],(.0018,.0010,.0013),.0004)
     # 눈썹: 두툼한 띠와 그 밑의 골
     H.brush(H.line('low',[(190,251),(198,238),(210,229),(226,227),(243,229),(261,234)]),2.6*mm,[1.4*mm,2.3*mm,2.3*mm]); H.brush(H.line('low',[(399,260),(393,247),(382,234),(366,227),(345,225),(326,229),(312,238)]),2.6*mm,[1.4*mm,2.3*mm,2.3*mm])
     H.brush(H.line('low',[(226,239),(245,244),(260,250),(270,257)]),2.0*mm,-.45*mm); H.brush(H.line('low',[(316,257),(324,250),(336,246)]),2.0*mm,-.4*mm)
-    R=np.random.default_rng(5)
-    for band in ([(190,251),(198,238),(210,229),(226,226),(243,228),(263,233)],[(400,261),(393,247),(382,234),(366,226),(345,224),(326,228),(311,238)]):
-        b=np.array(curve([(a,c,0,1) for a,c in band],14))[:,:2]
-        for _ in range(46):
-            i=R.integers(4,len(b)-8); t=b[i+4]-b[i-4]; t/=np.linalg.norm(t); n=np.array([t[1],-t[0]]); n*=np.sign(-n[1]); o=b[i]+n*R.uniform(-4,3); d=-t*R.uniform(5,9)+n*R.uniform(1,5); H.brush(H.line('low',[o,o+d*.5,o+d],4),R.uniform(.45,.75)*mm,R.choice([-1,.9])*R.uniform(.5,1.)*mm,end=.4)
+    H.brush(H.line('low',[(271,258),(257,248),(241,241),(223,239),(206,244),(194,256)]),2.6*mm,[-1.2*mm,-1.7*mm,-1.7*mm,-.8*mm]); H.brush(H.line('low',[(314,257),(327,248),(344,240),(364,240),(382,247),(395,259)]),2.6*mm,[-1.2*mm,-1.7*mm,-1.7*mm,-.8*mm])
     # 코: 넓고 납작한 콧등과 또렷한 콧방울
-    H.brush(H.line('low',[(290,262),(290,290),(290,320),(290,348)]),5.4*mm,[.2*mm,1.5*mm,1.7*mm,1.5*mm],end=.06,pow=4)
-    H.brush(H.line('low',[(273,268),(271,295),(268,320)]),3.4*mm,-.7*mm); H.brush(H.line('low',[(309,268),(312,295),(318,320)]),3.4*mm,-.7*mm)
-    for c in ([(266,333),(257,340),(251,350),(251,361),(257,370)],[(326,333),(334,340),(340,350),(340,361),(334,371)]): H.brush(H.line('low',c),1.9*mm,-1.9*mm)
-    for c in ([(266,333),(257,340),(251,350),(251,361)],[(326,333),(334,340),(340,350),(340,361)]): H.soft(H.line('low',c),.003,.0013)
-    for c in ((273,369),(314,370)): p=H.on('low',[c])[0]; H.egg(p,(.0035,.0030,.0036),.0015,cut=True)
-    H.brush(H.line('low',[(292,386),(292,391),(293,397)]),2.6*mm,-.6*mm,end=0)
-    H.soft(H.on('low',[(283,391),(293,391),(303,391),(312,390)]),.0055,.002)
+    H.brush(H.line('low',[(290,262),(290,290),(290,320),(290,348)]),5.4*mm,[.6*mm,1.9*mm,2.*mm,1.6*mm],end=.06,pow=6)
+    H.brush(H.line('low',[(273,268),(271,295),(266,326)]),3.6*mm,[-.7*mm,-1.*mm,-1.7*mm],end=.1); H.brush(H.line('low',[(309,268),(312,295),(321,326)]),3.6*mm,[-.7*mm,-1.*mm,-1.7*mm],end=.1)
     # 팔자 주름
     H.brush(H.line('low',[(256,338),(247,352),(242,370),(239,388),(236,405)]),3.4*mm,[-2.2*mm,-2.2*mm,-.8*mm]); H.brush(H.line('low',[(338,338),(347,352),(353,370),(358,388),(362,405)]),3.4*mm,[-2.2*mm,-2.2*mm,-.8*mm])
     H.brush(H.on('low',[(222,372)]),11*mm,2.2*mm); H.brush(H.on('low',[(376,370)]),11*mm,2.2*mm)
     # 입: 원래 입술을 문질러 없애고 사진 자리에 다시 만든다
     q=H.line('low',[(249,420),(272,418),(293,416),(312,415),(343,415)]); H.limb([(*(p-[.0052,0,0]),.0045) for p in q],.0025); H.soft(q,.0085,.0034); H.soft(q,.0085,.0034)
-    H.brush(H.line('low',[(248,419),(266,412),(282,407),(293,409),(304,407),(323,410),(344,415)]),2.7*mm,1.5*mm,end=.08)
-    H.brush(H.line('low',[(250,424),(272,427),(295,427),(318,425),(342,420)]),2.8*mm,2.3*mm,end=.08)
-    H.brush(H.line('low',[(243,421),(258,421),(272,418),(284,415.5),(293,417),(303,415),(315,415),(330,415),(349,416)]),1.0*mm,-2.1*mm,end=.03)
-    H.brush(H.line('low',[(246,419),(239,425),(233,437)]),1.7*mm,-1.5*mm,end=.4); H.brush(H.line('low',[(346,415),(354,421),(361,435)]),1.7*mm,-1.5*mm,end=.4)
-    H.brush(H.line('low',[(256,460),(275,452),(297,448),(315,451),(330,460)]),3.4*mm,-1.8*mm); H.brush(H.line('low',[(270,474),(293,468),(315,474)]),9*mm,2.4*mm,end=0)
+    H.brush(H.line('low',[(256,460),(275,452),(297,448),(315,451),(330,460)]),3.6*mm,-.8*mm); H.brush(H.line('low',[(270,474),(293,468),(315,474)]),9*mm,2.4*mm,end=0)
     # 턱 옆에 남은 이음 자국을 문지른다
     for v,c in (('low',[(172,440),(185,470),(205,495),(235,508),(262,512)]),('low',[(325,512),(355,508),(390,492),(418,470),(436,440)])): H.soft(H.line(v,c),.013,.0032)
     return EYE
+def details(H,EYE):
+    """면 위에 새기는 눈, 눈썹 결, 콧방울, 입"""
+    mm=.001
+    for s,e in EYE.items():
+        up=H.line(e['v'],e['up']); lo=H.line(e['v'],e['lo']); t=np.linspace(0,1,len(up)); lo=np.stack([np.interp(t,np.linspace(0,1,len(lo)),lo[:,i]) for i in range(3)],1); up=up*.88+lo*.12; mid=(up+lo)/2; hh=np.maximum(np.linalg.norm(up-lo,axis=1)/2,.0006)
+        N=H.nor(mid); c=[(*(p-q*(k*.0022)),r*.96) for k in (0,1,2) for p,q,r in list(zip(mid,N,hh))[::1 if k%2==0 else -1]]; ball=mid[len(mid)//2]-np.array([.0165+.0024,-.0005,0])
+        H.limb(c,.0007,cut=True); H.egg(ball,(.0165,.0165,.0185),.0006)
+        H.brush(up+[0,.0008,0],1.1*mm,1.3*mm); H.brush(lo,1.*mm,.7*mm); H.brush(H.line('low',e['tail']),1.2*mm,[-2.*mm,-1.6*mm,-.8*mm],end=.12)
+        i=H.on('low',[e['iris']])[0]; H.egg(i+[.0004,-.0010,0],(.0034,.0040,.0046),.0006,cut=True); H.egg(i+[-.0026,-.0004,.0008],(.0022,.0014,.0012),.0004); H.egg(i+[-.0030,-.0022,-.0022],(.0018,.0010,.0013),.0004)
+    # 눈썹 결
+    H.brush(H.line('low',[(190,250),(198,237),(210,228),(226,225),(243,227),(262,232)]),2.4*mm,[.9*mm,1.4*mm,1.5*mm]); H.brush(H.line('low',[(400,259),(393,246),(382,233),(366,225),(345,223),(326,227),(311,236)]),2.4*mm,[.9*mm,1.4*mm,1.5*mm])
+    R=np.random.default_rng(5)
+    for band in ([(190,251),(198,238),(210,229),(226,226),(243,228),(263,233)],[(400,261),(393,247),(382,234),(366,226),(345,224),(326,228),(311,238)]):
+        b=np.array(curve([(a,c,0,1) for a,c in band],14))[:,:2]
+        for _ in range(46):
+            i=R.integers(4,len(b)-8); t=b[i+4]-b[i-4]; t/=np.linalg.norm(t); n=np.array([t[1],-t[0]]); n*=np.sign(-n[1]); o=b[i]+n*R.uniform(-4,3); d=-t*R.uniform(5,9)+n*R.uniform(1,5); H.brush(H.line('low',[o,o+d*.5,o+d],4),R.uniform(.45,.75)*mm,R.choice([.8,.8,-.7])*R.uniform(.4,.9)*mm,end=.4)
+    # 콧방울과 콧구멍. 코끝 밑면은 납작하다
+    for c in ((326,386),(333,378),(262,386)): H.brush(H.on('low',[c]),4.5*mm,1.6*mm)
+    H.soft(H.on('low',[(326,386),(318,390),(334,378),(262,388)]),.0085,.003)
+    for _ in range(2): H.brush(H.line('low',[(278,369),(293,371),(308,369)]),4.4*mm,-2.3*mm,end=0)
+    H.soft(H.on('low',[(284,364),(293,362),(302,364),(293,374)]),.006,.002)
+    for c in ([(266,333),(257,340),(251,350),(251,361),(257,370)],[(326,333),(334,340),(340,350),(340,361),(334,371)]): H.brush(H.line('low',c),1.9*mm,-1.9*mm)
+    for c in ([(266,333),(257,340),(251,350),(251,361)],[(326,333),(334,340),(340,350),(340,361)]): H.soft(H.line('low',c),.003,.0013)
+    for c in ((273,369),(314,370)): p=H.on('low',[c])[0]; H.egg(p,(.0035,.0030,.0036),.0015,cut=True)
+    H.brush(H.line('low',[(292,386),(292,391),(293,397)]),2.6*mm,-.6*mm,end=0)
+    H.soft(H.on('low',[(283,391),(293,391),(303,391),(312,390)]),.0055,.002)
+    # 입
+    H.soft(H.on('low',[(280,462),(293,460),(306,462),(293,472)]),.010,.0034)
+    q=H.line('low',[(252,446),(272,444),(295,444),(316,443),(334,441)]); H.soft(q,.0085,.0034); H.brush(q,4.2*mm,1.5*mm); H.soft(q,.0085,.003); H.brush(q,3.2*mm,-1.3*mm,end=.3); H.soft(H.on('low',[(254,462),(262,456),(332,460),(324,454)]),.008,.003)
+    for c in ([(255,342),(247,354),(241,372),(237,390),(234,406)],[(339,342),(347,354),(354,372),(359,390),(363,406)]): H.brush(H.line('low',c),2.8*mm,[-1.5*mm,-1.5*mm,-.6*mm],end=.2)
+    H.soft(H.on('low',[(352,404),(344,396),(234,408),(243,398)]),.008,.0026)
+    H.brush(H.line('low',[(248,419),(266,412),(282,407),(293,409),(304,407),(323,410),(344,415)]),2.4*mm,.5*mm,end=.08); H.brush(H.line('low',[(256,410),(268,404),(283,399),(293,401.5),(304,398),(322,402),(338,409)]),1.7*mm,.8*mm,end=.15);
+    H.brush(H.line('low',[(246,430),(258,428),(276,427),(295,427),(316,426),(334,425),(347,426)]),2.7*mm,[1.5*mm,1.9*mm,1.9*mm,1.9*mm,1.5*mm],end=.04)
+    H.brush(H.line('low',[(238,429),(246,423.5),(257,420),(271,417.5),(284,415.5),(293,416.5),(303,415),(316,414.5),(333,416),(345,419),(355,425)]),.95*mm,-1.7*mm,end=.03)
+    H.brush(H.line('low',[(246,419),(239,427),(234,440)]),1.6*mm,-1.5*mm,end=.4); H.brush(H.line('low',[(346,415),(354,423),(360,438)]),1.6*mm,-1.5*mm,end=.4)
+def planes(H):
+    """사진 네 장의 명암에서 꺾이는 면을 재어(각도별 빛을 풀고 남은 차이) 얻은 겉면의 높낮이. statue_head.npz의 at, by, wide"""
+    if 'at' in _d: put(H,_d['at']*1e-5,_d['by']*1e-7,_d['wide']*1e-5)
+def put(H,C,a,s):
+    s=np.broadcast_to(s,len(C)); I=np.argwhere(np.abs(H.f)<.011); p=I*H.step+H.lo; add=np.zeros(len(p))
+    for w in np.unique(s):
+        m=s==w; T=cKDTree(C[m]); b=np.append(a[m],0)
+        for lo in range(0,len(p),200000): d,j=T.query(p[lo:lo+200000],k=40,distance_upper_bound=3.4*w); ok=np.isfinite(d); add[lo:lo+200000]+=np.where(ok,np.exp(-.5*(np.where(ok,d,0)/w)**2)*b[j],0).sum(1)
+    H.f[tuple(I.T)]-=add.astype(np.float32)
+def sculpt(H): E=forms(H); H.solid(); planes(H); H.solid(); details(H,E); return E
 CX=-.008; RAD=.08; PX=.0005
 def uw(p): p=np.atleast_2d(p); return np.c_[np.arctan2(p[:,2],p[:,0]-CX)*RAD,p[:,1]]     # 머리를 원통으로 펼친 자리. 앞이 0, 그 사람 오른쪽이 +
 HL=[(332,562),(338,556),(343,520),(347,490),(351,520),(356,556),(372,566),(384,574),(392,566),(410,564),(432,569),(452,570),(460,545),(466,498),(471,540),(478,568),(488,576),(505,573),(517,585),(527,590),(535,576),(552,582),(572,592),(588,604),(592,622),(606,612),(620,602),(640,626),(660,652),(685,668),(710,686),(735,703),(760,728),(780,752),(797,782),(806,815),(808,850),(812,890),(816,920),(803,950),(836,940),(870,915),(900,890),(930,868),(955,845),(972,820)]
