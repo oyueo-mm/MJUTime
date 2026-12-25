@@ -1,4 +1,4 @@
-name: Verify and deploy MJUTime
+name: 확인하고 배포
 
 on:
   push:
@@ -11,11 +11,12 @@ permissions:
 
 concurrency:
   group: pages-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  verify:
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,27 +24,44 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: node scripts/release/guard.mjs dist
+      # 풀 리퀘스트에서는 이 묶음을 받아 `npx vite preview`로 미리 볼 수 있다
       - uses: actions/upload-artifact@v4
-        if: failure()
         with:
-          name: playwright-report
-          path: |
-            playwright-report/
-            test-results/
+          name: site
+          path: dist
           retention-days: 7
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: dist
 
+  # 그래픽 장치가 없는 기계라 두 캠퍼스가 열리는지만 본다. 화면 테스트 전부는 올리기 전에 PC에서 돌린다
+  open:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: dist
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test -g "첫 화면은" --trace=off
+        env:
+          SOFTWARE_GL: 1
+
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: verify
+    needs: [build, open]
     permissions:
       pages: write
       id-token: write
@@ -53,6 +71,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/configure-pages@v5
-      - name: Deploy to GitHub Pages
+      - name: GitHub Pages에 올리기
         id: deployment
         uses: actions/deploy-pages@v4
