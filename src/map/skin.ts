@@ -112,6 +112,7 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   mintbox: { ...punch, wall: '#a9cdbf', band: '#e9ece6', glass: sky, roof: '#c9ccc6', surface: 'plain', wide: 0 },
   sandwall: { ...punch, wall: '#cbbb9f', band: '#cbbb9f', glass: sky, roof: '#eceae5', surface: 'plain', wide: 0 },
   darkglass: { ...strip, wall: '#4a5257', band: '#565f64', glass: '#4f656d', roof: '#cfd1cd', surface: 'plain', bay: 1.6, wide: .95, sill: .12, tall: 3.3, deep: .1, split: [1, 1], frame: '#8f999d' },
+  paleglass: { ...strip, wall: '#8b9aa3', band: '#8b9aa3', glass: '#a9c6d4', roof: '#cfd1cd', surface: 'plain', bay: 1.6, wide: .95, sill: .06, tall: 1.75, deep: .08, split: [1, 1], frame: '#6f8088', floor: 1.9 },
   columns: { ...strip, wall: '#cfc4ab', band: '#d3c9b1', glass: '#5f7f86', roof: '#cfc8b8', surface: 'plain', bay: 4.3, wide: .84, sill: .8, tall: 2.3, deep: .5, pier: .7, slab: .5, split: [3, 1], frame: '#aeb6b5', floor: 3.5 },
   creampanel: { ...punch, wall: '#d2c8b0', band: '#d2c8b0', glass: sky, roof: '#cfc8b8', surface: 'panel', wide: 0 },
   mjstone: { ...punch, wall: '#b4b6b2', band: '#c3c5c0', glass: '#4f5f69', roof: '#d5d7d3', surface: 'panel', bay: 3.1, wide: .42, sill: 1, tall: 1.9, deep: .4, split: [2, 1], frame: '#8b9295', floor: 3.8 },
