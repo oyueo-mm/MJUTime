@@ -27,7 +27,7 @@ export function humanStudent(k: Kit) {
   /** 난간: 기둥과 가로대. 양 끝 바닥 높이를 잇고, 지나가지 못하게 막는다 */
   const rail = (a: Point, c: Point, ya: number, yc: number, tone = steel, up = 1.05) => {
     const d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(d / 1.7)), yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]), at = (f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f], y = (f: number) => ya + (yc - ya) * f
-    for (const v of [.3, .55, .8, up]) k.b.add(slab(a, c, v === up ? .07 : .035, [ya + v - .03, yc + v - .03], [ya + v + .03, yc + v + .03]), tone)
+    for (const v of up < 1 ? [.22, .5, up] : [.3, .55, .8, up]) k.b.add(slab(a, c, v === up ? .07 : .035, [ya + v - .03, yc + v - .03], [ya + v + .03, yc + v + .03]), tone)
     for (let i = 0; i <= n; i++) { const p = at(i / n); k.b.box(.06, up, .06, p[0], y(i / n) + up / 2, p[1], tone, yaw) }
     for (let i = 0; i < n; i++) { const p = at((i + .5) / n), v = y((i + .5) / n); k.solid(p[0], p[1], d / n, .08, yaw, v + up, v - .25) }
   }
@@ -45,9 +45,9 @@ export function humanStudent(k: Kit) {
 
   // 북쪽: 땅에 묻힌 1층, 반지하 앞 굽은 담과 난간. 서쪽 모서리를 돌아 붉은 바닥까지 이어진다
   { const a: Point = [-286.1, 256.6], c: Point = [-255.5, 254.3]; k.b.add(slab(a, c, .5, [h(-1), h(-1)], [h(second), h(second)]), white); k.b.add(slab(a, c, .7, [h(6.3), h(6.3)], [h(second), h(second)]), '#d3d5d0') }
-  { const line: Point[] = [[-257.4, 250.6], [-263.6, 250.6], [-270, 250.6], [-276, 250.7], [-281, 250.9], [-284.4, 251.5], [-286.8, 252.7], [-288.1, 254.7], [-288.6, 257.4], [-288.7, 259.6]], out = ([x, z]: Point): number => k.y(x + (x < -286 ? -1.4 : 0), z - (x < -286 ? .4 : 1.4)) + .8
-    for (let i = 1; i < line.length; i++) { const [p, q] = [line[i - 1], line[i]], [yp, yq] = [out(p), out(q)]; k.lean(p, q, .3, yp, yq, '#8f9795', undefined, { from: Math.min(yp, yq) - 3.4 }); rail(p, q, yp - .1, yq - .1) }
-    for (const [x, w, tone, y] of [[-280, 6.4, '#4f9ec4', .5], [-268, 6, '#e8ece6', .5]] as const) { const g = (v: number) => k.y(v, 249.2) + y - .2; k.b.add(slab([x - w / 2, 250.4], [x + w / 2, 250.4], .03, [g(x - w / 2), g(x + w / 2)], [g(x - w / 2) + .8, g(x + w / 2) + .8]), tone) }; k.wall([[-257.4, 250.6], [-256.6, 253.8]], .5, '#a9b0ae', { thick: .3 }) }
+  { const line: Point[] = [[-257.4, 250.6], [-263.6, 250.6], [-270, 250.6], [-276, 250.7], [-281, 250.9], [-284.4, 251.5], [-286.8, 252.7], [-288.1, 254.7], [-288.6, 257.4], [-288.7, 259.6]], out = ([x, z]: Point): number => k.y(x + (x < -286 ? -1.4 : 0), z - (x < -286 ? .4 : 1.4)) + .5
+    for (let i = 1; i < line.length; i++) { const [p, q] = [line[i - 1], line[i]], [yp, yq] = [out(p), out(q)]; k.lean(p, q, .3, yp, yq, '#8f9795', undefined, { from: Math.min(yp, yq) - 3.4 }); rail(p, q, yp - .04, yq - .04, steel, .76) }
+    for (const [x, w, tone, y] of [[-280, 6.4, '#3a3f42', .56], [-268, 6, '#e8ece6', .56]] as const) { const g = (v: number) => k.y(v, 249.2) + y - .2; k.b.add(slab([x - w / 2, 250.4], [x + w / 2, 250.4], .03, [g(x - w / 2), g(x + w / 2)], [g(x - w / 2) + .68, g(x + w / 2) + .68]), tone) }; k.wall([[-257.4, 250.6], [-256.6, 253.8]], .5, '#a9b0ae', { thick: .3 }) }
 
   // 북쪽 벽에 붙은 굴뚝 기둥과 배기관
   { const n = (m: number, d: number): Point => [-255.5 - .99719 * m - .07495 * d, 254.3 + .07495 * m - .99719 * d], put = (m: number, d: number, w: number, y0: number, y1: number, t: number, tone: string) => k.b.box(w, h(y1) - h(y0), t, n(m, d)[0], (h(y0) + h(y1)) / 2, n(m, d)[1], tone, .075); put(7.5, .3, .62, 5.6, 13.1, .6, '#e4e5e1')

@@ -33,7 +33,7 @@ export function buildExit(b: Builder, field: number, ground: (x: number, z: numb
   for (let i = 1, run = 0; i <= BED.length; i++) { const p = BED[i - 1], q = BED[i % BED.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = (q[1] - p[1]) / d * .06, nz = (q[0] - p[0]) / d * -.06, h = field + .12
     if (i > 1) { const ux = (q[0] - p[0]) / d * .06, uz = (q[1] - p[1]) / d * .06, a = [p[0] + nx - ux, p[1] + nz - uz], c = [q[0] + nx + ux, q[1] + nz + uz], v = [[...a, base], [...c, base], [...c, h], [...a, h]].map(([x, z, y]) => [x, y, z]), u = [run, run + d, run + d, run].map((s, k) => [s / 1.9, (k < 2 ? 0 : h - base) / 1.9]), order = [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]; sheet(order.flatMap(k => v[k]), order.flatMap(k => u[k]), looks.stone); run += d }
     b.add(slab(p, q, .3, [h, h], [h + .1, h + .1]), '#a29d92') }
-  bars([...BED.slice(1), BED[0]].map(([x, z]): [number, number, number] => [x, z, field + .22]), 1.05, '#cbd0ce'); bars([[-284.4, 301.5, field], [-281.8, 301.5, field]], 1.05, '#aab0af')
+  bars([...BED.slice(1), BED[0]].map(([x, z]): [number, number, number] => [x, z, field + .22]), 1.05, '#cbd0ce');
   for (let i = 0; i < 46; i++) { const f = i * 29 % 46 / 46, g = i * 17 % 46 / 46, z = 302.2 + f * 10.4, x0 = -281.4 + f * .9, x1 = -276.8 - f * 3.6; b.add(new THREE.IcosahedronGeometry(.3 + i % 4 * .05, 0).scale(1.2, .75, 1.1).rotateY(i).translate(x0 + (x1 - x0) * g, field + .25, z), ['#7f9a45', '#8fa850', '#6f8a3e'][i % 3]) }
   // 어린나무 버팀목
   for (const [x, z, kind] of EXIT_TREES) if (kind === 8) for (let i = 0; i < 3; i++) { const t = i * 2.1 + .4; b.add(new THREE.CylinderGeometry(.03, .03, 1.7, 6).rotateX(Math.sin(t) * -.5).rotateZ(Math.cos(t) * .5).translate(x + Math.cos(t) * .42, field + .85, z + Math.sin(t) * .42), '#8d7a62') }

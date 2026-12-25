@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { BookOpen, Building2, Camera, CircleHelp, Flower2, Leaf, MousePointer2, Plane, Rotate3d, Snowflake, TreeDeciduous, ChevronLeft, ChevronRight, Coffee, Compass, Footprints, History, Home, Landmark, Layers, Map as MapIcon, Minus, Moon, Navigation, Pause, Play, Plus, Printer, BedDouble, Route, Search, Store, Sun, Sunset, Utensils, X } from 'lucide-react'
+import { BookOpen, Building2, RefreshCw, Camera, CircleHelp, Flower2, Leaf, MousePointer2, Plane, Rotate3d, Snowflake, TreeDeciduous, ChevronLeft, ChevronRight, Coffee, Compass, Footprints, History, Home, Landmark, Layers, Map as MapIcon, Minus, Moon, Navigation, Pause, Play, Plus, Printer, BedDouble, Route, Search, Store, Sun, Sunset, Utensils, X } from 'lucide-react'
 import { byId, campuses, collect, kinds, openedYear, placesOf, search, stateAt, type CampusId, type Point } from './map/campus'
 import { Engine, type Spot } from './map/engine'
 import type { Path } from './map/route'
@@ -8,6 +8,7 @@ import type { Season } from './map/trees'
 import { events as historyEvents } from './history/data/history'
 import { Card } from './ui/Card'
 import { Help } from './ui/Help'
+import { heldSpot, reopen, useFresh } from './ui/fresh'
 import { MiniMap, type Pose } from './ui/MiniMap'
 import { RouteSheet, type Trip } from './ui/RouteSheet'
 import { Moves, Stick } from './ui/Stick'
@@ -38,11 +39,11 @@ const TROUBLE: Record<Why, [string, string]> = {
 const nameOf = (id: string) => id === 'gate' ? '정문' : byId.get(id)!.name
 
 export default function App() {
-  const start = useMemo(readHash, [])
+  const [start, held] = useState(() => [readHash(), heldSpot()] as const)[0], renewed = useFresh()
   const host = useRef<HTMLDivElement>(null), layer = useRef<HTMLDivElement>(null), engine = useRef<Engine | null>(null), needle = useRef<HTMLSpanElement>(null), field = useRef<HTMLInputElement>(null)
-  const [campus, setCampus] = useState(start.campus), [selected, setSelected] = useState(start.place), [mode, setMode] = useState<Mode>(start.trip ? 'route' : 'map')
+  const [campus, setCampus] = useState(start.campus), [selected, setSelected] = useState(start.place), [mode, setMode] = useState<Mode>(start.trip ? 'route' : held?.walk ? 'walk' : 'map')
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading'), [near, setNear] = useState<string | null>(null)
-  const [why, setWhy] = useState<Why>('gpu'), [round, setRound] = useState(0), lite = useRef(false), losses = useRef<number[]>([]), spotBack = useRef<{ campus: CampusId; at: Spot } | null>(null)
+  const [why, setWhy] = useState<Why>('gpu'), [round, setRound] = useState(0), lite = useRef(false), losses = useRef<number[]>([]), spotBack = useRef<{ campus: CampusId; at: Spot } | null>(held)
   const [query, setQuery] = useState(''), [listing, setListing] = useState(false), [flat, setFlat] = useState(false), [kind, setKind] = useState<string | null>(null)
   const [stop, setStop] = useState(0), [year, setYear] = useState(NOW), [playing, setPlaying] = useState(false), [touring, setTouring] = useState<number | null>(null)
   const [time, setTime] = useState<Time>(() => TIMES.find(item => item[0] === saved('mju-time'))?.[0] ?? 'day'), [guide, setGuide] = useState(() => !saved('mju-guide')), [toast, setToast] = useState('')
@@ -226,6 +227,7 @@ export default function App() {
     {guide && !kind && mode === 'map' && status === 'ready' && !panel && <p className="hint">{touch ? '한 손가락 이동 · 두 손가락 확대 · 땅을 누르면 걷기' : '끌어서 이동 · 오른쪽 버튼으로 돌리기 · 휠로 확대 · 땅을 누르면 거기서 걷기'}</p>}
     {help && <Help touch={touch} onClose={() => setHelp(false)} />}
     <p className="toast" role="status" data-on={Boolean(toast)}>{toast}</p>
+    {renewed && <button className="fresh" onClick={() => reopen(engine.current && status === 'ready' && (mode === 'map' || mode === 'walk') ? { campus, walk: mode === 'walk', at: engine.current.where() } : null)}><RefreshCw size={15} aria-hidden />새 지도 열기</button>}
 
     <nav className="modes" aria-label="보기 방식">{MODES.map(([id, name, Icon]) => <button key={id} aria-pressed={mode === id} onClick={() => mode !== id && change(id)}><Icon size={18} aria-hidden />{name}</button>)}</nav>
     <footer><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · <button onClick={() => setHelp(true)}>자료 출처</button> · 비공식</footer>

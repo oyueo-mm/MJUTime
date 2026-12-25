@@ -171,7 +171,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
     scene, ground, land, models, blocks, decks, floor, push, blocked, roof, covered, box: data.box, plan: painter.plan,
     busy: () => painter.busy, advance: (renderer, count) => painter.advance(renderer, count),
     thin(eye) { trees.thin(eye) },
-    focus(x, z, size, walking) { painter.focus(x, z, size); const close = walking || size < 260; trees.focus(x, z, close); if (cars) { cars.near.visible = close; cars.far.visible = !close } },
+    focus(x, z, size, walking) { painter.focus(x, z, size); const close = walking || size < 400; trees.focus(x, z, close); if (cars) { cars.near.visible = close; cars.far.visible = !close } },
     route: (from, to) => (paths ??= new Paths({ box: data.box, floor, soil: (x, z) => ground.at(x, z), push, clear, cost: footing() })).find(target(from), target(to)),
     entry(id) { // 문에서 바깥으로, 막히지 않는 데까지 열 걸음쯤 물러선다
       const e = entryOf(id); if (!e) return null

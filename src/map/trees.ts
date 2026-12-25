@@ -17,7 +17,7 @@ const KINDS: Kind[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
 export type Plant = [number, number, number, Kind, number]
 interface Tree { x: number; y: number; z: number; s: number; h: number; turn: number; kind: Kind; hue: number; deep?: boolean }
 const inOaks = (p: Point) => { const [s] = local(p); return s > OAK_SPAN[0] && s < OAK_SPAN[1] }
-const REACH = 115, FULL = 360, CELL = 200, PATCH = 18 / 256
+const REACH = 115, FULL = 360, WIDE = 240, MID = 620, CELL = 200, PATCH = 18 / 256
 
 /** 멀리 있는 나무는 가볍게, 걷는 사람 둘레만 자세히 그린다. 길가 나무 말고는 자리를 어림한 장식. */
 export class Trees {
@@ -27,6 +27,8 @@ export class Trees {
   private readonly far: THREE.InstancedMesh[] = []
   private readonly home: THREE.InstancedMesh[] = []
   private readonly full: THREE.InstancedMesh[]
+  /** 자세한 나무 바로 바깥: 잎 다발을 듬성듬성 크게 꽂은 나무 */
+  private readonly half: THREE.InstancedMesh[]
   private readonly index: number[] = []
   private hidden: number[] = []
   private readonly matrix = new THREE.Matrix4()
@@ -39,7 +41,7 @@ export class Trees {
     this.list.forEach((t, i) => { const key = [t.kind, wild(t) ? 1 : 0, Math.floor(t.x / CELL), Math.floor(t.z / CELL)].join(), have = cells.get(key); if (have) have.push(i); else cells.set(key, [i]) })
     const plain = leaves(false), forms = KINDS.map(kind => shape(kind, false)), close = leaves(true), rough: Partial<Record<Kind, THREE.BufferGeometry>> = { 0: shape(0, false, true), 3: shape(3, false, true) }
     for (const items of cells.values()) { const { kind } = this.list[items[0]], mesh = make(kind, false, items.length, plain, wild(this.list[items[0]]) ? rough[kind]! : forms[kind]); this.far.push(mesh); items.forEach((i, at) => { this.home[i] = mesh; this.index[i] = at; this.put(mesh, i, at, 1) }); mesh.computeBoundingSphere() }
-    this.full = KINDS.map(kind => make(kind, true, FULL, close, shape(kind, true))); this.setSeason('summer')
+    this.full = KINDS.map(kind => make(kind, true, FULL, close, shape(kind, true))); this.half = light ? [] : KINDS.map(kind => make(kind, true, MID, close, shape(kind, true, false, .3))); this.setSeason('summer')
   }
   private put(mesh: THREE.InstancedMesh, i: number, at: number, on: number) { const t = this.list[i]; mesh.setMatrixAt(at, this.matrix.compose(new THREE.Vector3(t.x, t.y - .15, t.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(lean(t), t.turn, 0, 'XYZ')), new THREE.Vector3(t.s * on * (.86 + t.hue * .3), t.s * t.h * on, t.s * on * (1.14 - t.hue * .28)))) }
   private paint(mesh: THREE.InstancedMesh, i: number, at: number) {
@@ -55,7 +57,7 @@ export class Trees {
   }
   setSeason(season: Season) {
     this.season = season; this.list.forEach((_, i) => this.paint(this.home[i], i, this.index[i])); this.far.forEach(mesh => { if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true })
-    for (const mesh of [...this.far, ...this.full]) (mesh.material as THREE.Material).userData.thin.value = season === 'winter' ? this.full.includes(mesh) ? 1.01 : .62 : 0
+    for (const mesh of [...this.far, ...this.full, ...this.half]) (mesh.material as THREE.Material).userData.thin.value = season === 'winter' ? !this.far.includes(mesh) ? 1.01 : .62 : 0
     const at = this.last; this.last = null; if (at) this.focus(...at)
   }
   private readonly tiny = tuft()
@@ -70,11 +72,14 @@ export class Trees {
     if (this.light && this.list.length > 4000 && !on) return
     if (this.last && on && Math.hypot(this.last[0] - x, this.last[1] - z) < 14) return
     const touched = new Set(this.hidden.map(i => this.home[i])); for (const i of this.hidden) this.put(this.home[i], i, this.index[i], 1); this.hidden = []; this.last = on ? [x, z] : null
-    const counts = KINDS.map(() => 0)
+    const tiers = [{ meshes: this.full, cap: this.light ? 90 : FULL, reach: REACH, counts: KINDS.map(() => 0) }, { meshes: this.half, cap: this.light ? 0 : MID, reach: WIDE, counts: KINDS.map(() => 0) }]
     // 낮은 풀은 순서를 뒤로 미뤄 나무가 먼저 자세해지게
-    if (on) { const near = this.list.map((t, i): [number, number] => [i, Math.hypot(t.x - x, t.z - z) * (t.kind === 4 && t.s < .4 ? 2.5 : 1)]).filter(p => p[1] < REACH).sort((a, b) => a[1] - b[1]).slice(0, this.light ? 90 : FULL); for (const [i] of near) { const { kind } = this.list[i]; this.put(this.home[i], i, this.index[i], 0); this.put(this.full[kind], i, counts[kind], 1); this.paint(this.full[kind], i, counts[kind]); counts[kind]++; this.hidden.push(i); touched.add(this.home[i]) } }
+    if (on) {
+      const near = this.list.map((t, i): [number, number] => [i, Math.hypot(t.x - x, t.z - z) * (t.kind === 4 ? t.s < .4 ? 2.5 : 1.4 : 1)]).filter(p => p[1] < WIDE).sort((a, b) => a[1] - b[1]); let done = 0
+      for (const { meshes, cap, reach, counts } of tiers) for (let k = 0; k < cap && done < near.length && near[done][1] < reach; k++, done++) { const i = near[done][0], { kind } = this.list[i]; this.put(this.home[i], i, this.index[i], 0); this.put(meshes[kind], i, counts[kind], 1); this.paint(meshes[kind], i, counts[kind]); counts[kind]++; this.hidden.push(i); touched.add(this.home[i]) }
+    }
     for (const mesh of touched) mesh.instanceMatrix.needsUpdate = true
-    for (const kind of KINDS) { const mesh = this.full[kind]; if (!mesh.count && !counts[kind]) continue; mesh.count = counts[kind]; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true }
+    for (const { meshes, counts } of tiers) for (const kind of KINDS) { const mesh = meshes[kind]; if (!mesh || !mesh.count && !counts[kind]) continue; mesh.count = counts[kind]; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true }
   }
   /** 줄기에 부딪히는지 */
   private stems: Map<number, number[]> | null = null
@@ -142,7 +147,7 @@ function tuft() {
   for (let i = 0; i < p.count; i += 3) if (p.getY(i) + p.getY(i + 1) + p.getY(i + 2) > 0) for (let k = i; k < i + 3; k++) { const top = p.getY(k) > .5, x = p.getX(k), z = p.getZ(k); spots.push(x * 1.12, top ? 1.72 : -.1, z * 1.12); const n = new THREE.Vector3(x, top ? 1 : .35, z).normalize(); normals.push(n.x, n.y, n.z); leaf.push(1, 1) }
   const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3)); out.setAttribute('leaf', new THREE.Float32BufferAttribute(leaf, 2)); return out
 }
-function shape(name: Kind, detail: boolean, rough = false): THREE.BufferGeometry {
+function shape(name: Kind, detail: boolean, rough = false, full = 1): THREE.BufferGeometry {
   const plane = name === 10, kind = plane ? 0 : name === 11 || name === 15 ? 1 : name, bark = plane ? 3 : 1 // 버즘나무: 넓은잎나무에 희끗한 굵은 줄기. 11은 여름에도 붉은 단풍나무, 15는 벚꽃이 피지 않는 넓게 벌어진 느티나무
   const mark = (g: THREE.BufferGeometry, leaf: number, tone: number, uv?: number[]) => { const flat = g.index ? g.toNonIndexed() : g; if (!detail || !leaf) flat.computeVertexNormals(); const n = flat.getAttribute('position').count, v = new Float32Array(n * 2); for (let i = 0; i < n; i++) { v[i * 2] = leaf; v[i * 2 + 1] = tone } flat.setAttribute('leaf', new THREE.BufferAttribute(v, 2)); if (detail) flat.setAttribute('uv', new THREE.Float32BufferAttribute(uv ?? Array(n * 2).fill(PATCH / 10), 2)); else flat.deleteAttribute('uv'); return flat }
   const needle = kind === 3 || kind === 6 // 소나무는 솔잎 그림을 쓴다
@@ -156,10 +161,10 @@ function shape(name: Kind, detail: boolean, rough = false): THREE.BufferGeometry
   }
   const size = [1.15, 1.1, .95, .95, .62, .6, .9, .95, .8, .78, 1, 1, .66, .27, .36][kind], sprays = () => {
     if (!detail) return []; const position: number[] = [], normal: number[] = [], uv: number[] = [], leaf: number[] = [], low = Math.min(...lumps.map(l => l[2] - l[0] * l[5])), high = Math.max(...lumps.map(l => l[2] + l[0] * l[5])), mid = lumps.reduce((m, l) => m + l[2] / lumps.length, 0)
-    for (const [r, x, y, z, tone, flat] of lumps) for (let i = 0, count = Math.round((kind >= 8 ? 13 : 21) * r * r * (.4 + .6 * flat) / size / size); i < count; i++) {
+    for (const [r, x, y, z, tone, flat] of lumps) for (let i = 0, count = Math.round(full * (kind >= 8 ? 13 : 21) * r * r * (.4 + .6 * flat) / size / size); i < count; i++) {
       const up = 1 - 2 * (i + .5) / count, a = i * 2.39996 + random(), d = Math.sqrt(1 - up * up), out = new THREE.Vector3(Math.cos(a) * d, up, Math.sin(a) * d), k = r * (kind < 3 ? .5 + random() * .68 : .7 + random() * .36), c = new THREE.Vector3(x + out.x * k, y + out.y * k * flat, z + out.z * k)
       if (lumps.some(l => l[1] !== x && ((c.x - l[1]) ** 2 + ((c.y - l[2]) / l[5]) ** 2 + (c.z - l[3]) ** 2) < (l[0] * .7) ** 2)) continue
-      const face = out.clone().add(new THREE.Vector3(random() - .5, random() - .2, random() - .5).multiplyScalar(1.5)).normalize(), u = new THREE.Vector3(random() - .5, random() - .5, random() - .5).cross(face).normalize(), v = face.clone().cross(u), half = size * (.42 + random() * .24), n = new THREE.Vector3(c.x, (c.y - mid) * 1.1 + .7, c.z).normalize().lerp(out, .45).normalize(), shade = tone * (.62 + .46 * (c.y - low) / (high - low)) * (.86 + random() * .28)
+      const face = out.clone().add(new THREE.Vector3(random() - .5, random() - .2, random() - .5).multiplyScalar(1.5)).normalize(), u = new THREE.Vector3(random() - .5, random() - .5, random() - .5).cross(face).normalize(), v = face.clone().cross(u), half = size * (.42 + random() * .24) * (full < 1 ? 1.62 : 1), n = new THREE.Vector3(c.x, (c.y - mid) * 1.1 + .7, c.z).normalize().lerp(out, .45).normalize(), shade = tone * (.62 + .46 * (c.y - low) / (high - low)) * (.86 + random() * .28)
       for (const [s, t] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { position.push(c.x + (u.x * s + v.x * t) * half, c.y + (u.y * s + v.y * t) * half, c.z + (u.z * s + v.z * t) * half); normal.push(n.x, n.y, n.z); uv.push((needle ? .5 : 0) + (PATCH + (1 - PATCH) * (s + 1) / 2) / 2, (1 - PATCH) * (t + 1) / 2 + PATCH); leaf.push(2, shade) }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('leaf', new THREE.Float32BufferAttribute(leaf, 2)); return [g]

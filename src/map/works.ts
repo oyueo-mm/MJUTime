@@ -10,7 +10,8 @@ const LOOK = { stone: ['#8f8a80', '#a29c90'], block: ['#cbb893', '#d8c8a6'], pla
 /** 길 옆 축대. 길 위 두 점 사이에서 up이 있는 쪽이 높다. 거리뷰를 보고 놓았고 높이는 어림. */
 interface Wall { span: [Point, Point]; up: Point; h: number; look: keyof typeof LOOK; rail?: boolean }
 /** 바깥 계단. from이 아래, to가 위 */
-interface Stair { from: Point; to: Point; w: number; wood?: true | string }
+/** rest: 중간 참. from에서 잰 거리 두 개와, 참의 높이를 재는 땅과 거기서 더 올라간 높이. 남쪽은 난간 없이 트인다 */
+interface Stair { from: Point; to: Point; w: number; wood?: true | string; rest?: { span: [number, number]; at: Point; up: number } }
 const WALLS: Record<CampusId, Wall[]> = {
   human: [
   ],
@@ -89,11 +90,11 @@ const PADS: Record<CampusId, (Pad | Survey)[]> = {
     { ring: [[-300.6, 262.4], [-296, 256], [-291, 250.4], [-289.2, 253], [-288.8, 259], [-282.4, 259], [-282, 281], [-289.6, 281], [-289.8, 291.4], [-297, 296], [-300.6, 288]], from: PLAZA, soft: 1.5, spots: [[-291, 250.6, 7.92], [-296, 257, 8.05], [-289, 258, 7.95], [-294, 266, 7.97], [-286, 268, 7.95], [-300, 272, 7.95], [-286, 279, 7.8], [-293, 279, 7.85], [-300, 284, 7.7], [-290, 291, 7.45], [-297, 295, 7.35]] },
     // 종합관 뒤 찻길. 1층 기둥 높이가 끝까지 같아 평평하다. 돌담 뒤 2.4m까지 판다
     { ring: [[-296, 256], [-299, 255.6], [-301.6, 258.4], [-305, 259.8], [-338, 260.4], [-338, 272], [-300.4, 270.6], [-300.4, 262.4]], from: PLAZA, soft: 0, spots: [[-298, 257, 8], [-300, 266, 7.97], [-318, 266, 8.05], [-338, 267, 8.2], [-338, 261, 8.2], [-312, 260, 8.05]] },
-    { ring: [[-271, 251.8], [-284.4, 252.4], [-287, 254.4], [-287.4, 258.6], [-271, 259]], from: PLAZA, soft: 0, spots: [[-271, 255, 5.7], [-276, 255, 6.35], [-287, 255, 6.4], [-285, 258, 6.4]] },
+    { ring: [[-271, 251.1], [-281, 251.3], [-284.2, 252], [-286.4, 253.2], [-287.6, 255], [-288.1, 258.6], [-271, 259]], from: PLAZA, soft: 0, spots: [[-271, 255, 5.7], [-276, 255, 6.35], [-287, 255, 6.4], [-285, 258, 6.4]] },
   ],
   nature: pads,
 }
-const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-233.6, 262.4], to: [-246.6, 263.2], w: 2.4 }, { from: [-279.6, 298], to: [-293.8, 298.2], w: 4.8 }], nature: [{ from: [4.9, 55.6], to: [3.1, 51.6], w: 1.8, wood: '#4f4032' }, { from: [353, -27.4], to: [341.6, -19.4], w: 5 }, { from: [-211.4, 184.6], to: [-217.6, 193.4], w: 1.8 }, { from: [-55, -26.2], to: [-50.8, -13.4], w: 1.7, wood: true }] }
+const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-233.6, 262.4], to: [-246.6, 263.2], w: 2.4 }, { from: [-279.6, 298], to: [-293.8, 298.2], w: 4.8, rest: { span: [2.8, 5.1], at: [-360, 424], up: 9.13 } }], nature: [{ from: [4.9, 55.6], to: [3.1, 51.6], w: 1.8, wood: '#4f4032' }, { from: [353, -27.4], to: [341.6, -19.4], w: 5 }, { from: [-211.4, 184.6], to: [-217.6, 193.4], w: 1.8 }, { from: [-55, -26.2], to: [-50.8, -13.4], w: 1.7, wood: true }] }
 
 export interface Works { blocks: { ring: Point[]; top: number; bottom: number }[]; decks: { ring: Point[]; at: (x: number, z: number) => number }[]; build: () => ReturnType<Builder['finish']> }
 
@@ -158,15 +159,25 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
     const ring: Point[] = [a, c, back[i], back[i - 1]]; const e = back[i - 1], f = back[i], lift = (p: Point, y: number) => [p[0], y, p[1]], bed = new THREE.BufferGeometry(), quad = side > 0 ? [lift(a, ya), lift(e, ya), lift(c, yc), lift(c, yc), lift(e, ya), lift(f, yc)] : [lift(a, ya), lift(c, yc), lift(e, ya), lift(c, yc), lift(f, yc), lift(e, ya)]; bed.setAttribute('position', new THREE.Float32BufferAttribute(quad.flat(), 3)); bed.computeVertexNormals(); b.add(bed, '#86a35c')
      blocks.push({ ring, top, bottom: low })
   }
-  for (const { from, to, w, wood } of STAIRS[campus]) {
+  for (const { from, to, w, wood, rest } of STAIRS[campus]) {
     const L = Math.hypot(to[0] - from[0], to[1] - from[1]), ux = (to[0] - from[0]) / L, uz = (to[1] - from[1]) / L, y0 = ground.at(...from), y1 = ground.at(...to), rise = y1 - y0; if (rise < .6) continue
-    const n = Math.round(rise / .16), run = L / n, turn = -Math.atan2(uz, ux), spot = (t: number, s: number): Point => [from[0] + ux * t - uz * s, from[1] + uz * t + ux * s], half = w / 2
-    const at = (x: number, z: number) => y0 + rise * Math.max(0, Math.min(1, ((x - from[0]) * ux + (z - from[1]) * uz) / L)); decks.push({ ring: [spot(0, -half), spot(L, -half), spot(L, half), spot(0, half)], at })
-    for (let i = 0; i < n; i++) { const y = y0 + rise * (i + 1) / n, p = spot((i + .5) * run, 0); b.box(run + .02, 1.6, w, p[0], y - .8, p[1], wood ? (i % 2 ? '#7d6a58' : '#87735f') : i % 2 ? '#c6c2b8' : '#cfcbc1', turn); const e = spot(i * run + .05, 0); b.box(.06, .02, w, e[0], y + .005, e[1], '#8d897f', turn) }
-    for (const s of [-half - .2, half + .2]) { const p = spot(0, s), q = spot(L, s), low = Math.min(y0, y1) - 1; b.add(slab(p, q, .35, [low, low], [y0 + .35, y1 + .35]), typeof wood === 'string' ? '#5d4c3c' : wood ? '#7b7a73' : '#d9d7d0'); for (const h of [.75, 1.2]) b.add(slab(p, q, .06, [y0 + h, y1 + h], [y0 + h + .06, y1 + h + .06]), typeof wood === 'string' ? wood : wood ? '#a4532f' : '#9aa3a4') } // 양옆 낮은 벽과 난간
-    for (const s of [-half - .2, half + .2]) for (let i = 0; i < L; i += 1.5) {
-      const t = Math.min(L, i + .75), p = spot(t, s), y = y0 + rise * t / L; b.box(.05, .9, .05, p[0], y + .8, p[1], typeof wood === 'string' ? wood : wood ? '#a4532f' : '#9aa3a4')
-      const q = (dt: number, ds: number) => spot(t + dt, s + ds); blocks.push({ ring: [q(-.76, -.18), q(.76, -.18), q(.76, .18), q(-.76, .18)], top: y + 1.5, bottom: y - 2 })
+    const turn = -Math.atan2(uz, ux), spot = (t: number, s: number): Point => [from[0] + ux * t - uz * s, from[1] + uz * t + ux * s], half = w / 2, along = (x: number, z: number) => (x - from[0]) * ux + (z - from[1]) * uz
+    const mid = rest ? Math.max(.32, Math.min(rise - .64, ground.at(...rest.at) + rest.up - y0)) : 0, legs: [number, number, number, number][] = rest ? [[0, rest.span[0], 0, mid], [rest.span[0], rest.span[1], mid, mid], [rest.span[1], L, mid, rise]] : [[0, L, 0, rise]]
+    for (const [k, [t0, t1, r0, r1]] of legs.entries()) {
+      const d = t1 - t0, up = r1 - r0, n = up ? Math.max(1, Math.round(up / .16)) : 1, run = d / n, open = rest ? -half - .92 : -half, ya = y0 + r0, yc = y0 + r1
+      decks.push({ ring: [spot(t0, k ? open : -half), spot(t1, k ? open : -half), spot(t1, half), spot(t0, half)], at: (x, z) => ya + up * Math.max(0, Math.min(1, (along(x, z) - t0) / d)) })
+      if (!up) { const p = spot((t0 + t1) / 2, (open + half) / 2); b.box(d + .02, 1.6, half - open, p[0], ya - .8, p[1], '#cbc7bd', turn) }
+      else for (let i = 0; i < n; i++) { const y = ya + up * (i + 1) / n, p = spot(t0 + (i + .5) * run, 0); b.box(run + .02, 1.6, w, p[0], y - .8, p[1], wood ? (i % 2 ? '#7d6a58' : '#87735f') : i % 2 ? '#c6c2b8' : '#cfcbc1', turn); const e = spot(t0 + i * run + .05, 0); b.box(.06, .02, w, e[0], y + .005, e[1], '#8d897f', turn) }
+      if (rest && k === 2) { const p = spot(t0, open + .46), q = spot(t1, open + .46), low = ya - 1; b.add(slab(p, q, .92, [low, low], [ya + .1, yc + .1]), '#aaa69b') } // 풀 단이 그대로 와 닿는 남쪽 턱
+      for (const s of [-half - .2, half + .2]) { // 양옆 낮은 벽과 난간
+        const south = rest && s < 0, from = south ? t0 + d * .42 : t0; if (south && k < 2) continue
+        const f = (from - t0) / d, p = spot(from, s), q = spot(t1, s), low = Math.min(ya, yc) - 1, yb = ya + up * f, thin = south ? .035 : .06; if (!south) b.add(slab(p, q, .35, [low, low], [ya + .35, yc + .35]), typeof wood === 'string' ? '#5d4c3c' : wood ? '#7b7a73' : '#d9d7d0')
+        for (const h of [.75, 1.2]) b.add(slab(p, q, thin, [yb + h, yc + h], [yb + h + thin, yc + h + thin]), typeof wood === 'string' ? wood : wood ? '#a4532f' : '#9aa3a4')
+        for (let i = 0; i < t1 - from; i += 1.5) {
+          const t = Math.min(t1, from + i + .75), p = spot(t, s), y = ya + up * (t - t0) / d; b.box(.05, .9, .05, p[0], y + .8, p[1], typeof wood === 'string' ? wood : wood ? '#a4532f' : '#9aa3a4')
+          const q = (dt: number, ds: number) => spot(t + dt, s + ds), e = Math.min(.76, t1 - t + .01), g = Math.min(.76, t - from + .01); blocks.push({ ring: [q(-g, -.18), q(e, -.18), q(e, .18), q(-g, .18)], top: y + 1.5, bottom: y - 2 })
+        }
+      }
     }
   }
   return { blocks, decks, build: () => { const meshes = b.finish((x, z) => ground.at(x, z)); meshes.forEach(m => { m.castShadow = m.receiveShadow = true }); return meshes } }

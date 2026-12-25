@@ -13,7 +13,7 @@ import { buildWorld, type Model, type World } from './world'
 
 export interface EngineEvents { onSelect: (id: string | null) => void; onNear: (id: string | null) => void; onHeading: (degrees: number) => void; onPose: (x: number, z: number, yaw: number) => void; onTour: (left: number | null) => void; onTouch: () => void; /** 마우스가 시선에 묶였는지 */ onLock: (on: boolean) => void; /** 달리기를 켜거나 껐을 때 */ onRun: (on: boolean) => void; onFly: (on: boolean) => void; /** 지도에서 고른 자리로 걸으러 갈 때 */ onDrop: (at: Point) => void; /** 그래픽 장치가 끊겼을 때 */ onLost: () => void }
 /** 다시 열 때 돌아갈 자리 */
-export type Spot = { walk: true; x: number; z: number; yaw: number; pitch: number } | { walk: false; pose: Partial<Pose> }
+export type Spot = { walk: true; x: number; z: number; yaw: number; pitch: number; up?: number } | { walk: false; pose: Partial<Pose> }
 type Pose = View & { lift: number }
 const TOUR = 7.5, WALK = 4.6, RUN = 11, FLY = 30, DASH = 62, UP = 26, RAD = Math.PI / 180
 const turn = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
@@ -117,9 +117,12 @@ export class Engine {
   private shadows() { this.renderer.shadowMap.needsUpdate = true; this.dirty = true }
   /** 보는 곳에 맞춰 땅 그림과 그림자를 촘촘히 다시 만든다. */
   private refine() {
-    const world = this.world!, sky = this.walker.flying, walking = this.walking && !sky, { x, z } = this.walking ? this.walker : this.rig.now, distance = this.walking ? 240 : this.rig.now.distance, size = walking ? 130 : [130, 220, 340].find(s => s >= distance * 1.4) ?? 520, last = this.patch, gone = Math.hypot(last.x - x, last.z - z)
-    if (last.walking === walking && gone < last.size * (walking ? .16 : .2) && size === last.size) return
-    this.patch = { x, z, size, walking }; if (walking || distance < 620) world.focus(x, z, size, walking)
+    const world = this.world!, sky = this.walker.flying, walking = this.walking && !sky, last = this.patch; let { x, z } = this.walking ? this.walker : this.rig.now
+    const up = sky ? this.walker.level - world.floor(x, z) : 0, distance = this.walking ? 240 : this.rig.now.distance
+    if (sky) { const { yaw } = this.walker, ahead = Math.min(60, 12 + up * .9); x -= Math.sin(yaw) * ahead; z -= Math.cos(yaw) * ahead } // 날 때는 앞쪽을 자세히
+    const size = walking ? 130 : sky ? up < (last.size === 220 ? 46 : 34) ? 220 : 340 : [130, 220, 340].find(s => s >= distance * 1.4) ?? 520, gone = Math.hypot(last.x - x, last.z - z)
+    if (last.walking === walking && gone < last.size * (walking ? .16 : sky ? .12 : .2) && size === last.size) return
+    this.patch = { x, z, size, walking }; if (this.walking || distance < 620) world.focus(x, z, size, this.walking)
     const half = walking ? 95 : Math.max(120, Math.min((world.box[2] - world.box[0]) * .42, distance * 1.25)), view = this.sun.shadow.camera
     Object.assign(view, { left: -half, right: half, top: half, bottom: -half, near: 20, far: 2000 }); view.updateProjectionMatrix(); this.sun.shadow.normalBias = Math.max(.12, half / 900)
     this.sun.target.position.set(x, world.ground.at(x, z), z); this.sun.position.set(...MOODS[this.time].from).add(this.sun.target.position); this.shadows()
@@ -431,8 +434,8 @@ export class Engine {
     this.renderer.setSize(w, h); this.camera.aspect = w / h; if (this.walking) this.setFov()
     this.camera.setViewOffset(w, h, -this.inset.left / 2, this.inset.bottom / 2, w, h); this.camera.updateProjectionMatrix(); this.dirty = true
   }
-  where(): Spot { const w = this.walker; return this.walking ? { walk: true, x: w.x, z: w.z, yaw: w.yaw, pitch: w.pitch } : { walk: false, pose: (({ x, z, distance, heading, tilt }) => ({ x, z, distance, heading, tilt }))(this.rig.now) } }
-  back(spot: Spot) { if (spot.walk !== this.walking) return; if (spot.walk) { this.drop = null; this.walker.face(spot.yaw, spot.pitch); this.put([spot.x, spot.z]) } else this.fly(spot.pose, true) }
+  where(): Spot { const w = this.walker; return this.walking ? { walk: true, x: w.x, z: w.z, yaw: w.yaw, pitch: w.pitch, up: w.flying ? w.level : undefined } : { walk: false, pose: (({ x, z, distance, heading, tilt }) => ({ x, z, distance, heading, tilt }))(this.rig.now) } }
+  back(spot: Spot) { if (spot.walk !== this.walking) return; if (spot.walk) { this.drop = null; this.walker.face(spot.yaw, spot.pitch); this.put([spot.x, spot.z]); if (spot.up !== undefined) { this.setFly(true); this.walker.face(spot.yaw, spot.pitch); this.walker.level = this.high = spot.up; this.walker.eye = spot.up + 1.62; this.seen() } } else this.fly(spot.pose, true) }
   /** 지금 화면을 그림 파일로 */
   photo() { this.renderer.setPixelRatio(this.full); this.renderer.render(this.scene, this.camera); return new Promise<Blob | null>(done => this.renderer.domElement.toBlob(done, 'image/png')) }
   /** 시험용: 보이는 계단을 모두 걸어 본다 */
