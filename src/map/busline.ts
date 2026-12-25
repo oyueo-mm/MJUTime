@@ -7,9 +7,9 @@ import type { Crossing } from './street'
  *  노선과 정류장 차례는 2026년 12월 26일 카카오맵 버스 정보. 인문: 거북골로(정문 앞)는 7017·7019·7021·7611·7612·7713·7734·8773과 밤의 N75,
  *  가좌로만 지나는 것은 7018·8774, 증가로만 지나는 것은 272·7738. 자연: 버스 종점은 5001-1A·B, 5600, 5700A·B, 정문 앞은 13, 큰길은 5000·5003A·B와 21.
  *  실제보다 훨씬 자주 온다(사용자 요청). */
-export type Look = 'gas' | 'electric' | 'trunk' | 'coach' | 'city'
+export type Look = 'gas' | 'electric' | 'trunk' | 'coach' | 'city' | 'shuttle'
 /** 노선 하나: 앞에 뜨는 가는 곳(없으면 번호만), 크기, 밤에만 다니는지 */
-export interface Route { line: string; look: Look; heads: [string, string]; size: number; night?: boolean }
+export interface Route { line: string; look: Look; heads: [string, string]; size: number; night?: boolean; /** 자료의 정류장 말고 서는 곳 */ halts?: [number, number, string][] }
 const route = (line: string, look: Look, out = '', back = '', more: Partial<Route> = {}): Route => ({ line, look, heads: [out, back], size: 1, ...more })
 /** 차 치수(m): 길이, 폭, 앞바퀴까지, 바퀴 사이 */
 export const LONG = 10.95, WIDE = 2.49, NOSE = 2.65, BASE = 5.3
@@ -20,7 +20,7 @@ const GREEN = 45, AMBER = 3, RED = 21
 export type Light = 'green' | 'amber' | 'red'
 const FORK: Point = [34.4, 132.6], CROSS: Point = [-460, 566.1], GATE = 26
 /** 한 대씩 지나는 갈림길과 종점 마당: 자리와 반지름 */
-const KNOTS: Record<CampusId, [number, number, number][]> = { human: [[...FORK, GATE], [...CROSS, 34], [-31, 773, 24], [-563.5, 667.6, 18]], nature: [[83.4, -479, 22], [69.6, -385.5, 23], [81, -304, 18], [130, -283, 16.6]] }
+const KNOTS: Record<CampusId, [number, number, number][]> = { human: [[...FORK, GATE], [...CROSS, 34], [-31, 773, 24], [-563.5, 667.6, 18]], nature: [[83.4, -479, 22], [69.6, -385.5, 23], [81, -304, 18], [130, -283, 16.6], [-350, 231, 13], [-2, -313, 13], [181, -57, 15], [-15, 49, 13], [98, -199, 12], [96, .6, 17]] }
 
 export interface Track {
   route: Route; /** 시내나 서울 쪽으로 가는 길 */ out: boolean
@@ -81,19 +81,19 @@ export function flows(campus: CampusId, data: MapData, crossings: Crossing[]): F
   const ground = (p: Point[]) => p.filter((q, i) => !i || gap(q, p[i - 1]) > .5) // 이어 붙인 자리의 같은 점은 하나로
   const paths = campus === 'human' ? human(data, ground) : nature(data, ground)
   const [x0, z0, x1, z1] = data.box, inside = (p: Point) => p[0] > x0 + 3 && p[0] < x1 - 3 && p[1] > z0 + 3 && p[1] < z1 - 3
-  const finish = (line: Point[]) => {
+  const finish = (line: Point[], { look, halts }: Route) => {
     let at = pace(line, 1); for (let pass = 0; pass < 3; pass++) at = at.map((_, i) => { const r = Math.min(3, i, at.length - 1 - i); let x = 0, z = 0; for (let k = -r; k <= r; k++) { x += at[i + k][0]; z += at[i + k][1] } return [x / (2 * r + 1), z / (2 * r + 1)] })
     at = pace(at, 1).filter(inside)
     const side = (q: Point, reach: number) => { let s = -1, best = reach; at.forEach((p, i) => { const d = gap(p, q); if (d < best) { best = d; s = i } }); if (s < 1) return null; const a = at[s - 1], b = at[Math.min(at.length - 1, s + 1)], d = gap(a, b) || 1; return { s, right: ((q[1] - a[1]) * (b[0] - a[0]) - (q[0] - a[0]) * (b[1] - a[1])) / d } }
-    const stops = data.marks.bus.flatMap(([x, z, name]) => { const hit = side([x, z], 12); return hit && hit.right > .5 && hit.s > 25 && hit.s < at.length - 12 ? [{ s: hit.s + 4, name }] : [] }).sort((a, b) => a.s - b.s).filter((stop, i, all) => !i || stop.s - all[i - 1].s > 40)
+    const stops = (halts ?? data.marks.bus).flatMap(([x, z, name]) => { const hit = side([x, z], 12); return hit && hit.right > .5 && hit.s > 25 && hit.s < at.length - 12 ? [{ s: hit.s + 4, name }] : [] }).sort((a, b) => a.s - b.s).filter((stop, i, all) => !i || stop.s - all[i - 1].s > 40)
     const zones = KNOTS[campus].flatMap(([x, z, r], id) => { const out: Zone[] = []; let a = -1; at.forEach((p, i) => { const on = gap(p, [x, z]) < r; if (on && a < 0) a = i; if (a >= 0 && (!on || i === at.length - 1)) { out.push({ id, a, b: i, line: at.slice(a, i + 1) }); a = -1 } }); return out }).sort((a, b) => a.a - b.a)
     const over = (list: Crossing[]) => list.flatMap(c => { const hit = side([c.x, c.z], c.w / 2 + 1); return hit ? [{ s: hit.s, c }] : [] }).sort((a, b) => a.s - b.s), fork = campus === 'human' ? zones.find(z => z.id === 0) : undefined
     const guards = over(crossings.filter(c => c.signal)).map(({ s, c }) => s - c.depth / 2 - (c.drawn ? 3.9 : 2.4)), lights = guards.map(s => fork && s >= fork.a + 12 && s <= fork.b ? fork.a - .6 : s).filter((s, i, all) => !i || s - all[i - 1] > 45) /* 정문 앞 두 신호는 하나로 바뀐다. 삼거리를 지나서 만나는 횡단보도는 삼거리에 들기 전에 선다 */
-    const cap = new Float32Array(at.length); at.forEach((p, i) => { const a = at[Math.max(0, i - 5)], b = at[Math.min(at.length - 1, i + 5)], t1 = Math.atan2(p[1] - a[1], p[0] - a[0]), t2 = Math.atan2(b[1] - p[1], b[0] - p[0]), bend = Math.abs(Math.atan2(Math.sin(t2 - t1), Math.cos(t2 - t1))) / 5, [s, o] = local(p); cap[i] = Math.min(campus === 'human' && s > -40 && s < 420 && Math.abs(o) < 9 ? SLOW : FAST, Math.sqrt(GRIP / Math.max(1e-4, bend))) })
+    const cap = new Float32Array(at.length); at.forEach((p, i) => { const a = at[Math.max(0, i - 5)], b = at[Math.min(at.length - 1, i + 5)], t1 = Math.atan2(p[1] - a[1], p[0] - a[0]), t2 = Math.atan2(b[1] - p[1], b[0] - p[0]), bend = Math.abs(Math.atan2(Math.sin(t2 - t1), Math.cos(t2 - t1))) / 5, [s, o] = local(p); cap[i] = Math.min(campus === 'human' && s > -40 && s < 420 && Math.abs(o) < 9 || look === 'shuttle' ? SLOW : FAST, Math.sqrt(GRIP / Math.max(1e-4, bend))) })
     for (let i = at.length - 2; i >= 0; i--) cap[i] = Math.min(cap[i], Math.sqrt(cap[i + 1] ** 2 + 2 * .8)) // 굽이에 닿기 전에 미리 늦춘다
     return { at, cap, stops, lights, guards, crossings: over(crossings).map(c => c.s), zones }
   }
-  return paths.map(({ every, list }) => { const made = new Map<Point[], ReturnType<typeof finish>>(); return { every, list: list.map(([route, out, line]) => { if (!made.has(line)) made.set(line, finish(line)); return { route, out, ...made.get(line)! } }) } })
+  return paths.map(({ every, list }) => { const made = new Map<Point[], ReturnType<typeof finish>>(); return { every, list: list.map(([route, out, line]) => { if (!made.has(line)) made.set(line, finish(line, route)); return { route, out, ...made.get(line)! } }) } })
 }
 type Plan = { every: number; list: [Route, boolean, Point[]][] }[]
 
@@ -162,7 +162,22 @@ function nature(data: MapData, ground: (p: Point[]) => Point[]): Plan {
   return [
     { every: 75, list: [[coach('5001-1A', '신논현역'), true, seoul], [coach('5001-1B', '신논현역'), true, seoul]] }, { every: 60, list: [[coach('5700A', '강변역'), true, river], [coach('5600', '강변역'), true, river], [coach('5700B', '강변역'), true, river]] },
     { every: 45, list: [[coach('5000', '서울역'), true, past], [coach('5003A', '신논현역'), true, past], [route('21', 'city', '', '', { size: .82 }), true, past], [coach('5003B', '신논현역'), true, past]] }, { every: 45, list: [[coach('5003A'), false, pastBack], [coach('5000'), false, pastBack], [coach('5003B'), false, pastBack], [route('21', 'city', '', '', { size: .82 }), false, pastBack]] },
+    { every: 100, list: [[route('셔틀버스', 'shuttle', '', '', { size: .76, halts: HALTS }), true, outN(chain(inN, [9, 0, curve(CAMPUS())], [0, 20, exit]))]] },
     { every: 110, list: [[route('13', 'city'), false, west]] }, { every: 110, list: [[route('13', 'city'), true, home]] }
+  ]
+}
+/** 학교 셔틀버스가 서는 곳. 차례는 학교 누리집의 진입로 셔틀: 명진당, 제3공학관, 함박관, 창조관, 채플관 앞 버스관리사무소 */
+const HALTS: [number, number, string][] = [[67, -346, '정문'], [138.6, -32.2, '명진당'], [-318, 229.5, '제3공학관'], [132.4, -17.8, '함박관'], [167, -108.3, '창조예술관'], [14, -312.6, '채플관']]
+/** 셔틀버스가 캠퍼스를 도는 길. 찻길 자리는 우리 땅 그림에서 쟀고, 어디서 차를 돌리는지는 어림(제3공학관 주차장 어귀, 채플관 앞) */
+function CAMPUS(): Point[] {
+  const west: Point[] = curve([[-22.4, 66], [-22.6, 80], [-22.7, 100], [-24, 115], [-28, 129], [-36, 141.5], [-46, 151.5], [-60, 159.3], [-78, 165.6], [-100, 172.3], [-120, 178], [-150, 185], [-180, 190], [-207, 195.8], [-235, 203], [-258, 211.5], [-278, 219], [-300, 224.8], [-318, 226.4]])
+  const hall: Point[] = [[104, -4.8], [93, 2.3], [82, 9.2], [66, 18.6], [50, 27.2], [27, 37], [6, 44.4]], aisle = (s: number) => 1 + .7 * Math.max(0, Math.min(1, (s - 26) / 38)), aisleBack = (s: number, l: number) => aisle(l - s) /* 함박관 앞 주차장 사이는 좁아 한 대씩 지난다 */, tight = (s: number, l: number) => 1.6 + .5 * Math.min(1, Math.min(s, l) / 150)
+  return [
+    [64.4, -394], [62.6, -386], [64.4, -377.4], [67, -366], [69.4, -346], [71.4, -331], [72.4, -322], [74, -312], [76.8, -301], [79.2, -290], [84.8, -253], [89.6, -220], [92.8, -205], [98.6, -191], [109, -176.4], [120.4, -160.4], [143.8, -130.4], [165.4, -95.2], [177, -75.6], [180.6, -66], [180.9, -58.4], [177.1, -52], [167.9, -45.6], [145.1, -32.4], [123.4, -18.4], [113.6, -11.8],
+    ...lane(hall, aisle), [-6, 47.6], [-15, 51], [-21, 57.6], ...lane(west, tight),
+    [-331, 222.8], [-340, 222.2], [-347.6, 222.5], [-351.9, 223.6], [-355, 226.8], [-356.1, 231], [-356.1, 233], [-355.3, 236.2], [-353, 238.5], [-349.8, 239.3], [-346.6, 238.5], [-344.1, 235.7], [-343.2, 233.7], [-342.3, 231.8], [-340, 229.6], [-336.9, 228.4], [-329, 228.2], ...lane(back(west), tight),
+    [-18.6, 58.6], [-14, 52.6], [-6, 49.4], ...lane(back(hall), aisleBack), [113.8, -9.8], [125, -16.4], [146.8, -29.5], [168, -42], [178.6, -48.4], [186, -55], [187.6, -62], [183.6, -71.4],
+    [170.8, -97.4], [148.8, -133.4], [125.6, -164.6], [109, -188], [101.8, -201], [99.2, -218], [94.4, -253], [88.6, -289], [85.6, -299], [80, -305.6], [71, -307.8], [64, -307.8], [58, -306.4], [50, -304], [42, -303.4], [34, -304.9], [24, -308], [14, -310.2], [4, -310.6], [-1, -310.7], [-4.6, -310.0], [-7.9, -310.9], [-10.4, -313.3], [-11.3, -316.7], [-10.4, -320.1], [-7.9, -322.5], [-4.6, -323.4], [-1.2, -322.5], [1.2, -320.1], [2.4, -317], [4.4, -313.5], [6.8, -310.8], [10.8, -309], [18, -307.2], [26, -304.9], [34, -302.2], [42, -300.8], [50, -301], [58, -302.2], [64, -303], [73, -303.4], [80, -308], [82.8, -317], [82.3, -324], [80.9, -334], [79, -346], [76.9, -360], [76.2, -374], [76.8, -387], [77.4, -400],
   ]
 }
 /** 정문 차단기: 기둥 자리. 막대는 동쪽으로 뻗고 버스가 오면 bus.ts가 올린다 */
@@ -190,7 +205,7 @@ export interface Person { x: number; z: number }
 export function spot(track: Track, s: number): Point { const i = Math.max(0, Math.min(track.at.length - 2, Math.floor(s))), t = s - i, a = track.at[i], b = track.at[i + 1]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] }
 
 /** 캠퍼스마다 굴리는 대수. 가벼운 모드에서는 반만, 뜸하게 */
-export const FLEET: Record<CampusId, [number, number]> = { human: [28, 14], nature: [15, 8] }, THIN = 2
+export const FLEET: Record<CampusId, [number, number]> = { human: [28, 14], nature: [19, 10] }, THIN = 2
 
 /** 버스들의 움직임. 그림과 땅은 모른다. 차는 정해진 대수를 돌려 쓰고, 묶음마다 때가 되면 쉬는 차가 다음 노선을 맡아 들어온다 */
 export class Traffic {

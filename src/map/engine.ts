@@ -437,12 +437,12 @@ export class Engine {
   private passing = false; private busAt = 0; private readonly passed = { at: 0, cost: 16 }
   /** 버스와 고양이와 잉어를 움직이고, 버스에 닿은 사람은 밀어낸다. 보이는 것이 움직였으면 true */
   private drive(dt: number) {
-    const { buses, cats, koi } = this.world!, { walker } = this, afoot = this.walking && !walker.flying && !walker.landing, guest = afoot ? walker : null
-    const met = cats.advance(dt, this.camera.position, this.view, guest, this.still), swum = koi?.advance(dt, this.camera.position, this.view, guest, this.still); if (met.hello) this.hello(met.hello)
+    const { buses, cats, koi, birds, drift } = this.world!, { walker } = this, afoot = this.walking && !walker.flying && !walker.landing, guest = afoot ? walker : null
+    const met = cats.advance(dt, this.camera.position, this.view, guest, this.still), swum = koi?.advance(dt, this.camera.position, this.view, guest, this.still), flown = birds.advance(dt, this.camera.position, this.view, guest, this.still), blown = drift.advance(dt, this.camera.position, this.walking && this.camera.position.y - this.world!.ground.at(this.camera.position.x, this.camera.position.z) < 25, this.still); if (met.hello) this.hello(met.hello)
     if (this.saying && performance.now() > this.saying.until) this.hush()
     const moved = buses.advance(dt, this.camera.position, this.view, this.sun.position.clone().sub(this.sun.target.position), afoot ? walker : null), out = afoot ? buses.shove(walker.x, walker.z, .45, walker.level) : null
     if (out) { [walker.x, walker.z] = this.world!.push(...out, .5, walker.level); this.seen() }
-    return moved || met.moved || Boolean(swum)
+    return moved || met.moved || flown || blown || Boolean(swum)
   }
   private readonly still = reduced(); private readonly bubble = document.createElement('p'); private saying: { at: THREE.Vector3; until: number } | null = null
   /** 고양이가 말풍선으로 운다 */
