@@ -172,7 +172,7 @@ export function crackle(tones: string[], joint: string, n: number, gap: number) 
 }
 export function paving(name: Paving) {
   const have = made.get(name); if (have) return have
-  if (name === 'clay') { const stamped = crackle(['#a4644f', '#9e5f4b', '#aa6c57', '#a26451', '#b27a65'], '#874f3e', 8, 3); made.set(name, stamped); return stamped }
+  if (name === 'clay') { const stamped = crackle(['#a36f50', '#9e6b4d', '#a87556', '#a16e50', '#ab795a'], '#93644a', 8, 3); made.set(name, stamped); return stamped }
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256; const c = canvas.getContext('2d')!
   if (['sand', 'soil', 'shade'].includes(name)) { c.fillStyle = FLAT[name]; c.fillRect(0, 0, 256, 256); let s = 9; const r = () => { s = s * 16807 % 2147483647; return s / 2147483647 }; for (let i = 0; i < 2600; i++) { c.fillStyle = r() < .5 ? '#ffffff1c' : '#3a28181c'; const k = 1 + r() * 3; c.fillRect(r() * 256, r() * 256, k, k) } made.set(name, canvas); return canvas }
   if (name === 'ivy') { c.fillStyle = '#557338'; c.fillRect(0, 0, 256, 256); let s = 23; const r = () => { s = s * 16807 % 2147483647; return s / 2147483647 }; for (let i = 0; i < 900; i++) { const x = r() * 256, y = r() * 256, k = 4 + r() * 7, turn = r() * 6; c.fillStyle = ['#5f8839', '#71a045', '#84b152', '#587c36', '#96bd5e'][Math.floor(r() * 5)]; for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) { c.beginPath(); c.ellipse(x + dx, y + dy, k, k * .7, turn, 0, 7); c.fill() } } made.set(name, canvas); return canvas }

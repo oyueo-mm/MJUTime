@@ -3,6 +3,7 @@ import type { Point } from './campus'
 import { walls } from './buildings'
 import { inRing } from './geo'
 import { brickWall, Sheets } from './library'
+import { laneHouses } from './lane'
 import { masonry, mix } from './masonry'
 import { SKINS, skin } from './skin'
 import type { Kind } from './trees'
@@ -11,7 +12,7 @@ import type { Floor, Kit } from './yards'
 
 /** 생활관 뒤: 골목 옆 블록 옹벽과 숲, 후문과 벽돌 마당.
  *  자리는 항공사진과 거리뷰 여덟 방향에서 읽었다. 마당 안쪽 길은 나무에 가려 어림 */
-const BLOCK: Point[] = [[-282.8, 166], [-283.2, 161.6], [-284.8, 159.4], [-287.3, 159.2], [-297.3, 161.4], [-306.9, 164.2], [-313.6, 166]]
+const BLOCK: Point[] = [[-282.8, 166], [-282.8, 163.4], [-283.2, 161.6], [-284, 160.3], [-285.2, 159.5], [-286.7, 159.2], [-288.4, 159.3], [-297.3, 161.4], [-306.9, 164.2], [-313.6, 166]]
 const BACK: Point[] = [[-284.6, 167], [-285.2, 163.4], [-286.4, 162.4], [-288, 162.6], [-296.6, 164.6], [-306, 167.4], [-312.6, 169.2]]
 const GATE: [Point, Point] = [[-325.4, 199], [-325.4, 204.3]]
 /** 뒤쪽 벽선과 바깥 방향 */
@@ -68,11 +69,15 @@ export function humanDormside(k: Kit) {
   const s = new Sheets(), { stone, soil } = masonry(k, s), walk = k.y, b = k.b
   // 블록 옹벽: 동쪽 끝은 낮고 서쪽으로 갈수록 높다
   const top = (p: Point) => walk(...p) + (p[0] > -285 ? 1.1 : 1.35 + Math.min(1, (-285 - p[0]) / 18) * .85)
-  stone(BLOCK, top, p => walk(...p) - 1, .6); soil(BLOCK, BACK, p => top(p) - .03, p => Math.max(walk(...p) + .05, walk(...p) + .5), 16, '#7a7a4a')
+  stone(BLOCK, top, p => walk(...p) - 1, .6, 'split'); laneHouses(k, s); soil(BLOCK, BACK, p => top(p) - .03, p => Math.max(walk(...p) + .05, walk(...p) + .5), 16, '#6b5b45')
 
   // 후문: 돌기둥, 쇠문, 벽돌담
   const y = walk(...mix(...GATE, .5)), IRON = '#8f8b84'
-  for (const z of [GATE[0][1] - .5, GATE[1][1] + .5]) { k.box(-325.4, z, .95, 2, .95, '#8a8981', 0, 0, true); k.box(-325.4, z, 1.1, .12, 1.1, '#b9b6ac', 0, 2) }
+  for (const z of [GATE[0][1] - .5, GATE[1][1] + .5]) { k.box(-325.4, z, .95, 2, .95, '#8a8981', 0, 0, true); k.box(-325.4, z, 1.1, .12, 1.1, '#b9b6ac', 0, 2); const r = .49; s.band([[-325.4 - r, z - r], [-325.4 + r, z - r], [-325.4 + r, z + r], [-325.4 - r, z + r], [-325.4 - r, z - r]], y - 1, y + 2, 'granite') }
+  // 문살에 붙은 안내판, 문 앞 노란 점자 띠
+  for (const [z, w, h, up] of [[199.7, .9, .55, 1], [202, .5, .36, .9], [203.1, .5, .36, .75]]) b.box(.03, h, w, -325.47, y + up, z, '#f1f1ec'); for (let z = 199.4; z < 204; z += 1.5) b.box(.14, .02, 1, -326.5, walk(-326.5, z) + .02, z + .3, '#cfa94c')
+  // 벽돌담 기둥
+  for (const line of [[[-325.4, 205.2], [-325.6, 209.6], [-325.6, 214], [-323.4, 219.4]], [[-325.4, 198.2], [-323.4, 195.6], [-320.3, 194.7], [-317.2, 193.8]]] as Point[][]) for (const p of line.slice(1)) { k.box(...p, .5, 1.6, .5, '#7a5144', 0, 0, true); k.box(...p, .62, .12, .62, '#c9c5b9', 0, 1.6) }
   for (const u of [.18, 1.3]) b.box(.06, .07, 5.3, -325.4, y + u, 201.65, IRON); for (let z = 199.1; z < 204.3; z += .16) b.box(.03, 1.12, .03, -325.4, y + .76, z, IRON); for (const z of [199.05, 201.65, 204.25]) b.box(.09, 1.4, .09, -325.4, y + .7, z, IRON); k.solid(-325.4, 201.65, .2, 5.3, 0, y + 1.5, y - 1)
   brickWall(k, s, [[-325.4, 205.2], [-325.6, 214], [-323.4, 219.4], [-322.4, 222.4]], 1.4); brickWall(k, s, [[-325.4, 198.2], [-323.4, 195.6], [-317.2, 193.8], [-317.2, 191.4]], 1.4)
 
@@ -90,8 +95,8 @@ export function humanDormside(k: Kit) {
   { const line: Point[] = [[-306.6, 203.2], [-304.6, 199.4], [-301.9, 191.4], [-300.6, 184]]; for (let i = 1; i < line.length; i++) { const p = line[i - 1], q = line[i], e = Math.hypot(q[0] - p[0], q[1] - p[1]), y0 = walk(...p), y1 = walk(...q), m = Math.round(e / 1.5); k.lean(p, q, .22, y0 + .28, y1 + .28, '#c3beb2'); for (const h of [.55, .8, 1.2]) b.add(slab(p, q, h > 1 ? .07 : .04, [y0 + h, y1 + h], [y0 + h + .05, y1 + h + .05]), '#b9bfc0'); for (let j = 0; j <= m; j++) b.box(.06, 1, .06, p[0] + (q[0] - p[0]) * j / m, y0 + (y1 - y0) * j / m + .72, p[1] + (q[1] - p[1]) * j / m, '#b9bfc0') } }
   // 뒷문 북쪽 집: 1층 검은 화강석, 위는 베이지 돌판, 하얀 난간벽
   { const y0 = Math.min(...HOUSE.map(p => walk(...p))), y1 = Math.max(...HOUSE.map(p => walk(...p))) + 3.1, top = y1 + 3 * SKINS.dormwhite.floor!, [nw, ne, se, sw] = HOUSE, edge = (p: Point, q: Point, lo: number, hi: number, t: number, tone: string) => b.add(slab(p, q, t, [lo, lo], [hi, hi]), tone)
-    b.volume(HOUSE, y0 - 1, y1, '#303236'); const wall = new THREE.Mesh(walls([HOUSE], { base: y1, top, bay: SKINS.dormwhite.bay, foot: () => y1, down: true, id: 77 }), skin('dormwhite')); k.out.push(wall); b.volume(HOUSE, top - .3, top, '#84888b'); k.blocks.push({ ring: HOUSE, top: top + .9, bottom: y0 - 1 })
-    for (const [p, q] of [[nw, ne], [ne, se], [se, sw], [sw, nw]]) { edge(p, q, top - .1, top + .9, .3, '#e9e8e3'); edge(p, q, y1 - .15, y1 + .15, .4, '#e2dccd'); for (let h = y0 + .9; h < y1 - .3; h += .75) edge(p, q, h, h + .02, .02, '#4b4e52') }
+    b.volume(HOUSE, y0 - 1, y1, '#55585a'); s.band([se, ne, nw, sw, se].map((p): Point => { const c = mix(nw, se, .5), d = Math.hypot(p[0] - c[0], p[1] - c[1]); return [p[0] + (p[0] - c[0]) / d * .03, p[1] + (p[1] - c[1]) / d * .03] }), y0 - 1, y1, 'speck'); const wall = new THREE.Mesh(walls([HOUSE], { base: y1, top, bay: SKINS.dormwhite.bay, foot: () => y1, down: true, id: 77 }), skin('dormwhite')); k.out.push(wall); b.volume(HOUSE, top - .3, top, '#84888b'); k.blocks.push({ ring: HOUSE, top: top + .9, bottom: y0 - 1 })
+    for (const [p, q] of [[nw, ne], [ne, se], [se, sw], [sw, nw]]) { edge(p, q, top - .1, top + .9, .3, '#e9e8e3'); edge(p, q, y1 - .15, y1 + .15, .4, '#e2dccd'); }
     // 옥탑과 북쪽 흰 난간
     const house = [mix(nw, sw, .28), mix(mix(nw, sw, .28), mix(ne, se, .28), .34), mix(mix(nw, sw, .72), mix(ne, se, .72), .34), mix(nw, sw, .72)]; b.volume(house, top, top + 2.5, '#e6e4de'); b.volume(house, top + 2.5, top + 2.65, '#f1f0eb')
     // 길 쪽(남·서) 유리문과 창, 주차 자리
