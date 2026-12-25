@@ -58,6 +58,12 @@ export class Trees {
     for (const mesh of [...this.far, ...this.full]) (mesh.material as THREE.Material).userData.thin.value = season === 'winter' ? this.full.includes(mesh) ? 1.01 : .62 : 0
     const at = this.last; this.last = null; if (at) this.focus(...at)
   }
+  private readonly tiny = tuft()
+  private readonly bush = shape(4, false)
+  /** 먼 구역의 떨기나무는 몇 점으로만 보이니 네 면짜리로 바꿔 그린다 */
+  thin(eye: THREE.Vector3) {
+    for (const mesh of this.far) if (mesh.userData.kind === 4 && mesh.boundingSphere) { const { center, radius } = mesh.boundingSphere, form = eye.distanceTo(center) - radius > 260 ? this.tiny : this.bush; if (mesh.geometry !== form) mesh.geometry = form }
+  }
   private last: Point | null = null
   /** 걷는 사람 둘레의 나무만 자세한 모양으로 바꾼다 */
   focus(x: number, z: number, on = true) {
@@ -71,6 +77,14 @@ export class Trees {
     for (const kind of KINDS) { const mesh = this.full[kind]; if (!mesh.count && !counts[kind]) continue; mesh.count = counts[kind]; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true }
   }
   /** 줄기에 부딪히는지 */
+  private stems: Map<number, number[]> | null = null
+  /** 길찾기용: 멀리 있어 아직 줄기를 안 그린 나무까지 따져, 줄기가 r 안에 있는지 */
+  stands(x: number, z: number, r: number) {
+    const key = (i: number, j: number) => i * 4096 + j, i = Math.floor(x / 4), j = Math.floor(z / 4)
+    if (!this.stems) { this.stems = new Map(); this.list.forEach((t, n) => { if (t.kind === 4) return; const k = key(Math.floor(t.x / 4), Math.floor(t.z / 4)), cell = this.stems!.get(k); if (cell) cell.push(n); else this.stems!.set(k, [n]) }) }
+    for (let a = i - 1; a <= i + 1; a++) for (let c = j - 1; c <= j + 1; c++) for (const n of this.stems.get(key(a, c)) ?? []) { const t = this.list[n]; if (Math.hypot(x - t.x, z - t.z) < r + .17 * t.s) return true }
+    return false
+  }
   trunk(x: number, z: number, r: number): Point | null { for (const i of this.hidden) { const t = this.list[i], d = Math.hypot(x - t.x, z - t.z), m = r + .17 * t.s; if (t.kind !== 4 && d < m && d > .001) return [t.x + (x - t.x) / d * m, t.z + (z - t.z) / d * m] } return null }
 
   private plant(campus: CampusId, data: MapData, street: Street, buildings: Point[][]) {
@@ -121,6 +135,12 @@ function bare(g: THREE.BufferGeometry) {
   for (const i of keep) if (p.getY(i) < 0) p.setXYZ(i, p.getX(i) * .66, -.95, p.getZ(i) * .66)
   for (const [name, a] of Object.entries(g.attributes)) out.setAttribute(name, new THREE.Float32BufferAttribute(keep.flatMap(i => Array.from({ length: a.itemSize }, (_, j) => a.getComponent(i, j))), a.itemSize))
   return out.translate(0, .75, 0)
+}
+/** 멀리서 보는 떨기나무: 덩어리와 같은 크기의 네 면 */
+function tuft() {
+  const g = new THREE.OctahedronGeometry(1, 0), p = g.getAttribute('position'), spots: number[] = [], normals: number[] = [], leaf: number[] = []
+  for (let i = 0; i < p.count; i += 3) if (p.getY(i) + p.getY(i + 1) + p.getY(i + 2) > 0) for (let k = i; k < i + 3; k++) { const top = p.getY(k) > .5, x = p.getX(k), z = p.getZ(k); spots.push(x * 1.12, top ? 1.72 : -.1, z * 1.12); const n = new THREE.Vector3(x, top ? 1 : .35, z).normalize(); normals.push(n.x, n.y, n.z); leaf.push(1, 1) }
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3)); out.setAttribute('leaf', new THREE.Float32BufferAttribute(leaf, 2)); return out
 }
 function shape(name: Kind, detail: boolean, rough = false): THREE.BufferGeometry {
   const plane = name === 10, kind = plane ? 0 : name === 11 ? 1 : name, bark = plane ? 3 : 1 // 버즘나무: 넓은잎나무에 희끗한 굵은 줄기. 11은 여름에도 붉은 단풍나무

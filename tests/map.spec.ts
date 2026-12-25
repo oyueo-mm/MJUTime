@@ -85,7 +85,7 @@ test('날기를 켜면 떠올라 빠르게 가고, 끄면 내려온다', async (
 })
 test('지도에서 땅을 누르면 그 자리에서 걷는다', async ({ page }) => {
   await open(page); const box = (await page.locator('.stage canvas').boundingBox())!, door = page.getByRole('button', { name: '여기서 걷기' })
-  await page.mouse.click(box.width / 2, box.height / 2)
+  await page.mouse.click(box.width / 2, box.height * .57)
   await expect(door).toBeVisible(); const { view } = await state(page); await door.click(); await expect.poll(async () => (await state(page)).walking).toBe(true)
   const now = await state(page); expect(now.blocked).toBe(false); expect(Math.hypot(now.camera[0] - view.x, now.camera[2] - view.z)).toBeLessThan(45)
 })

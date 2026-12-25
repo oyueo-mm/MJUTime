@@ -17,7 +17,7 @@ export class Walker {
   /** 날기. 끄면 그 자리에서 내려온다. */
   flying = false
   constructor(private readonly calm: boolean) {}
-  put([x, z]: Point, world: Place3) { this.x = x; this.z = z; this.level = world.floor(x, z); this.eye = this.level + EYE; this.vx = this.vz = this.vy = this.dip = this.dipping = this.hops = 0; this.air = this.flying = false }
+  put([x, z]: Point, world: Place3, level?: number) { this.x = x; this.z = z; this.level = world.floor(x, z, level); this.eye = this.level + EYE; this.vx = this.vz = this.vy = this.dip = this.dipping = this.hops = 0; this.air = this.flying = false }
   /** 뛰어오르기. 공중에서 한 번 더 된다. */
   jump() { if (this.hops > 1 || this.air && !this.hops && this.vy < -4) return false; this.vy = this.hops ? AGAIN : HOP; this.hops++; this.air = true; return true }
   soar(on: boolean) { this.flying = on; this.air = true; this.vy = on ? 9 : 0; this.hops = 2; if (on && this.wantPitch > -.16) this.wantPitch = -.16 }

@@ -14,7 +14,7 @@
 | 인문 광장·길가 | `src/map/yards.ts`, 장소별 `gate`·`avenue`·`main`·`bookside`·`dormside`·`library`·`mirae`·`admin`·`pond`·`woods`·`side`·`park.ts` |
 | 자연 장소 | `src/map/nature/` |
 | 땅 고르기, 재는 도구 | `src/map/works.ts`의 `PADS`, `scripts/survey/` |
-| 길찾기 | `src/map/route.ts` |
+| 길찾기, 건물 문 자리 | `src/map/route.ts`, `doors.ts` |
 | 지도 조작 / 걷기 / 이름표 | `src/map/controls.ts` / `walker.ts` / `engine.ts` |
 | 부딪힘·발 높이·모두 모으기 | `src/map/world.ts` |
 | 화면 | `src/App.tsx`, `src/ui/`, `src/styles.css` |

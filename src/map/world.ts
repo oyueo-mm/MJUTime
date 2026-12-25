@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { thin } from './thin'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { campuses, placesOf, stateAt, type CampusId, type Point } from './campus'
 import { Builder, toShape } from './builder'
@@ -6,8 +7,9 @@ import { buildPlace, walls, type Deck, type Model } from './buildings'
 import far from './far.json'
 import { area, edgeDistance, Ground, inRing, middle, type MapData } from './geo'
 import { Painter } from './paint'
+import { entryOf } from './doors'
 import { furnish, lampMeshes, lampSpots, parkCars } from './props'
-import { Paths, type Path } from './route'
+import { Paths, type Path, type Target } from './route'
 import { buildShops, SHOP_LOTS } from './shops'
 import { lamp, skin, SKINS } from './skin'
 import { readStreet } from './street'
@@ -30,9 +32,13 @@ export interface World {
   covered: (eye: THREE.Vector3, model: Model) => boolean
   /** 보는 곳을 자세히 그린다 */
   focus: (x: number, z: number, size: number, walking: boolean) => void
+  /** 눈에서 먼 것을 가볍게 바꾼다. 그리기 직전에 부른다 */
+  thin: (eye: THREE.Vector3) => void
   /** 자세한 땅 그림을 조금씩 그린다. 다 되면 true */
   busy: () => boolean; advance: (renderer: THREE.WebGLRenderer, count: number) => boolean
   route: (from: string, to: string) => Path | null
+  /** 건물 앞에 서는 자리와 바라볼 문 */
+  entry: (id: string) => { at: Point; level: number; look: Point } | null
   setYear: (year: number | null) => void; setLights: (level: number) => void; setSeason: (season: Season) => void; dispose: () => void
 }
 /** 두 건물이 한 윤곽으로 묶인 원본. 건물마다 직접 나눠 넣었다. */
@@ -65,13 +71,22 @@ export function buildWorld(campus: CampusId, data: MapData, light: boolean): Wor
   // 땅
   const boxes = outlines.map(boxOf), built = (x: number, z: number) => outlines.some((ring, i) => within(x, z, boxes[i]) && inRing(x, z, ring))
   const onRoad = (x: number, z: number) => street.lanes.some(l => l.w >= 5 && within(x, z, l.box) && l.p.some((p, i) => { if (!i) return false; const q = l.p[i - 1], dx = p[0] - q[0], dz = p[1] - q[1], t = Math.max(0, Math.min(1, ((x - q[0]) * dx + (z - q[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - q[0] - dx * t, z - q[1] - dz * t) < l.w / 2 + .3 }))
-  const n = ground.cols, position = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), index: number[] = [], span = data.box[2] - data.box[0]
+  const n = ground.cols, position = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), span = data.box[2] - data.box[0]
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const k = j * n + i, [x, z] = ground.point(i, j)
-    position.set([x, ground.heights[k], z], k * 3); uv.set([(x - data.box[0]) / span, (z - data.box[1]) / span], k * 2)
-    if (i < n - 1 && j < n - 1) { if (ground.fine(i, j)) index.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); else if (!(i % 2 || j % 2)) index.push(k, k + 2 * n, k + 2, k + 2, k + 2 * n, k + 2 * n + 2) }
+    const k = j * n + i, [x, z] = ground.point(i, j); position.set([x, ground.heights[k], z], k * 3); uv.set([(x - data.box[0]) / span, (z - data.box[1]) / span], k * 2)
   }
-  const landGeometry = new THREE.BufferGeometry(); landGeometry.setAttribute('position', new THREE.BufferAttribute(position, 3)); landGeometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); landGeometry.setIndex(index); landGeometry.computeVertexNormals()
+  // 빛은 촘촘한 땅에서 재고, 그물은 눈에 안 띄는 만큼만 성기게 한다: 캠퍼스 안은 높이 3cm, 기울기 .05까지
+  const slopes = new Float32Array(n * n * 3), shade = (h: Float32Array) => {
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const k = j * n + i, l = i ? 1 : 0, r = i < n - 1 ? 1 : 0, u = j ? n : 0, d = j < n - 1 ? n : 0
+      const nx = (h[k - l] - h[k + r]) / ((l + r) * ground.step), nz = (h[k - u] - h[k + d]) / ((u + d) / n * ground.step), s = 1 / Math.hypot(nx, 1, nz)
+      slopes[k * 3] = nx * s; slopes[k * 3 + 1] = s; slopes[k * 3 + 2] = nz * s
+    }
+  }
+  const strict = Float32Array.from(position.subarray(0, n * n), (_, k) => ground.fine(k % n, Math.floor(k / n)) ? 1 : .25), miss = (h: Float32Array) => (k: number, a: number, b: number) => strict[k] * Math.max(Math.abs(h[k] - (h[a] + h[b]) / 2) / .03,
+    Math.abs(slopes[k * 3] - (slopes[a * 3] + slopes[b * 3]) / 2) / .05, Math.abs(slopes[k * 3 + 2] - (slopes[a * 3 + 2] + slopes[b * 3 + 2]) / 2) / .05)
+  const mesh = (h: Float32Array) => { shade(h); return new THREE.BufferAttribute(thin(n, miss(h)), 1) }
+  const landGeometry = new THREE.BufferGeometry(); landGeometry.setAttribute('position', new THREE.BufferAttribute(position, 3)); landGeometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); landGeometry.setAttribute('normal', new THREE.BufferAttribute(slopes, 3)); landGeometry.setIndex(mesh(ground.heights))
   const lamps = lampSpots(data, street, (x, z) => built(x, z) || onRoad(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))), dugRings = decks.map(d => d.ring), painter = new Painter(campus, data, street, dugRings, outlines, lamps, 3072, light ? 2048 : 3072)
   const grass = { value: new THREE.Vector4(1, 1, 1, 0) }
   const landMaterial = new THREE.MeshStandardMaterial({ map: painter.map, emissiveMap: painter.glow, emissive: '#ffb95e', emissiveIntensity: 0, roughness: 1 })
@@ -129,6 +144,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
     }
     return [Math.max(bx0, Math.min(bx1, x)), Math.max(bz0, Math.min(bz1, z))]
   }
+  const clear = (x: number, z: number, r: number, level: number) => x > bx0 && x < bx1 && z > bz0 && z < bz1 && !blocksAt(x, z).some(b => within(x, z, b.box, r) && hits(b, level) && (inRing(x, z, b.ring) || edgeDistance(x, z, b.ring) < r)) && !(level < ground.at(x, z) + 9 && trees.stands(x, z, r * .6))
   const blocked = (x: number, z: number, level = floor(x, z)) => x < bx0 || x > bx1 || z < bz0 || z > bz1 || blocksAt(x, z).some(b => within(x, z, b.box) && hits(b, level) && inRing(x, z, b.ring))
   const roof = (x: number, z: number) => { let best: number | null = null; for (const b of blocksAt(x, z)) if (within(x, z, b.box, 1) && alive(b.model) && (best === null || b.top > best) && inRing(x, z, b.ring)) best = b.top; return best }
   const shades = [...models.values()].flatMap(model => model.rings.map(ring => ({ model, ring, box: boxOf(ring) })))
@@ -139,12 +155,29 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
   }
 
   let paths: Paths | null = null
-  const target = (id: string) => id === 'gate' ? campuses[campus].gate.at : models.get(id)!.rings
+  const target = (id: string): Target => { const entry = entryOf(id), rings = models.get(id)?.rings; return entry ? { at: entry.front, low: entry.low, rings } : { at: rings ? models.get(id)!.center : campuses[campus].gate.at, rings } }
+  /** 1m 칸마다 걷기 좋은 정도: 포장 1, 큰찻길과 풀밭은 더 크게 */
+  const footing = () => {
+    const [x0, z0, x1] = data.box, n = Math.ceil(x1 - x0), sheet = document.createElement('canvas'); sheet.width = sheet.height = n; const c = sheet.getContext('2d', { willReadFrequently: true })!; c.imageSmoothingQuality = 'high'; c.drawImage(painter.map.image as HTMLCanvasElement, 0, 0, n, n)
+    const { data: rgba } = c.getImageData(0, 0, n, n), out = new Float32Array(n * n); for (let i = 0; i < out.length; i++) { const [r, g, b] = rgba.subarray(i * 4); out[i] = g > r + 8 && g > b + 24 ? 4 : 1 }
+    // 찻길은 비싸게, 횡단보도는 싸게 쳐서 보도로 다니다 건널 곳에서 건넌다
+    c.fillStyle = '#000'; c.fillRect(0, 0, n, n); c.translate(-x0, -z0); const stroke = (p: Point[], w: number, tone: string) => { c.lineWidth = w; c.strokeStyle = tone; c.beginPath(); p.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.stroke() }
+    for (const l of street.lanes) if (l.w >= 5.5) stroke(l.p, l.w - .6, l.campus ? '#00f' : '#f00'); for (const { x, z, u, w, depth } of street.crossings) stroke([[x + u[1] * (w / 2 + 1), z - u[0] * (w / 2 + 1)], [x - u[1] * (w / 2 + 1), z + u[0] * (w / 2 + 1)]], depth, '#0f0')
+    const road = c.getImageData(0, 0, n, n).data; for (let i = 0; i < out.length; i++) { const [r, g, b] = road.subarray(i * 4); if (g > 120) out[i] = 1; else if (r > 120) out[i] = 3; else if (b > 120) out[i] = 1.7 }
+    return (x: number, z: number) => out[Math.floor(z - z0) * n + Math.floor(x - x0)] ?? 4
+  }
   return {
     scene, ground, land, models, blocks, decks, floor, push, blocked, roof, covered, box: data.box, plan: painter.plan,
     busy: () => painter.busy, advance: (renderer, count) => painter.advance(renderer, count),
+    thin(eye) { trees.thin(eye) },
     focus(x, z, size, walking) { painter.focus(x, z, size); const close = walking || size < 260; trees.focus(x, z, close); if (cars) { cars.near.visible = close; cars.far.visible = !close } },
-    route: (from, to) => (paths ??= new Paths(data, (x, z) => floor(x, z))).find(target(from), target(to)),
+    route: (from, to) => (paths ??= new Paths({ box: data.box, floor, soil: (x, z) => ground.at(x, z), push, clear, cost: footing() })).find(target(from), target(to)),
+    entry(id) { // 문에서 바깥으로, 막히지 않는 데까지 열 걸음쯤 물러선다
+      const e = entryOf(id); if (!e) return null
+      const dx = e.front[0] - e.door[0], dz = e.front[1] - e.door[1], d = Math.hypot(dx, dz); let at = e.front, level = floor(...at, e.low ? ground.at(...at) : undefined)
+      for (let m = 1; m <= e.back; m++) { const p: Point = [e.front[0] + dx / d * m, e.front[1] + dz / d * m], y = floor(...p, level), q = push(...p, .6, y); if (Math.abs(y - level) > .75 || Math.hypot(q[0] - p[0], q[1] - p[1]) > .02) break; at = p; level = y }
+      return { at: push(...at, .6, level), level, look: e.door }
+    },
     setSeason(season) { trees.setSeason(season); const [r, g, b, dry] = ({ spring: [1.02, 1.03, .95, .05], summer: [1, 1, 1, 0], autumn: [1.18, 1, .78, .25], winter: [1.3, 1.1, .8, .8] })[season]; grass.value.set(r, g, b, dry) },
     setLights(level) {
       lamp.value = level; landMaterial.emissiveIntensity = level * .62; bulbs.material.color.set(level ? '#ffe2ad' : '#dfe3e4')
@@ -158,7 +191,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
       for (const mesh of around) { const past = year !== null, material = mesh.material as THREE.MeshStandardMaterial; if (material.transparent !== past) { material.transparent = past; material.opacity = past ? .3 : 1; material.needsUpdate = true } mesh.castShadow = !past }
       if (dug) {
         const heights = alive(decks.find(d => d.model)?.model) ? carved : natural; if (ground.heights.every((v, i) => v === heights[i])) return
-        ground.heights.set(heights); const p = landGeometry.getAttribute('position'); for (let i = 0; i < heights.length; i++) p.setY(i, heights[i]); p.needsUpdate = true; landGeometry.computeVertexNormals()
+        ground.heights.set(heights); const p = landGeometry.getAttribute('position'); for (let i = 0; i < heights.length; i++) p.setY(i, heights[i]); p.needsUpdate = true; landGeometry.setIndex(mesh(heights)); landGeometry.getAttribute('normal').needsUpdate = true
       }
     },
     dispose() {
