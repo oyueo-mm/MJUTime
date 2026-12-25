@@ -29,7 +29,7 @@ function inset(ring: Point[], d: number): Point[] {
   })
 }
 
-const CONCRETE = '#9fa397', EDGE = '#8f9388', DARK = '#33423f', FRAME = '#dfe2de', GLASS = 'glass#58c2b4'
+const CONCRETE = '#9fa397', EDGE = '#8f9388', DARK = '#33423f', FRAME = '#b9beb9', GLASS = 'glass#58c2b4'
 
 export function hall({ b, group, solids, foot, wall, roof, plant, no }: Tools): Built {
   const F = foot(FLOOR_AT), over = F + 2.6, top = over + 13.6, deck = F + 2.9, brow = F + 7.4, base = F - 3.4, { fine, close } = nearby(group, [22, -208], F + 5)
@@ -50,7 +50,8 @@ export function hall({ b, group, solids, foot, wall, roof, plant, no }: Tools): 
   // 앞벽: 두 칸씩 붙은 작은 창과 식당 들머리
   const front = side(P1, P3), under = side(low[3], low[2]); for (let i = 0; i < 6; i++) for (const o of [0, 1.45]) pane(under, .7 + i * 2.95 + o, 1.95 + i * 2.95 + o, F + .75, F + 1.95, .03, 2)
   for (const m of [19.4, 23.8]) { pane(under, m - 1.7, m + 1.7, F - .1, F + 2.15, .05, 4, .5, DARK, '#a8adab'); put(under, m - 1.1, .6, F + .7, F + 1.7, .03, '#eceae2', .12); trim(under, m, 1.5, F + 1.76, F + 2.04, .05, m > 22 ? '#c9493c' : '#3f7fb5', .13) }
-  put(front, 21.8, 9.8, F + 2.3, F + 2.62, 3.2, '#dcdcd4', 1.1); put(front, 21.8, 9.6, F + 2.2, F + 2.3, 3, '#5d625e', 1.1); for (const m of [17.2, 26.3]) put(front, m, .18, F - .3, F + 2.3, .18, '#8f9591', 2.4); no(under.at(23.8, .18), F + 1.9, under.n[0], under.n[1], '#ffffff', .28, '우편취급국')
+  put(under, 21.8, 9.4, F - .1, F + 2.2, .04, '#4b534f', .03) // 처마 밑은 그늘진 짙은 들머리
+  put(front, 21.8, 9.8, F + 2.3, F + 2.62, 3.2, '#9a9e97', 1.1); put(front, 21.8, 9.6, F + 2.2, F + 2.3, 3, '#3f4542', 1.1); for (const m of [17.2, 26.3]) put(front, m, .18, F - .3, F + 2.3, .18, '#8f9591', 2.4); no(under.at(23.8, .18), F + 1.9, under.n[0], under.n[1], '#ffffff', .28, '우편취급국')
 
   // 서쪽 옆벽: 좁은 창 둘, 다리 밑 창, 유리 들머리, 지하로 내려가는 계단을 덮은 풀빛 둥근 지붕
   const west = side(P0, P1), inner = side(low[0], low[3])
@@ -86,8 +87,8 @@ export function hall({ b, group, solids, foot, wall, roof, plant, no }: Tools): 
 
   // 동쪽 들머리: 다섯 짝 유리문, 비탈 유리로 두른 지하 계단, 큰 창과 반지하 창
   const east = side(S1, E1), door = side(cell[3], cell[2]); for (const [m0, m1] of [[3.8, 5.7], [12.6, 15.2], [18, 19.2]]) pane(east, m0, m1, F + 4.1, F + 5.85, .03, m1 - m0 > 2 ? 4 : 2, .45)
-  pane(door, .3, 5, F, F + 2.5, .04, 5, .5, 'glass#5b6f6c', '#a3a8a3'); pane(door, 11.8, 15.2, F + .1, F + 2.6, .04, 4, .9, 'glass#556865', '#a3a8a3'); pane(door, 16.2, 20.9, F + .1, F + 2.6, .04, 5, .5, '#a9bfc0', '#a3a8a3'); for (const h of [.42, .58, .74]) trim(door, 18.55, 4.6, F + h, F + h + .05, .03, '#8b9190', .13); put(door, 18.55, 1.6, F + .5, F + .56, .03, '#c9493c', .15)
-  for (const [m0, m1] of [[14.4, 15.6], [16.9, 18.3], [19.1, 20.4]]) { const [x, z] = door.at((m0 + m1) / 2, .8); pane(door, m0, m1, Math.max(F - 1.75, foot([x, z]) + .12), F - .35, .04, 2, 0, '#74857f') }
+  pane(door, .3, 5, F, F + 2.5, .04, 5, .5, 'glass#5b6f6c', '#a3a8a3'); pane(door, 11.8, 15.2, F + .1, F + 2.6, .04, 4, .9, 'glass#556865', '#a3a8a3'); pane(door, 16.2, 20.9, F + .1, F + 2.6, .04, 5, .5, '#a9bfc0', '#a3a8a3'); for (const h of [.42, .58, .74]) trim(door, 18.55, 4.6, F + h, F + h + .05, .03, '#8b9190', .13); put(door, 18.55, 4.6, F + .5, F + .54, .03, '#b8655a', .15)
+  for (const [m0, m1] of [[14, 15.7], [16.5, 18.5], [18.9, 21]]) { const [x, z] = door.at((m0 + m1) / 2, .8); pane(door, m0, m1, Math.max(F - 1.75, foot([x, z]) + .12), F - .35, .04, 2, 0, '#74857f') }
   { const m0 = 7.2, m1 = 12.4, mid = (m0 + m1) / 2, wide = m1 - m0, g = foot(door.at(mid, 2.4)) - .4, sill = F - 1; put(door, mid, wide, g, sill, 2, '#8b8b80', 1); put(door, mid, wide - .1, sill, F + .75, 1.9, '#5f756d', 1); for (let i = 0; i <= 6; i++) put(door, m0 + .05 + i * (wide - .1) / 6, .08, sill, F + .75, .08, FRAME, 1.98); for (const h of [sill, F + .3, F + .72]) put(door, mid, wide, h - .04, h + .04, .08, FRAME, 1.99); for (const o of [.7, 1.4, 1.98]) put(door, m1 - .02, .08, sill, F + .75, .08, FRAME, o)
     { const [x, z] = door.at(mid - .5, 1.1); b.add(new THREE.BoxGeometry(wide + 1.4, .08, 2.5).rotateX(.1).rotateY(door.yaw).translate(x, F + .9, z), '#aebdb8') } solids.push({ ring: [door.at(m0), door.at(m0, 2), door.at(m1, 2), door.at(m1)], top: F + .9 }) }
 

@@ -77,7 +77,7 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   dorm: { ...punch, wall: '#e8dcc4', band: '#f0e8d7', glass: '#5f7886', roof: '#c9c2b2', surface: 'tile', bay: 3.3, wide: .52, tall: 1.6 },
   pinkbase: { ...punch, wall: '#cfa38f', band: '#dcb8a6', glass: '#5f7886', roof: '#c9b5a6', surface: 'tile', bay: 3.3, wide: .52, tall: 1.6 },
   hanok: { ...punch, wall: '#e9e2d2', band: '#7a4a35', glass: '#c9b48c', roof: '#4a4f52', surface: 'plain' },
-  beige: { ...strip, wall: '#cdc3aa', band: '#d6cbb0', glass: '#12e6cc', roof: '#8f938c', surface: 'plain', bay: 4.67, wide: .78, sill: 1.2, tall: 1.6, deep: .22, split: [3, 1], frame: '#e6e7e1', floor: 3.05 },
+  beige: { ...strip, wall: '#cdc3aa', band: '#d6cbb0', glass: '#12e6cc', roof: '#8f938c', surface: 'plain', bay: 4.67, wide: .78, sill: 1.2, tall: 1.6, deep: .22, split: [3, 1], frame: '#a9b0ab', floor: 3.05 },
   greycon: { ...punch, wall: '#a3a79b', band: '#9a9e92', glass: sky, roof: '#eceeea', surface: 'plain', wide: 0 },
   hallbase: { ...punch, wall: '#a19b89', band: '#a19f90', glass: sky, roof: '#eceeea', surface: 'plain', wide: 0 },
   cream2: { ...punch, wall: '#cdc3aa', band: '#d6cbb0', glass: sky, roof: '#b9b5aa', surface: 'plain', wide: 0 },
