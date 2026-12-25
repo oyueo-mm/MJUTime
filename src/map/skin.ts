@@ -119,7 +119,7 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   columns: { ...strip, wall: '#cfc4ab', band: '#d3c9b1', glass: '#5f7f86', roof: '#cfc8b8', surface: 'plain', bay: 4.3, wide: .84, sill: .8, tall: 2.3, deep: .5, pier: .7, slab: .5, split: [3, 1], frame: '#aeb6b5', floor: 3.5 },
   creampanel: { ...punch, wall: '#d2c8b0', band: '#d2c8b0', glass: sky, roof: '#cfc8b8', surface: 'panel', wide: 0 },
   mjstone: { ...punch, wall: '#bdb4a3', band: '#bdb4a3', glass: '#5b686c', roof: '#d5d7d3', surface: 'brick', bay: 3.1, wide: .42, sill: 1, tall: 2.1, deep: .3, split: [1, 2], frame: '#55493f', floor: 3.8 },
-  redwall: { ...punch, wall: '#a8786a', band: '#a8786a', glass: sky, roof: '#c9c6bb', surface: 'brick', wide: 0 },
+  redwall: { ...punch, wall: '#9a6a5c', band: '#9a6a5c', glass: sky, roof: '#c9c6bb', surface: 'brick', wide: 0 },
   mjgrid: { ...punch, wall: '#eceeea', band: '#f7f8f4', glass: '#7d8f98', roof: '#d5d7d3', surface: 'plain', bay: 2.35, wide: .6, sill: .95, tall: 1.75, deep: .7, pier: .42, slab: .5, split: [2, 1], frame: '#dfe2df', floor: 3.7 },
   /** 길 건너 아파트: 흰 벽에 갈색·회색 세로줄, 아래 네 층은 베이지 돌 */
   tower: { ...punch, wall: '#ffffff', band: '#ffffff', glass: '#6f9496', roof: '#ffffff', surface: 'tower', bay: 3.7, wide: .42, sill: 1, tall: 1.3, deep: .12 },

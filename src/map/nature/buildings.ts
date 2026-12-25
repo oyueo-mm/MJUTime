@@ -147,6 +147,9 @@ export function buildNature(t: Tools): Built | null {
       const brick = face(TERRACE[1], TERRACE[0]), out = (p: Point, q: Point): Point[] => { const s = face(p, q); return [p, q, s.at(s.d, -.5), s.at(0, -.5)] }, a = brick.at(0, .12), c = brick.at(brick.d, .12); wall([out(a, c)], y - 3, low, 'redwall', { down: true })
       { const e = face(TERRACE[0], TERRACE[11]); wall([out(e.at(-.1, .1), e.at(e.d, .1))], y - 3, low, 'slateblank', { down: true }) }
       { const q = brick.at(0)[1] > brick.at(brick.d)[1] ? 5 : brick.d - 5, g = foot(brick.at(q, 1)); stick(b, brick, q, 4.6, g, g + 2.5, .3, '#25282b', .06); for (let i = 0; i < 12; i++) stick(b, brick, q - 2.1 + i * .38, .06, g, g + 2.4, .1, '#4b5054', .24) }
+      // 벽돌담의 창고 문, 회색 쪽문, 물받이, 작은 창. 거리뷰 두 자리로 쟀다
+      { const Q = (s: number) => (brick.at(0)[1] > -100 ? 1 - s : s) * brick.d, g = foot(brick.at(Q(.176), 1)), d = foot(brick.at(Q(.44), 1)); stick(b, brick, Q(.176), 4.4, g, g + 2.6, .3, '#25282b', .06); for (let i = 0; i < 12; i++) stick(b, brick, Q(.176) - 2 + i * .36, .06, g, g + 2.5, .1, '#4b5054', .24)
+        stick(b, brick, Q(.439), 1.05, d, d + 2.1, .1, '#7f8887', .12); stick(b, brick, Q(.379), .16, d, low, .16, '#33383b', .14); stick(b, brick, Q(.4), 1.15, d + 1.5, d + 2.3, .1, '#2a3034', .1); for (const o of [-.6, 0, .6]) stick(b, brick, Q(.4) + o, .06, d + 1.45, d + 2.35, .12, '#8b8f8d', .12) }
       // 도서관 들머리: 벽돌 안쪽으로 물러난 어두운 문, 왼쪽은 계단을 따라 짙은 벽돌에 글자
       { const L = face([165.6, -72], [159.9, -80.9]), g = foot([164, -81]) - .05, s = face(TERRACE[1], TERRACE[2]), side = s.n[1] > 0 ? s : face(TERRACE[2], TERRACE[1]); wall([out(L.at(7.05, .1), L.at(10.65, .1))], g + 2.6, low, 'redwall', { down: true }); wall([out(side.at(0, .1), side.at(side.d, .1))], y - 3, low, 'redwall', { down: true })
         stick(b, L, 3.5, 7.1, g - .6, low, .2, '#43322d', .02); for (let h = .35; h < low - g; h += .35) stick(b, L, 3.5, 7.1, g + h, g + h + .03, .03, '#5a4640', .14)
