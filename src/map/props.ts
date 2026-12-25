@@ -47,7 +47,7 @@ export function furnish(campus: CampusId, data: MapData, street: Street, ground:
   // 말뚝: 큰길 횡단보도 앞
   const posts = campus === 'human' ? street.crossings.filter(c => c.w > 8 && inRing(c.x, c.z, [[-330, 260], [-90, 260], [-90, 470], [-330, 470]])).flatMap(c => { const v: Point = [-c.u[1], c.u[0]]; return [-1, 1].flatMap(s => [-1.5, 0, 1.5].map(k => { const x = c.x + v[0] * s * (c.w / 2 + 1.5) + c.u[0] * k, z = c.z + v[1] * s * (c.w / 2 + 1.5) + c.u[1] * k; return { x, y: at(x, z), z } })) }) : []
   if (posts.length) out.push(scatter([[rod(.09, .8), '#c9ccca'], [rod(.095, .1, 0, .6), '#e3b52f']], posts))
-  const meshes = b.finish(); meshes.forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); void data; return [...out, ...meshes]
+  const meshes = b.finish(at); meshes.forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); void data; return [...out, ...meshes]
 }
 /** 캠퍼스 안 길가의 가로등. 위치는 장식. */
 export function lampSpots(data: MapData, street: Street, busy: Hit) {

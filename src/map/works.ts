@@ -167,5 +167,5 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
       const q = (dt: number, ds: number) => spot(t + dt, s + ds); blocks.push({ ring: [q(-.76, -.18), q(.76, -.18), q(.76, .18), q(-.76, .18)], top: y + 1.5, bottom: y - 2 })
     }
   }
-  return { blocks, decks, build: () => { const meshes = b.finish(); meshes.forEach(m => { m.castShadow = m.receiveShadow = true }); return meshes } }
+  return { blocks, decks, build: () => { const meshes = b.finish((x, z) => ground.at(x, z)); meshes.forEach(m => { m.castShadow = m.receiveShadow = true }); return meshes } }
 }

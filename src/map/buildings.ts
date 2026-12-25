@@ -236,7 +236,7 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
       case 'n-rotc': block(rings, y, top); break
       default: block(rings, y, top); plant(rings, top); if (rings[0].length < 30 && f.long > 14) door(.5, south, Math.min(6, f.long * .3)); if (place.no && f.long > 14) no(f.at(.1, south), top - 1.8, ...dirOf(f, south))
     }
-    group.add(...b.finish())
+    group.add(...b.finish((x, z) => foot([x, z])))
   }
   const materials: THREE.MeshStandardMaterial[] = []
   group.traverse(object => { if (object instanceof THREE.Mesh && !object.userData.net) { object.castShadow = object.receiveShadow = true; object.userData.place = place.id; materials.push(object.material as THREE.MeshStandardMaterial) } })
