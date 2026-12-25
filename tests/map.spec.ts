@@ -53,6 +53,11 @@ test('건물이 아닌 곳도 찾아 보고 길을 찾는다', async ({ page }) 
   const card = page.getByRole('complementary', { name: '백마상' }); await expect(card).toBeVisible(); await card.getByRole('button', { name: '길찾기' }).click()
   await expect(page.getByRole('region', { name: '길찾기' }).getByText(/^\d+분$/)).toBeVisible()
 })
+test('명소에 가까이 가면 이름이 뜨고, 누르면 소개가 나온다', async ({ page }) => {
+  await open(page, '#nature/n-horse'); await page.getByRole('button', { name: '여기서 걷기' }).click()
+  await expect.poll(async () => (await state(page)).near).toBe('n-horse'); await expect(page.locator('.map-label.is-spot', { hasText: '백마상' })).toBeVisible()
+  await page.getByRole('button', { name: '백마상 소개' }).click(); await expect(page.getByRole('region', { name: '백마상 소개' }).getByText(/흰 말/)).toBeVisible()
+})
 test('지도의 건물을 눌러 정보를 연다', async ({ page }) => {
   await open(page, '#human/h-main'); await expect.poll(async () => (await state(page)).flying).toBe(false)
   await page.getByRole('button', { name: '닫기' }).click()

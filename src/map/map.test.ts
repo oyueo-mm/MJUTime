@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ABOUT, WORDS } from './about'
 import { campuses, placesOf, places, search, spots, stateAt, byId, type CampusId } from './campus'
+import { nearness, SITES } from './spots'
 import { VIEWS } from './tour'
 import { area, Ground, inRing, loadMap, middle } from './geo'
 
@@ -8,7 +9,7 @@ const ids: CampusId[] = ['human', 'nature']
 describe('건물 목록', () => {
   it('id가 겹치지 않고 코스의 건물이 모두 있다', () => {
     expect(byId.size).toBe(places.length + spots.length); for (const id of [...Object.keys(ABOUT), ...Object.keys(WORDS), ...Object.keys(VIEWS)]) expect(byId.has(id), id).toBe(true)
-    for (const spot of spots) expect(VIEWS[spot.id], spot.id).toBeDefined()
+    for (const spot of spots) { expect(VIEWS[spot.id], spot.id).toBeDefined(); expect(SITES[spot.id], spot.id).toBeDefined() }
     for (const id of ids) for (const stop of campuses[id].course.stops) { expect(byId.get(stop.place)?.campus).toBe(id); expect(VIEWS[stop.place], stop.place).toBeDefined() }
   })
   it.each(ids)('%s: 모든 건물에 윤곽이 있고 캠퍼스 지도 안에 있다', async id => {
@@ -30,11 +31,18 @@ describe('건물 목록', () => {
 describe('찾기', () => {
   it.each([['명진당', 'nature', 'n-myeongjin'], ['3공학관', 'nature', 'n-eng3'], ['본관', 'human', 'h-main'], ['파리바게뜨', 'nature', 'n-create'], ['도서관', 'human', 'h-library'], ['60주년 채플관', 'human', 'n-chapel'],
     ['학관', 'human', 'h-student'], ['학관', 'nature', 'n-student'], ['학식', 'human', 'h-student'], ['복지관', 'nature', 'n-welfare'], ['차과관', 'nature', 'n-science'], ['5공', 'nature', 'n-eng5'], ['3공', 'human', 'n-eng3'], ['19', 'nature', 'n-eng3'],
-    ['중도', 'nature', 'n-myeongjin'], ['도서관', 'nature', 'n-myeongjin'], ['기숙사', 'human', 'h-dorm'], ['긱사', 'human', 'h-dorm'], ['셔틀', 'nature', 'n-chapel'], ['백마상', 'human', 'n-horse'], ['명원', 'nature', 'n-garden'], ['운동장', 'human', 'h-mcc'], ['운동장', 'nature', 'n-stadium'], ['정문', 'nature', 'n-gate'],
+    ['중도', 'nature', 'n-myeongjin'], ['도서관', 'nature', 'n-myeongjin'], ['기숙사', 'human', 'h-dorm'], ['긱사', 'human', 'h-dorm'], ['셔틀', 'nature', 'n-shuttle'], ['백마상', 'human', 'n-horse'], ['명원', 'nature', 'n-garden'], ['운동장', 'human', 'h-field'], ['강경대', 'human', 'h-minju'], ['농구장', 'nature', 'n-hoops'], ['종합운동장', 'nature', 'n-stadium'], ['연못', 'human', 'h-pond'], ['한옥', 'human', 'n-hanok'], ['운동장', 'nature', 'n-stadium'], ['정문', 'nature', 'n-gate'],
     ['함박관 편의점', 'nature', 'n-hambak'], ['명지대 종합관', 'human', 'h-main'], ['자연캠 도서관', 'human', 'n-myeongjin'], ['경영대', 'human', 'h-mcc'], ['토목', 'nature', 'n-eng4'], ['건축대학', 'nature', 'n-design'], ['헬스장', 'human', 'h-mcc'], ['박물관', 'human', 'n-myeongjin']] as const)('%s', (query, campus, expected) => {
     expect(search(query, campus)[0].id).toBe(expected)
   })
   it('빈 검색은 지금 캠퍼스 전체, 없는 말은 빈 목록', () => { expect(search(' ', 'human')).toHaveLength(8); expect(search('없는건물', 'human')).toHaveLength(0) })
+})
+describe('명소 이름', () => {
+  it('안에 들면 바로, 밖에서는 가까울 때만 친다', () => {
+    const { at, reach } = SITES['n-horse']; expect(nearness(SITES['n-stadium'], 349, -212, 0)).toBe(1); expect(nearness(SITES['n-horse'], at[0], at[1] + reach + 1, 0)).toBeNull()
+    expect(nearness(SITES['n-horse'], at[0], at[1] + 10, 0)!).toBeLessThan(nearness(SITES['n-horse'], at[0], at[1] + 10, Math.PI)!)
+  })
+  it('이름표 자리는 제 바깥선 안에 있다', () => { for (const [id, { at, ring }] of Object.entries(SITES)) if (ring && id !== 'n-stop') expect(inRing(...at, ring), id).toBe(true) })
 })
 describe('시간', () => {
   it('준공 전에는 없고, 시기를 모르면 따로 표시', () => {

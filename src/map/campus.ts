@@ -93,7 +93,7 @@ export const places: Place[] = [
   { id: 'h-intl', campus: 'human', name: '국제관', no: '4', alias: ['경상관'], osm: ['462990138'], rings: [[[-248.1, 178.4], [-228.2, 178], [-225.7, 249.1], [-245.8, 249.7]]], floors: 9, below: 1, opened: '1982-09', use: '강의동', inside: ['프린터 1층'], skin: 'h-intl' },
   { id: 'h-admin', campus: 'human', name: '행정동', no: '5', osm: ['462990140'], rings: [[[-221.2, 286.6], [-202.9, 285.6], [-195.3, 279.2], [-181.8, 267.9], [-168.2, 285.4], [-172, 288.5], [-175.6, 291.6], [-179, 294.6], [-182.4, 297.7], [-185.6, 300.5], [-189.3, 303.4], [-193, 306], [-197, 307.5], [-200.9, 308], [-205, 308.5], [-209, 308.9], [-213, 309.2], [-216.6, 309.5], [-219.8, 309.7]]], floors: 5, below: 1, opened: '1997-06', use: '행정', inside: ['하나은행 1층', '편의점 1층'], skin: 'h-admin', guess: '길 쪽은 거리뷰에서 잼. 북쪽 마당과 층별 높이는 영상과 항공사진을 보고 어림' },
   { id: 'h-library', campus: 'human', name: '방목학술정보관', no: '9', alias: ['도서관', '인문도서관'], osm: ['462990139'], floors: 4, below: 3, opened: '2010-01', use: '도서관', inside: ['열람실 1층', '그룹스터디룸 2층', '자료실 3·4층', '복사실 3층', '국제회의장', '지하 주차장'], skin: 'glass', guess: '바깥선은 항공사진, 층 높이와 창은 거리뷰와 탐방 영상을 보고 어림' },
-  { id: 'h-mcc', campus: 'human', name: 'MCC관', no: '10', alias: ['베리타스홀', '코이노니아홀', '운동장'], osm: ['1127358152'], floors: 2, below: 2, opened: '2021-08', use: '강의실·상점·운동장', inside: ['경영대학 교학팀 4층', '아너칼리지 교학팀 3층', '대학원 교학팀 3층', '헬스장 2층', '베리타스홀', '코이노니아홀', '옥상 운동장', '이마트 에브리데이', '다이소', '올리브영'], skin: 'glass', guess: '층 높이와 계단 치수는 사진을 보고 어림' },
+  { id: 'h-mcc', campus: 'human', name: 'MCC관', no: '10', alias: ['베리타스홀', '코이노니아홀'], osm: ['1127358152'], floors: 2, below: 2, opened: '2021-08', use: '강의실·상점·운동장', inside: ['경영대학 교학팀 4층', '아너칼리지 교학팀 3층', '대학원 교학팀 3층', '헬스장 2층', '베리타스홀', '코이노니아홀', '옥상 운동장', '이마트 에브리데이', '다이소', '올리브영'], skin: 'glass', guess: '층 높이와 계단 치수는 사진을 보고 어림' },
   { id: 'h-dorm', campus: 'human', name: '생활관', alias: ['기숙사'], osm: ['462990142'], floors: 7, below: 2, opened: '2006-02', use: '기숙사', inside: ['편의점', '세미나실', '휴게실', '세탁실', '체력단련실'], skin: 'h-dorm', guess: '학교 연혁은 지상 7층, 생활관 안내는 9층. 연혁을 따름' },
 
   // 자연: 이름은 학교 안내도, 층수·개관은 공개 위키, 생활관 층수는 생활관 안내 기준
@@ -132,7 +132,11 @@ export const places: Place[] = [
 const open = (id: string, campus: CampusId, name: string, use: string, alias?: string[]): Place => ({ id, campus, name, use, alias, floors: 0, skin: 'solid', open: true })
 export const spots: Place[] = [
   open('h-gate', 'human', '정문', '들머리'), open('n-gate', 'nature', '정문', '들머리'),
-  open('n-garden', 'nature', '명원', '공원'), open('n-horse', 'nature', '백마상', '조각'), open('n-stadium', 'nature', '종합운동장', '운동장', ['대운동장']),
+  open('h-field', 'human', '운동장', 'MCC관 옥상'), open('h-court', 'human', '농구장', 'MCC관 옥상'), open('h-minju', 'human', '강경대민주광장', '쉼터'), open('h-kang', 'human', '강경대 열사 동상', '동상'),
+  open('h-pond', 'human', '명지호수', '산책로·연못'), open('h-stele', 'human', '양호거사비', '서울시 유형문화재'), open('h-letters', 'human', 'MCC관 앞 정원', '정원'),
+  open('n-garden', 'nature', '명원', '공원'), open('n-horse', 'nature', '백마상', '조각'), open('n-stadium', 'nature', '대운동장', '운동장', ['종합운동장']), open('n-field', 'nature', '소운동장', '축구장'),
+  open('n-courts', 'nature', '테니스장', '운동 코트'), open('n-jokgu', 'nature', '족구장', '운동 코트'), open('n-futsal', 'nature', '풋살장', '운동 코트'), open('n-hoops', 'nature', '농구장', '운동 코트'), open('n-tennis2', 'nature', '야외테니스장', '운동 코트'),
+  open('n-theatre', 'nature', '야외음악당', '공연장'), open('n-hanok', 'nature', '실험한옥', '한옥'), open('n-pavilion', 'nature', '정자', '쉼터'), open('n-shuttle', 'nature', '셔틀버스 타는 곳', '채플관 앞 주차장'), open('n-stop', 'nature', '명지대 정류장', '버스 정류장'),
 ]
 export const byId = new Map([...places, ...spots].map(place => [place.id, place]))
 export const placesOf = (campus: CampusId) => places.filter(place => place.campus === campus)
@@ -164,7 +168,7 @@ export function search(query: string, campus: CampusId): Place[] {
   const side = /자연캠/.test(whole) ? 'nature' : /인문캠/.test(whole) ? 'human' : campus
   const fit = (place: Place) => Math.min(rank(place, whole), parts.length ? Math.max(...parts.map(part => rank(place, part))) + (parts.length > 1 ? .2 : 0) : 9)
   return [...places, ...spots].map(place => ({ place, score: fit(place) })).filter(item => item.score < 9)
-    .map(item => ({ ...item, score: item.score + (item.place.campus === side ? 0 : .5) })).sort((a, b) => a.score - b.score).map(item => item.place)
+    .map(item => ({ ...item, score: item.score + (item.place.campus === side ? 0 : 1) })).sort((a, b) => a.score - b.score).map(item => item.place)
 }
 
 /** 모아 보기. 건물 안내에 적힌 이름으로 고른다. */
