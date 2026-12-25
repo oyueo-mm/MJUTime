@@ -43,7 +43,7 @@ export const AVENUE_LINES: Mark[] = [
   // 가운데 노란 두 줄. 노란 횡단보도와 정문 앞 횡단보도에서 끊긴다
   ...[-.16, .16].flatMap(d => [run(2, 66, -2.2 + d, .13, YELLOW), run(72.4, 77, -2.4 + d, .13, YELLOW, -3.3 + d), run(77, 147.4, -3.3 + d, .13, YELLOW)]), run(185, 196, -3, .14, WHITE), run(196, LONG, -1.5, .13, YELLOW),
   // 턱 옆 노란 줄
-  run(3, 67, -6.6, .13, YELLOW), run(73, 146, -6.6, .13, YELLOW), ...[188, 200, 212, 224, 236, 248, 260, 272].map(s => run(s, s + 5, -4.6, .15, YELLOW)), run(20, 67, 3, .13, YELLOW), run(73, 110, 3, .13, YELLOW), run(119, 143, 3, .13, YELLOW), run(157, 178, 2.95, .2, '#b8463e'), run(185, LONG, 3, .13, YELLOW),
+  ...Array.from({ length: 17 }, (_, i) => run(3 + i * 3.8, 5 + i * 3.8, -6.55, .26, YELLOW)), run(73, 146, -6.6, .13, YELLOW), ...[188, 200, 212, 224, 236, 248, 260, 272].map(s => run(s, s + 5, -4.6, .15, YELLOW)), run(20, 67, 3, .13, YELLOW), run(73, 110, 3, .13, YELLOW), run(119, 143, 3, .13, YELLOW), run(157, 178, 2.95, .2, '#b8463e'), run(185, LONG, 3, .13, YELLOW),
   // 차로 점선
   ...dashes(77, 146, -.4), ...dashes(188, LONG, -1.5 + 1.9), ...dashes(2, 17, -4.6, 3, 2),
   // 정지선
@@ -65,7 +65,7 @@ export const AVENUE_FLOORS: { ring: Point[]; look: 'asphalt' | 'stone' }[] = [
 AVENUE_LINES.push({ p: [[-233.6, 355.2], [-231.4, 353.4], [-230.1, 350.6], [-229.9, 348], [-230.5, 345.4], [-231.8, 343]], w: .6, tone: '#dba53a' })
 /** MCC관 앞 어린 대왕참나무. 거리뷰 다섯 자리에서 잰 줄. 이 구간은 길가 나무를 따로 심지 않는다 */
 export const OAK_SPAN: [number, number] = [15, 134]
-export const AVENUE_OAKS = [18.6, 25.2, 31.8, 38.3, 44.4, 51, 57.8, 63.9, 70.6, 77.3, 83.7, 90.2, 96.7, 103.4, 110, 116.3, 123.2, 129.6].map((s, i): [number, number, Kind, number] => [...avenue(s, -9.7), 12, .9 + (i * 7 % 5) * .05])
+export const AVENUE_OAKS = [18.6, 25.2, 31.8, 38.3, 44.4, 51, 57.8, 63.9, 70.6, 77.3, 83.7, 90.2, 96.7, 103.4, 110, 116.3, 123.2, 129.6].map((s, i): [number, number, Kind, number] => [...avenue(s, -9.7), 12, .78 + (i * 7 % 5) * .04])
 /** 보도 나무 둘레의 네모난 쇠판 */
 export function grate(p: Point): Point[] | null { const [s, o] = local(p); return s > 0 && s < LONG && o > -12.5 && o < -8.6 ? [[-.65, -.65], [.65, -.65], [.65, .65], [-.65, .65]].map(([a, b]) => avenue(s + a, o + b)) : null }
 /** 상가 쪽 골목 입구 횡단보도 */

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { Point } from './campus'
-import { Sheets } from './library'
+import { brickWall, Sheets } from './library'
 import { masonry } from './masonry'
 import type { Kind } from './trees'
 import { slab } from './works'
@@ -39,7 +39,7 @@ export function humanBehind(k: Kit) {
   // 현수막 거는 쇠기둥 둘
   for (const [x, z] of [[-297, 257.6], [-292.6, 246.6]]) { const y = walk(x, z); k.b.add(new THREE.CylinderGeometry(.06, .07, 5.6, 10).translate(x, y + 2.8, z), '#b4babb'); k.solid(x, z, .2, .2, 0, y + 5.6, y - 1) }
   // 생활관 북쪽 벽돌담
-  k.wall(FENCE, 1.55, '#b08a78', { cap: '#b7b1a4', thick: .28 }); for (const [x, z] of [FENCE[0], FENCE[1], FENCE[2], FENCE[3]]) k.box(x, z, .55, 1.8, .55, '#b08a78', -.38, 0, true)
+  brickWall(k, s, FENCE, 1.5); for (const [x, z] of [FENCE[0], FENCE[1], FENCE[2], FENCE[3]]) { k.box(x, z, .55, 1.72, .55, '#7a5447', -.38, 0, true); k.box(x, z, .66, .1, .66, '#c2beb2', -.38, 1.72) }
   k.out.push(...s.finish())
 }
 /** 길 높이 */
