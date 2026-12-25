@@ -1,6 +1,8 @@
 import { close, goals, tower } from './goals'
 import * as THREE from 'three'
 import { net } from './net'
+import { gateway, opened } from './gateway'
+import { BANK, edge as verge, hall } from './slopes'
 import { FUTSAL, TENNIS as SIX, WEST } from './pitch'
 import type { Point } from '../campus'
 import type { Kit, Yard } from '../yards'
@@ -30,8 +32,14 @@ function hoop(k: Kit, b: Kit['b'], x: number, z: number, yaw: number) {
   const [px, pz] = at(-.3, 0); k.solid(px, pz, 1.4, 1.8, yaw, y + 1.6, y)
 }
 export const courts: Partial<Yard> = {
-  floors: [{ ring: [[243.6, -217], [245.7, -217], [245.9, -232], [243.8, -232]], look: 'soil' }, { ring: [[242.4, -232], [246, -232], [246.1, -235.4], [242.8, -235.4]], look: 'stone' }, { ring: [[242.6, -234.6], [242.6, -233.2], [236, -231.2], [229, -233], [229, -234.2], [236, -232.5]], look: 'stone' }, { ring: [[242.2, -235.6], [246.1, -235.6], [246, -248.8], [243.4, -249.6], [240.4, -247]], look: 'soil' }, { ring: [[237.4, -259.6], [241.6, -261.6], [244.4, -262], [245.4, -248], [244, -247], [239.6, -248]], look: 'asphalt' }, { ring: GROUND, look: 'asphalt' }, { ring: [[121.6, -246], [140, -247], [143.6, -240.4], [137, -216], [133, -224], [124, -234]], look: 'stone' }],
+  floors: [
+    // 서쪽 테니스장: 찻길 벽돌 포장, 그 턱 안쪽 풀 비탈, 관람석 뒤 돌 타일 쉼터와 콘크리트 통로(2025년 거리뷰와 항공사진)
+    { ring: [verge(33, BANK), hall(-5, 5), hall(5, 5.4), hall(11.5, 8.4), hall(12, 13), hall(24, 15), hall(24, 19), [-92, 262], [-97, 250], [-100, 243], [-91, 231], [-83, 221]], look: 'brick' }, { ring: [verge(33.4, 0), verge(33, BANK), hall(-5, 5), hall(5, 5.4), hall(11.5, 8.4), hall(13, 8.4), hall(13, 5.8), hall(10, 5.8), hall(10, .2), hall(0, .2), hall(0, -1.2), verge(2, -.6)], look: 'grass' }, { ring: [hall(13, 5.8), hall(25, 5.8), hall(25, 13), hall(12, 12.4)], look: 'grey' }, { ring: [hall(25, 5.8), hall(74, 5.8), hall(74, 7.4), hall(37, 10.6), hall(25, 10.6)], look: 'stone' },
+    // 농구장 옆 콘크리트 바닥과 쉼터 밑
+    { ring: [[213.4, -233.6], [218.4, -232], [216.6, -222], [218.6, -216], [214.6, -212.6], [211, -205], [201, -200.8], [198.6, -206], [206.4, -205.6], [208.4, -211], [210.6, -221]], look: 'stone' },
+    { ring: [[243.6, -217], [245.7, -217], [245.9, -232], [243.8, -232]], look: 'soil' }, { ring: [[242.4, -232], [246, -232], [246.1, -235.4], [242.8, -235.4]], look: 'stone' }, { ring: [[242.6, -234.6], [242.6, -233.2], [236, -231.2], [229, -233], [229, -234.2], [236, -232.5]], look: 'stone' }, { ring: [[242.2, -235.6], [246.1, -235.6], [246, -248.8], [243.4, -249.6], [240.4, -247]], look: 'soil' }, { ring: [[237.4, -259.6], [241.6, -261.6], [244.4, -262], [245.4, -248], [244, -247], [239.6, -248]], look: 'asphalt' }, { ring: GROUND, look: 'asphalt' }, { ring: [[121.6, -246], [140, -247], [143.6, -240.4], [137, -216], [133, -224], [124, -234]], look: 'stone' }],
   lines: [
+    line([verge(19, BANK), hall(-5, 5), hall(5, 5.4), hall(11.5, 8.4)], .3, '#cfccc3'),
     line([[181.1, -289.5], [169.8, -254.1]], 51, '#5a9179'), line([[141.4, -251.7], [191.6, -236.3]], 15.2, RED), line([[215.7, -272.8], [196.7, -211.2]], 20, RED), ...NETS.flatMap(n => [line(n, 6.8, GREEN), line(edge(n, 6.8), .1)]),
     ...bars([114, -295], [114, -258], [4.8, 0], 15, .12), ...bars([152.4, -291], [141, -250], [-4.8, -1.4], 17, .12),
   ],
@@ -45,9 +53,12 @@ export const courts: Partial<Yard> = {
     k.rocks([[245.6, -235.8], [245.7, -242], [245.4, -248], [243.4, -249.4]], .42, '#a9a79e')
     // 농구장에서 이어지는 흰 지붕 길
     { const y = k.y(225, -235); k.b.box(2.6, .2, 4, 225.2, y + 2.7, -235, '#f0f1ef', -.2); k.b.box(7, .16, 1, 220.4, y + 2.6, -233.6, '#f0f1ef', .24); for (const [x, z] of [[224.4, -236.4], [226, -233.6], [221.6, -233.9], [217.6, -232.9]]) k.b.box(.12, 2.8, .12, x, k.y(x, z) + 1.3, z, '#c9cdcc') }
-    const { fine, close: shut } = close(k, [178, -248]), court = [...BULGE.slice(1), TENNIS[3], TENNIS[2], TENNIS[1], TENNIS[0], BULGE[1]], [a, b, e, g] = FUTSAL
-    net(k, [court, ...WEST], 2.7, '#5fbf80', .24); net(k, [WEST[0], [...WEST[1].slice(0, 1), WEST[1][3]]], 1.15, '#1c5f49', .86); net(k, [[b, e, g, a]], 3.3, '#5fbf80', .3); net(k, [[a, b]], 4.2, '#3f8a62', .4); net(k, [[a, g]], 1.9, '#4f9f8f', .62)
-    k.fence(court, 2.8, FENCE, 2.6); k.fence([b, e, g, a], 3.4, FENCE, 2.6); k.fence([a, b], 4.3, FENCE, 3.2)
+    const { fine, close: shut } = close(k, [178, -248]), [a, b, e, g] = FUTSAL
+    // 드나드는 문은 모두 2025년 거리뷰에서 잰 자리(오차 1m): 북문 옆 테니스장은 주차장 쪽 돌 표지 옆, 풋살장은 족구장 쪽 서쪽 끝, 서쪽 위 코트는 컨테이너 옆 모서리. 서쪽 아래 코트는 관람석 쪽에 울타리가 없다
+    const main = opened([...BULGE.slice(1), TENNIS[3], TENNIS[2], TENNIS[1], TENNIS[0]], 2, 8.7, 11), ball = opened([a, b, e, g], 3, 40.2, 42.2), upper = opened(WEST[1].slice(0, 4), 3, 29.6, 32.9), court = main.line, lower: Point[] = [hall(17, .1), WEST[0][3], ...WEST[0].slice(0, 3)]
+    gateway(k, main.door, [175, -270], 2.8, FENCE); gateway(k, ball.door, [163, -222], 2.8, FENCE); gateway(k, upper.door, [-57, 303], 3.4, '#4dc766')
+    net(k, [court, lower, upper.line], 2.7, '#5fbf80', .24); net(k, [lower, [upper.line[upper.line.length - 1], WEST[1][3], WEST[1][2]]], 1.15, '#1c5f49', .86); net(k, [ball.line.slice(2), ball.line.slice(0, 2)], 3.3, '#5fbf80', .3); net(k, [[a, b]], 4.2, '#3f8a62', .4); net(k, [[ball.door[0], g]], 1.9, '#4f9f8f', .62)
+    k.fence(court, 2.8, FENCE, 2.6); k.fence(ball.line.slice(2), 3.4, FENCE, 2.6); k.fence(ball.line.slice(0, 2), 3.4, FENCE, 2.6); k.fence([a, b], 4.3, FENCE, 3.2)
     // 관람석: 콘크리트 바닥 위 쇠틀에 얹은 긴 의자 네 줄. 경기장 쪽이 낮다
     { const u: Point = [-.319, .948], o: Point = [-.948, -.319], at = (m: number, d: number): Point => [TENNIS[0][0] + u[0] * m + o[0] * d, TENNIS[0][1] + u[1] * m + o[1] * d], yaw = -Math.atan2(u[1], u[0]), y = k.y(...at(11.75, 1.5)), put = (m: number, d: number, w: number, h: number, t: number, up: number, tone: string) => { const [x, z] = at(m, d); fine.box(w, h, t, x, y + up, z, tone, yaw) }
       for (let i = 0; i < 4; i++) { const d = .45 + i * .68, up = .42 + i * .4; put(11.75, d, 21.6, .06, .34, up, '#b9c0c0'); put(11.75, d + .36, 21.6, .05, .3, up - .3, '#8f9797'); for (let m = 1; m < 23; m += 2.15) put(m, d, .06, up, .06, up / 2, '#7b8484') }
@@ -59,12 +70,18 @@ export const courts: Partial<Yard> = {
     // 테니스장 북동쪽 모서리의 이끼 낀 콘크리트 담. 높이는 거리 사진으로 어림
     { const a: Point = [191.6, -287], n = 6, u: Point = [.9601, .2796], yaw = -Math.atan2(u[1], u[0]); for (let i = 0; i < n; i++) { const m = i * 2.3 + 1.15; k.box(a[0] + u[0] * m, a[1] + u[1] * m, 2.26, 3.1, .22, i % 2 ? '#857d45' : '#7b7440', yaw, 0, true) } k.box(a[0] + u[0] * 6.9, a[1] + u[1] * 6.9, 13.9, .14, .3, '#99925f', yaw, 3.1) }
     k.fence([[206, -276.4], [226.4, -270.4]], 2.8, FENCE, 2.6); net(k, [[[206, -276.4], [226.4, -270.4]]], 2.7, '#5fbf80', .16)
-    for (const ring of WEST) k.fence(ring, 3, FENCE, 2.8)
+    for (const ring of [lower, upper.line]) k.fence(ring, 3, FENCE, 2.8)
     // 서쪽 테니스장 두 단 사이의 콘크리트 관람석 다섯 단. 자리는 항공사진, 단 수와 높이는 두 코트 높이 차이로 어림. 청록 그늘 지붕 둘은 그 위에 선다
     { const a: Point = [-85.2, 245.4], u: Point = [.777, .63], o: Point = [-.63, .777], at = (m: number, d: number): Point => [a[0] + u[0] * m + o[0] * d, a[1] + u[1] * m + o[1] * d], low = k.y(...at(36, -1.5)), top = Math.max(low + 1.5, k.y(-60, 290) - .1), n = 5, deep = 1, rise = (top - low) / n, yaw = Math.atan2(-o[0], -o[1])
-      k.deck([at(7, .3), at(73, .3), at(73, .3 + n * deep + .6), at(7, .3 + n * deep + .6)], (x, z) => low + rise * Math.min(n, Math.max(1, 1 + Math.floor(((x - a[0]) * o[0] + (z - a[1]) * o[1] - .3) / deep))))
-      k.tiers(...at(40, .3), 66, n, deep, rise, yaw, '#b3b0a6', .6, low)
+      k.deck([at(10, .3), at(73, .3), at(73, .3 + n * deep + .6), at(10, .3 + n * deep + .6)], (x, z) => low + rise * Math.min(n, Math.max(1, 1 + Math.floor(((x - a[0]) * o[0] + (z - a[1]) * o[1] - .3) / deep))))
+      // 코트는 북서쪽으로 갈수록 낮아서, 낮은 쪽 반에는 디딤 턱을 한 단 더 놓아야 걸어 오른다
+      { const [x, z] = at(27, -.1), y = low + .12; k.b.box(19.6, 1, .8, x, y - .5, z, '#a9a69c', yaw); k.deck([at(17.2, -.5), at(36.8, -.5), at(36.8, .32), at(17.2, .32)], () => y) }
+      k.tiers(...at(41.5, .3), 63, n, deep, rise, yaw, '#b3b0a6', .6, low)
       for (const m of [27.6, 57.6]) { const [x, z] = at(m, 3), turn = -Math.atan2(u[1], u[0]), y = top; k.b.box(14, .14, 3, x, y + 2.3, z, '#4fc3ae', turn); for (const e of [-6.6, -2.2, 2.2, 6.6]) for (const d of [1.7, 4.4]) { const [p, q] = at(m + e, d), foot = low + rise * Math.min(n, 1 + Math.floor((d - .3) / deep)); k.b.box(.09, y + 2.3 - foot, .09, p, (y + 2.3 + foot) / 2, q, '#dfe4e3', turn) } } }
+    // 관람석 뒤 쉼터: 낮은 평상 둘과 그 위에 친 검은 그늘막, 나무 의자. 자리는 거리뷰와 항공사진에서 어림
+    { const yaw = -Math.atan2(.63, .777), y = k.y(...hall(18, 9)); for (const [m, d, tone] of [[16.4, 9.2, '#b9bec0'], [21.4, 9, '#4a4442']] as const) { const [x, z] = hall(m, d); k.box(x, z, 4.2, .1, 2.6, tone, yaw, .42); k.solid(x, z, 4.2, 2.6, yaw, k.y(x, z) + .5, k.y(x, z) - 1); for (const a of [-1.9, 1.9]) for (const o of [-1.1, 1.1]) { const [p, q] = hall(m + a, d + o); k.box(p, q, .09, .45, .09, '#3b3f41', yaw) } }
+      const [x, z] = hall(19.4, 8.8); k.b.box(10.6, .05, 4.4, x, y + 2.5, z, '#33373a', yaw); for (const m of [14.3, 19.4, 24.5]) for (const d of [6.8, 10.8]) { const [p, q] = hall(m, d); k.b.box(.07, 2.5, .07, p, y + 1.25, q, '#8d9698', yaw) }
+      k.bench(...hall(12.6, 7.4), yaw + Math.PI) }
     // 테니스 네트: 북문 옆 세 면과 서쪽 여섯 면
     for (const [x, z, yaw] of [[159.4, -276, -.297], [174.8, -271.4, -.297], [190, -267, -.297], ...SIX.map(([p, q]) => [p, q, -.668])]) { k.b.box(12, .9, .04, x, k.y(x, z) + .48, z, '#5b6b70', yaw); k.b.box(12, .07, .05, x, k.y(x, z) + .93, z, '#eef0ee', yaw) }
     hoop(k, fine, 215.6, -271.6, 3.44); hoop(k, fine, 206.8, -242.6, .3); hoop(k, fine, 206.4, -241.4, 3.44); hoop(k, fine, 197, -212.4, .3)

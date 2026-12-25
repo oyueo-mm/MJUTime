@@ -25,8 +25,10 @@ const VERGE: Point[] = [[264, -187.4], [274, -178], [283, -162], [291.7, -148.4]
 const N = 30
 /** 구역 경계의 통로와 자리 색. 자리는 항공사진. 색 없는 곳은 맨 콘크리트 */
 const PART: [number, string | null][] = [[0, null], [2, null], [4, null], [5.85, null], [7.85, '#5f9fc0'], [9.6, '#6f9f86'], [13.3, '#bd8250'], [16.9, '#6f9f86'], [21, '#5f93b5'], [22.8, null], [24.7, null], [27.3, null], [N, null]]
+/** 맨 윗단의 뒤 끝. 바깥 철망(1.09) 바로 앞까지라 사이에 틈이 없다 */
+const RIM = 1.085
 /** 단: 앞 통로, 아래 아홉 줄, 가운데 통로, 위 아홉 줄, 꼭대기 턱. [앞, 뒤, 몇 번째 높이] */
-const TIER: [number, number, number][] = (() => { const out: [number, number, number][] = [[0, .09, 0]], w = .046; for (let r = 1; r < 10; r++) out.push([.09 + (r - 1) * w, .09 + r * w, r]); const mid = .09 + 9 * w, up = mid + .075; out.push([mid, up, 10]); for (let r = 0; r < 9; r++) out.push([up + r * w, r === 8 ? 1.06 : up + (r + 1) * w, 11 + r]); return out })()
+const TIER: [number, number, number][] = (() => { const out: [number, number, number][] = [[0, .09, 0]], w = .046; for (let r = 1; r < 10; r++) out.push([.09 + (r - 1) * w, .09 + r * w, r]); const mid = .09 + 9 * w, up = mid + .075; out.push([mid, up, 10]); for (let r = 0; r < 9; r++) out.push([up + r * w, r === 8 ? RIM : up + (r + 1) * w, 11 + r]); return out })()
 const STEPS = 19, WALL = 1.5, AISLE = .11
 const walk = (line: Point[], f: number): Point => { const d = line.slice(1).map((p, i) => Math.hypot(p[0] - line[i][0], p[1] - line[i][1])); let s = f * d.reduce((a, b) => a + b, 0), i = 0; while (i < d.length - 1 && s > d[i]) s -= d[i++]; const t = Math.min(1, s / d[i]); return [line[i][0] + (line[i + 1][0] - line[i][0]) * t, line[i][1] + (line[i + 1][1] - line[i][1]) * t] }
 /** 통로가 비스듬한 만큼 뒤쪽 자리를 옮긴다 [앞, 뒤] */
@@ -68,10 +70,10 @@ export const stadium: Partial<Yard> = {
         // 앞 벽과 양 끝 옆면은 막혀 있다
         const shut = (u: number, v: number, t0: number, t1: number, r: number) => k.blocks.push({ ring: [spot(u, t0), spot(v, t0), spot(v, t1), spot(u, t1)], top: level(u, r) - .06, bottom: field - 2 }); shut(f0, f1, 0, .02, 0)
         if (!f0) for (const [t0, t1, r] of TIER) shut(0, .05, t0, t1, r); if (f1 === N) for (const [t0, t1, r] of TIER) shut(N - .05, N, t0, t1, r)
-        k.deck([spot(f0 - .02, 0), spot(f1 + .02, 0), spot(f1 + .02, 1.06), spot(f0 - .02, 1.06)], (x, z) => {
+        k.deck([spot(f0 - .02, 0), spot(f1 + .02, 0), spot(f1 + .02, RIM), spot(f0 - .02, RIM)], (x, z) => {
           // 비뚤어진 네모 안의 자리: 옆으로 u, 뒤로 t를 번갈아 맞춘다
           const on = (p: Point, q: Point) => ((x - p[0]) * (q[0] - p[0]) + (z - p[1]) * (q[1] - p[1])) / ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2), mix = (p: Point, q: Point, m: number): Point => [p[0] + (q[0] - p[0]) * m, p[1] + (q[1] - p[1]) * m]
-          let u = .5, t = 0; for (let i = 0; i < 4; i++) { t = Math.max(0, Math.min(1.059, on(mix(a, e, u), mix(c, g, u)))); u = Math.max(0, Math.min(1, on(mix(a, c, t), mix(e, g, t)))) } const f = f0 + (f1 - f0) * u
+          let u = .5, t = 0; for (let i = 0; i < 4; i++) { t = Math.max(0, Math.min(RIM - .001, on(mix(a, e, u), mix(c, g, u)))); u = Math.max(0, Math.min(1, on(mix(a, c, t), mix(e, g, t)))) } const f = f0 + (f1 - f0) * u
           const row = TIER.find(q => t < q[1]) ?? TIER[TIER.length - 1]; return level(f, row[2] + (row[2] < STEPS && t > row[1] - .024 && (f < left || f > right) ? .5 : 0))
         })
       }
