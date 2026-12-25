@@ -10,9 +10,12 @@ type Cast = 'figure' | 'figureFar' | 'crown' | 'foot'
 const NAMES: Cast[] = ['figure', 'figureFar', 'crown', 'foot']
 let casts: Promise<Record<Cast, THREE.BufferGeometry>> | undefined
 function unpack(raw: ArrayBuffer, at: number): THREE.BufferGeometry {
-  const [n, m] = new Uint32Array(raw, at, 2), box = new Float32Array(raw, at + 8, 6), q = new Uint16Array(raw, at + 32, n * 3), dim = new Uint8Array(raw, at + 32 + n * 6, n), t = new Uint16Array(raw, at + ((32 + n * 7 + 3) & ~3), m * 3), p = new Float32Array(n * 3), c = new Float32Array(n * 3)
+  const [n, tag] = new Uint32Array(raw, at, 2), m = tag & 0x7fffffff, ways = tag !== m ? new Int8Array(raw, at + 32 + n * 7, n * 2) : null, box = new Float32Array(raw, at + 8, 6), q = new Uint16Array(raw, at + 32, n * 3), dim = new Uint8Array(raw, at + 32 + n * 6, n), t = new Uint16Array(raw, at + ((32 + n * (ways ? 9 : 7) + 3) & ~3), m * 3), p = new Float32Array(n * 3), c = new Float32Array(n * 3)
   for (let i = 0; i < n * 3; i++) { p[i] = box[i % 3] + q[i] / 65535 * box[3 + i % 3]; c[i] = dim[Math.floor(i / 3)] / 255 }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setIndex(new THREE.BufferAttribute(t, 1)); g.computeVertexNormals(); return g
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setIndex(new THREE.BufferAttribute(t, 1)); if (!ways) { g.computeVertexNormals(); return g }
+  const normal = new Float32Array(n * 3), v = new THREE.Vector3() // 팔면체로 편 방향
+  for (let i = 0; i < n; i++) { const a = ways[i * 2] / 127, b = ways[i * 2 + 1] / 127, z = 1 - Math.abs(a) - Math.abs(b); if (z < 0) v.set((1 - Math.abs(b)) * (a < 0 ? -1 : 1), (1 - Math.abs(a)) * (b < 0 ? -1 : 1), z); else v.set(a, b, z); v.normalize().toArray(normal, i * 3) }
+  g.setAttribute('normal', new THREE.BufferAttribute(normal, 3)); return g
 }
 const load = () => casts ??= fetch(new URL('./monument.bin', import.meta.url)).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))).then(raw => {
   const head = new Uint32Array(raw, 0, 1 + NAMES.length); let at = head.byteLength; return Object.fromEntries(NAMES.map((name, i) => { const g = unpack(raw, at); at += head[i + 1]; return [name, g] })) as Record<Cast, THREE.BufferGeometry>
@@ -21,7 +24,7 @@ const load = () => casts ??= fetch(new URL('./monument.bin', import.meta.url)).t
 function blank() { const g = new THREE.BufferGeometry(); for (const name of ['position', 'normal', 'color']) g.setAttribute(name, new THREE.Float32BufferAttribute(new Float32Array(9), 3)); return g }
 /** 가까이서만 그리는 조각. far를 주면 멀리서는 그것, 안 주면 아무것도 안 그린다 */
 function cast(k: Kit, name: Cast, material: THREE.Material, at: [number, number, number], yaw: number, reach: number, far?: Cast) {
-  const mesh = (): THREE.Mesh => { const m = new THREE.Mesh(blank(), material); m.castShadow = m.receiveShadow = true; return m }, near = mesh(), lod = new THREE.LOD(), away = far ? mesh() : new THREE.Object3D()
+  const mesh = (): THREE.Mesh => { const m = new THREE.Mesh(blank(), material); m.castShadow = m.receiveShadow = true; if (name === 'figure') m.onBeforeRender = dim; return m }, near = mesh(), lod = new THREE.LOD(), away = far ? mesh() : new THREE.Object3D()
   lod.addLevel(near, 0); lod.addLevel(away, reach, .08); if (far) lod.addLevel(new THREE.Object3D(), 170, .08); lod.position.set(...at); lod.rotation.y = yaw; k.out.push(lod)
   if (typeof window !== 'undefined') void load().then(all => { near.geometry = all[name]; if (far) (away as THREE.Mesh).geometry = all[far] }).catch(() => { /* 못 받으면 받침만 보인다 */ })
 }
@@ -39,11 +42,27 @@ const brass = () => sheet(1536, BRASS * 6, c => LIFE.forEach((text, i) => {
 }))
 const LONG: number[] = []
 
+/** 금빛 겉에 비치는 둘레. 하늘만 비치면 얼굴이 밋밋해져서 밝은 하늘과 길, 어두운 가게와 처마를 그려 준다. 가운데가 동상의 앞(북동쪽) */
+const around = () => sheet(256, 128, c => {
+  const g = c.createLinearGradient(0, 0, 0, 128); for (const [at, tone] of [[0, '#8fb0d2'], [.2, '#f4f8fb'], [.36, '#ffffff'], [.46, '#cfc6b6'], [.5, '#7d746a'], [.62, '#4c443c'], [1, '#1f1a16']] as const) g.addColorStop(at, tone); c.fillStyle = g; c.fillRect(0, 0, 256, 128)
+  c.filter = 'blur(3px)'; for (const [x, y, w, h, tone] of [[2, 22, 54, 48, '#2b2826'], [138, 44, 50, 20, '#6d665d'], [196, 40, 44, 24, '#5d5750']] as const) { c.fillStyle = tone; c.fillRect(x, y, w, h) } // 가게와 처마, 길 건너 상가, 뒤쪽 건물
+})
+/** 금빛 칠을 한 청동. 둘레 그림은 낮 빛이라 밤낮에 맞춰 세기를 바꾼다 */
+function gold() {
+  const m = new THREE.MeshStandardMaterial({ color: '#ecb864', vertexColors: true, roughness: .3, metalness: .78 })
+  if (typeof document !== 'undefined') { const map = around(); map.mapping = THREE.EquirectangularReflectionMapping; m.envMap = map }
+  return m
+}
+const DAY = new THREE.Color('#dcebf3'), light = (c: THREE.Color) => c.r * .3 + c.g * .6 + c.b * .1
+/** 그 시각 하늘 밝기만큼만 비친다 */
+const dim: THREE.Object3D['onBeforeRender'] = (_, scene, __, ___, material) => { const fog = scene.fog as THREE.Fog | null; (material as THREE.MeshStandardMaterial).envMapIntensity = scene.environmentIntensity * GLOW * (fog ? light(fog.color) / light(DAY) : 1) }
+const GLOW = 2.5
+
 /** 강경대 열사 동상 자리: 마주 보는 화강암 의자 둘과 그 사이 바닥. 찻길 쪽 의자에 앉아 길을 따라 북동쪽을 본다.
  *  (x, z)는 동상이 앉은 의자의 가운데, 안에서 x는 동상의 앞, z는 동상의 오른쪽(찻길 쪽). 크기는 사진 속 사람과 벽돌로 어림 */
 export function kangSeat(k: Kit, x: number, z: number, y: number, yaw: number) {
   const L = 1.4, H = .47, far = 3.2, at = (a: number, c: number): Point => [x + a * Math.cos(yaw) + c * Math.sin(yaw), z - a * Math.sin(yaw) + c * Math.cos(yaw)]
-  const [sx, sz] = at(.14, .22); cast(k, 'figure', new THREE.MeshStandardMaterial({ color: '#d79c5c', vertexColors: true, roughness: .3, metalness: .82, envMapIntensity: 1.75 }), [sx, y + H + .004, sz], yaw, 34, 'figureFar'); k.solid(sx, sz, .7, .8, yaw, y + H + .95, y)
+  const [sx, sz] = at(.14, .22); cast(k, 'figure', gold(), [sx, y + H + .004, sz], yaw, 34, 'figureFar'); k.solid(sx, sz, .7, .8, yaw, y + H + .95, y)
   for (const a of [0, far]) { const [px, pz] = at(a, 0); k.solid(px, pz, .66, L, yaw, y + H, y - .3) }
   if (typeof document === 'undefined') return
   const near = new THREE.Group(), stone = new THREE.MeshStandardMaterial({ map: granite(), roughness: .78 }), add = (g: THREE.BufferGeometry, m: THREE.Material, px = 0, py = 0, pz = 0) => { const mesh = new THREE.Mesh(g, m); mesh.position.set(px, py, pz); mesh.castShadow = mesh.receiveShadow = true; near.add(mesh); return mesh }
