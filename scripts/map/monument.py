@@ -44,6 +44,6 @@ def foot(step=.0068):
     return c
 
 if __name__ == '__main__':
-    v, n, f = statue.figure(); far, less, way = statue.thin(v, f, n, 2600)
-    parts = [bundle(v, f, statue.shade(v, n, f), n), bundle(far, less, statue.shade(far, way, less), way), crown().pack(20000), foot().pack(5000)]
+    v, n, f, dark = statue.figure(); far, less, way = statue.thin(v, f, n, 2600)
+    parts = [bundle(v, f, statue.shade(v, n, f) * dark, n), bundle(far, less, statue.shade(far, way, less), way), crown().pack(20000), foot().pack(5000)]
     open(sys.argv[1], 'wb').write(np.array([len(parts), *map(len, parts)], '<u4').tobytes() + b''.join(parts)); print([len(p) for p in parts])

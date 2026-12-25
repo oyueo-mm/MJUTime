@@ -1,5 +1,5 @@
 """강경대 열사 동상을 빚는다. 단위 m. x 앞, y 위, z 그 사람의 오른쪽(찻길 쪽), 원점은 돌 의자 윗면.
-얼굴과 손의 바탕은 MakeHuman의 기본 몸과 변형값(CC0)이고, 그 위에 공개 보도 사진을 보며 눈매·입·머리카락을 새긴다. 옷은 거리장으로 빚고 주름은 정면 사진의 화면 자리(FOLDS, LAPEL)에서 겉면에 그어 넣는다. 사진 자체는 저장소에 없다.
+머리는 statue_head.py가 빚는다. 손의 바탕은 MakeHuman의 기본 몸(CC0)이다. 옷은 거리장으로 빚고 주름은 정면 사진의 화면 자리(FOLDS, LAPEL)에서 겉면에 그어 넣는다. 사진 자체는 저장소에 없다.
 바탕 파일은 저장소에 두지 않는다. 한 폴더에 받아 MAKEHUMAN으로 알려 준다:
   https://raw.githubusercontent.com/makehumancommunity/makehuman/master/makehuman/data/ 밑의 3dobjs/base.obj, rigs/default.mhskel, rigs/default_weights.mhw
   pip download --no-deps makehuman==1.3.2 뒤 압축을 풀어 makehuman/data/targets.npz
@@ -36,80 +36,9 @@ def shape(V,mix):
             V[Z()['targets/'+n+'.index']]+=Z()['targets/'+n+'.vector']*1e-3*w
     return V
 
-MIX={'macrodetails/asian-male-young':1,'macrodetails/universal-male-young-averagemuscle-averageweight':1,
- 'head/head-square':.55,'head/head-fat-incr':.3,'head/head-scale-horiz-incr':.05,'chin/chin-width-incr':.5,'chin/chin-bones-incr':.3,'cheek/*-cheek-bones-incr':.45,
- 'nose/nose-scale-vert-incr':.15,'nose/nose-hump-incr':.25,'nose/nose-width1-incr':.4,'nose/nose-width3-decr':.1,'nose/nose-volume-incr':.2,'nose/nose-nostrils-width-incr':.2,'nose/nose-trans-forward':.1,'nose/nose-base-down':.35,'nose/nose-point-down':.1,'nose/nose-greek-incr':.35,'mouth/mouth-philtrum-volume-decr':.5,
- 'mouth/mouth-angles-down':.12,'mouth/mouth-scale-horiz-incr':.75,'mouth/mouth-lowerlip-volume-incr':.2,'mouth/mouth-scale-vert-decr':.15,'mouth/mouth-dimples-in':.5,'mouth/mouth-laugh-lines-in':.2,
- 'expression/units/asian/eye-left-closure':.28,'expression/units/asian/eye-right-closure':.28,'expression/units/asian/mouth-corner-puller':.12,'expression/units/asian/eyebrows-left-inner-up':.25,'expression/units/asian/eyebrows-right-inner-up':.25,'eyes/*-eye-scale-incr':.45,'eyes/*-eye-bag-incr':.15,'eyes/*-eye-eyefold-down':.2,
- 'neck/neck-scale-horiz-incr':.6,'neck/neck-scale-depth-incr':.4,'ears/*-ear-wing-decr':.4}
 def smooth(v,f,n=2):
     for _ in range(n): v,f=igl.loop(v,f)
     return v,f
-def head(at=(.03,.885,0),tall=.27,step=.0019,fine=.00125,nod=.06,seed=3):
-    """at: 머리카락 꼭대기의 자리, tall: 꼭대기에서 턱 끝까지"""
-    V,F=base(); W=shape(V,MIX); f=np.vstack([F['body'],F['helper-l-eye'],F['helper-r-eye']]); f=f[W[f].min(1)[:,1]>W[:13380,1].max()-3.0]
-    u=np.unique(f); m=np.full(len(W),-1); m[u]=np.arange(len(u)); v=W[u]; f=m[f]; v=np.c_[v[:,2],v[:,1],-v[:,0]]
-    chin=v[(np.abs(v[:,2])<.12)&(v[:,0]>v[:,0].max()-.55)][:,1].min()          # 턱 끝
-    top=v[:,1].max(); s=(tall-.02)/(top-chin); cx=(v[v[:,1]>top-1.2][:,0]).mean(); v=(v-[cx,chin,0])*s; v,f=smooth(v,f.astype(np.int64))
-    c,n=np.cos(nod),np.sin(nod); o=np.array(at)-[0,tall,0]; v=np.c_[v[:,0]*c+v[:,1]*n,v[:,1]*c-v[:,0]*n,v[:,2]]
-    def skin(lo,hi,st):
-        H=Clay(lo,hi,st); g=np.stack(np.meshgrid(*H.ax,indexing='ij'),-1).reshape(-1,3).astype(float)
-        d=igl.signed_distance(g,v,f,sign_type=igl.SIGNED_DISTANCE_TYPE_FAST_WINDING_NUMBER)[0]; H.f=d.reshape(H.f.shape).astype(np.float32); return H
-    H=skin((-.195,-.13,-.128),(.13,.295,.128),step); H.skin=H.f.copy(); comb(H,seed); face=skin((-.07,-.06,-.105),(.085,.215,.105),fine); features(face)
-    return H,face,o                                                              # 머리카락, 앞얼굴(목과 뒤통수는 머리카락 쪽에), 놓을 자리
-def features(H):
-    """눈썹, 눈꺼풀, 눈동자, 다문 입. 앞에서 본 자리(z, y)를 살갗에 대고 새긴다"""
-    st=H.step; X=H.ax[0]
-    def on(z,y,r,up=0.):
-        i,j=round((y-H.lo[1])/st),round((z-H.lo[2])/st); a=H.f[:,i,j]; k=np.nonzero(a<0)[0].max(); return (X[k]+st*a[k]/(a[k]-a[k+1])+up,y,z,r)
-    rows=[(y,on(0,y,0)[0]) for y in np.arange(.034,.062,st)]; gap=min(rows[3:-3],key=lambda q:q[1])[0]                # 입술이 맞닿는 높이
-    z_=np.linspace(-.027,.027,25); lip=np.polyval(np.polyfit(z_,[(on(z,gap-.0035,0)[0]+on(z,gap+.0035,0)[0])/2 for z in z_],4),z_); line=[(x_,gap+.0003*np.cos(z*260)+.13*max(0,abs(z)-.017),z) for x_,z in zip(lip,z_)]
-    H.limb([(x_-.0050,y_,z,.0036) for x_,y_,z in line],.0025); H.limb([(x_-.0012,y_,z,.0007) for x_,y_,z in line[2:-2]],.0015,cut=True)      # 다문 입. 입술 안쪽을 고르게 메우고 얕은 금만 남긴다. 끝이 살짝 올라간다
-    for s in (-1,1):
-        H.limb(curve([on(s*z,y,r,-r*.45) for z,y,r in ((.0145,.1520,.0012),(.023,.1550,.0026),(.036,.1572,.0028),(.05,.1545,.0022),(.061,.1485,.0010))]),.008)
-        H.limb(curve([on(s*z,y,.0006,.0003) for z,y in ((.021,.1322),(.029,.1378),(.038,.1393),(.048,.1368),(.056,.1318))]),.003,cut=True)                      # 쌍꺼풀 없이 얕은 눈두덩 경계
-def comb(H,seed):
-    R=np.random.default_rng(seed); s=lambda p,a:map_coordinates(a,((np.asarray(p)-H.lo)/H.step).T,order=1,mode='nearest'); G=np.gradient(H.skin)
-    def nor(p): n=np.stack([s(p,a) for a in G],1); return n/(np.linalg.norm(n,axis=1,keepdims=True)+1e-9)
-    # 머리카락 덩어리: 두피에서 띄운 껍질. 앞은 이마 위, 옆은 귀 위, 뒤는 목덜미까지
-    def line(x,y,z):            # 머리카락 아랫단 높이
-        fr=.180-.35*np.maximum(np.abs(z+.005)-.03,0)+.004*np.sin(z*170+.6)+.003*np.sin(z*330); sd=.121+.004*np.sin(x*260); bk=.05+.005*np.sin(z*200)
-        a=np.clip((.045-x)/.03,0,1); b=np.clip((-.062-x)/.02,0,1); q=fr*(1-a)+sd*a; return q*(1-b)+bk*b
-    H.line=line
-    x,y,z=np.meshgrid(*H.ax,indexing='ij',sparse=True); p=[(x+.05)/.121,(y-.146)/.126,z/.1]; shell=(np.sqrt(sum(a*a for a in p))-1)*.115; near=np.maximum(H.skin-.007,np.abs(z)-.08); cut=(line(x,y,z)-y)*.75
-    k=.02; h=np.clip(.5+.5*(shell-near)/k,0,1); shell=shell*(1-h)+near*h-k*h*(1-h); k=.005; h=np.clip(.5-.5*(shell-cut)/k,0,1); hair=shell*(1-h)+cut*h+k*h*(1-h)
-    part=np.array([[.052,.25,-.03],[.0,.27,-.028],[-.055,.25,-.01]])
-    def flow(p):
-        d=None;best=1e9
-        for a,b in zip(part,part[1:]):
-            t=np.clip((p-a)@(b-a)/((b-a)@(b-a)),0,1);q=a+t*(b-a);e=p-q
-            if np.linalg.norm(e)<best:best=np.linalg.norm(e);d=e
-        d=d/(best+1e-6)+np.array([.0,-.75,0]); 
-        if p[0]>.03 and p[1]>.17: d=d+np.array([.35,0,.55])       # 앞머리는 그 사람의 오른쪽으로 쓸린다
-        return d
-    f=hair.copy(); H.f=hair; starts=[]
-    raised(R,H,hair,s,nor,flow,line,170,(.04,.075),(.007,.0125),.018,.9,.005)
-    raised(R,H,H.f.copy(),s,nor,flow,line,520,(.025,.06),(.0013,.0024),.0075,0,.0022,True)
-    H.hair=H.f.copy(); k=.0015; a,b=H.skin,H.f; h=np.clip(.5+.5*(a-b)/k,0,1); H.f=a*(1-h)+b*h-k*h*(1-h)
-def raised(R,H,hair,s,nor,flow,line,count,LL,WW,gap,sink,kk,cut=False):
-    n=0; starts=[]
-    while n<count:
-        u=R.normal(size=3); u/=np.linalg.norm(u); p=np.array([-.005,.15,0])+u*.2
-        for _ in range(60):
-            e=s(p[None],hair)[0]
-            if e<.0004: break
-            p=p-u*max(e*.8,.0005)
-        if p[1]<line(*p)+.008 or any(np.linalg.norm(p-q)<gap for q in starts): 
-            if R.random()>.01: continue
-        starts.append(p); n+=1; L=R.uniform(*LL); w=R.uniform(*WW); tw=R.normal(0,.35); pts=[]; q=p.copy(); m=9
-        for i in range(m):
-            t=i/(m-1); lift=.0012*np.sin(np.pi*t)+(.001*t); nn=nor(q[None])[0]
-            pts.append((*(q+nn*(lift*(not cut)-w*sink*np.clip((q[1]-line(*q)+.009)/.022,.12,1))),max(.001,w*np.clip((q[1]-line(*q)+.009)/.022,.12,1)*(.45+.9*np.sin(np.pi*min(1,t*.75+.18)))*min(1,(1.12-t)/.6))))
-            dd=flow(q); dd=dd-nn*(dd@nn); dd/=np.linalg.norm(dd)+1e-9; side=np.cross(nn,dd); dd=dd+side*tw*(t-.35)*1.3; dd/=np.linalg.norm(dd); q=q+dd*L/(m-1)
-            e=s(q[None],hair)[0]
-            if q[1]>line(*q)+.004: q=q-nor(q[None])[0]*e*.8
-            if q[1]<line(*q)-(.0 if cut else .007): break
-        if len(pts)>4: H.limb(pts,kk,cut=cut)
 def mesh(H,sigma=.6,soft=0.):
     """겉면을 빽빽하게 뽑고 점마다 거리장의 기울기로 방향을 준다. 솎은 뒤에도 이 방향을 써서 매끈하다"""
     v,t,_,_=marching_cubes(gaussian_filter(np.clip(H.f,-6*H.step,6*H.step),soft) if soft else H.f,0); g=np.gradient(gaussian_filter(np.clip(H.f,-6*H.step,6*H.step),sigma)); n=np.stack([map_coordinates(a,v.T,order=1,mode='nearest') for a in g],1); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9
@@ -271,11 +200,17 @@ SIZE=1.362      # 의자 높이 0.47m, 너비 1.4m에 맞춘 크기. 사진 다�
 def trunk():
     v,t,n=mesh(body(),1.,.8); m=v[t].mean(1); lo,hi=np.array([-.1,.40,-.17]),np.array([.2,.68,.17]); q=((m>lo)&(m<hi)).all(1); r=((m>lo+.006)&(m<hi-.006)).all(1)
     return [thin(v,t[~r],n,22000),thin(v,t[q],n,12000)]                                     # 깃 둘레만 촘촘하게, 6mm 겹친다
+HEAD=dict(at=(.004,.7475,0),scale=.962,nod=.025)      # 정면 사진의 렌즈로 푼 머리의 자리(두 눈 사이), 크기, 숙인 각
 def skull():
-    at=lambda c,p:map_coordinates(c.f,((p-c.lo)/c.step).T,order=1,mode='nearest'); H,face,o=head(at=(.022,.89,0),nod=.10); far=face.lo+[(k-1)*face.step for k in face.f.shape]
-    v,t,n=mesh(face); m=v[t].mean(1); both=H.f; H.f=H.hair; ok=((m>face.lo+.004)&(m<far-.004)).all(1)&(at(H,m)>-.003); a=thin(v,t[ok],n,12000)
-    H.f=both; v,t,n=mesh(H,.5); m=v[t].mean(1); H.f=H.hair; ok=(m[:,1]>-.12)&((m[:,1]>np.where(m[:,0]>0,-.012,.016))|(np.hypot((m[:,0]+.072)/.066,m[:,2]/.07)<1))&~(((m>face.lo+.007)&(m<far-.007)).all(1)&(at(H,m)>.0012)); b=thin(v,t[ok],n,11000)
-    return [(v+o,t,n) for v,t,n in (a,b)]
+    """statue_head의 머리를 목깃 위에 얹는다. 이목구비 쪽을 더 촘촘하게 솎는다"""
+    import statue_head as sh
+    H,E,v,t,n=sh.build(); m=v[t].mean(1); far=H.lo+H.step*(np.array(H.f.shape)-1)
+    neck=np.hypot((m[:,0]+.038)/.100,m[:,2]/.074)<1; ok=(m[:,1]<far[1]-.003)&(m[:,1]>H.lo[1]+.003)&((m[:,1]>-.150)|neck); fr=lambda d:(m[:,0]>.030-d)&(m[:,1]<.052+d)&(m[:,1]>-.150-d)&(np.abs(m[:,2])<.068+d)
+    c,s=np.cos(HEAD['nod']),np.sin(HEAD['nod']); R=np.array([[c,s,0],[-s,c,0],[0,0,1]]); P=[]; G=[gaussian_filter(x,.6) for x in np.gradient(gaussian_filter(np.clip(H.f,-.007,.007),.8))]
+    def g(a): w=np.stack([H.at(a.astype(float),x) for x in G],1); return w/(np.linalg.norm(w,axis=1,keepdims=True)+1e-9)      # 이음매가 보이지 않게 방향은 거리장에서 바로 읽는다
+    for q,k in ((ok&fr(0),19000),(ok&~fr(-.002),29000)):
+        a,b,_=thin(v,t[q],n,k); w=g(a); P.append((a@R.T*HEAD['scale']+HEAD['at'],b,w@R.T,sh.tint(H,E,a.astype(float))))
+    return P
 def palms():
     P=[]
     for side,args in ((True,(hand([(.62,.42,.22),(.70,.46,.24),(.78,.50,.26),(.88,.52,.28)],(-.15,-.45,.15,.25),(-.06,-.01,.05,.11),scale=.101),(.176,.226,.186),(1,-.30,.02),(.3,1,.02))),(False,(hand([(.80,.62,.35),(.86,.70,.35),(.92,.74,.35),(1.0,.76,.4)],(.25,-.1,.3,.35),(-.06,-.01,.05,.11),scale=.101),(.184,.212,-.164),(1,-.34,.06),(.3,1,-.05)))):
@@ -283,11 +218,11 @@ def palms():
     for r,y,x in (((.047,.0026,.066),.0145,0),((.047,.0026,.066),-.0145,0),((.0462,.012,.0652),0,-.0003)): v,t=board(r,(x,y,0),(.232,.187,.176),.1,-.12); P.append((v,t,igl.per_vertex_normals(v,t)))      # 책: 두 표지와 속장
     return P
 def figure():
-    """몸, 머리, 두 손과 책. 점, 방향, 면"""
+    """몸, 머리, 두 손과 책. 점, 방향, 면, 골의 어둡기"""
     with ProcessPoolExecutor(3) as pool: P=sum((job.result() for job in [pool.submit(f) for f in (trunk,skull,palms)]),[])
-    V=[];F=[];N=[];k=0
-    for v,t,n in P: V.append(v); F.append(np.asarray(t)+k); N.append(n); k+=len(v)
-    return np.vstack(V).astype(float)*SIZE,np.vstack(N).astype(float),np.vstack(F).astype(np.int64)
+    V=[];F=[];N=[];T=[];k=0
+    for v,t,n,*c in P: V.append(v); T.append(c[0] if c else np.ones(len(v))); F.append(np.asarray(t)+k); N.append(n); k+=len(v)
+    return np.vstack(V).astype(float)*SIZE,np.vstack(N).astype(float),np.vstack(F).astype(np.int64),np.concatenate(T)
 def thin(v,f,n,count):
     """모양을 지키며 솎는다. 방향은 솎기 전 가까운 점들에서 가져온다"""
     tree=cKDTree(v); a,b=v.astype(np.float32),f.astype(np.int32); u,i=np.unique(b,return_inverse=True); a,b=a[u],i.reshape(-1,3).astype(np.int32)

@@ -102,9 +102,9 @@ for (const campus of ['human', 'nature']) test(`다리·계단·길·문 앞에 
   test.skip(info.project.name === 'mobile', '화면 크기와 상관없다'); test.setTimeout(180_000); await open(page, `#${campus}`)
   const found = await page.evaluate(() => window.__TANGLE__!()); expect(found.filter(t => !BEDS[campus].some(([x0, z0, x1, z1]) => t.at[0] > x0 && t.at[0] < x1 && t.at[1] > z0 && t.at[1] < z1))).toEqual([])
 })
-test('지도에서 땅을 누르면 그 자리에서 걷는다', async ({ page }) => {
+test('지도에서 땅을 누르면 그 자리에서 걷는다', async ({ page }, info) => {
   await open(page); const box = (await page.locator('.stage canvas').boundingBox())!, door = page.getByRole('button', { name: '여기서 걷기' })
-  const { view } = await state(page); await page.mouse.click(box.width / 2, box.height * .57) // 건물을 누르면 시점이 옮겨 가므로 누르기 전 자리와 견준다
+  const { view } = await state(page); await page.mouse.click(box.width * (info.project.name === 'mobile' ? .5 : .559), box.height * .572) // 운동장은 MCC관 지붕이라 그 동쪽 길을 누른다
   await expect(door).toBeVisible(); await door.click(); await expect.poll(async () => (await state(page)).walking).toBe(true)
   const now = await state(page); expect(now.blocked).toBe(false); expect(Math.hypot(now.camera[0] - view.x, now.camera[2] - view.z)).toBeLessThan(view.distance * .13)
 })
