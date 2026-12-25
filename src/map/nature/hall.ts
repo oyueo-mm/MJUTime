@@ -1,12 +1,13 @@
 import * as THREE from 'three'
 import type { Point } from '../campus'
+import { slab } from '../works'
 import type { Kit } from '../yards'
 import type { Built, Tools } from './buildings'
 import { nearby } from './near'
 
 /**
  * 자연캠퍼스 학생회관. 최근 거리뷰 열 자리의 카메라를 함께 풀어 쟀다(높이 30cm, 가로 50cm 안팎).
- * 어림: 뒷벽 유리문 안쪽, 북쪽 바깥 계단의 단과 난간, 서쪽 지하 계단의 깊이
+ * 어림: 뒷벽 유리문 안쪽, 북쪽 바깥 계단의 단과 난간, 오토바이 자리 이름판의 뒷글자
  */
 const P0: Point = [-9.8, -202.6], P1: Point = [-.4, -188.4], P3: Point = [34.4, -212], P4: Point = [25.6, -225.6]
 const S0: Point = [28.6, -193.8], S1: Point = [52.4, -209.2], E1: Point = [40, -229.4], N0: Point = [37.6, -230.4], N1: Point = [31, -226.2]
@@ -53,17 +54,22 @@ export function hall({ b, group, solids, foot, wall, roof, plant, no }: Tools): 
   put(under, 21.8, 9.4, F - .1, F + 2.2, .04, '#4b534f', .03) // 처마 밑은 그늘진 짙은 들머리
   put(front, 21.8, 9.8, F + 2.3, F + 2.62, 3.2, '#9a9e97', 1.1); put(front, 21.8, 9.6, F + 2.2, F + 2.3, 3, '#3f4542', 1.1); for (const m of [17.2, 26.3]) put(front, m, .18, F - .3, F + 2.3, .18, '#8f9591', 2.4); no(under.at(23.8, .18), F + 1.9, under.n[0], under.n[1], '#ffffff', .28, '우편취급국')
 
-  // 서쪽 옆벽: 좁은 창 둘, 다리 밑 창, 유리 들머리, 지하로 내려가는 계단을 덮은 풀빛 둥근 지붕
+  // 서쪽 옆벽: 좁은 창 둘, 다리 밑 창, 유리 들머리
   const west = side(P0, P1), inner = side(low[0], low[3])
   for (const m of [6.3, 7.3]) pane(inner, m, m + .85, F + .95, F + 2.2, .03, 1, .4, DARK); pane(west, 7, 9.2, over + .85, over + 2, .03, 2, .35)
   { const g = foot(inner.at(8.6, 1)) - .2, h = F + .72, depth = 1.6
     for (const [m, o, wide, yaw] of [[8.6, depth, 5.2, 0], [6, depth / 2, depth, 1], [11.2, depth / 2, depth, 1]]) { const [x, z] = inner.at(m, o), turn = inner.yaw + yaw * Math.PI / 2; b.box(wide, h - g, .06, x, (g + h) / 2, z, '#83aca2', turn); for (const e of [-.5, -.17, .17, .5]) { const [px, pz] = [x + Math.cos(turn) * e * wide, z - Math.sin(turn) * e * wide]; b.box(.07, h - g, .1, px, (g + h) / 2, pz, FRAME, turn) } b.box(wide, .08, .1, x, h - .5, z, FRAME, turn); b.box(wide, .3, .12, x, g + .15, z, '#a9aaa2', turn) }
-    put(inner, 8.6, 5.6, h, h + .1, depth + .5, '#b9d3cd', depth / 2); put(inner, 7.35, 2.1, g, h - .5, .07, '#27312f', depth + .02); for (const o of [6.3, 7.35, 8.4]) put(inner, o, .08, g, h - .5, .1, '#c9cdc9', depth + .04); for (const o of [7.15, 7.55]) trim(inner, o, .05, g + .7, g + 1.4, .05, '#e6e8e5', depth + .1); solids.push({ ring: [inner.at(6), inner.at(6, depth), inner.at(11.2, depth), inner.at(11.2)], top: h }) }
-  { const long = 5.4, S = 6, y = Math.min(foot(inner.at(.6, 2.2)), foot(inner.at(5, 2.2))), rise = foot(inner.at(5, 2.2)) - y, arc = (i: number): [number, number] => { const t = Math.PI / 2 * i / S; return [Math.cos(t) * 2.2 + .05, 1 + Math.sin(t) * 1.05] }
-    for (let i = 0; i < S; i++) { const [o0, h0] = arc(i), [o1, h1] = arc(i + 1), len = Math.hypot(o1 - o0, h1 - h0), [x, z] = inner.at(long / 2, (o0 + o1) / 2); b.add(new THREE.BoxGeometry(long, .04, len + .02).rotateX(-Math.atan2(h1 - h0, o1 - o0)).rotateY(inner.yaw).translate(x, y + rise / 2 + (h0 + h1) / 2, z), i % 2 ? '#57a08c' : '#5fa693')
-      for (let j = 0; j <= 4; j++) { const [px, pz] = inner.at(j * long / 4, (o0 + o1) / 2); fine.add(new THREE.BoxGeometry(.06, .06, len + .03).rotateX(-Math.atan2(h1 - h0, o1 - o0)).rotateY(inner.yaw).translate(px, y + rise / 2 + (h0 + h1) / 2 + .04, pz), '#c9ccb4') } }
-    for (let j = 0; j <= 20; j++) trim(inner, j * long / 20, .04, y - .1, y + rise / 2 + 1, .04, '#d9dcd8', 2.25); put(inner, long / 2, long, y + rise / 2 + .98, y + rise / 2 + 1.05, .06, '#d9dcd8', 2.25); put(inner, 4, 2.4, y + rise / 2 + .62, y + rise / 2 + .95, .04, '#27407c', 2.31); no(inner.at(4, 2.35), y + rise / 2 + .79, inner.n[0], inner.n[1], '#f0f3f6', .22, '명지대학교')
-    put(inner, long / 2, long, y - .3, y + .02, 2.1, '#565a57', 1.1); solids.push({ ring: [inner.at(0), inner.at(0, 2.3), inner.at(long, 2.3), inner.at(long)], top: y + 2.4 }) }
+    put(inner, 8.6, 5.6, h, h + .1, depth + .5, '#b9d3cd', depth / 2); /* 밑은 콘크리트 벽이고 그 위로만 유리. 북쪽 칸은 어둡고 위에 흰 차양 */ put(inner, 8.6, 5.3, g - .3, g + .85, .1, '#a3a69e', depth + .03); for (const m of [5.98, 11.22]) put(inner, m, .1, g - .3, g + .85, depth, '#a3a69e', depth / 2); put(inner, 8.6, 5.4, g + .83, g + .91, .16, '#c3c6bf', depth + .04); put(inner, 7.2, 2.1, g + .91, h - .32, .07, '#27312f', depth + .02); for (const o of [6.15, 6.9, 7.6, 8.25]) put(inner, o, .07, g + .91, h - .32, .1, '#c9cdc9', depth + .04); put(inner, 7.2, 2.4, h - .32, h - .24, .7, '#d9dcd8', depth + .35); solids.push({ ring: [inner.at(6), inner.at(6, depth), inner.at(11.2, depth), inner.at(11.2)], top: h }) }
+  { // 오토바이 자리: 벽 쪽이 둥글게 말린 풀빛 지붕이 길 쪽으로 뻗는다. 뒤 벽에는 쇠창살 낀 반지하 창. 지하로 내려가는 계단은 없다(2025년 거리뷰 네 자리)
+    const long = 5.6, g0 = foot(inner.at(.4, 1.6)), g1 = foot(inner.at(long - .4, 1.6)), tilt = Math.atan2(g1 - g0, long), mid = (g0 + g1) / 2, line: [number, number][] = [[.12, 1.25], [.14, 1.55], [.26, 1.82], [.48, 2.02], [.8, 2.13], [2.15, 2.3]], foots: [number, number][] = [[.12, 1.25], [.2, .92], [.42, .6], [.8, .34], [1.3, .16], [1.8, .02]]
+    const strip = (m: number, wide: number, [o0, h0]: [number, number], [o1, h1]: [number, number], thick: number, tone: string, to: typeof b, up = 0) => { const [x, z] = inner.at(m, (o0 + o1) / 2); to.add(new THREE.BoxGeometry(wide, thick, Math.hypot(o1 - o0, h1 - h0) + .02).rotateX(-Math.atan2(h1 - h0, o1 - o0)).rotateZ(tilt).rotateY(inner.yaw).translate(x, mid + (m - long / 2) * Math.tan(tilt) + (h0 + h1) / 2 + up, z), tone) }
+    for (let i = 1; i < line.length; i++) { strip(long / 2, long, line[i - 1], line[i], .04, i === line.length - 1 ? '#a8ab84' : '#4f9c86', b); for (let j = 0; j <= 4; j++) strip(j * long / 4, .06, line[i - 1], line[i], .06, '#5c5a4d', fine, -.03) }
+    for (const m of [0, long]) for (let i = 1; i < foots.length; i++) strip(m, .07, foots[i - 1], foots[i], .07, '#4d504b', b)
+    for (const [m0, m1] of [[.9, 2.6], [3.3, 5]]) { const g = foot(inner.at((m0 + m1) / 2, .6)); pane(inner, m0, m1, g + .28, g + 1.3, .03, 2, 0, '#5b6f69', '#d9dcd8'); for (let m = m0 + .1; m < m1; m += .14) trim(inner, m, .025, g + .26, g + 1.32, .025, '#e2e4e0', .14); put(inner, (m0 + m1) / 2, m1 - m0 + .1, g + .76, g + .8, .03, '#e2e4e0', .15) }
+    { const [a, c] = [inner.at(.2, .2), inner.at(long, .2)]; b.add(slab(a, c, .4, [g0 - .4, g1 - .4], [g0 + .16, g1 + .16]), '#a9aaa2') } put(inner, 3.3, 2.7, mid + 1.62, mid + 1.94, .04, '#27407c', .62); no(inner.at(3.3, .66), mid + 1.78, inner.n[0], inner.n[1], '#f0f3f6', .22, '명지대학교 오토바이'); solids.push({ ring: [inner.at(0), inner.at(0, .4), inner.at(long, .4), inner.at(long)], top: mid + 1.2 }) }
+  { // 앞벽 서쪽 끝: 쇠그물 덮은 채광 구덩이와 층층이 놓인 벽돌 화단
+    for (let i = 0; i < 5; i++) { const m = .9 + i * 1.65, g = Math.max(foot(under.at(m - .8, 1.2)), foot(under.at(m + .8, 1.2))); put(under, m, 1.55, g - 1, g + .32, .8, '#8b8780', .45); put(under, m, 1.4, g + .32, g + .34, .66, '#4a4038', .45); for (const o of [.09, .82]) trim(under, m, 1.62, g + .3, g + .4, .07, '#d3d2ca', o); trim(under, m - .8, .07, g + .3, g + .4, .8, '#d3d2ca', .45)
+      put(under, m, 1.6, g - 1, g + .2, .12, '#b7b4aa', 2.25); put(under, m, 1.6, g - 1, g + .16, 1.3, '#6a5642', 1.55); solids.push({ ring: [under.at(m - .82), under.at(m - .82, 2.3), under.at(m + .82, 2.3), under.at(m + .82)], top: g + .8 }) } }
 
   // 뒷벽: 창 두 줄과 칸마다 내려오는 짙은 홈통, 파란 차양 유리 현관
   const back = side(P4, P0), rear = side(low[1], low[0]), soil = (m: number) => { const [x, z] = rear.at(m, 1); return foot([x, z]) }
