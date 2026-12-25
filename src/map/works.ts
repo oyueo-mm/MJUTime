@@ -3,6 +3,7 @@ import { stelePads } from './monument'
 import type { CampusId, Point } from './campus'
 import { Builder } from './builder'
 import { edgeDistance, inRing, type Ground } from './geo'
+import { avenue } from './avenue'
 import { settle } from './heights'
 import { relevel } from './nature/heights'
 import { pads } from './nature/pads'
@@ -66,8 +67,8 @@ const PADS: Record<CampusId, (Pad | Survey | Lift | Shape | Trench)[]> = {
     // MCC관 남서쪽 앞길. 거리뷰 아홉 자리에서 잰 고른 오르막
     { ring: [[-355, 465], [-374, 453], [-388, 439], [-398, 428], [-410, 418], [-420, 405], [-428, 390], [-433.6, 376], [-421.6, 369.6], [-416, 380], [-410, 391.8], [-404.6, 399.4], [-396.4, 407.4], [-391.6, 411], [-391.8, 415], [-383.6, 421.4], [-377.2, 428.2], [-368.8, 436.2], [-360.6, 443], [-347, 452]], from: [-360, 424], plane: true, soft: 2.5, spots: [[-356.6, 464.2, 0.15], [-352.0, 459.0, 0.15], [-347.4, 453.8, 0.15], [-370.7, 451.8, 1.20], [-366.0, 446.6, 1.20], [-361.3, 441.4, 1.20], [-385.0, 439.0, 2.35], [-380.3, 433.8, 2.35], [-375.6, 428.6, 2.35], [-392.8, 431.9, 2.90], [-387.9, 426.9, 2.90], [-383.0, 421.9, 2.90], [-399.4, 424.9, 3.60], [-394.6, 419.8, 3.60], [-389.8, 414.7, 3.60], [-405.8, 419.4, 4.25], [-401.2, 414.2, 4.25], [-396.6, 409.0, 4.25], [-414.9, 410.9, 5.00], [-409.2, 406.9, 5.00], [-403.5, 402.9, 5.00], [-424.8, 392.9, 6.85], [-418.6, 389.6, 6.85], [-412.4, 386.3, 6.85], [-434.0, 375.9, 9.10], [-427.8, 372.6, 9.10], [-421.6, 369.3, 9.10]] },
     CORNER,
-    // 큰길 모퉁이 남서쪽. 지형 자료에 한 점이 8m쯤 꺼져 있어 양 끝 높이로 편다
-    { ring: [[-364, 474], [-352, 484], [-390, 524], [-428, 548], [-446, 533], [-432, 512], [-413, 496.4], [-391, 478], [-375.5, 465]], from: [-360, 424], soft: 3, spots: [[-366, 476, -1.35], [-358, 482, -1.35], [-391, 497, -1.35], [-383, 506, -1.35], [-414, 515, -1.35], [-405, 526, -1.35], [-440, 534, -1.25], [-430, 545, -1.25], [-400, 488, -1.05], [-376, 467, -0.85]] },
+    // 큰길 모퉁이 남서쪽. 거리뷰에서 잰 상가 앞마당 끝(아래 표)보다 턱 하나 15cm 낮은 찻길로 편다. 서쪽 끝 두 점은 그대로 이은 어림
+    { ring: [[-364, 474], [-352, 484], [-390, 524], [-428, 548], [-446, 533], [-432, 512], [-413, 496.4], [-391, 478], [-375.5, 465]], from: [-360, 424], soft: 3, spots: [[-366, 476, -1.2], [-358, 482, -1.2], [-391, 497, -1.3], [-383, 506, -1.3], [-414, 515, -1.3], [-405, 526, -1.3], [-440, 534, -1.3], [-430, 545, -1.3], [-400, 488, -1.05], [-376, 467, -0.85]] },
     // 모퉁이 상가 앞마당
     { ring: [[-387, 450.2], [-382, 446], [-373, 452], [-368, 458.6], [-366, 465], [-371, 473], [-392, 490], [-412, 506], [-421, 498], [-416, 488.6], [-396.4, 471.6], [-392, 456.6]], from: [-360, 424], soft: 1.5, spots: [[-386, 448.6, 1.25], [-382, 449.4, 0.85], [-374, 453.6, 0.45], [-368.4, 459.4, -0.25], [-380, 455.6, -0.15], [-375, 461.6, -0.65], [-367, 466, -0.75], [-371, 472, -1.05], [-385, 476, -0.85], [-392, 488, -1.15], [-404, 492, -0.95], [-412, 504, -1.15]] },
     // 길 건너 옹벽 아래 화단
@@ -132,6 +133,10 @@ const PADS: Record<CampusId, (Pad | Survey | Lift | Shape | Trench)[]> = {
   ],
   nature: pads,
 }
+/** 공개판 땅에서만 더 고르는 곳. MCC관 모퉁이 큰길: 오르막 어귀의 보도 높이가 찻길까지 번져 15m에 1.3m 꺼지던 것을, 양쪽에서 잰 보도 사이로 고르게 편다.
+ *  [기준선에서 간 거리, 높이]. 상가 쪽 앞마당에서 잰 값(-25에서 -.75, -32에서 -1.05)보다 턱만큼 낮다. 그 동쪽은 이은 어림 */
+const MOUTH: [number, number][] = [[20, -.12], [10, -.05], [0, -.12], [-8, -.25], [-15, -.5], [-25, -.92], [-32, -1.18], [-40, -1.27]]
+const EASED: Survey = { ring: [avenue(20, -4), avenue(20, 7), avenue(-40, 7), avenue(-40, -4)], from: [-360, 424], soft: 4, spots: MOUTH.flatMap(([s, y]) => [-3, 2, 7].map((o): [number, number, number] => [...avenue(s, o), y])) }
 const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-233.6, 262.4], to: [-246.6, 263.2], w: 3, tone: ['#b5a48a', '#c0b096'], rest: { span: [7.2, 8.7], at: TERRACE_SEAT.foot, up: TERRACE_SEAT.up, both: true, open: true } }], nature: [{ from: [4.9, 55.6], to: [3.1, 51.6], w: 1.8, wood: '#4f4032' }, { from: [353, -27.4], to: [341.6, -19.4], w: 5 }, { from: [376, -104.8], to: [381, -96.4], w: 2.6 }, { from: [-211.4, 184.6], to: [-217.6, 193.4], w: 1.8 }, { from: [-55, -26.2], to: [-50.8, -13.4], w: 1.7, wood: true }] }
 
 export interface Works { blocks: { ring: Point[]; top: number; bottom: number }[]; decks: { ring: Point[]; at: (x: number, z: number) => number }[]; build: () => ReturnType<Builder['finish']> }
@@ -159,8 +164,8 @@ export function slab(a: Point, c: Point, thick: number, low: [number, number], h
 export function groundwork(campus: CampusId, ground: Ground, street: Street, built: Point[][]): Works {
   const b = new Builder(), blocks: Works['blocks'] = [], decks: Works['decks'] = [], boxes = built.map(ring => [Math.min(...ring.map(p => p[0])) - 1, Math.min(...ring.map(p => p[1])) - 1, Math.max(...ring.map(p => p[0])) + 1, Math.max(...ring.map(p => p[1])) + 1]), free = (p: Point) => !built.some((ring, i) => p[0] >= boxes[i][0] && p[0] <= boxes[i][2] && p[1] >= boxes[i][1] && p[1] <= boxes[i][3] && (inRing(...p, ring) || edgeDistance(...p, ring) < 1))
   const onLane = (p: Point) => street.lanes.some(l => l.w >= 5 && l.p.some((q, i) => { if (!i) return false; const o = l.p[i - 1], dx = q[0] - o[0], dz = q[1] - o[1], t = Math.max(0, Math.min(1, ((p[0] - o[0]) * dx + (p[1] - o[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p[0] - o[0] - dx * t, p[1] - o[1] - dz * t) < l.w / 2 + .3 }))
-  const settled = campus === 'human' && settle(ground); if (campus === 'nature') relevel(ground)
-  for (const pad of PADS[campus]) if (settled && pad === CORNER) continue; else if ('under' in pad) {
+  const ours = campus === 'human' && settle(ground); if (campus === 'nature') relevel(ground)
+  for (const pad of ours ? [...PADS[campus].filter(pad => pad !== CORNER), EASED] : PADS[campus]) if ('under' in pad) {
     const { ring, under: [[xa, a, ua], [xc, c, uc]], soft } = pad, ya = ground.at(...a) + ua, yc = ground.at(...c) + uc
     ground.around(ring, soft, (k, p) => { const far = inRing(...p, ring) ? 0 : edgeDistance(...p, ring); if (far > soft) return; const want = ya + (yc - ya) * Math.max(0, Math.min(1, (p[0] - xa) / (xc - xa))), t = far / soft; if (ground.heights[k] > want) ground.heights[k] += (want - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) })
   } else if ('lift' in pad) ground.around(pad.ring, 0, (k, p) => { if (inRing(...p, pad.ring)) ground.heights[k] += pad.lift(...p) })
