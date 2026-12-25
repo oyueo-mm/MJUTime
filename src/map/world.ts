@@ -7,7 +7,7 @@ import { campuses, placesOf, stateAt, type CampusId, type Point } from './campus
 import { Builder, toShape } from './builder'
 import { buildPlace, walls, type Deck, type Model } from './buildings'
 import far from './far.json'
-import { area, edgeDistance, Ground, inRing, middle, type MapData } from './geo'
+import { area, edgeDistance, Ground, inRing, middle, outside, type MapData } from './geo'
 import { Painter } from './paint'
 import { entryOf } from './doors'
 import { furnish, lampMeshes, lampSpots, parkCars } from './props'
@@ -103,6 +103,15 @@ export function buildWorld(campus: CampusId, data: MapData, light: boolean): Wor
     for (const [x0, x1, z0, z1] of yard.lids) ground.around([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], .2, k => slopes.set([0, 1, 0], k * 3)) // 판 자리의 비탈 그늘이 둘레로 번지지 않게
     for (let t = 0; t < index.length; t += 3) { let i = 0, j = 0; for (let c = 0; c < 3; c++) { i += index[t + c] % n; j += Math.floor(index[t + c] / n) } const key = Math.floor(j / 3 / wide) * 64 + Math.floor(i / 3 / wide), cell = cells.get(key); if (cell) cell.push(t); else cells.set(key, [t]) }
     for (const tile of land.children.splice(0) as THREE.Mesh[]) tile.geometry.dispose()
+    // 꺼진 자리에 걸친 면은 그 모양대로 오려 따로 담는다
+    const spare: number[] = [], pits = ground.pits.map(p => ({ ...p, box: boxOf(p.ring) }))
+    for (const [key, cell] of cells) cells.set(key, cell.filter(t => { if (!pits.length) return true
+      const tri = [0, 1, 2].map((c): Point => { const k = index[t + c]; return ground.point(k % n, Math.floor(k / n)) }), xs = tri.map(p => p[0]), zs = tri.map(p => p[1]), pit = pits.find(({ box }) => Math.max(...xs) > box[0] && Math.min(...xs) < box[2] && Math.max(...zs) > box[1] && Math.min(...zs) < box[3]); if (!pit) return true
+      const parts = outside(tri, pit.ring); if (parts.length === 1 && parts[0].length === 3 && Math.abs(Math.abs(area(parts[0])) - Math.abs(area(tri))) < 1e-3) return true
+      const [a, b, c] = tri, whole = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]), put = ([x, z]: Point) => { const v = ((b[0] - a[0]) * (z - a[1]) - (x - a[0]) * (b[1] - a[1])) / whole, u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (z - a[1])) / whole, of = (list: Float32Array, o = 0, w = 1) => [1 - u - v, u, v].reduce((sum, f, i) => sum + f * list[index[t + i] * w + o], 0); spare.push(x, of(h), z, (x - data.box[0]) / span, (z - data.box[1]) / span, of(slopes, 0, 3), of(slopes, 1, 3), of(slopes, 2, 3)) }
+      for (const part of parts) for (let i = 2; i < part.length; i++) { put(part[0]); put(part[i - 1]); put(part[i]) }
+      return false }))
+    if (spare.length) { const g = new THREE.BufferGeometry(), pick = (from: number, size: number) => new THREE.Float32BufferAttribute(spare.filter((_, i) => i % 8 >= from && i % 8 < from + size), size); g.setAttribute('position', pick(0, 3)); g.setAttribute('uv', pick(3, 2)); g.setAttribute('normal', pick(5, 3)); g.setIndex(Array.from({ length: spare.length / 8 }, (_, i) => i)); const tile = new THREE.Mesh(g, landMaterial); tile.receiveShadow = true; tile.userData.ground = true; land.add(tile) }
     const mine = new Int32Array(n * n)
     for (const cell of cells.values()) {
       const used: number[] = [], order = cell.flatMap(t => [0, 1, 2].map(c => { const k = index[t + c]; if (!mine[k]) { used.push(k); mine[k] = used.length } return mine[k] - 1 })), position = new Float32Array(used.length * 3), uv = new Float32Array(used.length * 2), normal = new Float32Array(used.length * 3)
