@@ -1,11 +1,11 @@
 import { ArrowUpDown, Footprints, Link } from 'lucide-react'
-import { campuses, placesOf, type CampusId } from '../map/campus'
+import { campuses, placesOf, spotsOf, type CampusId } from '../map/campus'
 import { entryOf } from '../map/doors'
 import type { Path } from '../map/route'
 
 export interface Trip { from: string; to: string }
 export function RouteSheet({ campus, trip, path, onChange, onFollow, onShare }: { campus: CampusId; trip: Trip; path: Path | null; onChange: (trip: Trip) => void; onFollow: () => void; onShare: () => void }) {
-  const options = placesOf(campus).map(place => <option key={place.id} value={place.id}>{place.name}</option>)
+  const options = [...placesOf(campus), ...spotsOf(campus).filter(spot => spot.name !== '정문')].map(place => <option key={place.id} value={place.id}>{place.name}</option>)
   const pick = (key: 'from' | 'to', name: string) => <label className={key}><span>{name}</span><select value={trip[key]} aria-label={name} onChange={event => onChange({ ...trip, [key]: event.target.value })}>{key === 'to' && <option value="">건물 고르기</option>}<option value="gate">정문</option>{options}</select></label>
   return <section className="sheet trip" aria-label="길찾기">
     <div className="ends"><div>{pick('from', '출발')}{pick('to', '도착')}</div><button aria-label="출발과 도착 바꾸기" disabled={!trip.to} onClick={() => onChange({ ...trip, from: trip.to, to: trip.from })}><ArrowUpDown size={18} /></button></div>

@@ -37,7 +37,7 @@ describe('모아 보기', () => {
     expect(collect('store', 'nature').get('n-dorm2')).toBe('편의점 1층')
   })
   it('시설을 층으로 묶어 높은 층부터', () => {
-    expect(byFloor(byId.get('n-myeongjin')!)).toEqual([{ floor: '6층', items: ['박물관'] }, { floor: '4층', items: ['복사실'] }, { floor: '지하', items: ['학생식당', '세븐일레븐'] }])
+    expect(byFloor(byId.get('n-myeongjin')!)).toEqual([{ floor: '6층', items: ['박물관'] }, { floor: '4층', items: ['복사실'] }, { floor: '1층', items: ['ATM'] }, { floor: '지하', items: ['학생식당', '세븐일레븐'] }])
     expect(byFloor(byId.get('h-library')!)[0]).toEqual({ floor: '3·4층', items: ['자료실'] })
   })
 })

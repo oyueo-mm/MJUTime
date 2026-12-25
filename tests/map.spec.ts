@@ -35,8 +35,23 @@ test('시간여행: 연도에 맞는 건물만 보이고 예전 화면으로 갈
 })
 test('안내 코스를 끝까지 넘긴다', async ({ page }) => {
   await open(page); await mode(page, '코스'); const course = page.getByRole('region', { name: '안내 코스' })
-  for (let i = 1; i < 6; i++) await course.getByRole('button', { name: '다음' }).click()
+  for (let i = 1; i < 7; i++) await course.getByRole('button', { name: '다음' }).click()
   await expect(course.getByRole('heading')).toHaveText('MCC관'); await expect(course.getByRole('button', { name: '다음' })).toBeDisabled()
+})
+test('코스를 걸어서 돈다. 멈췄다 잇고, 나오면 코스로 돌아간다', async ({ page }) => {
+  await open(page); await mode(page, '코스'); const course = page.getByRole('region', { name: '안내 코스' }), guide = page.getByRole('region', { name: '걸어서 도는 코스' })
+  await course.getByRole('button', { name: '걸어서 돌기' }).click(); await expect(guide.getByRole('heading')).toHaveText('정문'); expect(await state(page)).toMatchObject({ walking: true, blocked: false, touring: false })
+  await guide.getByRole('button', { name: '행정동' }).click(); await expect.poll(async () => (await state(page)).touring).toBe(true)
+  await guide.getByRole('button', { name: '멈춤' }).click(); await expect.poll(async () => (await state(page)).touring).toBe(false)
+  await guide.getByRole('button', { name: '이어서 걷기' }).click(); await expect.poll(async () => (await state(page)).touring).toBe(true)
+  await guide.getByRole('button', { name: '바로 가기' }).click(); await expect(guide.getByRole('button', { name: '방목학술정보관' })).toBeVisible(); expect((await state(page)).blocked).toBe(false)
+  await guide.getByRole('button', { name: '방목학술정보관' }).click(); await expect(guide.getByRole('button', { name: '국제관' })).toBeVisible({ timeout: 40_000 }) // 끝까지 걸어 도착한다
+  await page.getByRole('button', { name: '걷기 끝내기' }).click(); await expect(course.getByRole('heading')).toHaveText('방목학술정보관'); expect((await state(page)).walking).toBe(false)
+})
+test('건물이 아닌 곳도 찾아 보고 길을 찾는다', async ({ page }) => {
+  await open(page, '#nature'); await page.getByLabel('건물 찾기').fill('백마상'); await page.getByRole('navigation', { name: '건물 목록' }).getByRole('button').first().click()
+  const card = page.getByRole('complementary', { name: '백마상' }); await expect(card).toBeVisible(); await card.getByRole('button', { name: '길찾기' }).click()
+  await expect(page.getByRole('region', { name: '길찾기' }).getByText(/^\d+분$/)).toBeVisible()
 })
 test('지도의 건물을 눌러 정보를 연다', async ({ page }) => {
   await open(page, '#human/h-main'); await expect.poll(async () => (await state(page)).flying).toBe(false)
