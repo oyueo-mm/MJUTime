@@ -20,6 +20,17 @@ export function buildShops(foot: (p: Point) => number, each: (ring: Point[], top
     const put = (a: number, c: number, y0: number, y1: number, front: number, color: string, thick = .12) => { const p = avenue((a + c) / 2, o - front + thick / 2); b.box(c - a, y1 - y0, thick, p[0], base + (y0 + y1) / 2, p[1], color, yaw) }
     /** 옆면. end 0은 서쪽, 1은 동쪽 */
     const side = (end: 0 | 1, a: number, c: number, y0: number, y1: number, front: number, color: string) => { const p = avenue(end ? s1 + front - .05 : s0 - front + .05, o + (a + c) / 2); b.box(.1, y1 - y0, c - a, p[0], base + (y0 + y1) / 2, p[1], color, yaw) }
+    /** 뒷벽: 바탕, 층마다 창, 홈통. 실외기는 [자리, 높이] */
+    const rear = (wall: string, rows: number[], n: number, frame: string, o2: { pipe?: string; units?: [number, number][]; ledge?: number[]; band?: string } = {}) => {
+      const back = (a: number, c: number, y0: number, y1: number, far: number, color: string, thick = .1) => { const p = avenue((a + c) / 2, o + deep + far - thick / 2); b.box(c - a, y1 - y0, thick, p[0], base + (y0 + y1) / 2, p[1], color, yaw) }
+      back(s0, s1, -.4, high, .04, wall); const w = (s1 - s0) / n
+      if (o2.band) for (let y = 1.6; y < high - .5; y += 2.4) back(s0, s1, y, y + .8, .05, o2.band)
+      for (const y of rows) for (let i = 0; i < n; i++) { const m = s0 + (i + .5) * w; back(m - .72, m + .72, y, y + 1.2, .08, frame); for (const e of [-.34, .34]) back(m + e - .3, m + e + .3, y + .08, y + 1.12, .1, i % 2 ? '#51605f' : '#6d8084') }
+      for (const y of o2.ledge ?? []) back(s0 - .1, s1 + .1, y, y + .14, .5, '#a99f8d', .5)
+      if (o2.pipe) for (const at of [s0 + w, s1 - .3]) back(at - .06, at + .06, 0, high, .16, o2.pipe)
+      for (const [at, y] of o2.units ?? []) { back(s0 + at - .42, s0 + at + .42, y, y + .62, .5, '#e3e4df', .36); back(s0 + at - .3, s0 + at + .06, y + .1, y + .5, .52, '#8f9594', .04) }
+      back(s0 + w * 2 - .45, s0 + w * 2 + .45, 0, 2.1, .09, '#7d8488')
+    }
     const sign = (text: string, s: number, y: number, size: number, color: string, front: number, back?: string) => { const m = plate(text, size, color, back), p = avenue(s, o - front); m.position.set(p[0], base + y, p[1]); m.rotation.y = yaw + Math.PI; out.push(m) }
     /** 글자를 읽지 못한 간판: 큰 줄 하나, 작은 줄 하나만 */
     const blank = (m: number, y: number, wide: number, tall: number, color: string, front: number) => { put(m - wide / 2, m + wide / 2, y, y + tall * .42, front, color, .03); put(m - wide * .32, m + wide * .32, y - tall * .42, y - tall * .22, front, color, .03) }
@@ -29,12 +40,12 @@ export function buildShops(foot: (p: Point) => number, each: (ring: Point[], top
     const masts = (spots: [number, number, number][]) => { for (const [s, d, h] of spots) { const p = avenue(s, o + d); b.box(.09, h, .09, p[0], base + high + h / 2, p[1], '#8b9092', yaw); for (const e of [-.22, .22]) { const q = avenue(s + e, o + d); b.box(.16, h * .5, .1, q[0], base + high + h * .75, q[1], '#c9cdcd', yaw) } } }
     /** 앞으로 기운 차양 */
     const awning = (a: number, c: number, y0: number, y1: number, far: number, color: string, rib?: string) => { const n = 5; for (let i = 0; i < n; i++) put(a, c, y0 + (y1 - y0) * i / n, y0 + (y1 - y0) * (i + 1) / n + .02, far * (1 - i / n) + .1, color, far / n + .12); if (rib) for (let s = a + .15; s < c; s += .3) put(s, s + .05, y0, y0 + (y1 - y0) / n, far + .13, rib) }
-    return { s0, s1, deep, high, put, side, sign, blank, window, rim, masts, awning }
+    return { s0, s1, deep, high, put, side, rear, sign, blank, window, rim, masts, awning }
   }
   const GLASS = '#39484e', INK = '#1f2226'
 
   { // 하얀 3층: 빨간 차양
-    const t = lot('white', '#e6e5e0', '#d8d8d3'), { s0, s1 } = t; t.rim(.5, '#e6e5e0')
+    const t = lot('white', '#e6e5e0', '#d8d8d3'), { s0, s1 } = t; t.rim(.5, '#e6e5e0'); t.rear('#c6c9ca', [5, 7.2], 4, '#e6e7e4', { units: [[3, 3], [9.4, 3.1], [10.6, 3.1]], ledge: [4.2], band: '#b9bdbf' })
     for (const [a, c] of [[s1 - 3.9, s1 - 1.4], [s1 - 7.8, s1 - 4.9], [s0 + 4.2, s0 + 7], [s0 + .8, s0 + 3.4]]) { t.window(a, c, 6.7, 8.3, 3, '#55595b', GLASS); t.window(a, c, 4.45, 6, 4, '#6a6e70', '#59686c') }
     t.put(s0 + 3.7, s0 + 7.4, 6.6, 8.5, .12, INK); t.blank(s0 + 5.5, 7.8, 2.6, .4, '#c9cbcb', .15); t.sign('HAIR THE GOO', s0 + 4.6, 6.22, .72, '#2f4a94', .2)
     t.put(s1 - 4.2, s1 - .3, 0, 4.1, .08, '#f4f3ef'); t.window(s1 - 3.8, s1 - .7, .25, 2.9, 2, '#e2e2de', '#5f868c', .12); t.sign('Salady', s1 - 2.2, 3.5, .62, '#c5392f', .16)
@@ -42,35 +53,35 @@ export function buildShops(foot: (p: Point) => number, each: (ring: Point[], top
     for (let i = 0; i < 3; i++) for (const y of [4.6, 6.8]) { t.side(0, 1.6 + i * 3.4, 3.4 + i * 3.4, y, y + 1.4, .04, '#5b686c') } for (let i = 0; i < 3; i++) t.side(1, 1.6 + i * 3.4, 3.4 + i * 3.4, 5, 6.4, .04, '#5b686c')
   }
   { // 갈색 벽돌 4층: 파란 차양과 약국 간판
-    const t = lot('brick', '#52403b', '#8f8c86'), { s0, s1, deep, high } = t; t.rim(.45, '#44342f'); for (let s = s0 + .35; s < s1; s += .35) t.put(s, s + .05, 5.9, high, .02, '#44342f', .05)
+    const t = lot('brick', '#52403b', '#8f8c86'), { s0, s1, deep, high } = t; t.rim(.45, '#44342f'); for (let s = s0 + .35; s < s1; s += .35) t.put(s, s + .05, 5.9, high, .02, '#44342f', .05); t.rear('#ccb688', [4.4, 7.4], 3, '#8d7a55', { units: [[2, 3.3], [3.3, 3.3], [4.7, 3.3]], ledge: [2.9, 6.2], pipe: '#d8d4c8' })
     for (const s of [s0 + 1.6, s0 + 5.2, s0 + 8.8]) { t.window(s - .75, s + .75, 9.2, 10.4, 2, '#3e2824', '#2f3b40'); t.window(s - .75, s + .75, 6.7, 7.9, 2, '#dfe3dc', '#6f8b84') }
     t.awning(s0 + .2, s1 - .2, 4.9, 5.8, .7, '#20386f'); t.put(s0 + .2, s1 - .2, 3.95, 4.9, .1, '#2b3f63'); t.put(s0, s1, 0, .2, .1, '#8a8782')
     for (const [a, c, tone, text, ink] of [[s1 - 3.4, s1 - .2, '#25579c', '', '#ffffff'], [s1 - 6.8, s1 - 3.6, '#e4c98d', '', '#46372a'], [s0 + .2, s1 - 7, '#2458a6', '안경', '#ffffff']] as const) { t.put(a, c, 2.75, 3.8, .3, tone, .3); if (text) t.sign(text, (a + c) / 2, 3.28, .62, ink, .33); else t.blank((a + c) / 2, 3.28, 2, .45, ink, .33); t.window(a + .1, c - .1, .2, 2.7, 3, '#c4c7c7', '#3d6167', .08) }
     for (const y of [6.6, 9.1]) for (const d of [2, 5.4]) t.side(1, d, d + 1.4, y, y + 1.2, .04, '#39454a'); t.side(1, 0, deep, 3.9, 4.1, .05, '#44342f'); t.masts([[s0 + 1.5, 2, 2.4], [s0 + 3, 3, 2], [s0 + 5.2, 1.6, 2.6], [s1 - 2, 2.4, 2.2]])
   }
   { // 짙은 3층: 위아래로 간판이 빼곡하다
-    const t = lot('dark', '#3a3d42', '#7e8184'), { s0, s1 } = t; t.rim(.6, '#2e3135'); t.put(s1 - 4.4, s1 - .6, 4, 9.2, .1, '#24262a'); for (let i = 0; i < 4; i++) t.blank(s1 - 2.5, 8.5 - i * 1.15, 3 - i % 2 * .5, .55, i % 2 ? '#e8e8e4' : '#e3cf9a', .13)
+    const t = lot('dark', '#3a3d42', '#7e8184'), { s0, s1 } = t; t.rim(.6, '#2e3135'); t.put(s1 - 4.4, s1 - .6, 4, 9.2, .1, '#24262a'); for (let i = 0; i < 4; i++) t.blank(s1 - 2.5, 8.5 - i * 1.15, 3 - i % 2 * .5, .55, i % 2 ? '#e8e8e4' : '#e3cf9a', .13); t.rear('#a6a8a7', [4.4, 7], 4, '#5c6266', { pipe: '#e2e3e0', band: '#8f9293', units: [[6, 2.6]] })
     for (const y of [4.4, 6.9]) for (let i = 0; i < 3; i++) t.window(s0 + .6 + i * 3.4, s0 + 3.6 + i * 3.4, y, y + 1.6, 3, '#55595e', '#2c383d')
     for (const [a, c, tone, ink] of [[s1 - 5, s1 - .4, '#1f2124', '#f0efe9'], [s0 + 5.2, s1 - 5.4, '#f0eee8', '#c03a32'], [s0 + .4, s0 + 4.8, '#c9a53a', '#3a2d20']] as const) { t.put(a, c, 2.8, 3.8, .35, tone, .35); t.blank((a + c) / 2, 3.3, 2.4, .5, ink, .38); t.window(a + .1, c - .1, .2, 2.75, 4, '#84888a', '#3d6167', .08) }
   }
   { // 하얀 격자 3층: 짙은 유리, 양 끝은 돌 붙임
-    const t = lot('grid', '#dcdad2', '#c9c8c2'), { s0, s1, deep, high } = t; t.rim(.35, '#e4e2da'); const w = (s1 - s0) / 5
+    const t = lot('grid', '#dcdad2', '#c9c8c2'), { s0, s1, deep, high } = t; t.rim(.35, '#e4e2da'); const w = (s1 - s0) / 5; t.rear('#d2cfc6', [1.2, 4.4, 7.5], 5, '#6b6f70', { pipe: '#b9b6ad', units: [[5, 3.3], [11.4, 3.3], [12.5, 3.3]] })
     for (let i = 0; i < 5; i++) for (const y of [3.9, 7]) { const a = s0 + i * w + .22, c = s0 + (i + 1) * w - .22; t.put(a, c, y, y + 2.75, .03, '#3d3c3b'); t.window(a + .35, a + 1.55, y + 1.05, y + 2.2, 2, '#6b6f70', '#56716d', .06); t.put(c - 1.1, c - .3, y + 1.05, y + 2.2, .06, '#2b2d2e') }
     for (const end of [0, 1] as const) { for (const y of [3.9, 7]) { t.side(end, .3, deep - .3, y, y + 2.75, .03, '#8d8a84'); t.side(end, 2.2, 3.4, y + 1, y + 2.1, .07, '#465257') } t.side(end, 0, .3, 0, high, .06, '#e4e2da') }
     for (let i = 0; i < 5; i++) { const a = s0 + i * w + .15, c = s0 + (i + 1) * w - .15; t.put(a, c, 2.75, 3.65, .3, ['#3b3f45', '#c23b34', '#ece9e1', '#2f6b52', '#d99a2f'][i], .3); t.window(a, c, .2, 2.7, 3, '#8f9393', '#3d6167', .06) }
     t.blank(s0 + w * 1.5, 3.2, 1.9, .45, '#ffffff', .33); t.blank(s0 + w * 2.5, 3.2, 1.9, .45, '#c23b34', .33); t.blank(s0 + w * 3.5, 3.2, 1.9, .45, '#ffffff', .33); t.masts([[s0 + 2, 1.4, 2.6], [s0 + 3.2, 2, 2.2], [s0 + 6, 1.4, 2.8], [s0 + 7, 1.8, 2.3], [s1 - 2, 1.6, 1.8]])
   }
   { // 밝은 회색 3층
-    const t = lot('grey', '#c9c7c0'), { s0 } = t; t.rim(.5, '#bdbbb4'); for (const y of [4, 6.3]) for (let i = 0; i < 4; i++) t.window(s0 + .8 + i * 3.7, s0 + 3.2 + i * 3.7, y, y + 1.4, 2, '#e4e4e0', '#51605f')
+    const t = lot('grey', '#c9c7c0'), { s0 } = t; t.rim(.5, '#bdbbb4'); for (const y of [4, 6.3]) for (let i = 0; i < 4; i++) t.window(s0 + .8 + i * 3.7, s0 + 3.2 + i * 3.7, y, y + 1.4, 2, '#e4e4e0', '#51605f'); t.rear('#b98f7a', [1.2, 4, 6.4], 4, '#e4e4e0', { pipe: '#8f8a83', units: [[7.6, 3], [8.8, 3]] })
     for (let i = 0; i < 4; i++) { const a = s0 + .3 + i * 3.75; t.put(a, a + 3.5, 2.7, 3.6, .3, ['#2c2e31', '#d8b13c', '#6b2f2c', '#31506f'][i], .3); t.window(a, a + 3.5, .2, 2.65, 3, '#9a9d9b', '#3d6167', .06) }
   }
   { // 검은 3층 카페
-    const t = lot('twosome', '#2b2d30', '#8a8d8e'), { s0, s1, deep, high } = t; t.rim(.35, '#1d1f22'); t.window(s0 + .5, s0 + 5, 4.6, 9.4, 3, '#1d1f22', '#35454b', .08); t.put(s0 + .5, s0 + 5, 6.9, 7.15, .16, '#1d1f22'); t.window(s1 - 6.6, s1 - .6, 4.6, 6.7, 4, '#1d1f22', '#3d6167', .08); t.window(s1 - 6.6, s1 - .6, 7.2, 9.4, 4, '#1d1f22', '#2f3e44', .08)
+    const t = lot('twosome', '#2b2d30', '#8a8d8e'), { s0, s1, deep, high } = t; t.rim(.35, '#1d1f22'); t.window(s0 + .5, s0 + 5, 4.6, 9.4, 3, '#1d1f22', '#35454b', .08); t.put(s0 + .5, s0 + 5, 6.9, 7.15, .16, '#1d1f22'); t.window(s1 - 6.6, s1 - .6, 4.6, 6.7, 4, '#1d1f22', '#3d6167', .08); t.window(s1 - 6.6, s1 - .6, 7.2, 9.4, 4, '#1d1f22', '#2f3e44', .08); t.rear('#85888a', [4.8, 7.4], 4, '#3a3d40', { pipe: '#c9cbca', units: [[4, 3], [5.2, 3], [6.4, 3]] })
     t.window(s0 + .4, s1 - .4, .25, 3.2, 6, '#191b1d', '#3d6167', .1); t.put(s0, s1, 3.3, 4.3, .22, '#17181a', .22); t.put(s0 + .3, s1 - .3, 4.18, 4.26, .26, '#b3202a'); t.sign('A TWOSOME PLACE', (s0 + s1) / 2, 3.78, .66, '#f2f1ec', .26)
     for (let y = 1; y < high; y += .8) t.side(0, 0, deep, y, y + .04, .03, '#3d4043'); t.window(s0 + .6, s0 + 2.6, .5, 2.6, 1, '#d8d6cf', '#c96b3f', .14)
   }
   { // 아래는 햄버거집, 위는 천막 친 카페
-    const t = lot('dalkomm', '#3b3734', '#b9b4aa'), { s0, s1 } = t; t.put(s0, s1, 6.1, 8, .05, '#24221f'); t.awning(s0, s1, 7.55, 8.05, .7, '#b3282c'); t.put(s0 - .1, s1 + .1, 8.05, 9.5, .15, '#e9e5da', .3); t.sign('dal.komm COFFEE', (s0 + s1) / 2, 8.8, .74, '#5a3a30', .2); for (const s of [s0 + .1, s0 + 3.5, s0 + 7, s1 - .1]) t.put(s - .06, s + .06, 6, 8.1, .5, '#2a2826')
+    const t = lot('dalkomm', '#3b3734', '#b9b4aa'), { s0, s1 } = t; t.put(s0, s1, 6.1, 8, .05, '#24221f'); t.awning(s0, s1, 7.55, 8.05, .7, '#b3282c'); t.put(s0 - .1, s1 + .1, 8.05, 9.5, .15, '#e9e5da', .3); t.sign('dal.komm COFFEE', (s0 + s1) / 2, 8.8, .74, '#5a3a30', .2); for (const s of [s0 + .1, s0 + 3.5, s0 + 7, s1 - .1]) t.put(s - .06, s + .06, 6, 8.1, .5, '#2a2826'); t.rear('#a58b74', [4.2, 6.6], 3, '#d8d5cc', { units: [[3, 3], [4.2, 3]] })
     t.put(s0, s1, 5.9, 6.05, .55, '#55504a', .5); for (let s = s0 + .2; s < s1; s += .3) t.put(s, s + .04, 6.05, 7, .52, '#2a2826', .04); t.window(s0 + .3, s1 - .3, 3.9, 5.8, 5, '#26282a', '#3d6167', .08); for (let i = 0; i < 4; i++) t.put(s0 + .8 + i * 2.5, s0 + 2.2 + i * 2.5, 4.1, 5.4, .15, '#ded9cb')
     t.window(s0 + .3, s1 - .3, .2, 2.8, 5, '#26282a', '#3d6167', .08); t.put(s0, s1, 2.85, 3.75, .25, '#2a1f1d', .25); t.sign('LOTTERIA', s1 - 3, 3.3, .66, '#f3efe6', .28); t.sign('롯데리아', s0 + 2.6, 3.3, .6, '#f3efe6', .28)
   }
