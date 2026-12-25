@@ -14,7 +14,8 @@ import { buildExit } from './exit'
 import { buildTerrace } from './terrace'
 import { ARCADE_TOP, ARCADE_WALL, buildArcade, CORNER_CELLS, ROOF_LAWNS, STORE_CELLS } from './arcade'
 import { walls } from './buildings'
-import { around, buildEastFace, buildNook, fins, NOOK } from './mcc'
+import { leaves } from './entry'
+import { around, buildCourt, buildEastFace, buildNook, buildUpper, COURT, fins, NOOK } from './mcc'
 
 interface Built { meshes: THREE.Object3D[]; base: number; top: number; roof: number; decks: Deck[]; solids: Solid[] }
 const rect = (x0: number, z0: number, x1: number, z1: number): Point[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
@@ -48,7 +49,7 @@ function mccFront(b: Builder, h: { l1: number; field: number; roof: number }, wa
   // 큰길 쪽 서벽 아래층은 낮은 콘크리트 담 뒤라 창을 두지 않는다. 남쪽 모퉁이 위층은 벽이 발코니 뒤로 물러난다
   const ceil = h.roof - 1.2, under = h.field - 1.3; wall(up, h.field, ceil, 'mccwall', undefined, false); around(b, up, h.field, ceil, 'hall', i => i === 5 || i === 6); fins(b, up[0], [-406.1, 390.6], h.field, ceil, 'hall', [-390, 385]); for (const z of [391.8, 393, 394.2]) b.box(.22, ceil - h.field, .1, -406.02 + (z - 390.6) * .0625 - .1, (ceil + h.field) / 2, z, '#85898a')
   wall(low, h.l1 - .4, h.field, 'mccwall', i => i === 0); wall(low, h.l1 - .4, under, 'mccwall', i => i > 0 && i < 5); wall(low, h.l1 - 4.05, h.l1, 'mccdeck', i => i === 5); wall(low, h.l1, under + .16, 'mccwall', i => i === 5); around(b, low, h.l1 - .3, under, 'shop', i => i === 2 || i === 4); fins(b, low[5], low[6], h.l1, under, 'slot', [-390, 385], { skip: [[2.9, 5]] })
-  { const x = -371.84, z = 398.8; b.box(.1, 3.3, 1.9, x, h.l1 + 1.65, z, '#3d6167'); for (const d of [-.95, 0, .95]) b.box(.16, 3.3, .08, x, h.l1 + 1.65, z + d, '#747b7f'); b.box(.2, .5, 1.6, x + .06, h.l1 + 2.45, z, '#e9ecec'); b.box(.22, .5, .3, x + .07, h.l1 + 2.45, z + .55, '#2f4f86') } // 계단 옆 문과 흰 문패
+  { const x = -371.84, z = 398.8; b.box(.1, 3.3, 1.9, x, h.l1 + 1.65, z, '#3d6167'); leaves(b, [x + .06, z], h.l1, Math.PI / 2, { w: .88, h: 2.1, note: false }); for (const d of [-.95, 0, .95]) b.box(.16, 3.3, .08, x, h.l1 + 1.65, z + d, '#747b7f'); b.box(.2, .5, 1.6, x + .06, h.l1 + 2.45, z, '#e9ecec'); b.box(.22, .5, .3, x + .07, h.l1 + 2.45, z + .55, '#2f4f86') } // 계단 옆 문과 흰 문패
   solids.push({ ring: up, top: ceil, bottom: h.field }, { ring: low, top: under })
   const post = (x: number, z: number, y0: number, y1: number) => { b.add(new THREE.CylinderGeometry(.5, .5, y1 - y0, 24).translate(x, (y0 + y1) / 2, z), '#cbc6ba'); solids.push({ ring: rect(x - .45, z - .45, x + .45, z + .45), top: y1, bottom: y0 }) }
   for (const [x, z] of [[-390.6, 413.5], [-383.9, 412.9], [-373.8, 412]]) post(x, z, h.l1 - .8, under); post(-390.6, 413.5, h.field, ceil)
@@ -80,8 +81,8 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   const ledge = (part: Point[], y: number, keep: (m: Point) => boolean, out = 1.5, rail = true) => { edge(part, y - 1.7, 1.75, out * 2, CON, keep); if (!rail) return; const c = middle(part); part.forEach((p, i) => { const q = part[(i + 1) % part.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]), m: Point = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (d < 1 || !keep(m)) return; let nx = -(q[1] - p[1]) / d, nz = (q[0] - p[0]) / d; if ((m[0] - c[0]) * nx + (m[1] - c[1]) * nz < 0) { nx = -nx; nz = -nz } const w = out - .15; bars([[p[0] + nx * w, p[1] + nz * w, y + .05], [q[0] + nx * w, q[1] + nz * w, y + .05]]) }) }
   wall(high, street, roofW, 'mccdeck'); flat(high, roofW, '#b7a88f'); mccFront(b, { l1: L1, field, roof: roofF }, wall, bars, decks, solids); flat([[-408, 362], [-405.7, 397.7], [-388.1, 415.5], [-370.8, 414], [-371, 362]], roofF + .18, '#b3ab9b')
   for (const y of [L1, field, roofF, roofW]) { ledge(high, y, m => m[1] < 361 && (y >= roofF || m[0] > -400), y === roofF ? .3 : 1.5, false) }
-  // 북서쪽 모서리: 창 없는 잿빛 돌벽
-  for (const [z0, z1] of [[312.4, 319.2], [320.4, 322.6], [325.4, 333]]) b.box(.3, roofW - field, z1 - z0, -411.2 + (z0 - 312.6) * .028, (roofW + field) / 2 - .8, (z0 + z1) / 2, '#858a89', .028); b.box(3.4, roofW - field, .3, -409.6, (roofW + field) / 2 - .8, 312.4, '#858a89', .055)
+  // 북서쪽 모서리: 창 없는 잿빛 돌벽. 나머지는 mcc.ts의 buildUpper
+  b.box(3.4, roofW - field, .3, -409.6, (roofW + field) / 2 - .8, 312.4, '#858a89', .055)
   bars([[X0 + 1.35, 393.2, L1 + .05], [X0 + 1.35, 376, L1 + .05]]); bars([[X0 + 1.35, 371.8, L1 + .05], [X0 + 1.35, 362, L1 + .05]])
   // 운동장 남쪽 풀밭 띠
   for (const [x, z, w, d] of [[-324.6, 397.4, 41, 8.6], [-350.8, 397.4, 6, 9.6]]) { b.box(w, .3, d, x, field + .1, z, '#8f9a68'); b.box(w + .3, .24, d + .3, x, field + .09, z, '#c9c5ba') }
@@ -180,8 +181,11 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   for (const [x, line] of [[P1, [375.8, 379, 385.3, 387.1, 393.4]], [X1, [380, 385.3, 387.1, 393.4]]] as [number, number[]][]) for (let i = 1; i < line.length; i++) flank([x, line[i - 1]], [x, line[i]], level(0, line[i - 1]), level(0, line[i]))
   bars([[X1, 393.4, L1], [GAP, 393.4, L1]], 1.1); solids.push({ ring: rect(X1, 393.25, GAP, 393.55), top: L1 + 1.2, bottom: L1 - .5 }); b.volume(rect(X1, 380, GAP, 393.4), street - 1, street + .05, '#8b8a84')
   // 윗마당: 캠퍼스 길과 같은 높이. 검은 화분, 나무 바닥, 길 쪽은 벽돌벽과 창
-  for (const z of [329, 332, 335, 338]) { b.box(.08, 1.9, 1.5, W1 + .02, field + 1.1, z, '#53757b'); b.box(.1, 1.98, .06, W1 + .03, field + 1.1, z, '#98a1a2'); for (const e of [-.76, .76]) b.box(.1, 2, .06, W1 + .03, field + 1.1, z + e, '#98a1a2') }
-  { const T = campus, ring: Point[] = [[-378.6, 306.6], [W1, 306.6], [W1, 342], [-373.8, 342], [-373.8, 362.1], [-377, 362.1]]; b.volume(ring, T - .6, T, '#cfcbc0'); decks.push({ ring, at: () => T }); solids.push({ ring, top: T - .05 }); meshes.push(new THREE.Mesh(walls([ring], { base: field, top: T - 1.5, bay: 2.4, foot: () => field, only: i => i > 0 && i < 4, id: 10 }), skin('mccbrick')))
+  { const T = campus, ring: Point[] = [[-378.6, 306.6], [W1, 306.6], [W1, 342], [-373.8, 342], [-373.8, 362.1], [-377, 362.1]]; b.volume(ring, T - 1.6, T, '#cfcbc0'); decks.push({ ring, at: () => T })
+    // 벽돌벽은 처마 안쪽. 그 밑 바닥은 마당에서 그대로 이어진다
+    const inner: Point[] = [[-378.6, 306.6], [W1, 306.6], [W1, 317.4], [COURT.east, 317.4], [COURT.east, COURT.z], [COURT.x, COURT.z], [COURT.x, 362.1], [-378.6, 362.1]]; solids.push({ ring, top: T - .05, bottom: T - 1.6 }, { ring: inner, top: T - .05 })
+    meshes.push(new THREE.Mesh(walls([inner], { base: field, top: T - 1.5, bay: SKINS.mccwall.bay, foot: () => field, only: i => i > 0 && i < 6, id: 10 }), skin('mccwall'))); buildCourt(b, { field, deck: T, roof: roofW }); buildUpper(b, ground.at(-412.6, 320) + .04, roofW - 1.7)
+    for (const r of [rect(COURT.east, 317.4, W1, 342), rect(X0, COURT.z, COURT.east, 342)]) { b.volume(r, street - 1, field, '#cdc9be'); decks.push({ ring: r, at: () => field }) }
     const line: Point[] = [[W1, 306.8], [W1, 342], [-373.8, 342], [-373.8, 361.4]]; for (let i = 1; i < line.length; i++) { const [p, q] = [line[i - 1], line[i]]; b.add(slab(p, q, .3, [T - 1.6, T - 1.6], [T + .15, T + .15]), CON); bars([[...p, T + .15], [...q, T + .15]], 1.05, '#8f9799'); const w = .2; solids.push({ ring: [[Math.min(p[0], q[0]) - w, Math.min(p[1], q[1]) - w], [Math.max(p[0], q[0]) + w, Math.min(p[1], q[1]) - w], [Math.max(p[0], q[0]) + w, Math.max(p[1], q[1]) + w], [Math.min(p[0], q[0]) - w, Math.max(p[1], q[1]) + w]], top: T + 2, bottom: T - .2 }) }
     b.volume(rect(-375, 308.4, -368.4, 317), T, T + .85, '#2b2d2e'); b.volume(rect(-374.8, 308.6, -368.6, 316.8), T + .8, T + .9, '#7d8a4e'); solids.push({ ring: rect(-375, 308.4, -368.4, 317), top: T + .85, bottom: T - 1 }); for (let i = 0; i < 40; i++) b.add(new THREE.IcosahedronGeometry(.34 + i % 3 * .07, 0).scale(1.2, .8, 1.1).translate(-374.4 + i * 29 % 40 / 40 * 5.6, T + 1.1, 309 + i * 17 % 40 / 40 * 7.4), ['#8f8f55', '#7e8d4c', '#a08a5a'][i % 3])
     b.volume(rect(-374.4, 320.4, -370.6, 341.4), T, T + .16, '#5d5149'); for (let z = 320.7; z < 341.4; z += .3) b.box(3.8, .01, .025, -372.5, T + .165, z, '#463c36'); b.volume(rect(-370.6, 320.4, W1 - .3, 341.4), T, T + .22, '#7f9a55'); for (let i = 0; i < 22; i++) b.add(new THREE.IcosahedronGeometry(.4, 0).scale(1, 1.1, 1).translate(-369.3 + i % 3 * .5, T + .55, 321 + i * .92), ['#87a258', '#73914b'][i % 2]) }
