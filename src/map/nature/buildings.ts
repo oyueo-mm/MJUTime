@@ -127,7 +127,12 @@ export function buildNature(t: Tools): Built | null {
       // 테라스를 받친 벽돌담, 공원 쪽 돌담
       const brick = face(TERRACE[1], TERRACE[0]), out = (p: Point, q: Point): Point[] => { const s = face(p, q); return [p, q, s.at(s.d, -.5), s.at(0, -.5)] }, a = brick.at(0, .12), c = brick.at(brick.d, .12); wall([out(a, c)], y - 3, low, 'redwall', { down: true })
       { const e = face(TERRACE[0], TERRACE[11]); wall([out(e.at(-.1, .1), e.at(e.d, .1))], y - 3, low, 'slateblank', { down: true }) }
-      stick(b, brick, brick.d - 5.4, 4.6, foot(brick.at(brick.d - 5.4, 1)), foot(brick.at(brick.d - 5.4, 1)) + 2.7, .3, '#1f2224', .06); for (let i = 0; i < 12; i++) stick(b, brick, brick.d - 7.5 + i * .38, .06, foot(brick.at(brick.d - 5.4, 1)), foot(brick.at(brick.d - 5.4, 1)) + 2.6, .1, '#4b5054', .24)
+      { const q = brick.at(0)[1] > brick.at(brick.d)[1] ? 5 : brick.d - 5, g = foot(brick.at(q, 1)); stick(b, brick, q, 4.6, g, g + 2.5, .3, '#25282b', .06); for (let i = 0; i < 12; i++) stick(b, brick, q - 2.1 + i * .38, .06, g, g + 2.4, .1, '#4b5054', .24) }
+      // 도서관 들머리: 벽돌 안쪽으로 물러난 어두운 문, 왼쪽은 계단을 따라 짙은 벽돌에 글자
+      { const L = face([165.6, -72], [159.9, -80.9]), g = foot([164, -81]) - .05, s = face(TERRACE[1], TERRACE[2]), side = s.n[1] > 0 ? s : face(TERRACE[2], TERRACE[1]); wall([out(L.at(7.05, .1), L.at(10.65, .1))], g + 2.6, low, 'redwall', { down: true }); wall([out(side.at(0, .1), side.at(side.d, .1))], y - 3, low, 'redwall', { down: true })
+        stick(b, L, 3.5, 7.1, g - .6, low, .2, '#43322d', .02); for (let h = .35; h < low - g; h += .35) stick(b, L, 3.5, 7.1, g + h, g + h + .03, .03, '#5a4640', .14)
+        stick(b, L, 8.85, 3.6, g - .4, g + 2.62, .2, '#17191b', 0); for (const [q, w] of [[7.3, .12], [8.3, .06], [9.2, .06], [10.1, .06]]) stick(b, L, q, w, g, g + 2.6, .06, '#8b9194', .13); stick(b, L, 8.7, 2.9, g + 2.1, g + 2.16, .06, '#8b9194', .13)
+        stick(b, L, 7.75, .6, g, g + 1.6, .08, '#d9d6d0', .3); stick(b, L, 7.75, .6, g + 1.1, g + 1.6, .02, '#c5402f', .35); const [ax, az] = side.at(side.d / 2, .5); b.box(.9, .9, .5, ax, g + .45, az, '#4c5155', Math.atan2(side.n[0], side.n[1])) }
       no(face([165.6, -72], [159.9, -80.9]).at(5.4, .4), low - .9, .851, -.525, '#ece9e2', .6, 'LIBRARY')
       // 회색 계단탑: 찻길 쪽과 마당 쪽
       const e = face(ring[3], ring[0]), slots = (s: Face, mid: number, wide: number, base: number) => { for (let i = 0; i < 6; i++) for (const [o, w, up] of [[-.4, .1, 1.3], [-.14, .06, .6], [-.02, .06, .6], [.2, .06, 1.6], [.31, .06, 1.6], [.42, .09, 2.3]]) if ((i * 3 + Math.round(o * 50)) % 7) stick(b, s, mid + o * wide, w * wide, base + 1.4 + i * 3.4 + up * .5, base + 2.4 + i * 3.4 + up * .5, .1, '#39464d', .46) }

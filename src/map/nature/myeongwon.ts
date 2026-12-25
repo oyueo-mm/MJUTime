@@ -1,5 +1,5 @@
 import type { Point } from '../campus'
-import type { Yard } from '../yards'
+import type { Kit, Yard } from '../yards'
 import { Sheets } from '../library'
 import { masonry } from '../masonry'
 import { row } from './draw'
@@ -38,12 +38,12 @@ export const myeongwon: Partial<Yard> = {
     // 테라스: 바닥, 검은 난간, 벽돌담 위 흰 이빨 무늬
     k.platform(TERRACE, low, 'stone', stone, 7)
     const edge = (a: Point, c: Point, teeth: boolean) => { const d = Math.hypot(c[0] - a[0], c[1] - a[1]), t = -Math.atan2(c[1] - a[1], c[0] - a[0]), n: Point = [-(c[1] - a[1]) / d, (c[0] - a[0]) / d], at = (m: number): Point => [a[0] + (c[0] - a[0]) * m / d, a[1] + (c[1] - a[1]) * m / d]; const [mx, mz] = at(d / 2)
-      k.b.box(d, .16, .5, mx, low + .5, mz, black, t); k.b.box(d, .06, .06, mx, low + 1.2, mz, black, t); for (let m = 1; m < d; m += 2.4) { const p = at(m); k.b.box(.07, .7, .07, p[0], low + .85, p[1], black, t) }
-      if (teeth) for (let m = .5; m < d; m += .95) { const p = at(m); k.b.box(.42, .46, .5, p[0], low + .2, p[1], '#e6e6e1', t) } void n; k.solid(mx, mz, d, .3, t, low + 1.2, low - 1) }
-    edge(TERRACE[0], TERRACE[1], true); edge(TERRACE[1], TERRACE[2], true); edge(TERRACE[11], TERRACE[0], false); edge([159.9, -80.9], [165.6, -72], false); edge([169.2, -74.2], [171, -71.4], false); edge([171, -71.4], [168.6, -67], false)
+      k.b.box(d, .2, .4, mx, low + 1, mz, black, t); k.b.box(d, .14, .44, mx, low + .07, mz, black, t)
+      for (let m = .3; m < d; m += teeth ? .95 : 1.4) { const p = at(m); k.b.box(.22, .85, .3, p[0], low + .5, p[1], black, t) } void n; k.solid(mx, mz, d, .3, t, low + 1.2, low - 1) }
+    edge(TERRACE[0], TERRACE[1], true); edge(TERRACE[1], TERRACE[2], true); edge(TERRACE[11], TERRACE[0], false); edge([159.9, -80.9], [165.6, -72], false); edge([168.1, -73.5], [169.2, -74.2], false); edge([169.2, -74.2], [171, -71.4], false); edge([171, -71.4], [168.6, -67], false)
     // 도서관으로 오르는 벽돌 계단과 회색 옆벽
-    { const u: Point = [.525, -.851], a: Point = [161.6, -82.4], v: Point = [-u[1] * 0 + .55, .835], run = 11, y0 = k.y(163, -85), n = Math.max(8, Math.round((low - y0) / .165)); for (let i = 0; i < n; i++) { const m = (i + .5) * run / n, x = a[0] + v[0] * m, z = a[1] + v[1] * m, top = y0 + (low - y0) * (i + 1) / n; k.box(x, z, 3.7, top - y0 + 1.5, run / n + .01, i % 2 ? '#8a5445' : '#96604f', .582, -1.5, true, y0) } void u
-      const s: Point = [165.2, -83.4], e: Point = [170.6, -74.6]; k.lean(s, e, .4, y0 + 1, low + 1, '#62676b', undefined, { cap: '#7b8084', from: y0 - 1.6 }) }
+    { const v: Point = [.535, .845], a: Point = [163.2, -78.7], run = 7.1, y0 = k.y(164, -80.6), n = Math.max(8, Math.round((low - y0) / .165)); for (let i = 0; i < n; i++) { const m = (i + .5) * run / n, top = y0 + (low - y0) * (i + 1) / n; k.box(a[0] + v[0] * m, a[1] + v[1] * m, 3, top - y0 + 1.5, run / n + .01, i % 2 ? '#8a5445' : '#96604f', .564, -1.5, true, y0) }
+      const s: Point = [164.7, -79.6], e: Point = [168.7, -73.2]; k.lean(s, e, .35, y0 + .5, low + .9, '#62676b', undefined, { cap: '#7b8084', from: y0 - 1.6 }) }
     // 비탈을 받친 거친 돌담 두 단
     { const s = new Sheets(), { stone } = masonry(k, s), out = (p: Point) => k.y(p[0] + 3, p[1] - 1.8)
       stone([[140.8, -118.8], [137, -125], [133, -131.6], [130.4, -136]], p => out(p) + 1.2, p => k.y(...p) - 1.4, .5, 'field'); stone([[134.4, -115.6], [138, -117.6], [133, -123.6], [129, -130]], p => out(p) + 2.5, p => k.y(...p) - 1.6, .5, 'field')
@@ -56,4 +56,15 @@ export const myeongwon: Partial<Yard> = {
     for (const [x, z, t] of [[80.6, -110, 1], [82.4, -107, 1]]) k.bench(x, z, t)
     for (const [x, z] of [[69, -152.4], [84.4, -142.6], [101.6, -136], [107.6, -122], [97, -144.6], [80, -127]]) { const y = k.y(x, z); k.b.box(.22, .9, .22, x, y + .45, z, '#4a4d50'); k.b.box(.24, .14, .24, x, y + .78, z, '#e9e3cf') }
   },
+}
+/** 유리 정류장: 짙은 틀, 뒤 유리에 지도와 벽보, 팔걸이 긴 의자, 옆 안내판. 명진당 앞길과 나란하다 */
+export function busStop(k: Kit, x: number, z: number, long = 6.2) {
+  const yaw = -Math.atan2(.844, .536), c = Math.cos(yaw), s = Math.sin(yaw), y = k.y(x, z), dark = '#3a3d40', at = (m: number, o: number): Point => [x + c * m + s * o, z - s * m + c * o], put = (m: number, o: number, w: number, h: number, d: number, up: number, tone: string) => { const [px, pz] = at(m, o); k.b.box(w, h, d, px, y + up + h / 2, pz, tone, yaw) }
+  // 뒤(-)가 건물 쪽인지 찻길 쪽인지 맞춘다
+  const back = at(0, 1)[0] < x ? 1 : -1
+  put(0, 0, long + .3, .12, 1.8, 2.5, dark); for (const m of [-long / 2, long / 2]) for (const o of [-.7, .7]) { put(m, o, .12, 2.5, .12, 0, dark); const [px, pz] = at(m, o); k.solid(px, pz, .2, .2, yaw, y + 2.5, y - 1) }
+  put(0, .7 * back, long, 1.75, .04, .6, '#7d979b'); put(.1, .66 * back, 1.5, .9, .05, 1.3, '#cfd8c6'); for (const m of [-2.2, 2.2]) put(m, .66 * back, .8, .7, .05, 1.2, '#c7d5e2')
+  { const [px, pz] = at(0, .7 * back); k.solid(px, pz, long, .1, yaw, y + 2.4, y - 1) }
+  put(0, .3 * back, long - 1.4, .07, .45, .42, '#5a5f62'); for (const m of [-2.3, -.8, .8, 2.3]) put(m, .3 * back, .06, .7, .45, 0, dark)
+  put(-long / 2 - .9, .2 * back, .9, 2.1, .14, .1, dark); put(-long / 2 - .9, .2 * back, .7, 1.4, .18, .6, '#d5e0de')
 }
