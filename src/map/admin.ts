@@ -13,7 +13,7 @@ export const adminLane = (y: (x: number, z: number) => number) => y(...PLAZA) - 
 const COLS: Point[] = [[-168.2, 285.4], [-172, 288.5], [-175.6, 291.6], [-179, 294.6], [-182.4, 297.7], [-185.6, 300.5], [-189.3, 303.4], [-193, 306], [-197, 307.5], [-200.9, 308], [-205, 308.5], [-209, 308.9], [-213, 309.2], [-216.6, 309.5], [-219.8, 309.7]]
 /** 바깥 윤곽. 0 북쪽, 1 모서리 민벽, 2 북동, 3 동쪽 민벽, 그 뒤로 남쪽, 마지막이 서쪽 */
 export const ADMIN: Point[] = [[-221.2, 286.6], [-202.9, 285.6], [-195.3, 279.2], [-181.8, 267.9], ...COLS]
-const WHITE = '#dddad7', PANEL = '#6c7e84', FRAME = '#4a5256', DARK = '#39474a', TEAL = '#00a896', STONE = '#8f8f8a', RAIL = '#2f3436'
+const WHITE = '#d3cfcc', PANEL = '#6c7e84', FRAME = '#4a5256', DARK = '#39474a', TEAL = '#00a896', STONE = '#8f8f8a', RAIL = '#2f3436'
 /** 1층과 2층 바닥, 옥상 테라스, 지붕, 테두리 (앞길에서 잰 높이) */
 const H = { beam: 3.4, second: 4.35, third: 7.6, terrace: 14.9, roof: 18.55, top: 19.15 }
 const DEEP = 2.4, BACK = 3.8
@@ -33,33 +33,44 @@ export const adminHeights = H
 /** 건물 몸통에 붙는 것: 기둥, 보, 안으로 물러난 1·2층, 옥상 테라스 틀, 간판 */
 export function adminFront(b: Builder, L: number) {
   const signs: THREE.Object3D[] = [], n = COLS.length, seg = (line: Point[], i: number, thick: number, y0: number, y1: number, tone: string, f0 = 0, f1 = 1) => { const a = mix(line[i], line[i + 1], f0), c = mix(line[i], line[i + 1], f1); b.add(slab(a, c, thick, [L + y0, L + y0], [L + y1, L + y1]), tone) }
-  b.volume(band(COLS, recess), L - .6, L + .15, '#91806f'); { const map = new THREE.CanvasTexture(paving('slab')); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12; const g = new THREE.ShapeGeometry(new THREE.Shape(band(COLS, recess).map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, L + .156, 0), p = g.getAttribute('position'), uv = g.getAttribute('uv'); for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 2.7, p.getZ(i) / 2.7); const floor = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, color: '#a99c8e', roughness: .95 })); floor.receiveShadow = true; signs.push(floor) } for (let i = 0; i < n - 1; i++) seg(out(COLS, .06), i, .22, -.4, .16, '#b8b4aa')
-  b.volume(band(out(COLS, -.3), recess), L + H.second - .3, L + H.second, '#d5d4cf'); b.volume(band(out(COLS, -.1), recess), L + H.third - .25, L + H.third - .02, '#59656b')
+  b.volume(band(COLS, recess), L - .6, L + .15, '#91806f'); { const map = new THREE.CanvasTexture(paving('slab')); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12; const g = new THREE.ShapeGeometry(new THREE.Shape(band(COLS, recess).map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, L + .156, 0), p = g.getAttribute('position'), uv = g.getAttribute('uv'); for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 1.5, p.getZ(i) / 1.5); const floor = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, color: '#746b63', roughness: .95 })); floor.receiveShadow = true; signs.push(floor) } for (let i = 0; i < n - 1; i++) seg(out(COLS, .06), i, .22, -.4, .16, '#b8b4aa')
+  b.volume(band(out(COLS, -.3), recess), L + H.second - .3, L + H.second, '#cdcbc7'); b.volume(band(out(COLS, -.1), recess), L + H.third - .25, L + H.third - .02, '#83979a')
   const beam = out(COLS, -.32), soffit = out(COLS, -1.4), inner = out(COLS, -DEEP + .08), glass = out(COLS, -DEEP + .13), bar = out(COLS, -DEEP + .2)
   for (let i = 0; i < n - 1; i++) {
-    seg(beam, i, .64, H.beam, H.second, WHITE)
-    for (let k = 1; k < 8; k++) seg(soffit, i, .05, H.third - .29, H.third - .25, '#3f4a50', k / 8, k / 8 + .012) // 골 진 천장
+    seg(beam, i, .64, H.beam, H.second, WHITE); seg(out(COLS, -DEEP + .02), i, .08, .1, H.third - .25, '#aca8a5') // 물러난 벽은 그늘져 더 짙다
+    for (let k = 1; k < 16; k++) seg(soffit, i, 2, H.third - .27, H.third - .25, '#56686d', k / 16, k / 16 + .012) // 골 진 천장
     seg(beam, i, .64, H.third - .22, H.third + .02, WHITE)
     const m0 = .13, m1 = .87
     if (i === 9 || i === 10) { // 남쪽 현관: 유리문과 회색 쇠틀
-      seg(inner, i, .12, .15, 3.05, DARK); for (const f of [0, .25, .5, .75, 1]) seg(glass, i, .12, .15, 3.07, '#a6adae', Math.max(0, f - .008), Math.min(1, f + .008)); for (const y of [2.2, 3.02]) seg(glass, i, .12, y - .05, y + .05, '#a6adae'); seg(out(COLS, -1.2), i, 1.3, .15, .17, '#5b6468', .1, .9)
+      seg(inner, i, .12, .15, 3.05, DARK); for (const f of [0, .25, .5, .75, 1]) seg(glass, i, .12, .15, 3.07, '#a6adae', Math.max(0, f - .008), Math.min(1, f + .008)); for (const y of [2.2, 3.02]) seg(glass, i, .12, y - .05, y + .05, '#a6adae'); seg(out(COLS, -1.15), i, 1.9, .15, .17, '#666c74', .02, .98); for (let k = 0; k < 9; k++) seg(out(COLS, -1.15), i, 1.9, .17, .178, k % 4 ? '#7d8590' : '#8d5a5d', .04 + k * .115, .055 + k * .115)
+      seg(out(COLS, -1.5), i, 1.7, 3.08, 3.3, '#6b7678', i === 9 ? .1 : 0, i === 9 ? 1 : .9); const e = i === 9 ? .1 : .885; for (const d of [-2.1]) seg(out(COLS, d), i, .16, .15, 3.3, '#3a4143', e, e + .03)
     } else {
       seg(inner, i, .1, .15, 1.05, PANEL, m0 - .02, m1 + .02); seg(inner, i, .1, 1.05, 3, '#4b5a5a', m0, m1); seg(glass, i, .08, 1.45, 2.35, '#64756f', m0 + .02, m1 - .02)
       for (let y = 1.1; y < 3; y += .19) seg(bar, i, .03, y, y + .035, '#2f3537', m0, m1); for (let k = 0; k <= 3; k++) { const f = m0 + (m1 - m0) * k / 3; seg(bar, i, .06, 1.05, 3.02, FRAME, f - .006, f + .006) } for (const y of [1.05, 3]) seg(bar, i, .08, y - .04, y + .04, FRAME, m0, m1)
     }
     seg(inner, i, .1, 5.15, 6.6, '#435254', .12, .88); for (const f of [.12, .37, .63, .88]) seg(glass, i, .08, 5.15, 6.6, '#2c3335', f - .006, f + .006); for (const y of [5.15, 6.1, 6.6]) seg(glass, i, .08, y - .04, y + .04, '#2c3335', .12, .88)
     // 옥상 테라스: 하얀 틀과 유리 난간
-    seg(beam, i, .64, H.top - 1.35, H.top, WHITE); if (i > 9) { seg(beam, i, .6, H.terrace - .1, H.top - 1.3, WHITE); seg(out(COLS, .02), i, .08, H.terrace + 1.3, H.terrace + 2.8, '#7fa0a6', .4, .84); for (const f of [.4, .55, .7, .84]) seg(out(COLS, .05), i, .08, H.terrace + 1.3, H.terrace + 2.8, '#2f393c', f - .008, f + .008); for (const y of [1.3, 1.85, 2.8]) seg(out(COLS, .05), i, .08, H.terrace + y - .04, H.terrace + y + .04, '#2f393c', .4, .84); const [p, q, r, s] = [COLS[i], COLS[i + 1], terrace[i + 1], terrace[i]]; b.volume([p, q, r, s], L + H.top - .5, L + H.top - .1, '#8fb596'); continue } seg(beam, i, .06, H.terrace + .05, H.terrace + 1.05, '#9cc4bd'); seg(beam, i, .1, H.terrace + 1.05, H.terrace + 1.12, '#dfe4e2')
+    seg(beam, i, .64, H.top - 1.35, H.top, WHITE); if (i > 9) { seg(beam, i, .6, H.terrace - .1, H.top - 1.3, WHITE); seg(out(COLS, .02), i, .08, H.terrace + 1.55, H.terrace + 2.6, '#6e868a', .4, .8); for (const f of [.4, .6, .8]) seg(out(COLS, .05), i, .08, H.terrace + 1.55, H.terrace + 2.6, '#2f393c', f - .008, f + .008); for (const y of [1.55, 2.6]) seg(out(COLS, .05), i, .08, H.terrace + y - .04, H.terrace + y + .04, '#2f393c', .4, .8); const [p, q, r, s] = [COLS[i], COLS[i + 1], terrace[i + 1], terrace[i]]; b.volume([p, q, r, s], L + H.top - .5, L + H.top - .1, '#8fb596'); continue } seg(beam, i, .06, H.terrace + .05, H.terrace + 1.05, '#9cc4bd'); seg(beam, i, .1, H.terrace + 1.05, H.terrace + 1.12, '#dfe4e2')
   }
   COLS.forEach((_, i) => { // 기둥
-    const a = COLS[Math.max(0, i - 1)], c = COLS[Math.min(n - 1, i + 1)], yaw = turn(a, c), q = beam[i], at = out(COLS, -.56)[i]; { const low = i === 10 ? H.beam : -.3; b.box(.86, H.third - low, 1.14, at[0], L + (H.third + low) / 2, at[1], WHITE, yaw) } b.box(.86, H.top - H.third, .8, out(COLS, -.36)[i][0], L + (H.top + H.third) / 2, out(COLS, -.36)[i][1], WHITE, yaw)
+    const a = COLS[Math.max(0, i - 1)], c = COLS[Math.min(n - 1, i + 1)], yaw = turn(a, c), q = beam[i], at = out(COLS, -.52)[i]; { const low = i === 10 ? H.beam : -.3; b.box(.86, H.third - low, 1.14, at[0], L + (H.third + low) / 2, at[1], WHITE, yaw) } b.box(.86, H.top - H.third, .8, out(COLS, -.36)[i][0], L + (H.top + H.third) / 2, out(COLS, -.36)[i][1], WHITE, yaw)
     const w = terrace[i]; b.add(slab(q, w, .5, [L + H.top - .8, L + H.top - .8], [L + H.top - .02, L + H.top - .02]), WHITE)
   })
   b.volume(band(COLS, terrace), L + H.terrace - .3, L + H.terrace + .05, '#c6c4bc')
+  // 기둥에서 안쪽 벽으로 걸친 보, 서쪽 끝은 기둥과 벽 사이가 트이고 보만 지난다(2025년 거리뷰)
+  COLS.forEach((_, i) => { if (i !== 10) b.add(slab(out(COLS, -1)[i], recess[i], .3, [L + H.beam - .15, L + H.beam - .15], [L + H.second - .28, L + H.second - .28]), '#b3b0ab') })
+  { const p = out(COLS, -.05)[n - 1], q = recess[n - 1]; for (const [y0, y1] of [[H.beam, H.second], [H.third - .3, H.third + .02], [-5, .15]]) b.add(slab(p, q, .5, [L + y0, L + y0], [L + y1, L + y1]), WHITE) }
+  // 현관 앞 덧댄 경사판, 초록 안내판, 자전거 거치대, 기둥의 붉은 안내. 크기는 어림
+  { const at = (i: number, f: number, d: number) => mix(out(COLS, d)[i], out(COLS, d)[i + 1], f), put = (i: number, f: number, d: number, w: number, y0: number, y1: number, t: number, tone: string) => { const [x, z] = at(i, f, d); b.box(w, y1 - y0, t, x, L + (y0 + y1) / 2, z, tone, turn(COLS[i], COLS[i + 1])) }
+    b.volume(band(out(COLS, .95).slice(11), COLS.slice(11)), L - .6, L + .08, '#a39b8f'); b.volume(band(out(COLS, 1.35).slice(12), out(COLS, .95).slice(12)), L - .6, L + .05, '#545b5c')
+    b.add(slab(at(10, .55, .12), at(10, .55, 1.15), 1.5, [L - .3, L - .3], [L + .165, L + .05]), '#8d857a')
+    put(11, .22, -.5, .62, .15, 1.75, .3, '#e4e7e6'); put(11, .22, -.42, .63, 1.15, 1.76, .3, '#1f9a86'); put(11, .22, -.42, .5, .45, 1, .31, '#8fd0c4')
+    for (const y of [.28, .62]) put(12, .5, -1.1, 2.7, y - .025, y + .025, .05, '#25292b'); for (let k = 0; k <= 9; k++) put(12, .15 + k * .078, -1.1, .035, .15, .64, .5, '#25292b'); for (let k = 0; k < 6; k++) put(12, .2 + k * .12, -.98, .34, .68, .98, .05, k < 4 ? '#4f9a48' : '#b8324a')
+    for (const y of [1.95, 1.7]) put(13, .93, .01, .42, y, y + .19, .03, y > 1.8 ? '#c4303a' : '#eceeed') }
   // 하나은행 간판
   { const a: Point = [-176.05, 292.3], c: Point = [-167.6, 285.15], d = span(a, c), yaw = turn(a, c), nx = -(c[1] - a[1]) / d, nz = (c[0] - a[0]) / d, put = (text: string, s: number, up: number, size: number) => { const m = plate(text, size, '#ffffff'); m.position.set(a[0] + (c[0] - a[0]) * s + nx * .17, L + up, a[1] + (c[1] - a[1]) * s + nz * .17); m.rotation.y = yaw; signs.push(m) }
     b.add(slab(a, c, .3, [L + 3.42, L + 3.42], [L + 4.4, L + 4.4]), TEAL); put('하나은행', .53, 3.92, .92); put('외환전문은행', .1, 4.08, .2); put('Hana Bank', .085, 3.8, .24); put('명지대인문캠퍼스', .92, 3.76, .2)
-    const g: Point = [a[0] + (c[0] - a[0]) * .335 + nx * .2, a[1] + (c[1] - a[1]) * .335 + nz * .2]; b.add(new THREE.TorusGeometry(.2, .055, 8, 20, Math.PI * 1.5).rotateZ(1.9).rotateY(yaw).translate(g[0], L + 3.75, g[1]), '#ffffff'); b.box(.72, .08, .05, g[0], L + 4.08, g[1], '#ffffff', yaw); b.add(new THREE.SphereGeometry(.08, 10, 8).translate(g[0], L + 4.24, g[1]), '#ffffff') }
+    const g: Point = [a[0] + (c[0] - a[0]) * .335 + nx * .2, a[1] + (c[1] - a[1]) * .335 + nz * .2]; b.add(new THREE.TorusGeometry(.2, .055, 8, 20, Math.PI * 1.5).rotateZ(4.71).rotateY(yaw).translate(g[0], L + 3.75, g[1]), '#ffffff'); b.box(.72, .08, .05, g[0], L + 4.08, g[1], '#ffffff', yaw); b.add(new THREE.SphereGeometry(.08, 10, 8).translate(g[0], L + 4.24, g[1]), '#ffffff') }
   return signs
 }
 export const adminColumns = (): Point[][] => COLS.map((_, i) => { const p = out(COLS, -.56)[i]; return rect(p[0] - .5, p[1] - .5, p[0] + .5, p[1] + .5) })
