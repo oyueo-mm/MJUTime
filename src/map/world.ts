@@ -25,7 +25,7 @@ import { furnishYards, YARDS } from './yards'
 
 export type { Model }
 /** 땅 위 한 점. low면 다리나 처마 아래 */
-export interface Spot { at: Point; low?: boolean }
+export interface Spot { at: Point; low?: number }
 export interface World {
   /** 심은 나무와 떨기 모두 */
   plants: readonly Stand[]
@@ -223,7 +223,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
   const tufts = light ? null : new Tufts(campus === 'human' ? '#95b06f' : '#83a04f', grass, { map: painter.glow, box: new THREE.Vector3(data.box[0], data.box[1], span), land: landMaterial }, (x, z) => painter.green(x, z), (x, z) => ground.at(x, z), (x, z) => floor(x, z)); if (tufts) scene.add(tufts.mesh)
 
   let paths: Paths | null = null
-  const target = (id: string | Spot): Target => { if (typeof id !== 'string') return id; if (!models.has(id) && VIEWS[id]) return { at: VIEWS[id].stand }; const entry = entryOf(id), rings = models.get(id)?.rings; return entry ? { at: entry.front, low: entry.low, rings } : { at: rings ? models.get(id)!.center : campuses[campus].gate.at, rings } }
+  const target = (id: string | Spot): Target => { if (typeof id !== 'string') return id; if (!models.has(id) && VIEWS[id]) return { at: VIEWS[id].stand }; const entry = entryOf(id), rings = models.get(id)?.rings; return entry ? { at: entry.front, low: entry.low ?? undefined, rings } : { at: rings ? models.get(id)!.center : campuses[campus].gate.at, rings } }
   /** 1m 칸마다 걷기 좋은 정도: 포장 1, 큰찻길과 풀밭은 더 크게 */
   const footing = () => {
     const [x0, z0, x1] = data.box, n = Math.ceil(x1 - x0), out = Float32Array.from(painter.lawn(n), v => v ? 4 : 1), sheet = document.createElement('canvas'); sheet.width = sheet.height = n; const c = sheet.getContext('2d', { willReadFrequently: true })!
@@ -244,7 +244,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
     route: (from, to) => (paths ??= new Paths({ box: data.box, floor, soil: (x, z) => ground.at(x, z), push, clear, cost: footing() })).find(target(from), target(to)),
     entry(id) { // 문에서 바깥으로, 막히지 않는 데까지 열 걸음쯤 물러선다
       const e = entryOf(id), view = VIEWS[id]; if (!e) return view ? { at: view.stand, level: floor(...view.stand), look: [view.face[0], view.face[1]] } : null
-      const dx = e.front[0] - e.door[0], dz = e.front[1] - e.door[1], d = Math.hypot(dx, dz); let at = e.front, level = floor(...at, e.low ? ground.at(...at) : undefined)
+      const dx = e.front[0] - e.door[0], dz = e.front[1] - e.door[1], d = Math.hypot(dx, dz); let at = e.front, level = floor(...at, e.low === null ? undefined : ground.at(...at) + e.low)
       for (let m = 1; m <= e.back; m++) { const p: Point = [e.front[0] + dx / d * m, e.front[1] + dz / d * m], y = floor(...p, level), q = push(...p, .6, y); if (Math.abs(y - level) > .75 || Math.hypot(q[0] - p[0], q[1] - p[1]) > .02) break; at = p; level = y }
       return { at: push(...at, .6, level), level, look: e.door }
     },

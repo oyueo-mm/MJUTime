@@ -155,7 +155,7 @@ export class Engine {
   }
   route(from: string | Ground, to: string | Ground) { return this.world?.route(from, to) ?? null }
   /** 지금 걷는 자리 */
-  here(): Ground { const { x, z, level } = this.walker; return { at: [x, z], low: level < this.world!.floor(x, z) - 1 } }
+  here(): Ground { const { x, z, level } = this.walker; return { at: [x, z], low: level < this.world!.floor(x, z) - 1 ? Math.max(0, level - this.world!.ground.at(x, z)) : undefined } }
   showRoute(path: Path | null, ends: [string, string] = ['', ''], frame = true) {
     for (const child of [...this.line.children] as Line2[]) { child.geometry.dispose(); child.material.dispose(); this.line.remove(child) }
     this.pins.splice(0).forEach(pin => pin.el.remove()); this.dirty = true; if (!path || !this.world) return
@@ -473,12 +473,13 @@ export class Engine {
   private readonly tags = new Map<string, Tag>()
   /** 오른쪽 단추 줄이 차지한 자리. 크기를 자주 재면 느려져 1초마다 다시 본다 */
   private shade() {
-    const now = performance.now(); if (now - this.shadeAt < 1000) return this.shadeBox
+    const now = performance.now(); if (this.shadeWalk !== this.walking) { this.shadeWalk = this.walking; this.shadeAt = -1e9; window.setTimeout(() => { this.shadeAt = -1e9; this.dirty = true }, 400) } // 걷기로 바뀐 뒤 단추가 새로 놓이면 한 번 더 잰다
+    if (now - this.shadeAt < 1000) return this.shadeBox
     const box = this.host.ownerDocument.querySelector('.tools')?.getBoundingClientRect(), own = this.host.getBoundingClientRect(); this.shadeAt = now
     const page = this.host.ownerDocument, top = (page.querySelector('.chips') ?? page.querySelector('.top'))?.getBoundingClientRect(); this.roofline = top && top.width > own.width * .8 ? top.bottom - own.top : 0 // 세로 휴대폰은 찾기와 모아 보기 줄이 위를 다 가린다
     return this.shadeBox = box?.width ? [box.left - own.left, box.top - own.top, box.right - own.left, box.bottom - own.top] : [1e9, 0, 1e9, 0]
   }
-  private shadeAt = -1e9; private roofline = 0
+  private shadeAt = -1e9; private shadeWalk = false; private roofline = 0
   private shadeBox = [1e9, 0, 1e9, 0]
   private placeLabels() {
     const { clientWidth: w, clientHeight: h } = this.host, used: number[][] = [], v = new THREE.Vector3(), shade = this.shade()
