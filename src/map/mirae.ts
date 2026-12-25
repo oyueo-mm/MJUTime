@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import type { Point } from './campus'
-import { slab } from './works'
+import type { Builder } from './builder'
+import { crackle } from './paint'
+import { MIRAE_LINE, slab } from './works'
 import type { Kit } from './yards'
 
 /** 미래관 앞 찻길에서 높이의 기준으로 삼은 자리. 거리뷰 세 자리에서 같은 점을 재서 맞췄다(오차 10~40cm) */
@@ -8,6 +10,44 @@ export const LANE: Point = [-405.6, 304.5]
 type Rise = number | ((p: Point) => number)
 const PALE = '#e9e8e2', STEEL = '#8f9799'
 const rect = (x0: number, z0: number, x1: number, z1: number): Point[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
+
+/** 미래관 벽에 붙는 것: 층마다 내민 하얀 띠, 홈통, 금속판의 세로 창, 서쪽 벽의 작은 창, 낮은 박공지붕 */
+export function miraeFace(b: Builder, h: (v: number) => number, cap: Point[], eave: number) {
+  const u: Point = [.9964, -.0846], n: Point = [.0846, .9964], yaw = -Math.atan2(u[1], u[0]), W = 52.1, bay = W / 11
+  const put = (s: number, d: number, w: number, y0: number, y1: number, t: number, tone: string) => b.box(w, h(y1) - h(y0), t, -455.6 + u[0] * s + n[0] * d, h((y0 + y1) / 2), 303.2 + u[1] * s + n[1] * d, tone, yaw)
+  for (let i = 0; i < 5; i++) { const y = 43.5 + 3.4 * i, a = i === 4 ? 33.2 : bay; put((a + W) / 2, .14, W - a, y - .36, y + 1.06, .32, '#f4f4f1') } put((33.2 + W) / 2, .14, W - 33.2, 60.1, 61.5, .32, '#f4f4f1')
+  for (const i of [2, 4, 6, 8, 10]) put(bay * i, .34, .12, 43.4, 56.7, .12, '#e4e4df')
+  // 금속판: 칸마다 좁은 창 셋. 북쪽은 못 봐서 남쪽과 같게 둔다
+  for (let i = 0; i < 7; i++) for (const o of [-1.15, 0, 1.15]) { const s = bay * (i + .5) + o; put(s, .66, .66, 58.35, 59.95, .1, '#23282c'); if (s < 32.4) put(s, -21.24, .66, 58.35, 59.95, .1, '#23282c') }
+  // 박공지붕: 용마루는 동서로
+  const [A, B, C, D] = cap, mid = (p: Point, q: Point): Point => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], R = mid(A, B), S = mid(C, D), at = (p: Point, y: number) => [p[0], h(y), p[1]], ridge = eave + 2.1
+  const face = (v: number[][], tone: string) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v.flat(), 3)); g.computeVertexNormals(); b.add(g, tone) }
+  const quad = (p: number[], q: number[], r: number[], t: number[], tone: string) => face([p, q, r, p, r, t, p, r, q, p, t, r], tone)
+  quad(at(B, eave), at(C, eave), at(S, ridge), at(R, ridge), '#a3a4a3'); quad(at(D, eave), at(A, eave), at(R, ridge), at(S, ridge), '#a3a4a3'); for (const [p, q, r] of [[A, B, R], [C, D, S]]) face([at(p, eave), at(q, eave), at(r, ridge), at(p, eave), at(r, ridge), at(q, eave)], '#74777d')
+  for (let i = 1; i < 14; i++) { const f = i / 14, l = (p: Point, q: Point): Point => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; b.add(slab(l(B, C), l(R, S), .07, [h(eave), h(ridge)], [h(eave + .07), h(ridge + .07)]), '#8a8c8c'); b.add(slab(l(A, D), l(R, S), .07, [h(eave), h(ridge)], [h(eave + .07), h(ridge + .07)]), '#8a8c8c') }
+  // 서쪽 벽: 가운데 낮고 넓은 창, 양 끝 좁은 창
+  { const w: Point = [.0871, .9962], turn = Math.PI / 2 - Math.atan2(w[0], w[1]) * -1 - Math.PI / 2, side = (s: number, bw: number, y0: number, y1: number) => { const x = -457.4 + w[0] * s, z = 282.6 + w[1] * s; b.box(.16, h(y1) - h(y0), bw, x, h((y0 + y1) / 2), z, '#dfe2e0', turn); b.box(.2, h(y1) - h(y0) - .16, bw - .16, x, h((y0 + y1) / 2), z, '#5f868c', turn); if (bw > 1) b.box(.24, h(y1) - h(y0), .08, x, h((y0 + y1) / 2), z, '#dfe2e0', turn) }
+    for (let i = -1; i < 4; i++) { const y = 43.5 + 3.4 * i; side(10.6, 2.3, y + 1.9, y + 2.65); if (i > 0) { side(1.7, .6, y + 1.5, y + 2.5); side(18.9, .55, y + 1.1, y + 2.9) } } }
+}
+
+/** 미래관 서쪽 길가: 돌축대 두 단, 콘크리트 담과 살 울타리, 작은 놀이터. 자리는 거리뷰 네 곳에서 쟀다(1m 안팎) */
+function miraeStreet(k: Kit) {
+  const zero = k.y(-472, 297), off = (i: number, d: number): Point => [MIRAE_LINE[i][0] + MIRAE_LINE[i][2] * d, MIRAE_LINE[i][1] + MIRAE_LINE[i][3] * d], map = new THREE.CanvasTexture(crackle(['#938b78', '#89816e', '#9d9582', '#7f7866'], '#5c574b', 5, 7)); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12
+  const v: number[] = [], uv: number[] = [], lay = (p: Point, q: Point, y: [number, number, number, number], run: number) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), c = [[p[0], y[0], p[1]], [q[0], y[1], q[1]], [q[0], y[2], q[1]], [p[0], y[3], p[1]]], t = [[run, y[0]], [run + d, y[1]], [run + d, y[2]], [run, y[3]]]; for (const i of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { v.push(...c[i]); uv.push(t[i][0] / 1.7, t[i][1] / 1.7) } }
+  for (const [d, low, high] of [[7.15, -.7, 3.05], [10, 2.2, 5.95]]) for (let i = 1, run = 0; i < 3; i++) { const p = off(i, d), q = off(i + 1, d), a = zero + MIRAE_LINE[i][4], c = zero + MIRAE_LINE[i + 1][4]; lay(p, q, [a + low, c + low, c + high, a + high], run); run += Math.hypot(q[0] - p[0], q[1] - p[1]); const w = d < 8 ? 3 : 2.6, p2 = off(i, d + w / 2 + .03), q2 = off(i + 1, d + w / 2 + .03); k.b.add(slab(p2, q2, w, [a + low, c + low], [a + high - .02, c + high - .02]), '#6f7f48'); k.blocks.push({ ring: [p, q, off(i + 1, d + w), off(i, d + w)], top: Math.min(a, c) + high, bottom: Math.min(a, c) - 1 }) }
+  { const p = off(1, 7.15), q = off(1, 13.4), y = zero + MIRAE_LINE[1][4]; lay(p, off(1, 10), [y - 1, y - 1, y + 3.05, y + 3.05], 0); lay(off(1, 10), q, [y - 1, y - 1, y + 5.95, y + 5.95], 3) }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); const stone = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: .95 })); stone.castShadow = stone.receiveShadow = true; k.out.push(stone)
+  // 담 한 칸, 살 울타리 한 칸
+  const line: Point[] = [[-479, 278.7], [-475.7, 282.3], [-466.7, 292.3], [-456.9, 306], [-451.8, 311]]; let wall = true
+  for (let i = 1; i < line.length; i++) { const a = line[i - 1], c = line[i], d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(d / 2.35)), P = (f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f]; for (let j = 0; j < n; j++, wall = !wall) { const p = P(j / n), q = P((j + 1) / n), yp = k.y(...p), yq = k.y(...q)
+    if (wall) { k.lean(p, q, .32, yp + 1.2, yq + 1.2, '#b3b7b6', undefined, { cap: '#c3c6c4' }); continue }
+    for (const u of [.3, .85]) k.b.add(slab(p, q, .05, [yp + u, yq + u], [yp + u + .06, yq + u + .06]), '#aeb7ba'); for (let m = 1; m < 13; m++) { const f = m / 13, x = p[0] + (q[0] - p[0]) * f, z = p[1] + (q[1] - p[1]) * f; k.b.box(.06, 1, .03, x, yp + (yq - yp) * f + .58, z, '#c4cccf', -Math.atan2(q[1] - p[1], q[0] - p[0])) } k.blocks.push({ ring: [p, q, [q[0] + .12, q[1] - .1], [p[0] + .12, p[1] - .1]], top: Math.max(yp, yq) + 1.1, bottom: Math.min(yp, yq) - 1 }) } }
+  // 놀이터: 지붕 달린 단, 파란 미끄럼, 알록달록한 통
+  { const x = -468.6, z = 287, y = k.y(x, z); k.b.box(3.6, .05, 4.4, x + .6, y + .02, z + .4, '#6d6257', .85); for (const [a, c] of [[-.6, -.6], [.6, -.6], [.6, .6], [-.6, .6]]) k.b.box(.1, 2.2, .1, x + a, y + 1.1, z + c, '#33567a'); k.b.box(1.3, .1, 1.3, x, y + .95, z, '#c9a24a'); k.b.add(new THREE.ConeGeometry(1.15, .7, 6).translate(x, y + 2.5, z), '#2f8a86'); k.b.box(.08, .8, 1.1, x - .62, y + 1.4, z, '#e3b93c')
+    k.b.add(slab([x - .3, z + .6], [x - 1.1, z + 2.3], .6, [y + .85, y + .05], [y + .95, y + .15]), '#2f62b0'); const tones = ['#c43a34', '#3f9a52', '#e8b935', '#2f62b0', '#c43a34']; for (let i = 0; i < 5; i++) { const f = (i + .5) / 5; k.b.add(new THREE.CylinderGeometry(.38, .38, .52, 12).rotateZ(Math.PI / 2 - .3).translate(x + .75 + f * 2.4, y + 1.25 - f * .85, z), tones[i]) } k.solid(x + .8, z, 3.4, 1.4, 0, y + 1.8, y - .5) }
+  // 보도 가 검은 난간
+  for (const [i, a, c] of [[0, .3, .97], [1, .03, .97]] as const) { const p = off(i, 4.35), q = off(i + 1, 4.35), n = 6, P = (f: number): Point => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; for (let j = 0; j < n; j++) { const s = P(a + (c - a) * j / n), e = P(a + (c - a) * (j + 1) / n), ys = k.y(...s), ye = k.y(...e); k.b.box(.1, .95, .1, s[0], ys + .47, s[1], '#24282a'); for (const u of [.25, .45, .65, .85]) k.b.add(slab(s, e, .05, [ys + u, ye + u], [ys + u + .05, ye + u + .05]), '#2c3032') } }
+}
 
 /** 미래관 현관과 앞 화단, 종합관 서쪽 끝, 잔디 블록 주차장과 지하로 내려가는 길 */
 export function humanWest(k: Kit) {
@@ -30,7 +70,10 @@ export function humanWest(k: Kit) {
   box(14.6, .02, 8.9, F, 43.15, .16, '#28343a'); for (const s of [10.2, 11.5, 12.9, 14.2, 15.2, 16.9, 18.9]) box(s, .13, .1, F, 43.15, .1, '#a9b0b1'); for (const y of [42.45, 41.4]) box(14.6, .13, 8.9, y, y + (y > 42 ? .1 : .05), .08, '#a9b0b1'); box(14.7, .16, .9, F, 43.15, .08, PALE); box(14.7, .23, .42, F + .5, 42.6, .06, '#b8763f')
   { const [x, z] = at(13.4, .2); k.sign('미래관', x, z, h(41.95), .2, yaw, '#1f1d18', '#e6b52f', 0) }
   // 벽 아래: 반지하 창살과 콘크리트
-  for (const [a, c] of [[1, s0 - .3], [s1 + .3, 50.8]]) { box((a + c) / 2, .02, c - a, 38, 39.35, .3, '#c9c4b6'); box((a + c) / 2, .04, c - a, 39.35, 39.95, .12, '#30363a'); for (let s = a + .4; s < c; s += .8) box(s, .1, .05, 39.35, 39.95, .05, '#6b7274'); box((a + c) / 2, .16, c - a, 39.95, 40.12, .34, '#f1f1ed') } box(.5, -.1, 1, 37.6, 43.6, .3, '#f1f1ed')
+  for (const [a, c] of [[1, s0 - .3], [s1 + .3, 47.3]]) { box((a + c) / 2, .02, c - a, 38, 39.35, .3, '#c9c4b6'); box((a + c) / 2, .04, c - a, 39.35, 39.95, .12, '#30363a'); for (let s = a + .4; s < c; s += .8) box(s, .1, .05, 39.35, 39.95, .05, '#6b7274'); box((a + c) / 2, .16, c - a, 39.95, 40.12, .34, '#f1f1ed') } box(.5, -.1, 1, 37.6, 43.6, .3, '#f1f1ed')
+  miraeStreet(k)
+  // 서쪽 끝 칸: 유리문과 하얀 차양
+  box(49.7, .22, 4.5, 40.12, 42.5, .1, '#2d393d'); for (const s of [47.5, 48.6, 49.7, 50.8, 51.9]) box(s, .28, .1, 40.12, 42.5, .08, '#dfe1de'); box(49.7, .24, 4.6, 42.5, 43.2, .14, '#efefec'); box(49.7, .75, 4.7, 43.1, 43.3, 1.3, '#f4f4f1')
   // 지붕 덮인 자전거 자리 둘, 휠체어 경사로 난간
   for (const [x, z] of [[-426.8, 307], [-432.6, 307.4]]) { const y = k.y(x, z); k.b.box(5, .12, 1.7, x, y + 2.2, z, '#5b6164', .04); for (const v of [-2.3, 2.3]) k.b.box(.12, 2.2, .5, x + v, y + 1.1, z - .5, '#5b6164'); for (let i = 0; i < 6; i++) { const cx = x - 1.9 + i * .75; for (const w of [-.45, .45]) k.b.add(new THREE.TorusGeometry(.3, .03, 5, 14).rotateY(Math.PI / 2).translate(cx, y + .32, z + w), '#2c3033'); k.b.box(.05, .05, .9, cx, y + .62, z, ['#7a2f33', '#2f4c7a', '#30363a'][i % 3]) } }
   rail([[-423.4, 303.6], [-434.6, 304.4]], p => h(F - 1.1 * Math.min(1, (-423.4 - p[0]) / 11.2)), .9, '#a9b0ac', 1.6); k.b.add(slab([-423.2, 302.9], [-434.6, 303.7], 1.3, [h(F - .5), h(38.6)], [h(F), h(39.5)]), '#c9c5ba'); k.deck([[-423.2, 302.2], [-434.6, 303], [-434.6, 304.3], [-423.2, 303.5]], x => h(F - 1.05 * Math.max(0, Math.min(1, (-423.2 - x) / 11.4))))
