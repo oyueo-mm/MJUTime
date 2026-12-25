@@ -28,7 +28,6 @@ export interface Place {
   /** 추정으로 채운 부분. 화면에 그대로 보여 줌. */
   guess?: string
 }
-export interface Stop { place: string; text: string }
 export interface Campus {
   id: CampusId
   name: string
@@ -38,7 +37,6 @@ export interface Campus {
   view: { at: Point; distance: number; heading: number; tilt: number }
   /** 걷기 시작점과 바라보는 점 */
   gate: { at: Point; look: Point }
-  course: { title: string; stops: Stop[] }
 }
 
 const NO_FLOORS = '층수 자료를 못 찾아 높이는 어림값'
@@ -48,40 +46,11 @@ export const campuses: Record<CampusId, Campus> = {
     id: 'human', name: '인문캠퍼스', city: '서울', address: '서울 서대문구 거북골로 34',
     view: { at: [-300, 275], distance: 430, heading: 18, tilt: 38 },
     gate: { at: [-222, 313], look: [-252, 277] },
-    course: {
-      title: '처음 온 날',
-      stops: [
-        { place: 'h-gate', text: '여기서 시작해요. 담 없이 트여 있어요.' },
-        { place: 'h-admin', text: '은행과 행정 부서가 있는 건물. 뒤쪽은 도서관 앞 광장이에요.' },
-        { place: 'h-library', text: '물결 모양 유리 벽의 도서관. 열람실은 1층, 자료는 3·4층.' },
-        { place: 'h-intl', text: '도서관 맞은편 강의동. 예전 이름은 경상관.' },
-        { place: 'h-student', text: '학생식당은 3층. 평일 점심은 11:30~14:00.' },
-        { place: 'h-main', text: '예전엔 본관이라 불렀어요. 교학팀이 가장 많이 모인 강의동.' },
-        { place: 'h-mcc', text: '옥상은 운동장, 아래는 강의실과 상점. 2021년에 문을 열었어요.' },
-      ],
-    },
   },
   nature: {
     id: 'nature', name: '자연캠퍼스', city: '용인', address: '경기 용인시 처인구 명지로 116',
     view: { at: [85, -35], distance: 560, heading: 62, tilt: 38 },
     gate: { at: [93.6, -266], look: [100, -190] },
-    course: {
-      title: '언덕 끝까지',
-      stops: [
-        { place: 'n-gate', text: '둥글게 선 돌기둥이 정문. 여기서 나무 길이 명진당까지 곧게 뻗어요.' },
-        { place: 'n-chapel', text: '부채꼴 공연·예배 건물. 셔틀버스 타는 곳이 바로 앞이에요.' },
-        { place: 'n-student', text: '학생식당, 카페, 편의점이 모두 1층.' },
-        { place: 'n-garden', text: '명진당 북쪽 공원. 나무 사이로 돌길이 이어져요.' },
-        { place: 'n-myeongjin', text: '도서관과 박물관이 있어요. 식당은 지하.' },
-        { place: 'n-create', text: '비스듬한 유리 상자를 얹은 모양. 4층에 빵집이 있어요.' },
-        { place: 'n-stadium', text: '트랙과 잔디 구장. 서쪽을 따라 관중석이 휘어 있어요.' },
-        { place: 'n-horse', text: '구름 위에서 공을 짚은 흰 말. 체육관 앞 잔디에 있어요.' },
-        { place: 'n-gym', text: '백마상 건너, 팔각 지붕을 얹은 체육관.' },
-        { place: 'n-hambak', text: '빵집과 편의점은 3층. 차세대과학관과 다리로 이어져요.' },
-        { place: 'n-design', text: '건축과 디자인을 가르치는 언덕 위 건물.' },
-        { place: 'n-eng3', text: '가장 안쪽 언덕의 붉은 벽돌 건물. 여기가 끝이에요.' },
-      ],
-    },
   },
 }
 
@@ -89,12 +58,12 @@ export const places: Place[] = [
   // 인문: 층수·준공은 학교 시설 현황(2023) 기준
   { id: 'h-main', campus: 'human', name: '종합관', no: '1', alias: ['본관'], osm: ['462990137'], rings: [[[-397.4, 273.4], [-299.2, 269.2], [-298.1, 287.7], [-396.3, 292.2]]], floors: 10, below: 1, opened: '1971-08', use: '강의동', inside: ['대강당 10층', '인문대학 교학팀 7층', '사회과학대학 교학팀 6층', '미디어·휴먼라이프대학 교학팀 6층', 'AI·소프트웨어융합대학 교학팀 3층', '방목기초교육대학 교학팀 1층', 'PC실 1층'], skin: 'h-main' },
   { id: 'h-student', campus: 'human', name: '학생회관', no: '2', alias: ['회관'], osm: ['462990141'], rings: [[[-284.4, 279.6], [-253.8, 277.3], [-255.5, 254.3], [-286.1, 256.6]]], floors: 10, below: 1, opened: '1982-02', use: '식당·동아리', inside: ['학생식당 3층', '카페 3층', '창의융합공간 4층', '우체국 1층'], skin: 'h-student' },
-  { id: 'h-mirae', campus: 'human', name: '미래관', alias: ['별관'], osm: ['640328305'], rings: [[[-457.4, 282.6], [-455.6, 303.2], [-403.7, 298.8], [-404.9, 278.4]]], floors: 6, below: 1, opened: '1982-09', use: '강의동', inside: ['미래융합대학 교학팀 2층', '프린터 1층'], skin: 'h-mirae' },
+  { id: 'h-mirae', campus: 'human', name: '미래관', no: '3', alias: ['별관'], osm: ['640328305'], rings: [[[-457.4, 282.6], [-455.6, 303.2], [-403.7, 298.8], [-404.9, 278.4]]], floors: 6, below: 1, opened: '1982-09', use: '강의동', inside: ['미래융합대학 교학팀 2층', '프린터 1층'], skin: 'h-mirae' },
   { id: 'h-intl', campus: 'human', name: '국제관', no: '4', alias: ['경상관'], osm: ['462990138'], rings: [[[-248.1, 178.4], [-228.2, 178], [-225.7, 249.1], [-245.8, 249.7]]], floors: 9, below: 1, opened: '1982-09', use: '강의동', inside: ['프린터 1층'], skin: 'h-intl' },
   { id: 'h-admin', campus: 'human', name: '행정동', no: '5', osm: ['462990140'], rings: [[[-221.2, 286.6], [-202.9, 285.6], [-195.3, 279.2], [-181.8, 267.9], [-168.2, 285.4], [-172, 288.5], [-175.6, 291.6], [-179, 294.6], [-182.4, 297.7], [-185.6, 300.5], [-189.3, 303.4], [-193, 306], [-197, 307.5], [-200.9, 308], [-205, 308.5], [-209, 308.9], [-213, 309.2], [-216.6, 309.5], [-219.8, 309.7]]], floors: 5, below: 1, opened: '1997-06', use: '행정', inside: ['하나은행 1층', '편의점 1층'], skin: 'h-admin', guess: '길 쪽은 거리뷰에서 잼. 북쪽 마당과 층별 높이는 영상과 항공사진을 보고 어림' },
   { id: 'h-library', campus: 'human', name: '방목학술정보관', no: '9', alias: ['도서관', '인문도서관'], osm: ['462990139'], floors: 4, below: 3, opened: '2010-01', use: '도서관', inside: ['열람실 1층', '그룹스터디룸 2층', '자료실 3·4층', '복사실 3층', '국제회의장', '지하 주차장'], skin: 'glass', guess: '바깥선은 항공사진, 층 높이와 창은 거리뷰와 탐방 영상을 보고 어림' },
   { id: 'h-mcc', campus: 'human', name: 'MCC관', no: '10', alias: ['베리타스홀', '코이노니아홀'], osm: ['1127358152'], floors: 2, below: 2, opened: '2021-08', use: '강의실·상점·운동장', inside: ['경영대학 교학팀 4층', '아너칼리지 교학팀 3층', '대학원 교학팀 3층', '헬스장 2층', '베리타스홀', '코이노니아홀', '옥상 운동장', '이마트 에브리데이', '다이소', '올리브영'], skin: 'glass', guess: '층 높이와 계단 치수는 사진을 보고 어림' },
-  { id: 'h-dorm', campus: 'human', name: '생활관', alias: ['기숙사'], osm: ['462990142'], floors: 7, below: 2, opened: '2006-02', use: '기숙사', inside: ['편의점', '세미나실', '휴게실', '세탁실', '체력단련실'], skin: 'h-dorm', guess: '학교 연혁은 지상 7층, 생활관 안내는 9층. 연혁을 따름' },
+  { id: 'h-dorm', campus: 'human', name: '생활관', no: '8', alias: ['기숙사'], osm: ['462990142'], floors: 7, below: 2, opened: '2006-02', use: '기숙사', inside: ['편의점', '세미나실', '휴게실', '세탁실', '체력단련실'], skin: 'h-dorm', guess: '학교 연혁은 지상 7층, 생활관 안내는 9층. 연혁을 따름' },
 
   // 자연: 이름은 학교 안내도, 층수·개관은 공개 위키, 생활관 층수는 생활관 안내 기준
   { id: 'n-student', campus: 'nature', name: '학생회관', no: '1', osm: ['778045622'], rings: [[[-9.8, -202.6], [25.6, -225.6], [31, -217.2], [31, -226.2], [37.6, -230.4], [40, -229.4], [52.4, -209.2], [28.6, -193.8], [22, -203.2], [-0.4, -188.4]]], floors: 5, below: 2, opened: '1982-12', use: '식당·동아리', inside: ['학생식당 1층', '명지카페 1층', '세븐일레븐 1층', '버거 307 1층', '우편취급국 1층'], skin: 'beige' },
@@ -128,7 +97,7 @@ export const places: Place[] = [
   { id: 'n-dormb', campus: 'nature', name: '제3생활관 복지동', no: '35', alias: ['기숙사'], osm: ['778045665'], floors: 2, below: 1, use: '기숙사 식당·편의', inside: ['생활관 식당 1층', '이마트24 1층', '체력단련실 지하'], skin: 'pinkbase', guess: '문 자리는 어림' },
   { id: 'n-tennis', campus: 'nature', name: '실내테니스장', no: '84', osm: ['778045631'], floors: 2, use: '체육시설', inside: ['코트 1층', '관람석 1층'], skin: 'shed', guess: '층수는 바깥 사진을 보고 어림' },
 ]
-/** 건물이 아닌 곳. 코스와 찾기, 길찾기에 나온다 */
+/** 건물이 아닌 곳. 찾기와 길찾기에 나온다 */
 const open = (id: string, campus: CampusId, name: string, use: string, alias?: string[]): Place => ({ id, campus, name, use, alias, floors: 0, skin: 'solid', open: true })
 export const spots: Place[] = [
   open('h-gate', 'human', '정문', '들머리'), open('n-gate', 'nature', '정문', '들머리'),
