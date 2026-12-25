@@ -13,7 +13,7 @@ export interface MapData {
   /** 2m 격자. 5cm 단위로 앞 칸과의 차이만 담는다. detail(칸 번호 x0,z0,x1,z1) 밖은 4m 격자와 같은 면이다. */
   terrain: { size: number; step: number; detail: number[]; delta: number[] }
   marks: { cross: [number, number, number][]; signal: Point[]; bus: [number, number, string][] }
-  buildings: { id: string; p: Point[]; h?: number; /** 항공사진에서 본 지붕과 벽 색 */ roof?: string; wall?: string }[]
+  buildings: { id: string; p: Point[]; h?: number; /** 항공사진에서 본 지붕과 벽 색 */ roof?: string; wall?: string; /** 따로 짓는 집: 자리와 부딪힘만 쓴다 */ own?: true }[]
   roads: { k: string; one?: 1; p: Point[]; /** 재서 아는 찻길 폭 */ w?: number }[]
   areas: { k: string; s?: string; p: Point[] }[]
 }
