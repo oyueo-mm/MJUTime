@@ -1,5 +1,5 @@
 import type { Point } from './campus'
-import { Sheets } from './library'
+import { brickWall, Sheets } from './library'
 import { masonry, mix } from './masonry'
 import type { Kind } from './trees'
 import type { Floor, Kit } from './yards'
@@ -45,7 +45,7 @@ export function humanDormside(k: Kit) {
   const y = walk(...mix(...GATE, .5)), IRON = '#8f8b84'
   for (const z of [GATE[0][1] - .5, GATE[1][1] + .5]) { k.box(-325.4, z, .95, 2, .95, '#8a8981', 0, 0, true); k.box(-325.4, z, 1.1, .12, 1.1, '#b9b6ac', 0, 2) }
   for (const u of [.18, 1.3]) b.box(.06, .07, 5.3, -325.4, y + u, 201.65, IRON); for (let z = 199.1; z < 204.3; z += .16) b.box(.03, 1.12, .03, -325.4, y + .76, z, IRON); for (const z of [199.05, 201.65, 204.25]) b.box(.09, 1.4, .09, -325.4, y + .7, z, IRON); k.solid(-325.4, 201.65, .2, 5.3, 0, y + 1.5, y - 1)
-  k.wall([[-325.4, 205.2], [-325.6, 214], [-323.4, 219.4], [-322.4, 222.4]], 1.25, '#96604c', { cap: '#cfcabd', thick: .3 }); k.wall([[-325.4, 198.2], [-323.4, 195.6]], 1.25, '#96604c', { cap: '#cfcabd', thick: .3 })
+  brickWall(k, s, [[-325.4, 205.2], [-325.6, 214], [-323.4, 219.4], [-322.4, 222.4]], 1.4); brickWall(k, s, [[-325.4, 198.2], [-323.4, 195.6]], 1.4)
 
   // 뒤쪽 현관: 하얀 차양과 유리문
   const [a, c] = REAR, d = Math.hypot(c[0] - a[0], c[1] - a[1]), u: Point = [(c[0] - a[0]) / d, (c[1] - a[1]) / d], n: Point = [-u[1], u[0]], yaw = -Math.atan2(u[1], u[0]), base = walk(-309.6, 210.6)
