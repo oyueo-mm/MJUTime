@@ -3,6 +3,7 @@ import type { Kit, Yard } from '../yards'
 import { Sheets } from '../library'
 import { masonry } from '../masonry'
 import { grove, row, type Tree } from './draw'
+import { balustrade } from './myeongjin'
 
 /** 명진당 앞 공원 명원과, 명진당을 두른 테라스 */
 /** 꺾인 점을 부드럽게 이은 가운데 줄 */
@@ -63,7 +64,7 @@ export const myeongwon: Partial<Yard> = {
     k.rocks([[98.4, -177.4], [99.4, -176.9]], .62, '#a3a39c')
     const low = k.y(...FLOOR_AT) + .15, black = '#4a5357', stone = '#bfc1bd'
     // 테라스: 바닥, 검은 난간, 벽돌담 위 흰 이빨 무늬
-    k.platform(TERRACE, low, 'stone', stone, 7)
+    k.platform(TERRACE, low, 'granite', stone, 7)
     const edge = (a: Point, c: Point) => { const d = Math.hypot(c[0] - a[0], c[1] - a[1]), t = -Math.atan2(c[1] - a[1], c[0] - a[0]), at = (m: number): Point => [a[0] + (c[0] - a[0]) * m / d, a[1] + (c[1] - a[1]) * m / d]; const [mx, mz] = at(d / 2)
       k.b.box(d, .13, .34, mx, low + .82, mz, black, t); k.b.box(d, .1, .38, mx, low + .05, mz, black, t)
       for (let m = .12; m < d; m += .5) { const p = at(m); k.b.box(.17, .7, .24, p[0], low + .42, p[1], black, t) } // 거리뷰: 0.5m마다 기둥, 높이 0.9m
@@ -73,7 +74,7 @@ export const myeongwon: Partial<Yard> = {
     // 길가 벽돌담: 붉은 벽돌 줄이 보이는 겉
     { const s = new Sheets(), skin = (a: Point, c: Point, o: number) => { const d = Math.hypot(c[0] - a[0], c[1] - a[1]), n: Point = [-(c[1] - a[1]) / d * o, (c[0] - a[0]) / d * o]; s.band([[a[0] + n[0], a[1] + n[1]], [c[0] + n[0], c[1] + n[1]]], low - 5, low - .02, 'redbrick') }
       skin(TERRACE[1], TERRACE[0], .135); skin(TERRACE[2], TERRACE[1], .115); k.out.push(...s.finish()) }
-    edge(TERRACE[0], TERRACE[1]); edge(TERRACE[1], TERRACE[2]); edge(TERRACE[11], TERRACE[0]); edge([159.9, -80.9], [165.6, -72]); rail([168.1, -73.5], [169.2, -74.2]); rail([169.2, -74.2], [171, -71.4]); rail([171, -71.4], [168.6, -67])
+    edge(TERRACE[0], TERRACE[1]); edge(TERRACE[1], TERRACE[2]); balustrade(k, TERRACE[11], TERRACE[0], low, 4.2, [12.2, 14.8]); edge([159.9, -80.9], [165.6, -72]); rail([168.1, -73.5], [169.2, -74.2]); rail([169.2, -74.2], [171, -71.4]); rail([171, -71.4], [168.6, -67])
     // 도서관으로 오르는 벽돌 계단과 회색 옆벽
     { const v: Point = [.535, .845], a: Point = [163.2, -78.7], run = 7.1, y0 = k.y(164, -80.6), n = Math.max(8, Math.round((low - y0) / .165)); for (let i = 0; i < n; i++) { const m = (i + .5) * run / n, top = y0 + (low - y0) * (i + 1) / n; k.box(a[0] + v[0] * m, a[1] + v[1] * m, 3, top - y0 + 1.5, run / n + .01, i % 2 ? '#8a5445' : '#96604f', .564, -1.5, true, y0) }
       const s: Point = [164.7, -79.6], e: Point = [168.7, -73.2]; k.lean(s, e, .35, y0 + .5, low + .9, '#565c60', undefined, { cap: '#7b8084', from: y0 - 1.6 }) }

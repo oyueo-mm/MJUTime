@@ -193,11 +193,11 @@ export class Painter {
 }
 
 type Paving = Exclude<Floor, 'grass' | 'asphalt' | 'lot'>
-const FLAT: Record<Paving, string> = { stone: '#c9c5b9', brick: '#c3a392', pink: '#c99e8c', paver: '#bd7f61', sand: '#cdb896', wood: '#8a6a50', check: '#d0ad81', clay: '#93694f', turf: '#a3a486', soil: '#7d6853', tan: '#ada08c', slab: '#c9bba7', shade: '#7e8653', ivy: '#6d9246', grey: '#a09c94', sage: '#858f86', granite: '#acaca7', redpave: '#ab8e81' }
+const FLAT: Record<Paving, string> = { stone: '#c9c5b9', brick: '#c3a392', pink: '#c99e8c', paver: '#bd7f61', sand: '#cdb896', wood: '#8a6a50', check: '#d0ad81', clay: '#93694f', turf: '#a3a486', soil: '#7d6853', tan: '#ada08c', slab: '#c9bba7', shade: '#7e8653', ivy: '#6d9246', grey: '#a09c94', sage: '#858f86', granite: '#acaca7', redpave: '#ab8e81', flag: '#dac9a3', timber: '#85756a', blush: '#c2ad9b' }
 /** 자연캠 보도의 벽돌: 인문보다 흙빛이다(2025년 거리뷰) */
 const EARTH = '#a08f80'
 /** 바닥마다 입히는 결 */
-export const LAID: Record<Floor, Grain> = { grass: 'grass', asphalt: 'asphalt', lot: 'asphalt', stone: 'square', grey: 'brick', sage: 'square', granite: 'square', redpave: 'brick', brick: 'brick', pink: 'brick', paver: 'paver', tan: 'brick', slab: 'slab', sand: 'loose', soil: 'loose', shade: 'litter', wood: 'wood', check: 'check', clay: 'clay', turf: 'turf', ivy: 'ivy' }
+export const LAID: Record<Floor, Grain> = { grass: 'grass', asphalt: 'asphalt', lot: 'asphalt', stone: 'square', grey: 'brick', sage: 'square', granite: 'square', redpave: 'brick', brick: 'brick', pink: 'brick', paver: 'paver', tan: 'brick', slab: 'slab', sand: 'loose', soil: 'loose', shade: 'litter', wood: 'wood', check: 'check', clay: 'clay', turf: 'turf', ivy: 'ivy', flag: 'clay', timber: 'wood', blush: 'brick' }
 const KIND: Record<string, Grain> = {
   '#cfcdc4': 'plain', '#cfcabd': 'square', '#9cad76': 'grass', '#90a85f': 'grass', '#7f9d64': 'litter', '#6f8852': 'litter', '#95b06f': 'grass', '#83a04f': 'grass', '#62764a': 'litter', '#6d7d4b': 'litter', '#7e8653': 'litter', '#6d9246': 'ivy', '#c9a79c': 'brick', '#bfac84': 'loose', '#a79f8b': 'loose',
   '#87827a': 'asphalt', '#96918a': 'asphalt', '#949390': 'asphalt', '#8f8b85': 'asphalt', '#8f9292': 'asphalt', '#838583': 'asphalt', '#7d7a70': 'asphalt', '#d8a92c': 'asphalt', '#eceae2': 'asphalt', '#e0b43a': 'asphalt',
