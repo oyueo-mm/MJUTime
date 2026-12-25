@@ -39,7 +39,7 @@ export const gate: Partial<Yard> = {
     { ring: [...up(1), [88, -211], [87.4, -207.4], [84, -204], [80, -201.6], [92, -190], [107, -199.6], [103.8, -205], [103, -214], ...back(up(4))], look: 'asphalt' },
     { ring: median, look: 'soil' },
     // 정문 산책로: 비탈 위 나무 사이로 굽은 돌길
-    ...WALK.slice(1).map((p, i) => ({ ring: path(WALK[i], p, 1.5), look: 'stone' as const })), { ring: [[56, -299.6], [62, -304], [68, -306], [71, -304], [68.6, -299], [62.6, -298]], look: 'tan' },
+    ...WALK.slice(1).map((p, i) => ({ ring: path(WALK[i], p, 1.5), look: 'stone' as const })), { ring: [[55.6, -299], [60, -303.2], [65, -307.4], [68, -307.6], [70.8, -306.2], [72.6, -303], [73.4, -299], [76.2, -286], [71, -285.6], [68.4, -291], [65.6, -296.4], [62.8, -298.4]], look: 'tan' },
   ],
   lines: [
     kerb(...WEST), kerb([68, -324], [60, -316.6], [52, -309], [48, -305.6], [40, -304.6]), kerb([40, -294.6], [50, -296], [56, -299], [60, -303], [65, -307.2], [68, -307.4], [70.6, -306], [72.2, -303], [73, -300], ...up(1), [88, -211], [87.4, -207.4], [84, -204], [80, -201.6]), kerb(...EAST), kerb([97, -299], [94, -298.8], [91, -297.6], [89.7, -295], ...up(4).slice(1), [103, -214], [103.8, -205], [107, -199.6]), kerb(...median, median[0]),
@@ -102,7 +102,7 @@ export const gate: Partial<Yard> = {
     for (const [x, z, reach] of [[69, -320, 1], [69, -322.2, 1], [80.4, -324, 1]]) { k.box(x, z, .36, 1.2, .36, '#26292b', .15, 0, true); k.box(x, z - .9, .5, .28, 3, '#e0b432', .1); const y = k.y(x, z); for (let i = 0; i < 5; i++) k.b.box(.56, .09, .05, x + reach * (.4 + i * .56), y + .9, z + (.4 + i * .56) * .1, i % 2 ? '#c8382e' : '#f0efea', -.1) }
     // 산책로로 오르는 돌계단과 옆 낮은 벽
     { const a: Point = [60, -298.2], y = k.y(...a), up = k.y(62, -292.6), n = Math.max(4, Math.round((up - y) / .17)), yaw = Math.atan2(-.34, -.94); k.tiers(a[0], a[1], 3.6, n, .4, (up - y) / n, yaw, '#b6ab98', .6, y); for (const s of [-2.1, 2.1]) { const o = (m: number): Point => [a[0] + .34 * m + .94 * s, a[1] + .94 * m - .34 * s]; k.lean(o(-.2), o(n * .4 + .2), .3, y + .35, up + .2, '#a9a091', undefined, { cap: '#c2baab' }) } }
-    k.rocks([[64.6, -297.6], [67.4, -293.4], [68.6, -288]], .6, '#8f897d'); for (const [x, z] of [[61.4, -286], [64.4, -270.6], [68.4, -252], [62.8, -237], [67.2, -222]]) k.globe(x, z)
+    k.fence([[64.4, -297.4], [66.6, -294.4], [69.2, -289], [70.6, -284.4]], .85, '#7a5c42', 1.1); for (const [x, z] of [[61.4, -286], [64.4, -270.6], [68.4, -252], [62.8, -237], [67.2, -222]]) k.globe(x, z)
     // 표지와 안내판
     const post = (x: number, z: number, h: number) => { const y = k.y(x, z); cyl(x, z, .04, h, y, '#a7adae'); return y }, disc = (x: number, z: number, h: number, r: number, yaw: number, rim: string, face: string, text = '', ink = '#22282b') => { const y = post(x, z, h + r), s = Math.sin(yaw), c = Math.cos(yaw); for (const [q, d, tone] of [[r, .03, rim], [r * .78, .045, face]] as const) k.b.add(new THREE.CylinderGeometry(q, q, .03, 24).rotateX(Math.PI / 2).rotateY(yaw).translate(x + s * d, y + h, z + c * d), tone); if (text) k.sign(text, x + s * .07, z + c * .07, h, r * .9, yaw, ink) }
     disc(65.1, -341.4, 2.6, .32, -2.97, '#c8332c', '#f2f1ec', '20'); disc(62.1, -318.9, 2.3, .3, 1.4, '#c8332c', '#c8332c'); { const y = k.y(62.1, -318.9); k.b.box(.36, .09, .03, 62.17, y + 2.3, -318.89, '#f2f1ec', 1.4) } k.box(65.1, -341.4, .62, .3, .04, '#f2f1ec', -2.97, 1.92)
