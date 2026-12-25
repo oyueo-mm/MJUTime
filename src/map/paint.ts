@@ -69,7 +69,7 @@ export class Painter {
   advance(renderer: THREE.WebGLRenderer, count: number) {
     const { job } = this; if (!job) return false
     const { sheet, at, left } = job, n = this.detail / TILE, part = at.size / n, { texture } = sheet.target; if (!sheet.ready) { renderer.initRenderTarget(sheet.target); sheet.ready = true }
-    const start = performance.now(); for (let k = 0; k < count && left.length && (!k || performance.now() - start < 6); k++) { // 한 번에 6ms쯤만. 오래 붙잡으면 다시 끌 때 끊긴다
+    const start = performance.now(); for (let k = 0; k < count && left.length && (!k || performance.now() - start < 14); k++) { // 한 번에 14ms쯤만. 오래 붙잡으면 다시 끌 때 끊긴다
       const [i, j] = left.pop()!, u = slot(i, n), v = slot(j, n); this.draw(this.close, { x: i * part, z: j * part, size: part }); this.piece.needsUpdate = true; sheet.held[u + v * n] = `${i},${j}`
       texture.generateMipmaps = !left.length; renderer.copyTextureToTexture(this.piece, texture, null, new THREE.Vector2(u * TILE, v * TILE))
     }

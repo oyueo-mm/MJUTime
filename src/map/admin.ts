@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { Builder } from './builder'
 import type { Point } from './campus'
 import { Sheets } from './library'
+import { paving } from './paint'
 import { plate } from './plate'
 import { PLAZA, slab } from './works'
 import type { Kit } from './yards'
@@ -12,7 +13,7 @@ export const adminLane = (y: (x: number, z: number) => number) => y(...PLAZA) - 
 const COLS: Point[] = [[-168.2, 285.4], [-172, 288.5], [-175.6, 291.6], [-179, 294.6], [-182.4, 297.7], [-185.6, 300.5], [-189.3, 303.4], [-193, 306], [-197, 307.5], [-200.9, 308], [-205, 308.5], [-209, 308.9], [-213, 309.2], [-216.6, 309.5], [-219.8, 309.7]]
 /** 바깥 윤곽. 0 북쪽, 1 모서리 민벽, 2 북동, 3 동쪽 민벽, 그 뒤로 남쪽, 마지막이 서쪽 */
 export const ADMIN: Point[] = [[-221.2, 286.6], [-202.9, 285.6], [-195.3, 279.2], [-181.8, 267.9], ...COLS]
-const WHITE = '#dddad7', PANEL = '#5f7d82', FRAME = '#4a5256', DARK = '#39474a', TEAL = '#00a896', STONE = '#8f8f8a', RAIL = '#2f3436'
+const WHITE = '#dddad7', PANEL = '#6c7e84', FRAME = '#4a5256', DARK = '#39474a', TEAL = '#00a896', STONE = '#8f8f8a', RAIL = '#2f3436'
 /** 1층과 2층 바닥, 옥상 테라스, 지붕, 테두리 (앞길에서 잰 높이) */
 const H = { beam: 3.4, second: 4.35, third: 7.6, terrace: 14.9, roof: 18.55, top: 19.15 }
 const DEEP = 2.4, BACK = 3.8
@@ -32,7 +33,7 @@ export const adminHeights = H
 /** 건물 몸통에 붙는 것: 기둥, 보, 안으로 물러난 1·2층, 옥상 테라스 틀, 간판 */
 export function adminFront(b: Builder, L: number) {
   const signs: THREE.Object3D[] = [], n = COLS.length, seg = (line: Point[], i: number, thick: number, y0: number, y1: number, tone: string, f0 = 0, f1 = 1) => { const a = mix(line[i], line[i + 1], f0), c = mix(line[i], line[i + 1], f1); b.add(slab(a, c, thick, [L + y0, L + y0], [L + y1, L + y1]), tone) }
-  b.volume(band(COLS, recess), L - .6, L + .15, '#91806f'); for (let i = 0; i < n - 1; i++) seg(out(COLS, .06), i, .22, -.4, .16, '#b8b4aa')
+  b.volume(band(COLS, recess), L - .6, L + .15, '#91806f'); { const map = new THREE.CanvasTexture(paving('brick')); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12; const g = new THREE.ShapeGeometry(new THREE.Shape(band(COLS, recess).map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, L + .156, 0), p = g.getAttribute('position'), uv = g.getAttribute('uv'); for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 2.7, p.getZ(i) / 2.7); const floor = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, color: '#b3a79b', roughness: .95 })); floor.receiveShadow = true; signs.push(floor) } for (let i = 0; i < n - 1; i++) seg(out(COLS, .06), i, .22, -.4, .16, '#b8b4aa')
   b.volume(band(out(COLS, -.3), recess), L + H.second - .3, L + H.second, '#d5d4cf'); b.volume(band(out(COLS, -.1), recess), L + H.third - .25, L + H.third - .02, '#59656b')
   const beam = out(COLS, -.32), soffit = out(COLS, -1.4), inner = out(COLS, -DEEP + .08), glass = out(COLS, -DEEP + .13), bar = out(COLS, -DEEP + .2)
   for (let i = 0; i < n - 1; i++) {
