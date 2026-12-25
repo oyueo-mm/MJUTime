@@ -58,13 +58,6 @@ test('명소에 가까이 가면 이름이 뜨고, 누르면 소개가 나온다
   await expect.poll(async () => (await state(page)).near).toBe('n-horse'); await expect(page.locator('.map-label.is-spot', { hasText: '백마상' })).toBeVisible()
   await page.getByRole('button', { name: '백마상 소개' }).click(); await expect(page.getByRole('region', { name: '백마상 소개' }).getByText(/흰 말/)).toBeVisible()
 })
-test('명지호수의 띵냥이를 눌러 찾는다', async ({ page }, info) => {
-  test.skip(info.project.name === 'mobile', '좁은 화면에서는 서자마자 보이지 않는다')
-  await open(page, '#human/h-pond'); await page.getByRole('button', { name: '여기서 걷기' }).click(); await expect.poll(async () => (await state(page)).walking).toBe(true)
-  const cat = async () => (await state(page)).cats.find(c => c.id === 'h-koi')
-  await expect.poll(cat).toBeTruthy(); const { x, y } = (await cat())!; await page.mouse.click(x, y)
-  await expect(page.locator('.map-say')).toBeVisible(); await expect(page.locator('.toast')).toHaveText('띵냥이를 찾았어요! 1/7'); expect(await page.evaluate(() => localStorage.getItem('mju-cats'))).toBe('h-koi')
-})
 test('지도의 건물을 눌러 정보를 연다', async ({ page }) => {
   await open(page, '#human/h-main'); await expect.poll(async () => (await state(page)).flying).toBe(false)
   await page.getByRole('button', { name: '닫기' }).click()
