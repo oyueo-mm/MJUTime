@@ -28,7 +28,7 @@ export const places: Partial<Yard> = {
     ...row([180, -34], [196, -12], 5, 3, .9), ...row([176.6, -40], [184, -28], 3, 7, 1),
       [66.4, 41.4, 5, 1.05], [71.6, 38.4, 3, .8], [75, 44, 3, .9], [68.8, 47.6, 6, .8], [20.4, 57, 5, .8], [64, 88.6, 5, .5], [62.2, 88, 4, 1.15], [65.8, 87.4, 4, 1.1], [64.6, 90.6, 4, 1.15], [62.4, 90.4, 4, 1.05], [66.4, 89.6, 4, 1.05], [64, 86.6, 4, 1.05], [60.6, 89.2, 4, .85], [67.6, 88.4, 4, .85], [72, 90, 3, 1.35], [59.4, 84.6, 1, .7], [59, 72.6, 4, 1], [62, 72, 4, .9], [57, 80.4, 4, .9], [9, 62, 3, 1.1], [14, 66, 3, 1.15], [17, 71, 0, 1], [7, 72, 3, 1.1], [12, 78, 3, 1.05], [18, 82, 3, .95], [6, 84, 0, 1.1], [10, 92, 3, 1], [50, 62, 0, .5], [56, 64.4, 4, 1.1], [133.4, -13.6, 0, .9], [137, -9.6, 0, .85],
   ],
-  hedges: [{ line: [[132, -12.6], [138.6, -7]], size: .8, gap: 1.6 }, { line: [[166.6, -37], [178, -16]], size: .6 }, { line: [[173.6, -38.6], [184, -20]], size: .6 }],
+  hedges: [{ line: [[132, -12.6], [138.6, -7]], size: .8, gap: 1.6 }, { line: [[167.2, -31.6], [174.4, -19.6]], size: .6 }, { line: [[172.6, -34.4], [179.6, -22.6]], size: .6 }],
   build: k => {
     // 체육관 옆 흰 경사로 둘: 땅에서 오르내려 2층 문에서 만난다
     { const g = k.y(240, -50), tone = '#d9d3bf', side = '#e4dfcd', run = (line: Point[], h0: number, h1: number) => { const all = line.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - line[i][0], p[1] - line[i][1]), 0); let gone = 0; for (let i = 1; i < line.length; i++) { const d = Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]); k.bridge(line[i - 1], line[i], 2.5, g + h0 + (h1 - h0) * gone / all, g + h0 + (h1 - h0) * (gone + d) / all, tone, side); gone += d } }
@@ -45,7 +45,10 @@ export const places: Partial<Yard> = {
       for (const o of [-1.7, 1.7]) { const x = c[0] - v[0] * 1.2 - v[1] * o, z = c[1] - v[1] * 1.2 + v[0] * o; k.b.add(new THREE.CylinderGeometry(.24, .17, .42, 10).translate(x, top + .23, z), '#b5683f'); k.b.add(new THREE.ConeGeometry(.24, .75, 8).translate(x, top + .8, z), '#4d6b37') } }
      k.wall([[70.6, 29.4], [83, 22.6]], .8, '#d9d2c2', { cap: '#e3ddcf' }); k.box(20.4, 55.4, 4, .8, .5, '#d9d0bd', .588)
     // 차세대과학관으로 건너는 길
-    const s0 = k.y(169, -34.6); k.bridge([169.6, -33.4], [184.4, -8.6], 4.4, s0 + .02, s0 + .6, '#c8c4b8')
+    const s0 = k.y(169, -34.6); k.bridge([169.6, -33.4], [185.4, -6.9], 4.6, s0 + .02, s0 + .6, '#c8c4b8')
+    // 다리 끝 유리 문간과 처마
+    { const yaw = -Math.atan2(26.5, 15.8), y = s0 + .6, at = (m: number, o: number): Point => [185.8 + .512 * m - .859 * o, -6.2 + .859 * m + .512 * o]; const put = (m: number, o: number, w: number, h: number, d: number, up: number, tone: string) => { const [x, z] = at(m, o); k.b.box(w, h, d, x, y + up + h / 2, z, tone, yaw) }
+      put(-1.2, 0, 3.4, .14, 5.2, 2.75, '#d8cfa8'); for (const o of [-2.4, 2.4]) { put(-1.1, o, 3, 2.7, .05, .05, '#9fb9b8'); for (const m of [-2.6, -1.1, .3]) put(m, o, .1, 2.75, .12, 0, '#d5dadb') } put(.35, 0, .1, 2.7, 4.6, 0, '#3a464b'); for (const o of [-1.6, -.5, .5, 1.6]) put(.28, o, .08, 2.7, .08, 0, '#cfd6d7') }
     k.bollards([[123, -4.6], [128.8, -8.2]], 1.7, '#e0b43a'); for (const [x, z] of [[133, -11.4], [135.6, -9.6]]) k.box(x, z, 1.2, 2.2, .25, '#2b6ba8', .515, 0, true)
   },
 }

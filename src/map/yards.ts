@@ -50,6 +50,8 @@ export interface Yard {
   lines?: { p: Point[]; w: number; tone?: string }[]
   build: (kit: Kit) => void
 }
+/** 울타리 가로대. 기둥에 박혀 안 보이는 양 끝면은 뺀다 */
+const bar = (long: number) => { const g = new THREE.BoxGeometry(long, .045, .045); g.setIndex([...g.index!.array].slice(12)); return g }
 /** 광장과 길가에 놓는 것들. 자리와 크기는 거리뷰를 보고 어림. */
 export class Kit {
   readonly b = new Builder(); readonly out: THREE.Object3D[] = []; readonly blocks: Block[] = []; readonly lids: number[][] = []; readonly plants: Plant[] = []
@@ -91,7 +93,7 @@ export class Kit {
   }
   /** 세로 살 울타리 */
   fence(line: Point[], h: number, color: string, gap = 1.8) {
-    for (let i = 1; i < line.length; i++) { const [a, c] = [line[i - 1], line[i]], d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(d / gap)), yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]); for (let k = 0; k < n; k++) { const p = (f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f], s = p(k / n), e = p((k + 1) / n), ys = this.y(...s), ye = this.y(...e), len = Math.hypot(d / n, ye - ys), pitch = Math.atan2(ye - ys, d / n); this.b.box(.08, h, .08, s[0], ys + h / 2, s[1], color); for (const u of [.25, .5, .75, .98]) this.b.add(new THREE.BoxGeometry(len, .045, .045).rotateZ(pitch).rotateY(yaw).translate((s[0] + e[0]) / 2, (ys + ye) / 2 + h * u, (s[1] + e[1]) / 2), color); this.solid((s[0] + e[0]) / 2, (s[1] + e[1]) / 2, d / n, .12, yaw, (ys + ye) / 2 + h, Math.min(ys, ye) - .3) } }
+    for (let i = 1; i < line.length; i++) { const [a, c] = [line[i - 1], line[i]], d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(d / gap)), yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]); for (let k = 0; k < n; k++) { const p = (f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f], s = p(k / n), e = p((k + 1) / n), ys = this.y(...s), ye = this.y(...e), len = Math.hypot(d / n, ye - ys), pitch = Math.atan2(ye - ys, d / n); this.b.box(.08, h, .08, s[0], ys + h / 2, s[1], color); for (const u of [.25, .5, .75, .98]) this.b.add(bar(len).rotateZ(pitch).rotateY(yaw).translate((s[0] + e[0]) / 2, (ys + ye) / 2 + h * u, (s[1] + e[1]) / 2), color); this.solid((s[0] + e[0]) / 2, (s[1] + e[1]) / 2, d / n, .12, yaw, (ys + ye) / 2 + h, Math.min(ys, ye) - .3) } }
   }
   /** 디딤 단. 앞(yaw 방향)에서 뒤로 오른다. 걸어 오르는 단은 한 단씩 막힌 덩어리로 둔다 */
   tiers(x: number, z: number, w: number, n: number, run: number, rise: number, yaw: number, color: string, back = 0, base = this.y(x, z)) {
