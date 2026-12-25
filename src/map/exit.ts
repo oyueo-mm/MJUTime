@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { fresh } from './pictures'
 import type { Builder } from './builder'
 import type { Deck, Solid } from './buildings'
 import type { Point } from './campus'
@@ -16,6 +17,7 @@ export const EXIT_TREES: [number, number, 0 | 8, number][] = [[-279.9, 303.4, 8,
 
 type Bars = (line: [number, number, number][], up?: number, tone?: string) => void
 let looks: { floor: THREE.Material; stone: THREE.Material } | null = null
+fresh(() => { looks = null })
 const cloth = (canvas: HTMLCanvasElement) => { const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12; return new THREE.MeshStandardMaterial({ map, roughness: .92 }) }
 
 /** 크림색 쪼갠 블록 벽: 가로 40cm, 세로 19cm. 2025년 거리뷰 */

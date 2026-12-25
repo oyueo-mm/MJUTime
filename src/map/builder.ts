@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Point } from './campus'
 import { glassy, smoke } from './glass'
 import { grained } from './grain'
@@ -29,19 +28,36 @@ float rn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(r
   }
   m.customProgramCacheKey = () => 'rock'; return m
 }
+/** 한 변이 1인 상자: 꼭짓점 36개의 자리와 바깥쪽 */
+const CUBE = /* @__PURE__ */ (() => { const g = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(); return { at: g.getAttribute('position').array, out: g.getAttribute('normal').array } })()
+interface Part { at: Float32Array; out: Float32Array; tint: THREE.Color }
 /** 색을 꼭짓점에 담아 건물마다 한두 번만 그리는 조립기. */
 export class Builder {
-  private readonly parts: Record<'solid' | 'glass' | 'rock', THREE.BufferGeometry[]> = { solid: [], glass: [], rock: [] }
+  private readonly parts: Record<'solid' | 'glass' | 'rock', Part[]> = { solid: [], glass: [], rock: [] }
+  private readonly tints = new Map<string, { kind: 'solid' | 'glass' | 'rock'; tint: THREE.Color }>()
   /** 색 앞에 rock을 붙이면 돌결을 입고('rock#8d918d'), glass를 붙이면 무슨 색이든 유리가 된다('glass#4a5f64') */
-  add(geometry: THREE.BufferGeometry, paint: string) {
-    const stone = paint.startsWith('rock'), clear = paint.startsWith('glass'), color = stone ? paint.slice(4) : clear ? paint.slice(5) : paint
-    const flat = geometry.index ? geometry.toNonIndexed() : geometry; if (flat !== geometry) geometry.dispose()
-    flat.deleteAttribute('uv')
-    const count = flat.getAttribute('position').count, pane = clear || GLASS.has(color), { r, g, b } = pane ? smoke(color) : new THREE.Color(color), values = new Float32Array(count * 3)
-    for (let i = 0; i < count; i++) { values[i * 3] = r; values[i * 3 + 1] = g; values[i * 3 + 2] = b }
-    flat.setAttribute('color', new THREE.BufferAttribute(values, 3)); this.parts[stone ? 'rock' : pane ? 'glass' : 'solid'].push(flat)
+  private put(at: Float32Array, out: Float32Array, paint: string) {
+    let look = this.tints.get(paint)
+    if (!look) { const stone = paint.startsWith('rock'), clear = paint.startsWith('glass'), color = stone ? paint.slice(4) : clear ? paint.slice(5) : paint, pane = clear || GLASS.has(color); this.tints.set(paint, look = { kind: stone ? 'rock' : pane ? 'glass' : 'solid', tint: pane ? smoke(color) : new THREE.Color(color) }) }
+    this.parts[look.kind].push({ at, out, tint: look.tint })
   }
-  box(w: number, h: number, d: number, x: number, y: number, z: number, color: string, angle = 0) { this.add(new THREE.BoxGeometry(w, h, d).rotateY(angle).translate(x, y, z), color) }
+  add(geometry: THREE.BufferGeometry, paint: string) {
+    if (!geometry.getAttribute('normal')) geometry.computeVertexNormals()
+    const at = geometry.getAttribute('position').array as Float32Array, out = geometry.getAttribute('normal').array as Float32Array, index = geometry.index?.array; if (!index) { this.put(at, out, paint); return }
+    const at2 = new Float32Array(index.length * 3), out2 = new Float32Array(index.length * 3)
+    for (let i = 0, k = 0; i < index.length; i++) { const from = index[i] * 3; for (let c = 0; c < 3; c++, k++) { at2[k] = at[from + c]; out2[k] = out[from + c] } }
+    this.put(at2, out2, paint)
+  }
+  /** 가장 많이 쓰는 모양이라 BoxGeometry를 거치지 않고 바로 적는다. 꼭짓점 차례는 같다. hide는 안 그릴 면: 24면 앞(+z), 30이면 뒤(-z) */
+  box(w: number, h: number, d: number, x: number, y: number, z: number, color: string, angle = 0, hide: 24 | 30 | 36 = 36) {
+    const size = hide < 36 ? 90 : 108, at = new Float32Array(size), out = new Float32Array(size), c = Math.cos(angle), s = Math.sin(angle)
+    for (let i = 0; i < size; i += 3) {
+      const k = i < hide * 3 ? i : i + 18, px = CUBE.at[k] * w, pz = CUBE.at[k + 2] * d, nx = CUBE.out[k], nz = CUBE.out[k + 2]
+      at[i] = c * px + s * pz + x; at[i + 1] = CUBE.at[k + 1] * h + y; at[i + 2] = c * pz - s * px + z
+      out[i] = c * nx + s * nz; out[i + 1] = CUBE.out[k + 1]; out[i + 2] = c * nz - s * nx
+    }
+    this.put(at, out, color)
+  }
   volume(shape: Point[] | THREE.Shape, bottom: number, top: number, color: string) {
     if (Array.isArray(shape) && shape.length < 3) return
     this.add(new THREE.ExtrudeGeometry(Array.isArray(shape) ? toShape(shape) : shape, { depth: top - bottom, bevelEnabled: false, curveSegments: 5 }).rotateX(-Math.PI / 2).translate(0, bottom, 0), color)
@@ -55,7 +71,10 @@ export class Builder {
   /** floor를 주면 땅에 묻혀 보일 일이 없는 밑면을 버린다 */
   finish(floor?: (x: number, z: number) => number) {
     const meshes = (['solid', 'glass', 'rock'] as const).filter(kind => this.parts[kind].length).map(kind => {
-      const merged = mergeGeometries(this.parts[kind]); if (floor) unbury(merged, floor); this.parts[kind].forEach(part => part.dispose())
+      const list = this.parts[kind], size = list.reduce((sum, part) => sum + part.at.length, 0), at = new Float32Array(size), out = new Float32Array(size), tone = new Float32Array(size); let k = 0
+      for (const part of list) { at.set(part.at, k); out.set(part.out, k); const { r, g, b } = part.tint; for (const end = k + part.at.length; k < end; k += 3) { tone[k] = r; tone[k + 1] = g; tone[k + 2] = b } }
+      const merged = new THREE.BufferGeometry(); for (const [name, array] of [['position', at], ['normal', out], ['color', tone]] as const) merged.setAttribute(name, new THREE.BufferAttribute(array, 3))
+      if (floor) unbury(merged, floor)
       const mesh = new THREE.Mesh(merged, kind === 'rock' ? rock() : kind === 'glass' ? glassy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .4, emissive: glow, emissiveIntensity: 0 }), lamp) : grained(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 })))
       mesh.userData.glass = kind === 'glass'; return mesh
     })
@@ -63,8 +82,8 @@ export class Builder {
   }
 }
 function unbury(g: THREE.BufferGeometry, floor: (x: number, z: number) => number) {
-  const p = g.getAttribute('position').array, n = g.getAttribute('normal').array, keep: number[] = []
-  for (let i = 0; i < p.length; i += 9) if (n[i + 1] > -.99 || ![0, 3, 6].every(k => p[i + k + 1] < floor(p[i + k], p[i + k + 2]) - .03)) keep.push(i)
+  const p = g.getAttribute('position').array, n = g.getAttribute('normal').array, keep: number[] = [], sunk = (i: number) => p[i + 1] < floor(p[i], p[i + 2]) - .03
+  for (let i = 0; i < p.length; i += 9) if (n[i + 1] > -.99 || !(sunk(i) && sunk(i + 3) && sunk(i + 6))) keep.push(i)
   if (keep.length * 9 === p.length) return
-  for (const name of Object.keys(g.attributes)) { const from = g.getAttribute(name).array as Float32Array, to = new Float32Array(keep.length * 9); keep.forEach((i, k) => to.set(from.subarray(i, i + 9), k * 9)); g.setAttribute(name, new THREE.BufferAttribute(to, 3)) }
+  for (const name of Object.keys(g.attributes)) { const from = g.getAttribute(name).array as Float32Array, to = new Float32Array(keep.length * 9); for (let k = 0; k < keep.length; k++) for (let c = 0; c < 9; c++) to[k * 9 + c] = from[keep[k] + c]; g.setAttribute(name, new THREE.BufferAttribute(to, 3)) }
 }

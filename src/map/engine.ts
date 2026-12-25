@@ -5,6 +5,7 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
 import { byId, campuses, placesOf, spotsOf, type CampusId, type Place, type Point } from './campus'
 import { FAR, Rig, type View } from './controls'
 import { area, edgeDistance, heart, inRing, loadMap, type MapData } from './geo'
+import { brew } from './grain'
 import type { Path } from './route'
 import { nearness, SITES } from './spots'
 import { MOODS, Sky, type Time } from './sky'
@@ -21,6 +22,8 @@ type Pose = View & { lift: number }
 /** 이름표를 다는 것: 건물이거나 건물이 아닌 명소. own은 그 건물, 또는 명소가 올라앉은 건물 */
 interface Tag { place: Place; at: [number, number, number]; model?: Model; own?: Model; /** 그곳 바닥의 가장 낮은 곳과 높은 곳 */ low: number; high: number }
 const SWAY = 24, TOUR = 7.5, WALK = 4.6, RUN = 11, FLY = 30, DASH = 62, UP = 26, RAD = Math.PI / 180
+/** 화면이 숨 쉴 틈. setTimeout은 겹치면 4ms씩 늦어져 쓰지 않는다 */
+const breath = () => new Promise<void>(done => { const { port1, port2 } = new MessageChannel(); port1.onmessage = () => { port1.close(); done() }; port2.postMessage(0) }), STALE = new Error('stale')
 const turn = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -101,11 +104,13 @@ export class Engine {
   }
 
   async load(campus: CampusId) {
-    const ticket = ++this.ticket, data = await loadMap(campus)
+    const ticket = ++this.ticket; brew(this.light); const data = await loadMap(campus)
     if (ticket !== this.ticket) return false
-    this.clear(); this.campus = campus; this.data = data
-    const world = this.world = buildWorld(campus, data, this.light, reduced())
-    this.scene.add(world.scene)
+    this.clear(); this.data = data
+    const pause = async () => { await breath(); if (ticket !== this.ticket) throw STALE }
+    let world: World | null = null
+    try { world = await buildWorld(campus, data, this.light, pause, reduced()); await this.compile(world, pause) } catch (error) { if (world) { this.scene.remove(world.scene); world.dispose() } if (error === STALE) return false; throw error }
+    this.world = world; this.campus = campus // 다 지은 뒤에야 바뀐 캠퍼스다
     const [x0, z0, x1, z1] = data.box, x = (x0 + x1) / 2, z = (z0 + z1) / 2, y = world.ground.at(x, z)
     this.sun.target.position.set(x, y, z); this.patch = { x: 1e9, z: 0, size: 0, walking: false }; world.setSeason(this.season)
     this.rig.setSite({ box: data.box, at: world.floor, roof: world.roof })
@@ -119,6 +124,11 @@ export class Engine {
       label.addEventListener('click', () => this.events.onSelect(id)); this.layer.append(label); this.labels.set(id, label)
     }
     this.setTime(this.time); this.home(true); setTimeout(() => { if (this.world === world) world.settle(this.renderer) }, 1500); return true
+  }
+  /** 재질을 미리, 한꺼번에 옮긴다. 첫 화면을 그리며 하나씩 옮기면 그동안 굳는다 */
+  private async compile(world: World, pause: () => Promise<void>) {
+    this.scene.add(world.scene); this.setTime(this.time); this.renderer.compile(this.scene, this.camera)
+    for (const start = performance.now(); performance.now() - start < 20_000 && !this.renderer.info.programs!.every(program => (program as unknown as { isReady(): boolean }).isReady());) { await new Promise(done => setTimeout(done, 16)); await pause() }
   }
   private clear() {
     this.labels.forEach(label => label.remove()); this.labels.clear(); this.tags.clear(); this.trace(null); this.selected = null; this.marks = null; this.showRoute(null); this.setDoor(null)

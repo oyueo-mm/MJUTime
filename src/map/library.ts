@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { fresh, kept } from './pictures'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Builder, toShape } from './builder'
 import type { Deck, Solid } from './buildings'
@@ -9,6 +10,7 @@ import { glassy } from './glass'
 import { plate } from './plate'
 import { adminLane } from './admin'
 import { crackle } from './paint'
+import { stones } from './stones'
 import { lamp } from './skin'
 import { slab } from './works'
 import type { Kit } from './yards'
@@ -20,7 +22,7 @@ export const terrace = (y: (x: number, z: number) => number) => y(...TERRACE) + 
 export type Look = 'cedar' | 'milk' | 'front' | 'granite' | 'pale' | 'channel' | 'curtain' | 'slats' | 'louvre' | 'rubble' | 'cobble' | 'ashlar' | 'field' | 'brick' | 'block' | 'mud' | 'redbrick' | 'split' | 'tile' | 'panel' | 'speck' | 'cement' | 'chisel' | 'diamond' | 'rose' | 'peach' | 'ivory' | 'brownbrick'
 /** 벽지 한 장이 덮는 너비와 높이(m) */
 const SIZE: Record<Look, [number, number]> = { front: [9.6, 5.9], granite: [6, 3], pale: [6, 3], channel: [2.4, 4.4], curtain: [2.6, 3.6], slats: [1.6, 3], louvre: [2, .9], chisel: [2.1, 2.1], diamond: [2.6, 2.6], rose: [3.2, 2.4], peach: [3.2, 2.4], ivory: [3.2, 2.4], brownbrick: [1.6, 1.12], rubble: [2.4, 2.4], cobble: [1.9, 1.9], ashlar: [3, 3], field: [5, 5], cedar: [1.6, 3], milk: [2.4, 5], brick: [1.2, 1.2], block: [1.4, 1.2], mud: [3, 1.5], redbrick: [1.6, 1.12], split: [1.8, 1.6], tile: [2.4, 2.4], panel: [2.8, 2.4], speck: [2.4, 1.6], cement: [2.4, 4] }
-const papers = new Map<Look, THREE.MeshStandardMaterial>()
+const papers = kept<Look, THREE.MeshStandardMaterial>()
 function paper(look: Look) {
   const known = papers.get(look); if (known) return known
   const c = document.createElement('canvas'), n = c.width = c.height = 256, p = c.getContext('2d')!; let seed = 11; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }, box = (x: number, y: number, w: number, h: number, tone: string) => { p.fillStyle = tone; p.fillRect(x, y, w, h) }
@@ -43,9 +45,7 @@ function paper(look: Look) {
   else if (look === 'louvre') for (let i = 0; i < 6; i++) { const h = n / 6; box(0, i * h, n, h, '#aea798'); box(0, i * h, n, h * .28, '#cdc6b8'); box(0, i * h + h * .74, n, h * .26, '#6a6357') }
   else if (look === 'field') { // 이끼 낀 검은 막돌
     c.width = c.height = 512; const N = 512, K = 17, spots = Array.from({ length: K * K }, (_, i) => [(i % K + .1 + r() * .8) * N / K, (Math.floor(i / K) + .1 + r() * .8) * N / K, r(), r()]), shot = p.createImageData(N, N)
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let a = 1e9, e = 1e9, near = spots[0]; const I = Math.floor(x / N * K), J = Math.floor(y / N * K)
-      for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const q = spots[(J + dj + K) % K * K + (I + di + K) % K], dx = x - q[0] - Math.floor((I + di) / K) * N, dy = (y - q[1] - Math.floor((J + dj) / K) * N) * 1.25, d = Math.hypot(dx, dy); if (d < a) { e = a; a = d; near = q } else if (d < e) e = d }
-      const gap = e - a, v = gap < 2.6 ? 62 : (96 + near[2] * 52) * (gap < 8 ? .8 : 1) * (.93 + r() * .14), moss = near[3] > .8 ? .95 : 1, i = (y * N + x) * 4; shot.data[i] = v * 1.02 * moss; shot.data[i + 1] = v; shot.data[i + 2] = v * .95 * moss; shot.data[i + 3] = 255 }
+    stones(N, K, spots, (k, a, e, own) => { const gap = e - a, near = spots[own], v = gap < 2.6 ? 62 : (96 + near[2] * 52) * (gap < 8 ? .8 : 1) * (.93 + r() * .14), moss = near[3] > .8 ? .95 : 1, i = k * 4; shot.data[i] = v * 1.02 * moss; shot.data[i + 1] = v; shot.data[i + 2] = v * .95 * moss; shot.data[i + 3] = 255 }, () => [1, 1.25])
     p.putImageData(shot, 0, 0) }
   else if (look === 'redbrick') { box(0, 0, n, n, '#8f8378'); for (let j = 0; j < 16; j++) for (let i = -1; i < 8; i++) box(i * 32 + (j % 2) * 16 + 1, j * 16 + 1.5, 30, 13, `hsl(${11 + r() * 9} ${22 + r() * 15}% ${33 + r() * 13}%)`) } // 붉은 벽돌담
   else if (look === 'brownbrick') { box(0, 0, n, n, '#9a8f80'); for (let j = 0; j < 16; j++) for (let i = -1; i < 8; i++) box(i * 32 + (j % 2) * 16 + 1, j * 16 + 1.5, 30, 13, `hsl(${17 + r() * 10} ${20 + r() * 14}% ${34 + r() * 15}%)`) } // 밤색 벽돌
@@ -66,9 +66,7 @@ function paper(look: Look) {
     p.drawImage(crackle(['#a39c89', '#8f8876', '#b0a894', '#99917d'], '#6d5a3e', 9, 5), 0, n * .62, n, n * .38) }
   else if (look === 'cobble') { // 둥글둥글한 막돌, 돌마다 위가 밝고 아래가 그늘진다
     c.width = c.height = 512; const N = 512, K = 6, spots = Array.from({ length: K * K }, (_, i) => [(i % K + (Math.floor(i / K) % 2 ? .5 : 0) + .16 + r() * .68) * N / K, (Math.floor(i / K) + .16 + r() * .68) * N / K, r(), r()]), shot = p.createImageData(N, N)
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let a = 1e9, e = 1e9, near = spots[0], up = 0; const I = Math.floor(x / N * K), J = Math.floor(y / N * K)
-      for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const q = spots[(J + dj + K) % K * K + (I + di + K) % K], dx = (x - q[0] - Math.floor((I + di) / K) * N) * (.84 + q[2] * .3), dy = (y - q[1] - Math.floor((J + dj) / K) * N) * (1.24 - q[2] * .3), d = Math.hypot(dx, dy); if (d < a) { e = a; a = d; near = q; up = dy } else if (d < e) e = d }
-      const gap = e - a, round = Math.min(1, gap / 22), v = gap < 4 ? 74 + gap * 5 : (118 + near[2] * 30) * (.72 + .28 * Math.sqrt(round)) * (1 - up / N * .9) * (.94 + r() * .12), i = (y * N + x) * 4; shot.data[i] = v * (1.06 + near[3] * .05); shot.data[i + 1] = v * .985; shot.data[i + 2] = v * (.8 + near[3] * .1); shot.data[i + 3] = 255 }
+    stones(N, K, spots, (k, a, e, own, up) => { const gap = e - a, near = spots[own], round = Math.min(1, gap / 22), v = gap < 4 ? 74 + gap * 5 : (118 + near[2] * 30) * (.72 + .28 * Math.sqrt(round)) * (1 - up / N * .9) * (.94 + r() * .12), i = k * 4; shot.data[i] = v * (1.06 + near[3] * .05); shot.data[i + 1] = v * .985; shot.data[i + 2] = v * (.8 + near[3] * .1); shot.data[i + 3] = 255 }, q => [.84 + q[2] * .3, 1.24 - q[2] * .3])
     p.putImageData(shot, 0, 0) }
   else if (look === 'chisel') { // 거칠게 쪼갠 옅은 누런 돌: 크기가 제각각인 네모, 어두운 가는 줄눈
     c.width = c.height = 512; box(0, 0, 512, 512, '#7f7766'); const cut = (x: number, y: number, w: number, h: number) => { if (w > h * 1.15 ? w > 62 + r() * 70 : h > 44 + r() * 52) { const f = .3 + r() * .4; if (w > h * 1.15) { cut(x, y, w * f, h); cut(x + w * f, y, w - w * f, h) } else { cut(x, y, w, h * f); cut(x, y + h * f, w, h - h * f) } return } const j = () => 1.5 + r() * 4; p.fillStyle = `hsl(${38 + r() * 8} ${15 + r() * 9}% ${63 + r() * 13}%)`; p.beginPath(); p.moveTo(x + j(), y + j()); p.lineTo(x + w - j(), y + j()); p.lineTo(x + w - j(), y + h - j()); p.lineTo(x + j(), y + h - j()); p.fill(); for (let i = 0; i < 9; i++) box(x + 6 + r() * Math.max(1, w - 24), y + 6 + r() * Math.max(1, h - 14), 5 + r() * 12, 2 + r() * 4, r() > .5 ? 'rgba(255,250,232,.16)' : 'rgba(70,58,36,.14)') }; cut(0, 0, 512, 512) }
@@ -186,6 +184,7 @@ export function buildLibrary(_: Point[], ground: Ground) {
 
 /** 도서관 세움 간판 얼굴: 남색 바탕, 가는 흰 세로줄, 세로로 누운 글자 */
 let face: THREE.MeshStandardMaterial | undefined
+fresh(() => { face = undefined })
 function pylon() {
   if (face) return face
   const c = document.createElement('canvas'), p = c.getContext('2d')!; c.width = 296; c.height = 1024; p.fillStyle = '#1f2450'; p.fillRect(0, 0, 296, 1024); p.fillStyle = '#c9cfe4'; for (const x of [14, 26, 38, 160, 172, 270, 282]) p.fillRect(x, 0, 2.5, 1024)

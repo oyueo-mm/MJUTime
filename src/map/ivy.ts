@@ -1,9 +1,10 @@
 import * as THREE from 'three'
+import { kept } from './pictures'
 import type { Point } from './campus'
 import type { Kit } from './yards'
 
 const TONES = ['#33502a', '#3f6030', '#4c7037', '#5b7f3f', '#2b4524', '#6c8f49']
-const looks = new Map<string, THREE.MeshStandardMaterial>()
+const looks = kept<string, THREE.MeshStandardMaterial>()
 /** 덩굴 잎 그림. sheet는 빈틈없이, drape는 아래로 갈수록 성기게 늘어진다 */
 function leaves(name: 'sheet' | 'drape') {
   const have = looks.get(name); if (have) return have

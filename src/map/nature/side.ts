@@ -7,7 +7,7 @@ export function side(a: Point, c: Point, inside: Point, y0 = 0) {
   const long = Math.hypot(c[0] - a[0], c[1] - a[1]), u: Point = [(c[0] - a[0]) / long, (c[1] - a[1]) / long], s = (inside[0] - a[0]) * -u[1] + (inside[1] - a[1]) * u[0] > 0 ? 1 : -1, n: Point = [-u[1] * s, u[0] * s], yaw = -Math.atan2(u[1], u[0])
   const at = (m: number, k = 0): Point => [a[0] + u[0] * m + n[0] * k, a[1] + u[1] * m + n[1] * k]
   /** 벽에 붙은 상자. 벽 속에 묻히는 뒷면은 그리지 않는다 */
-  const slab = (b: Builder, m0: number, m1: number, h0: number, h1: number, k0: number, k1: number, tone: string) => { const [x, z] = at((m0 + m1) / 2, (k0 + k1) / 2), g = new THREE.BoxGeometry(m1 - m0, h1 - h0, Math.abs(k1 - k0)), index = Array.from(g.index!.array), cut = s > 0 ? 24 : 30; index.splice(cut, 6); g.setIndex(index); b.add(g.rotateY(yaw).translate(x, y0 + (h0 + h1) / 2, z), tone) }
+  const slab = (b: Builder, m0: number, m1: number, h0: number, h1: number, k0: number, k1: number, tone: string) => { const [x, z] = at((m0 + m1) / 2, (k0 + k1) / 2); b.box(m1 - m0, h1 - h0, Math.abs(k1 - k0), x, y0 + (h0 + h1) / 2, z, tone, yaw, s > 0 ? 24 : 30) }
   return {
     long, u, n, yaw, at, y0,
     /** 네모 고리 */
