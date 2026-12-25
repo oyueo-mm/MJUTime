@@ -10,8 +10,8 @@ import { CHERRY, WOODS } from './nature/woods'
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
 /** 나무 종류: 잎나무, 벚나무, 은행나무, 소나무, 낮은 덤불, 향나무, 옆으로 퍼진 소나무, 메타세쿼이아, 성긴 길가 나무, 좁고 높은 은행나무 */
-export type Kind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
-const KINDS: Kind[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+export type Kind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11
+const KINDS: Kind[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 interface Tree { x: number; y: number; z: number; s: number; h: number; turn: number; kind: Kind; hue: number; deep?: boolean }
 const REACH = 115, FULL = 360, CELL = 200, PATCH = 18 / 256
 
@@ -40,6 +40,7 @@ export class Trees {
   private paint(mesh: THREE.InstancedMesh, i: number, at: number) {
     const t = this.list[i], c = new THREE.Color(), h = t.hue, season = this.season
     if (t.kind === 4) c.setHSL(.25 + h * .05, .4, .25 + h * .09); else if (t.kind === 5) c.setHSL(.33 + h * .05, .3, .2 + h * .06); else if (t.kind === 3 || t.kind === 6) c.setHSL(.285 + h * .06, .3, .185 + h * .075); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
+    else if (t.kind === 11) c.setHSL((season === 'autumn' ? .985 : .02) + h * .055, season === 'autumn' ? .66 : .4, (season === 'autumn' ? .36 : .23) + h * .07)
     else if (season === 'spring') { if (t.kind === 1) c.setHSL(.95 + h * .02, .62, .84 + h * .06); else c.setHSL(.23 + h * .04, .42, .4 + h * .08) }
     else if (season === 'autumn') { if (t.kind === 2 || t.kind === 9) c.setHSL(.125 + h * .02, .8, .47 + h * .06); else if (t.kind === 1) c.setHSL(.02 + h * .05, .6, .36 + h * .08); else c.setHSL(.04 + h * .13, .52, .34 + h * .08) }
     else if (t.kind === 8) c.setHSL(.245 + h * .035, .46, .33 + h * .08)
@@ -106,7 +107,7 @@ function near(line: Point[], p: Point) { let best = 1e9; for (let i = 1; i < lin
 
 /** 잎은 흰색으로 두고 나무마다 색을 곱한다. 줄기는 leaf 값 0으로 구분. */
 function shape(name: Kind, detail: boolean, rough = false): THREE.BufferGeometry {
-  const plane = name === 10, kind = plane ? 0 : name, bark = plane ? 3 : 1 // 버즘나무: 넓은잎나무에 희끗한 굵은 줄기
+  const plane = name === 10, kind = plane ? 0 : name === 11 ? 1 : name, bark = plane ? 3 : 1 // 버즘나무: 넓은잎나무에 희끗한 굵은 줄기. 11은 여름에도 붉은 단풍나무
   const mark = (g: THREE.BufferGeometry, leaf: number, tone: number, uv?: number[]) => { const flat = g.index ? g.toNonIndexed() : g; if (!detail || !leaf) flat.computeVertexNormals(); const n = flat.getAttribute('position').count, v = new Float32Array(n * 2); for (let i = 0; i < n; i++) { v[i * 2] = leaf; v[i * 2 + 1] = tone } flat.setAttribute('leaf', new THREE.BufferAttribute(v, 2)); if (detail) flat.setAttribute('uv', new THREE.Float32BufferAttribute(uv ?? Array(n * 2).fill(PATCH / 5), 2)); else flat.deleteAttribute('uv'); return flat }
   let seed = 7 + kind * 31; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647
   /** 잎 덩어리. 가까이서는 어두운 속과 그 겉에 꽂은 잎 다발 */
