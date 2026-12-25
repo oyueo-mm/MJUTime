@@ -18,6 +18,7 @@
 - 재는 도구: `scripts/survey/`(점 맞추기 `tri.py`, 떠 있는 조각 찾기 `float.mjs`, 걸어 보기 `go.mjs`, 속도 `walkperf.mjs`). 거리뷰를 여는 스크립트는 이 PC의 `.preview/`에만 있고 커밋하지 않음. 거리뷰가 알려 주는 카메라 자리는 2m쯤 어긋날 수 있으니 길 너비는 가로로 찍어 2m 간격 기둥으로 잼
 - 이 PC에만: 측량 등고선으로 만든 인문 땅. `.preview/local/human-topo.json`, `.preview/live`에 들어 있음. `TOPO=1 python scripts/map/build.py`로 다시 만듦. 횡단보도·신호등·정류장·차선·보도
 - 예전 기능: `history.html`, `geography.html`
+- 도서관 1층(유리벽 칸, 문, 천장, 바닥, 간판), 국제관 아랫길 북쪽 끝(`intl.ts`의 `northEnd`), 생활관 뒷마당은 2023·2024년 걷기 영상 두 개와 견줘 다시 지음. 자리는 영상에서 어림(1m 안팎). 북쪽 돌담 뒤 높이(2m쯤)와 물결 유리의 좁은 창 개수도 어림
 
 ## 확인 못 한 것
 - 측량 등고선으로 만든 땅을 해외 서버(GitHub)에 올려도 되는지. 국토지리정보원에 확인 전에는 커밋 금지

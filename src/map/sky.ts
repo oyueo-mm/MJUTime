@@ -3,7 +3,7 @@ import * as THREE from 'three'
 export type Time = 'day' | 'dusk' | 'night'
 interface Mood { top: string; low: string; glow: string; sun: string; power: number; from: [number, number, number]; upper: string; lower: string; fill: number; air: number; lights: number; exposure: number }
 export const MOODS: Record<Time, Mood> = {
-  day: { top: '#5c9bd8', low: '#dcebf3', glow: '#fff6e0', sun: '#fff0d6', power: 2.7, from: [-420, 620, 380], upper: '#dcebff', lower: '#a39f86', fill: 1.05, air: .55, lights: 0, exposure: 1 },
+  day: { top: '#5c9bd8', low: '#dcebf3', glow: '#fff6e0', sun: '#fff0d6', power: 2.7, from: [-420, 620, 380], upper: '#e6ecf4', lower: '#a39f8c', fill: 1.05, air: .55, lights: 0, exposure: 1 },
   dusk: { top: '#4f6fa8', low: '#f0d2b2', glow: '#ff9d5c', sun: '#ffc795', power: 3.3, from: [-720, 235, 250], upper: '#bccbe6', lower: '#8d8a72', fill: 1, air: .5, lights: .45, exposure: 1 },
   night: { top: '#0b1530', low: '#2c3c63', glow: '#6d86bd', sun: '#9db6ea', power: 1.15, from: [-300, 640, -320], upper: '#7088bd', lower: '#3a4148', fill: 1.35, air: .4, lights: 1, exposure: 1.05 },
 }

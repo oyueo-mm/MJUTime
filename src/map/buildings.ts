@@ -177,7 +177,7 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
         dormTop(b, R, high, top).forEach(mesh => group.add(mesh))
         const on = (p: Point, q: Point, s0: number, s1: number, y0: number, y1: number, tone: string, out: number) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), u: Point = [(q[0] - p[0]) / d, (q[1] - p[1]) / d], s = (s0 + s1) / 2; b.box(s1 - s0, y1 - y0, .3, p[0] + u[0] * s - u[1] * out, (y0 + y1) / 2, p[1] + u[1] * s + u[0] * out, tone, -Math.atan2(u[1], u[0])) }
         const A: Point = [-291.3, 216.7], B: Point = [-297.2, 225.6], C: Point = [-305.4, 232], D: Point = [-314.2, 238]
-        for (let k = 0; k < 5; k++) { on(D, C, 3, 10.6, low + .5 + k * 3.1, low + 2.9 + k * 3.1, '#5f868c', .1); on(D, C, 2.8, 10.6, low + 2.9 + k * 3.1, low + 3.6 + k * 3.1, '#41565a', .14); on(C, B, 0, 4.4, low + .5 + k * 3.1, low + 2.9 + k * 3.1, '#5f868c', .1); on(C, B, 0, 4.6, low + 2.9 + k * 3.1, low + 3.6 + k * 3.1, '#41565a', .14) }
+        for (let k = 0; k < 5; k++) { on(D, C, 3, 10.6, low + .5 + k * 3.1, low + 2.9 + k * 3.1, '#8ab3b6', .1); on(D, C, 2.8, 10.6, low + 2.9 + k * 3.1, low + 3.6 + k * 3.1, '#5d8286', .14); on(C, B, 0, 4.4, low + .5 + k * 3.1, low + 2.9 + k * 3.1, '#8ab3b6', .1); on(C, B, 0, 4.6, low + 2.9 + k * 3.1, low + 3.6 + k * 3.1, '#5d8286', .14) }
         on(C, B, 5.6, 10.3, low + 3.7, low + 5.9, '#8cc0c4', .1); on(B, A, .1, 10.4, low + 3.7, low + 5.9, '#8cc0c4', .1); on(B, A, 0, 10.6, low + 3.45, low + 3.7, '#efece4', .16)
         on(B, A, .6, 7.4, T, T + 3, '#2f3335', .12); on(B, A, .4, 7.8, T + 3, T + 3.4, '#efece4', 1.4); for (const s of [.8, 7.4]) on(B, A, s - .2, s + .2, T, T + 3, '#efece4', 2.4); break }
       case 'n-create': { // 유리 상자 위에 더 큰 흰 상자
