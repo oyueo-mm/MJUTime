@@ -63,9 +63,11 @@ export function lampMeshes(spots: Point[], ground: Ground) {
   const bulbs = new THREE.InstancedMesh(new THREE.CylinderGeometry(.26, .2, .22, 10).translate(0, 4.5, 0), new THREE.MeshBasicMaterial({ color: '#dfe3e4' }), spots.length), matrix = new THREE.Matrix4(), poles = scatter([[rod(.05, 4.4, 0, 0, 0, .08), '#474e53'], [rod(.34, .08, 0, 4.62), '#474e53'], [rod(.14, .5), '#3c4246']], spots.map(([x, z]) => ({ x, y: ground.at(x, z), z })))
   spots.forEach(([x, z], i) => bulbs.setMatrixAt(i, matrix.makeTranslation(x, ground.at(x, z), z))); return { bulbs, poles }
 }
+/** 자연캠퍼스 주차장에서 거리뷰에 비어 있던 자리: 체육관 앞, 방목기념관 뒤 정원 앞줄 */
+const BARE = [[257, -82, 15], [66, 98, 9.5]]
 /** 주차장에 세운 차. 장식. */
 export function parkCars(campus: CampusId, data: MapData, ground: Ground, busy: Hit, drawn: Hit = () => false) {
-  const spots: { x: number; y: number; z: number; yaw: number }[] = []; let seed = 31; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }, add = (x: number, z: number, yaw: number) => { if (!busy(x, z) && !(campus === 'nature' && Math.hypot(x - 257, z + 82) < 15)) spots.push({ x, y: ground.at(x, z), z, yaw }) }
+  const spots: { x: number; y: number; z: number; yaw: number }[] = []; let seed = 31; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }, add = (x: number, z: number, yaw: number) => { if (!busy(x, z) && !(campus === 'nature' && BARE.some(([a, c, r]) => Math.hypot(x - a, z - c) < r))) spots.push({ x, y: ground.at(x, z), z, yaw }) }
   for (const a of data.areas) if (a.k === 'parking') {
     let best = 0, angle = 0; a.p.forEach((p, i) => { const q = a.p[(i + 1) % a.p.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d > best) { best = d; angle = Math.atan2(q[1] - p[1], q[0] - p[0]) } })
     const c = Math.cos(angle), s = Math.sin(angle), us = a.p.map(p => p[0] * c + p[1] * s), vs = a.p.map(p => -p[0] * s + p[1] * c), mu = (Math.min(...us) + Math.max(...us)) / 2, mv = (Math.min(...vs) + Math.max(...vs)) / 2, w = Math.max(...us) - Math.min(...us), h = Math.max(...vs) - Math.min(...vs)

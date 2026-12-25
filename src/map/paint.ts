@@ -90,7 +90,7 @@ export class Painter {
     const stone = fine ? pattern('stone') : '#c9c5b9', brick = fine ? pattern('brick') : '#c3a392', pink = fine ? pattern('pink') : '#c9a79c'
     for (const a of data.areas) if (['wood', 'scrub'].includes(a.k)) fill(a.p, p.wood)
     fill(data.site, campus === 'human' && fine ? pattern('stone') : p.site)
-    if (campus === 'nature') { for (const ring of HILLS) fill(ring, '#62764a'); for (const w of WOODS) fill(w.ring, '#6d7d4b') }
+    if (campus === 'nature') { for (const ring of HILLS) fill(ring, '#62764a'); c.save(); c.lineJoin = 'round'; for (const w of WOODS) if (seen(w.ring)) { c.globalAlpha = .085; for (let wide = 9; wide > .3; wide -= .5) line(w.ring, wide, '#6d7d4b', true); c.globalAlpha = 1; fill(w.ring, '#6d7d4b') } c.restore() }
     for (const a of data.areas) if (['park', 'garden', 'grass', 'grassland', 'playground', 'farmland', 'allotments'].includes(a.k)) fill(a.p, p.grass)
     if (campus === 'human') for (const ring of GREENS) { fill(ring, p.grass); if (fine && seen(ring)) line(ring, .28, '#a5a198', true) }
     for (const ring of PAVED[campus]) fill(ring, campus === 'human' ? brick : stone)
