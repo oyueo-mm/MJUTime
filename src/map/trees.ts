@@ -108,6 +108,14 @@ const lean = (t: Tree) => (t.kind === 4 || t.kind === 5 || t.kind === 7 || t.kin
 function near(line: Point[], p: Point) { let best = 1e9; for (let i = 1; i < line.length; i++) { const [ax, az] = line[i - 1], [bx, bz] = line[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - az) * dz) / (dx * dx + dz * dz || 1))); best = Math.min(best, Math.hypot(p[0] - ax - dx * t, p[1] - az - dz * t)) } return best }
 
 /** 잎은 흰색으로 두고 나무마다 색을 곱한다. 줄기는 leaf 값 0으로 구분. */
+/** 땅에 묻혀 보이지 않는 아랫면을 뺀다. 떨기나무는 수가 많아 이것만으로 삼각형이 크게 준다 */
+function bare(g: THREE.BufferGeometry) {
+  const p = g.getAttribute('position'), low: number[] = [], out = new THREE.BufferGeometry()
+  for (let i = 0; i < p.count; i += 3) low.push((p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3)
+  const line = [...low].sort((a, b) => a - b)[4], keep = low.flatMap((y, i) => y > line ? [i * 3, i * 3 + 1, i * 3 + 2] : [])
+  for (const [name, a] of Object.entries(g.attributes)) out.setAttribute(name, new THREE.Float32BufferAttribute(keep.flatMap(i => Array.from({ length: a.itemSize }, (_, j) => a.getComponent(i, j))), a.itemSize))
+  return out
+}
 function shape(name: Kind, detail: boolean, rough = false): THREE.BufferGeometry {
   const plane = name === 10, kind = plane ? 0 : name === 11 ? 1 : name, bark = plane ? 3 : 1 // 버즘나무: 넓은잎나무에 희끗한 굵은 줄기. 11은 여름에도 붉은 단풍나무
   const mark = (g: THREE.BufferGeometry, leaf: number, tone: number, uv?: number[]) => { const flat = g.index ? g.toNonIndexed() : g; if (!detail || !leaf) flat.computeVertexNormals(); const n = flat.getAttribute('position').count, v = new Float32Array(n * 2); for (let i = 0; i < n; i++) { v[i * 2] = leaf; v[i * 2 + 1] = tone } flat.setAttribute('leaf', new THREE.BufferAttribute(v, 2)); if (detail) flat.setAttribute('uv', new THREE.Float32BufferAttribute(uv ?? Array(n * 2).fill(PATCH / 5), 2)); else flat.deleteAttribute('uv'); return flat }
@@ -136,7 +144,7 @@ function shape(name: Kind, detail: boolean, rough = false): THREE.BufferGeometry
   const fork = (y: number, len: number, angle: number, w: number, n: number) => Array.from({ length: n }, (_, i) => i).flatMap(i => { const place = (g: THREE.BufferGeometry) => mark(g.rotateZ(angle * (.8 + (i % 3) * .2)).rotateY(i * 6.283 / n + .5).translate(0, y + (i % 2) * .25, 0), 0, bark); return [place(new THREE.CylinderGeometry(w * .3, w, len, 5, 1, true).translate(0, len / 2, 0)), ...[[.38, .55, 0], [.55, -.6, 2], [.75, .5, 4]].map(([at, tilt, turn]) => place(new THREE.CylinderGeometry(w * .08, w * .42, len * .55, 3, 1, true).translate(0, len * .275, 0).rotateZ(tilt).rotateY(turn + i).translate(0, len * at, 0)))] })
   const twigs = detail ? [0, 1, 2, 3, 4].map(i => limb(0, 2.5 + i * .3, 0, 1.7, .6, i * 1.26)) : []
   if (rough) return kind === 3 ? mergeGeometries([blob(2.1, .1, 6.6, 0, .95, 1)]) : mergeGeometries([blob(2.7, .3, 4.6, 0, .95, 1.05)])
-  if (kind === 4) return join(detail ? [blob(.95, 0, .75, 0, 1, .95), blob(.6, .5, .6, .4, .92), blob(.6, -.5, .55, -.35, .9)] : [blob(1, 0, .75, 0, 1)])
+  if (kind === 4) return join(detail ? [blob(.95, 0, .75, 0, 1, .95), blob(.6, .5, .6, .4, .92), blob(.6, -.5, .55, -.35, .9)] : [bare(blob(1, 0, .75, 0, 1))])
   if (kind === 13) return join([trunk(.07, .5), blob(.48, 0, .85, 0, .88, 1.4), blob(.44, 0, 1.6, 0, .96, 1.5), blob(.32, 0, 2.35, 0, 1.03, 1.7), blob(.16, 0, 3.05, 0, 1.1, 2.2)])
   if (kind === 5) return join([trunk(.12, .8), blob(.95, 0, 1.3, 0, .9, 1.1), blob(.8, 0, 2.4, 0, .97, 1.2), blob(.55, 0, 3.5, 0, 1.03, 1.35), blob(.28, 0, 4.4, 0, 1.08, 1.6)])
   if (kind === 7) return join(detail // 메타세쿼이아: 곧은 줄기에 아래가 넓은 뾰족한 원뿔
