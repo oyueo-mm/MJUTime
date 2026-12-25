@@ -139,7 +139,7 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   // 난간: 남쪽과 동쪽 끝
   edge(east, field, .25, .35, pale, m => m[1] > 325 && m[0] < -262 && m[0] > X1 + 1 && !(m[0] > -290 && m[1] > 380)); for (const [p, q] of [[[X1, 379], [X1, 380]], [[X1, 380], [GAP, 380]], [[GAP, 380], [GAP, 404.5]]] as [Point, Point][]) { b.add(slab(p, q, .3, [field - .5, field - .5], [field + .5, field + .5]), pale); bars([[...p, field + .5], [...q, field + .5]], .6); solids.push({ ring: rect(p[0] - .2, p[1] - .2, q[0] + .2, q[1] + .2), top: field + 2, bottom: field - .4 }) } east.forEach((p, i) => { const q = east[(i + 1) % east.length], m: Point = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (m[1] < 325 || d < 1 || i >= corner1 - 1 && i <= lead || i > lead + 1 || m[0] < X1 + 2 || m[0] > -300) return; const a = -Math.atan2(q[1] - p[1], q[0] - p[0]); b.box(d, .07, .07, m[0], field + 1.25, m[1], '#c9cfcd', a); for (let s = 0; s < d; s += 1.6) b.box(.05, 1.2, .05, p[0] + (q[0] - p[0]) * s / d, field + .62, p[1] + (q[1] - p[1]) * s / d, '#c9cfcd') })
   // 북쪽: 풀을 심은 단으로 종합관 앞길까지 오른다
-  buildTerrace(b, field, x => ground.at(x, 302), decks, solids); meshes.push(...buildExit(b, field, (x, z) => ground.at(x, z), bars, decks, solids))
+  meshes.push(...buildTerrace(b, field, (x, z) => ground.at(x, z), bars, decks, solids)); meshes.push(...buildExit(b, field, (x, z) => ground.at(x, z), bars, decks, solids))
 
   // 가운데 길: 거리 → 큰 계단 → 1층 위 마당 → 큰 계단 → 운동장 높이의 줄무늬 길 → 계단 → 캠퍼스 길. 자리는 항공사진, 높이는 위에서 내려다본 거리뷰로 확인
   /** 아랫계단은 열두 단, 참, 열세 단(겨울 산책 영상). 참 깊이는 어림 */
