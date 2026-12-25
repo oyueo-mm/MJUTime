@@ -13,7 +13,7 @@
 | 명소(건물 아닌 곳) 이름·자리 | `src/map/spots.ts`, `campus.ts`의 `spots` |
 | 건물 모양 | `src/map/buildings.ts`, 도서관·MCC는 `landmarks.ts`(MCC 겉벽 `mcc.ts`), 벽과 창은 `skin.ts` |
 | 땅 그림·하늘·나무 | `src/map/paint.ts`, `sky.ts`, `trees.ts` |
-| 상가 가게 앞면·간판 | `src/map/shops.ts`(큰길 건너), `arcade.ts`(MCC관 1층), `nature/gatefront.ts`(자연캠 정문 밖), 그리는 틀 `fronts.ts` |
+| 상가 가게 앞면·간판 | `src/map/shops.ts`(큰길 건너), `arcade.ts`(MCC관 1층), `nature/gatefront.ts`(자연캠 정문 밖), 그리는 틀 `fronts.ts`, 유리 너머 가게 안 `inside.ts`·`stock.ts` |
 | 길 폭·횡단보도·신호등 자리 | `src/map/street.ts`, 길가 물건은 `props.ts` |
 | 인문 광장·길가 | `src/map/yards.ts`, 장소별 `gate`·`avenue`·`main`·`bookside`·`dormside`·`library`·`mirae`·`admin`·`pond`·`woods`·`side`·`park.ts` |
 | 자연 장소 | `src/map/nature/` |

@@ -1,33 +1,43 @@
 import * as THREE from 'three'
 import type { Point } from './campus'
+import { FINE, insideMaterial, layers, type Den } from './inside'
 
 /** 가게 앞면. 간판과 유리문, 유리 너머로 비치는 가게 안을 한 장의 그림에 모아 그리고 네모 판으로 붙인다(그리기 한두 번).
  *  그림 붓의 단위는 미터이고 왼쪽 위가 원점, 아래로 갈수록 y가 커진다. 왼쪽은 가게를 마주 본 사람의 왼쪽 */
 export type Brush = CanvasRenderingContext2D
 export type Paint = (c: Brush, w: number, h: number) => void
-type Job = { l: Point; r: Point; y0: number; y1: number; w: number; h: number; k: number; paint: Paint; at?: [number, number] }
+type Job = { l: Point; r: Point; y0: number; y1: number; w: number; h: number; k: number; paint: Paint; at?: [number, number]; den?: Den; /** 윗변을 옆으로 뉘는 거리 */ lie?: Point }
 const WIDE = 2048, PAD = 2
 
 export class Fronts {
   private readonly jobs: Job[] = []
   constructor() { seeds = 0 }
-  /** 마주 보아 왼쪽 끝 l, 오른쪽 끝 r. k는 1m에 드는 점 수 */
-  add(l: Point, r: Point, y0: number, y1: number, k: number, paint: Paint) { const w = Math.hypot(r[0] - l[0], r[1] - l[1]), h = y1 - y0; if (w > .05 && h > .05) this.jobs.push({ l, r, y0, y1, w, h, k: Math.min(k, (WIDE - PAD * 2) / w), paint }) }
+  /** 마주 보아 왼쪽 끝 l, 오른쪽 끝 r. k는 1m에 드는 점 수. den을 주면 그림에서 비운 곳으로 그 가게 안이 보인다 */
+  add(l: Point, r: Point, y0: number, y1: number, k: number, paint: Paint, den?: Den) { const w = Math.hypot(r[0] - l[0], r[1] - l[1]), h = y1 - y0; if (w > .05 && h > .05) this.jobs.push({ l, r, y0, y1, w, h, k: Math.min(k, (WIDE - PAD * 2) / w), paint, den }) }
+  /** 천장에 붙어 아래를 보는 판. out은 길 쪽으로 내민 거리 */
+  under(l: Point, r: Point, y: number, out: Point, paint: Paint) { this.jobs.push({ l, r, y0: y, y1: y, w: Math.hypot(r[0] - l[0], r[1] - l[1]), h: Math.hypot(...out), k: 30, paint, lie: out }) }
   finish(): THREE.Mesh[] {
     if (!this.jobs.length) return []
-    const px = (j: Job): [number, number] => [Math.ceil(j.w * j.k), Math.ceil(j.h * j.k)], order = [...this.jobs].sort((a, b) => px(b)[1] - px(a)[1]); let x = 0, y = 0, row = 0
+    const px = (j: Job): [number, number] => [Math.ceil(j.w * j.k), Math.ceil(j.h * j.k)], rooms = new Map<Den, Job>()
+    for (const { den: d } of this.jobs) if (d && !rooms.has(d)) rooms.set(d, { l: d.l, r: d.r, y0: d.y0, y1: d.y1, w: Math.hypot(d.r[0] - d.l[0], d.r[1] - d.l[1]), h: (d.y1 - d.y0) * 3, k: FINE, paint: layers(d) })
+    const order = [...this.jobs, ...rooms.values()].sort((a, b) => px(b)[1] - px(a)[1]); let x = 0, y = 0, row = 0
     for (const j of order) { const [w, h] = px(j); if (x + w + PAD * 2 > WIDE) { x = 0; y += row; row = 0 } j.at = [x + PAD, y + PAD]; x += w + PAD * 2; row = Math.max(row, h + PAD * 2) }
     const tall = Math.ceil((y + row) / 256) * 256, canvas = document.createElement('canvas'), c = canvas.getContext('2d')!; canvas.width = WIDE; canvas.height = tall
-    const pos: number[] = [], uv: number[] = []
-    for (const j of this.jobs) {
-      const [u, v] = j.at!, [w, h] = px(j); c.save(); c.beginPath(); c.rect(u - PAD, v - PAD, w + PAD * 2, h + PAD * 2); c.clip(); c.translate(u, v); c.scale(w / j.w, h / j.h); j.paint(c, j.w, j.h); c.restore()
-      const u0 = u / WIDE, u1 = (u + w) / WIDE, v1 = 1 - v / tall, v0 = 1 - (v + h) / tall, [a, b] = [j.l, j.r]
-      pos.push(a[0], j.y0, a[1], b[0], j.y0, b[1], b[0], j.y1, b[1], a[0], j.y0, a[1], b[0], j.y1, b[1], a[0], j.y1, a[1]); uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1)
+    const flat = { pos: [] as number[], uv: [] as number[] }, deep = { pos: [] as number[], uv: [] as number[], spot: [] as number[], den: [] as number[], far: [] as number[], floor: [] as number[] }
+    for (const j of order) {
+      const [u, v] = j.at!, [w, h] = px(j); c.save(); c.beginPath(); c.rect(u - PAD, v - PAD, w + PAD * 2, h + PAD * 2); c.clip(); c.translate(u, v); c.scale(w / j.w, h / j.h); j.paint(c, j.w, j.h); c.restore(); if (!this.jobs.includes(j)) continue
+      const u0 = u / WIDE, u1 = (u + w) / WIDE, v1 = 1 - v / tall, v0 = 1 - (v + h) / tall, [a, b] = [j.l, j.r], { pos, uv } = j.den ? deep : flat, [ox, oz] = j.lie ?? [0, 0]
+      pos.push(a[0], j.y0, a[1], b[0], j.y0, b[1], b[0] + ox, j.y1, b[1] + oz, a[0], j.y0, a[1], b[0] + ox, j.y1, b[1] + oz, a[0] + ox, j.y1, a[1] + oz); uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1)
+      if (j.den) { // 유리판의 네 귀가 가게 안 어디에 닿는지
+        const d = j.den, room = rooms.get(d)!, e = [(d.r[0] - d.l[0]) / room.w, (d.r[1] - d.l[1]) / room.w], s = (p: Point) => (p[0] - d.l[0]) * e[0] + (p[1] - d.l[1]) * e[1], tone = new THREE.Color(d.floor), [x0, x1, low, high] = [s(a), s(b), j.y0 - d.y0, j.y1 - d.y0]
+        deep.spot.push(x0, low, x1, low, x1, high, x0, low, x1, high, x0, high); for (let i = 0; i < 6; i++) { deep.den.push(room.at![0] / WIDE, 1 - room.at![1] / tall, room.w, d.y1 - d.y0); deep.far.push(d.deep, d.mid, d.near); deep.floor.push(tone.r, tone.g, tone.b) }
+      }
     }
     const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals()
-    const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: .62, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0 })); mesh.userData.glass = true; mesh.receiveShadow = true // 밤에는 유리처럼 안에서 불이 켜진다
-    return [mesh]
+    const build = (from: { pos: number[]; uv: number[] }, material: THREE.Material, more: [string, number[], number][] = []) => { const g = new THREE.BufferGeometry(); for (const [name, list, size] of [['position', from.pos, 3], ['uv', from.uv, 2], ...more] as [string, number[], number][]) g.setAttribute(name, new THREE.Float32BufferAttribute(list, size)); g.computeVertexNormals(); const mesh = new THREE.Mesh(g, material); mesh.userData.glass = true; mesh.receiveShadow = true; return mesh } // 밤에는 유리처럼 안에서 불이 켜진다
+    const meshes = [build(flat, new THREE.MeshStandardMaterial({ map, roughness: .62, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0 }))]
+    if (deep.pos.length) meshes.push(build(deep, insideMaterial(map, [FINE / WIDE, FINE / tall]), [['aSpot', deep.spot, 2], ['aDen', deep.den, 4], ['aDeep', deep.far, 3], ['aFloor', deep.floor, 3]]))
+    return meshes
   }
 }
 
@@ -47,11 +57,11 @@ export const lines = (c: Brush, x: number, y: number, w: number, h: number, tone
 /** 유리에 붙인 종이 */
 export const poster = (c: Brush, x: number, y: number, w: number, h: number, tone: string, ink = '#3a3a3a') => { fill(c, x, y, w, h, tone); lines(c, x + w * .1, y + h * .1, w * .8, h * .3, ink, 2); fill(c, x + w * .14, y + h * .48, w * .72, h * .3, ink === '#ffffff' ? 'rgba(255,255,255,.55)' : 'rgba(90,60,40,.4)'); lines(c, x + w * .1, y + h * .84, w * .8, h * .1, ink, 1) }
 
-export type Room = 'shelf' | 'cafe' | 'salon' | 'claw' | 'dark' | 'food' | 'office' | 'curtain' | 'stair' | 'goods'
+export type Room = 'open' | 'shelf' | 'cafe' | 'salon' | 'claw' | 'dark' | 'food' | 'office' | 'curtain' | 'stair' | 'goods'
 /** 고르게 흩는 수. 같은 가게는 늘 같은 모양 */
-const spread = (seed: number) => { let s = seed * 7919 % 2147483647 || 1; return () => (s = s * 48271 % 2147483647) / 2147483647 }
+export const spread = (seed: number) => { let s = seed * 7919 % 2147483647 || 1; return () => (s = s * 48271 % 2147483647) / 2147483647 }
 /** 유리 너머 가게 안 */
-export function room(c: Brush, w: number, h: number, kind: Room, seed: number) {
+export function room(c: Brush, w: number, h: number, kind: Exclude<Room, 'open'>, seed: number) {
   const r = spread(seed + 3), wash = (top: string, low: string) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, top); g.addColorStop(1, low); c.fillStyle = g; c.fillRect(0, 0, w, h) }, lights = (n: number, tone: string, y = .1) => { for (let i = 0; i < n; i++) fill(c, w * (i + .3) / n, h * y, w / n * .42, .045, tone) }
   if (kind === 'shelf' || kind === 'goods') {
     wash('#5b6462', '#2f3533'); lights(Math.ceil(w / 1.1), '#f4f6ee'); const tones = kind === 'goods' ? ['#d8c9a8', '#c96f5b', '#7f9fb0', '#e4e0d4', '#b98a4a', '#8a93a0'] : ['#c4473a', '#e0b63c', '#3f7fae', '#e9e6dc', '#5a9a55', '#d97f38']
@@ -87,10 +97,10 @@ export const glass = (g: Glass): Paint => { const seed = ++seeds; return (c, w, 
     if (q.k === 'x') { fill(c, x0 - b, 0, x1 - x0 + b * 2, h, g.wall ?? '#8a857c'); return }
     if (q.k === 's') { fill(c, x0, 0, x1 - x0, h, '#8f9698'); for (let y = 0; y < h; y += .09) fill(c, x0, y, x1 - x0, .025, '#747b7e'); return }
     const low = q.k === 'b' ? .75 : q.k === 'd' ? .1 : .07 + (g.kick?.[0] ?? 0)
-    c.save(); c.beginPath(); c.rect(x0, b, x1 - x0, h - low - b); c.clip(); c.translate(x0, 0); room(c, x1 - x0, h, g.room ?? 'dark', seed * 5 + i); c.restore()
+    c.save(); c.beginPath(); c.rect(x0, b, x1 - x0, h - low - b); c.clip(); c.translate(x0, 0); if (g.room === 'open') c.clearRect(0, 0, x1 - x0, h); else room(c, x1 - x0, h, g.room ?? 'dark', seed * 5 + i); c.restore()
     if (q.k === 'b') fill(c, x0, h - low, x1 - x0, low, g.wall ?? '#d9d6cd'); else if (g.kick && q.k !== 'd') fill(c, x0, h - low, x1 - x0, low - .05, g.kick[1])
     // 하늘이 비치는 비스듬한 빛
-    c.save(); c.beginPath(); c.rect(x0, b, x1 - x0, h - low - b); c.clip(); const s = c.createLinearGradient(0, 0, 0, h * .7); s.addColorStop(0, 'rgba(205,222,230,.34)'); s.addColorStop(1, 'rgba(205,222,230,0)'); c.fillStyle = s; c.fillRect(x0, 0, x1 - x0, h); c.fillStyle = 'rgba(225,236,240,.1)'; c.beginPath(); c.moveTo(x0 + wide * .2, 0); c.lineTo(x0 + wide * .55, 0); c.lineTo(x0 + wide * .2, h); c.lineTo(x0 - wide * .15, h); c.fill(); c.restore()
+    if (g.room !== 'open') { c.save(); c.beginPath(); c.rect(x0, b, x1 - x0, h - low - b); c.clip(); const s = c.createLinearGradient(0, 0, 0, h * .7); s.addColorStop(0, 'rgba(205,222,230,.34)'); s.addColorStop(1, 'rgba(205,222,230,0)'); c.fillStyle = s; c.fillRect(x0, 0, x1 - x0, h); c.fillStyle = 'rgba(225,236,240,.1)'; c.beginPath(); c.moveTo(x0 + wide * .2, 0); c.lineTo(x0 + wide * .55, 0); c.lineTo(x0 + wide * .2, h); c.lineTo(x0 - wide * .15, h); c.fill(); c.restore() }
     if (q.k === 'd') { const n = wide > 1.35 ? 2 : 1, y = top || Math.max(.05, h - 2.35); fill(c, x0, y - .03, x1 - x0, .06, frame); for (let k = 1; k < n; k++) fill(c, (x0 + x1) / 2 - .035, y, .07, h - y, frame); for (const m of n > 1 ? [(x0 + x1) / 2 - .11, (x0 + x1) / 2 + .08] : [x1 - .14]) { fill(c, m, h - 1.45, .035, .75, '#d5d8d6') } fill(c, x0, h - low - .06, x1 - x0, .06, frame) } else if (top) fill(c, x0, top - .025, x1 - x0, .05, frame)
   })
   g.art?.(c, w, h)
