@@ -14,9 +14,9 @@ import type { Kit } from './yards'
 export const TERRACE: Point = [-250, 254]
 export const terrace = (y: (x: number, z: number) => number) => y(...TERRACE) + .04
 
-export type Look = 'cedar' | 'milk' | 'front' | 'granite' | 'pale' | 'channel' | 'curtain' | 'slats' | 'louvre' | 'rubble' | 'cobble' | 'ashlar' | 'field' | 'brick' | 'block' | 'mud' | 'redbrick' | 'split' | 'tile' | 'panel' | 'speck'
+export type Look = 'cedar' | 'milk' | 'front' | 'granite' | 'pale' | 'channel' | 'curtain' | 'slats' | 'louvre' | 'rubble' | 'cobble' | 'ashlar' | 'field' | 'brick' | 'block' | 'mud' | 'redbrick' | 'split' | 'tile' | 'panel' | 'speck' | 'chisel'
 /** 벽지 한 장이 덮는 너비와 높이(m) */
-const SIZE: Record<Look, [number, number]> = { front: [9.6, 5.9], granite: [6, 3], pale: [6, 3], channel: [2.4, 4.4], curtain: [2.6, 3.6], slats: [1.6, 3], louvre: [2, .9], rubble: [2.4, 2.4], cobble: [1.9, 1.9], ashlar: [3, 3], field: [5, 5], cedar: [1.6, 3], milk: [2.4, 5], brick: [1.2, 1.2], block: [1.4, 1.2], mud: [3, 1.5], redbrick: [1.6, 1.12], split: [1.8, 1.6], tile: [2.4, 2.4], panel: [2.8, 2.4], speck: [2.4, 1.6] }
+const SIZE: Record<Look, [number, number]> = { front: [9.6, 5.9], granite: [6, 3], pale: [6, 3], channel: [2.4, 4.4], curtain: [2.6, 3.6], slats: [1.6, 3], louvre: [2, .9], chisel: [2.1, 2.1], rubble: [2.4, 2.4], cobble: [1.9, 1.9], ashlar: [3, 3], field: [5, 5], cedar: [1.6, 3], milk: [2.4, 5], brick: [1.2, 1.2], block: [1.4, 1.2], mud: [3, 1.5], redbrick: [1.6, 1.12], split: [1.8, 1.6], tile: [2.4, 2.4], panel: [2.8, 2.4], speck: [2.4, 1.6] }
 const papers = new Map<Look, THREE.MeshStandardMaterial>()
 function paper(look: Look) {
   const known = papers.get(look); if (known) return known
@@ -59,6 +59,8 @@ function paper(look: Look) {
   else if (look === 'cobble') { // 비스듬히 쌓은 견칫돌, 어두운 줄눈
     box(0, 0, n, n, '#4b453b'); const N = 12, q = n / N, tones = ['#8b7f6d', '#7f7464', '#958a77', '#756b5c', '#857b6b', '#9b907e', '#7b7265'], bend = Array.from({ length: N * N * 6 }, () => (r() - .5) * .62)
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { if ((i + j) % 2) continue; const id = (j % N) * N + i % N, w = (e: number) => bend[id * 6 + e] * q * .55; p.fillStyle = tones[Math.floor((bend[id * 6 + 5] + .31) / .621 * tones.length)] ?? tones[0]; p.beginPath(); [[-.9, .1 + w(0) / q], [-.12, -.86 + w(1) / q], [.16, -.84 + w(2) / q], [.9, -.08 + w(3) / q], [.14, .86 + w(4) / q], [-.16, .84 + w(0) / q]].forEach(([a, b], e) => e ? p.lineTo((i + a) * q, (j + b) * q) : p.moveTo((i + a) * q, (j + b) * q)); p.closePath(); p.fill(); p.fillStyle = 'rgba(255,250,235,.1)'; p.fillRect((i - .4) * q, (j - .5) * q, q * .7, q * .35) } }
+  else if (look === 'chisel') { // 거칠게 쪼갠 옅은 누런 돌: 크기가 제각각인 네모, 어두운 가는 줄눈
+    c.width = c.height = 512; box(0, 0, 512, 512, '#7f7766'); const cut = (x: number, y: number, w: number, h: number) => { if (w > h * 1.15 ? w > 62 + r() * 70 : h > 44 + r() * 52) { const f = .3 + r() * .4; if (w > h * 1.15) { cut(x, y, w * f, h); cut(x + w * f, y, w - w * f, h) } else { cut(x, y, w, h * f); cut(x, y + h * f, w, h - h * f) } return } const j = () => 1.5 + r() * 4; p.fillStyle = `hsl(${38 + r() * 8} ${15 + r() * 9}% ${63 + r() * 13}%)`; p.beginPath(); p.moveTo(x + j(), y + j()); p.lineTo(x + w - j(), y + j()); p.lineTo(x + w - j(), y + h - j()); p.lineTo(x + j(), y + h - j()); p.fill(); for (let i = 0; i < 9; i++) box(x + 6 + r() * Math.max(1, w - 24), y + 6 + r() * Math.max(1, h - 14), 5 + r() * 12, 2 + r() * 4, r() > .5 ? 'rgba(255,250,232,.16)' : 'rgba(70,58,36,.14)') }; cut(0, 0, 512, 512) }
   else if (look === 'rubble') p.drawImage(crackle(['#8f8676', '#82796a', '#9a9080', '#786f62', '#8b8275', '#948a78'], '#b9b1a0', 8, 5), 0, 0, n, n) // 모난 막돌, 밝은 줄눈
   else { box(0, 0, n, n, '#b9b2a2')
     for (let j = 0; j < 8; j++) for (let i = 0; i < 5; i++) { const w = n / 5, h = n / 8, tall = (i + j) % 3 === 0; box(i * w + 2, j * h + 2, w - 4 - (tall ? w * .35 : 0), h - 4, `hsl(40 ${12 + r() * 6}% ${74 + r() * 9}%)`); if (tall) box(i * w + w * .67, j * h + 2, w * .3, h - 4, `hsl(38 12% ${70 + r() * 9}%)`) } }
@@ -243,14 +245,9 @@ export function humanMiddle(k: Kit) {
   const nose = curve([[-260.6, 234.2], [-261.4, 235.2], [-262.4, 236.2], [-265.4, 239], [-269.4, 241.4], [-272.4, 243.1], [-276.2, 244.6], [-278.6, 244.7], [-279.8, 243.4], [-280.3, 240.6], [-280.2, 236.6], [-279.2, 231.6], [-277.2, 226], [-274, 219]], 44, false)
   for (let i = 1; i < nose.length; i++) { const [a, c] = [nose[i - 1], nose[i]], h = c[0] < -270 && c[1] < 226 ? .7 : .95; k.lean(a, c, .4, g(a) + h, g(c) + h, '#a89c86', undefined, { cap: '#aaa595' }) }
   s.band(nose.map((p, i): Point => { const a = nose[Math.max(0, i - 1)], c = nose[Math.min(nose.length - 1, i + 1)], d = Math.hypot(c[0] - a[0], c[1] - a[1]); return [p[0] + (c[1] - a[1]) / d * .23, p[1] - (c[0] - a[0]) / d * .23] }), p => g(p) - .4, p => g(p) + .93, 'rubble')
-  // 오르막 서쪽 높은 돌담과 생활관 앞마당
-  const high: Point[] = [[-298, 255.4], [-295.4, 250], [-293.6, 245.4], [-292.4, 239.6], [-291.4, 234.4], [-289.8, 230]], top = k.y(-289.4, 243) + 2.7
-  for (let i = 1; i < high.length; i++) k.lean(high[i - 1], high[i], .5, top, top, '#a89c86', undefined, { cap: '#b9ae9a' }); s.band(high.map(([x, z]): Point => [x + .28, z + .06]), p => g(p) - .6, top, 'cobble')
-  const T = k.y(-284.4, 230) + 3.7, court: Point[] = [[-300.4, 231], [-296, 233.4], [-289.8, 230.2], [-281.8, 220.6], [-283.6, 214.4], [-288.6, 211.4], [-291.8, 216.4], [-297.4, 225.2]]
-  k.platform(court, T, 'stone', '#c9c2b0', 6); const lip: Point[] = [[-296, 233.4], [-289.8, 230.2], [-281.8, 220.6], [-283.6, 214.4]]; s.band(lip.map(([x, z]): Point => [x + .1, z + .12]), T - 6, T + .12, 'ashlar'); rail(lip.slice(0, 3), T, 1.1, '#cfd6d6'); thin(lip.slice(0, 3), T + 1.2, T - 6)
-  for (const [x, z] of [[-294.8, 231.6], [-289.6, 228.6], [-283, 220.8]]) { for (let i = 0; i < 5; i++) k.b.add(new THREE.CylinderGeometry(.17, .17, .42, 12).translate(x, T + .21 + i * .42, z), i % 2 ? '#e9e9e4' : '#3b3e41'); k.b.add(new THREE.CylinderGeometry(.34, .2, .12, 12).translate(x, T + 2.2, z), '#2b2d2f') }
-  { const a: Point = [-283.4, 215.6], c: Point = [-278.8, 210.4], y1 = Math.max(k.y(-279.6, 209.7), k.y(-278, 211.1), k.y(...c)) + .15, d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(2, Math.round((T - y1) / .17)), yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]), m: Point = [-(c[1] - a[1]) / d, (c[0] - a[0]) / d], at = (f: number, v: number): Point => [a[0] + (c[0] - a[0]) * f + m[0] * v, a[1] + (c[1] - a[1]) * f + m[1] * v]
-    for (let i = 0; i < n; i++) { const [x, z] = at((i + .5) / n, 0), y = T - (T - y1) * (i + 1) / n; k.b.box(d / n + .02, y - y1 + 1.4, 2.2, x, (y + y1 - 1.4) / 2, z, i % 2 ? '#c4bfb2' : '#cfcabd', yaw) } k.deck([at(-.04, -1.1), at(1, -1.1), at(1, 1.1), at(-.04, 1.1)], (x, z) => T - (T - y1) * Math.max(0, Math.min(1, ((x - a[0]) * (c[0] - a[0]) + (z - a[1]) * (c[1] - a[1])) / d / d))); for (const v of [-1.15, 1.15]) rail([at(0, v), at(1, v)], ([x, z]) => T - (T - y1) * Math.max(0, Math.min(1, ((x - a[0]) * (c[0] - a[0]) + (z - a[1]) * (c[1] - a[1])) / d / d)), 1, '#cfd6d6') }
+  // 오르막 서쪽 높은 돌담
+  const high: Point[] = [[-298, 255.4], [-295.4, 250], [-293.6, 245.4], [-292.4, 239.6], [-291.2, 234.4], [-289.1, 229.5]], top = k.y(-289.4, 243) + 2.7
+  for (let i = 1; i < high.length; i++) k.lean(high[i - 1], high[i], .5, top, top, '#a89c86', undefined, { cap: '#b9ae9a' }); s.band(high.map(([x, z]): Point => [x + .28, z + .06]), p => g(p) - .6, top, 'rubble')
   for (const [x, z, w, up, tone, yaw] of [[-293.1, 244, 6, 2, '#eef1ee', 1.36], [-292.6, 240.8, 4.6, 1.05, '#dfeee9', 1.4], [-292.2, 238.4, 3.6, .3, '#efc9d2', 1.4]] as const) k.b.box(w, .72, .04, x + .42, top - 2.6 + up, z, tone, yaw)
   k.sign('명지대학교 인문캠퍼스', -292.62, 244.05, 2, .42, 1.36, '#3f6f9a', undefined, top - 2.6)
 
@@ -267,7 +264,7 @@ export function humanMiddle(k: Kit) {
   k.out.push(...s.finish())
 }
 /** 벽돌담: 줄눈 보이는 벽돌 앞뒤에 돌 뚜껑 */
-export function brickWall(k: Kit, s: Sheets, line: Point[], h: number, thick = .3) {
-  k.wall(line, h, '#80584a', { cap: '#c2beb2', thick }); const up = (p: Point) => k.y(...p) + h - .02, low = (p: Point) => k.y(...p) - .35
+export function brickWall(k: Kit, s: Sheets, line: Point[], h: number, thick = .3, cap = '#c2beb2') {
+  k.wall(line, h, '#80584a', { cap, thick }); const up = (p: Point) => k.y(...p) + h - .02, low = (p: Point) => k.y(...p) - .35
   for (const side of [line, [...line].reverse()]) s.band(side.map((p, i): Point => { const a = side[Math.max(0, i - 1)], c = side[Math.min(side.length - 1, i + 1)], d = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, o = thick / 2 + .015; return [p[0] - (c[1] - a[1]) / d * o, p[1] + (c[0] - a[0]) / d * o] }), low, up, 'redbrick')
 }
