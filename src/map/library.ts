@@ -14,17 +14,18 @@ import type { Kit } from './yards'
 export const TERRACE: Point = [-250, 254]
 export const terrace = (y: (x: number, z: number) => number) => y(...TERRACE) + .04
 
-export type Look = 'cedar' | 'milk' | 'front' | 'granite' | 'channel' | 'curtain' | 'slats' | 'louvre' | 'rubble' | 'cobble' | 'ashlar' | 'field' | 'brick' | 'block' | 'mud' | 'redbrick'
+export type Look = 'cedar' | 'milk' | 'front' | 'granite' | 'pale' | 'channel' | 'curtain' | 'slats' | 'louvre' | 'rubble' | 'cobble' | 'ashlar' | 'field' | 'brick' | 'block' | 'mud' | 'redbrick'
 /** 벽지 한 장이 덮는 너비와 높이(m) */
-const SIZE: Record<Look, [number, number]> = { front: [9.6, 5.9], granite: [6, 3], channel: [2.4, 4.4], curtain: [2.6, 3.6], slats: [1.6, 3], louvre: [2, .9], rubble: [2.4, 2.4], cobble: [1.9, 1.9], ashlar: [3, 3], field: [5, 5], cedar: [1.6, 3], milk: [2.4, 5], brick: [1.2, 1.2], block: [1.4, 1.2], mud: [3, 1.5], redbrick: [1.6, 1.12] }
+const SIZE: Record<Look, [number, number]> = { front: [9.6, 5.9], granite: [6, 3], pale: [6, 3], channel: [2.4, 4.4], curtain: [2.6, 3.6], slats: [1.6, 3], louvre: [2, .9], rubble: [2.4, 2.4], cobble: [1.9, 1.9], ashlar: [3, 3], field: [5, 5], cedar: [1.6, 3], milk: [2.4, 5], brick: [1.2, 1.2], block: [1.4, 1.2], mud: [3, 1.5], redbrick: [1.6, 1.12] }
 const papers = new Map<Look, THREE.MeshStandardMaterial>()
 function paper(look: Look) {
   const known = papers.get(look); if (known) return known
   const c = document.createElement('canvas'), n = c.width = c.height = 256, p = c.getContext('2d')!; let seed = 11; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }, box = (x: number, y: number, w: number, h: number, tone: string) => { p.fillStyle = tone; p.fillRect(x, y, w, h) }
-  if (look === 'granite') { // 크기가 제각각인 큰 돌, 여섯 줄
-    c.width = c.height = 512; const N = 512, rows = [.52, .62, .44, .56, .48, .38], widths = [[1.3, .8, 1.5, 1, 1.4], [.9, 1.6, 1.1, 1.4, 1], [1.5, .7, 1.2, 1.7, .9], [1, 1.4, .8, 1.3, 1.5], [1.7, .9, 1.3, .7, 1.4], [1.1, 1.5, 1.2, 1.2, 1]]; box(0, 0, N, N, '#3b3835'); let y = 0
-    rows.forEach((h, j) => { let x = (j * .37 % 1 - 1) * 1.2; const H = h / 3 * N; for (let i = 0; i < 5; i++) { const w = widths[j][i], q = r(), tone = q < .2 ? `hsl(${20 + r() * 10} ${7 + r() * 4}% ${47 + r() * 9}%)` : q < .42 ? `hsl(${32 + r() * 8} ${9 + r() * 5}% ${58 + r() * 7}%)` : `hsl(${25 + r() * 25} ${2 + r() * 4}% ${46 + r() * 11}%)`
-      for (const shift of [0, 6]) { const X = (x + shift) / 6 * N, W = w / 6 * N; box(X + 1.5, y + 2, W - 3, H - 4, tone); box(X + 1.5, y + 2, W - 3, 3, 'rgba(255,250,240,.2)'); box(X + 1.5, y + H - 6, W - 3, 4, 'rgba(0,0,0,.22)') } x += w } y += H })
+  if (look === 'granite' || look === 'pale') { // 크기가 제각각인 큰 돌, 여섯 줄. pale은 옅은 회색과 담황색, 가는 줄눈
+    const pale = look === 'pale', J = pale ? .7 : 1.5
+    c.width = c.height = 512; const N = 512, rows = [.52, .62, .44, .56, .48, .38], widths = [[1.3, .8, 1.5, 1, 1.4], [.9, 1.6, 1.1, 1.4, 1], [1.5, .7, 1.2, 1.7, .9], [1, 1.4, .8, 1.3, 1.5], [1.7, .9, 1.3, .7, 1.4], [1.1, 1.5, 1.2, 1.2, 1]]; box(0, 0, N, N, pale ? '#8f887b' : '#3b3835'); let y = 0
+    rows.forEach((h, j) => { let x = (j * .37 % 1 - 1) * 1.2; const H = h / 3 * N; for (let i = 0; i < 5; i++) { const w = widths[j][i], q = r(), tone = pale ? q < .45 ? `hsl(${36 + r() * 8} ${16 + r() * 8}% ${69 + r() * 8}%)` : `hsl(${34 + r() * 20} ${4 + r() * 5}% ${66 + r() * 10}%)` : q < .2 ? `hsl(${20 + r() * 10} ${7 + r() * 4}% ${47 + r() * 9}%)` : q < .42 ? `hsl(${32 + r() * 8} ${9 + r() * 5}% ${58 + r() * 7}%)` : `hsl(${25 + r() * 25} ${2 + r() * 4}% ${46 + r() * 11}%)`
+      for (const shift of [0, 6]) { const X = (x + shift) / 6 * N, W = w / 6 * N; box(X + J, y + J, W - J * 2, H - J * 2, tone); box(X + J, y + J, W - J * 2, 3, 'rgba(255,250,240,.2)'); box(X + J, y + H - J - 4, W - J * 2, 4, pale ? 'rgba(60,50,36,.1)' : 'rgba(0,0,0,.22)') } x += w } y += H })
     for (let i = 0; i < 2600; i++) box(r() * N, r() * N, 2 + r() * 9, 1 + r() * 2, r() > .5 ? 'rgba(255,250,240,.09)' : 'rgba(20,16,12,.12)') }
   else if (look === 'channel') { box(0, 0, n, n, '#a3b8b0'); for (let i = 0; i < 9; i++) { const x = i * n / 9, g = p.createLinearGradient(0, 0, 0, n), v = r() * 5, h = 158 + r() * 10; g.addColorStop(0, `hsl(${h} 17% ${77 + v}%)`); g.addColorStop(.55, `hsl(${h} 16% ${71 + v}%)`); g.addColorStop(1, `hsl(${h + 6} 15% ${63 + v}%)`); p.fillStyle = g; p.fillRect(x, 0, n / 9, n); box(x, 0, 3, n, '#7c958d'); box(x + 5, 0, 3, n, '#d6e2dc') } box(0, 0, n, 7, '#dfe5e0'); box(0, 7, n, 3, '#7f958d') }
   else if (look === 'curtain') { const g = p.createLinearGradient(0, 0, 0, n); g.addColorStop(0, '#8ca6a3'); g.addColorStop(.6, '#5f7a7a'); g.addColorStop(1, '#465c5d'); p.fillStyle = g; p.fillRect(0, 0, n, n); box(n / 2, 0, n / 2, n, 'rgba(210,232,224,.12)'); for (const x of [0, n / 2]) box(x, 0, 7, n, '#d4dbd6'); for (const y of [0, n * .3]) box(0, y, n, 6, '#d4dbd6') }
