@@ -12,6 +12,8 @@ const CURB: [number, number, number][] = [[-14, -7, 7], [0, -7, 5.6], [8, -7, 4.
 const curb = (s: number): [number, number] => { let i = 1; while (i < CURB.length - 1 && s > CURB[i][0]) i++; const [a, n, m] = CURB[i - 1], [b, p, q] = CURB[i], t = Math.max(0, Math.min(1, (s - a) / (b - a))); return [n + (p - n) * t, m + (q - m) * t] }
 const mid = (s: number): Point => { const [n, m] = curb(s); return avenue(s, (n + m) / 2) }
 
+/** 생활관 옆 찻길은 지도와 달리 앞마당 모퉁이에서 끝난다(카카오 지도). 그 북쪽은 걷는 마당 */
+const trim = (r: Road): Road => r.p.some(p => p[0] === -271.6 && p[1] === 176) ? { ...r, p: [...r.p.filter(p => p[1] > 220), [-276, 217.4]] } : r
 type Road = { k: string; one?: 1; p: Point[]; w?: number }
 /** 큰길을 새 자리로 옮기고, 이어진 골목 끝도 따라 옮긴다 */
 export function straighten(roads: Road[]): Road[] {
@@ -22,7 +24,7 @@ export function straighten(roads: Road[]): Road[] {
   const out: Road[] = [{ ...main, p: [...main.p.slice(0, from), mid(0)] }]
   for (let i = 1; i < stops.length; i++) { const [n, m] = curb((stops[i - 1] + stops[i]) / 2), w = m - n, last = out[out.length - 1]; if (last.w !== undefined && Math.abs(last.w - w) < .01) last.p.push(mid(stops[i])); else out.push({ k: main.k, p: [mid(stops[i - 1]), mid(stops[i])], w }) }
   out.push({ ...main, p: [mid(LONG), ...main.p.slice(to + 1)], w: 9.4 })
-  return [...roads.filter(r => r !== main).map(r => r.p.some(p => moved.has(p.join())) ? { ...r, p: r.p.map(p => moved.get(p.join()) ?? p) } : r), ...out]
+  return [...roads.filter(r => r !== main).map(trim).map(r => r.p.some(p => moved.has(p.join())) ? { ...r, p: r.p.map(p => moved.get(p.join()) ?? p) } : r), ...out]
 }
 
 /** 횡단보도: 정문 앞, 행정동 앞, 노란 횡단보도 */
