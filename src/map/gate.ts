@@ -13,7 +13,7 @@ type Spot = [number, number, number]
 /** 정문 앞 바닥 화살표와 점선. 거리뷰 두 자리에서 같은 점을 재서 놓은 자리 */
 const arrow = (x: number, z: number, ux: number, uz: number, len = 2.6) => { const on = (a: number, c: number): Point => [x + ux * a - uz * c, z + uz * a + ux * c], tip = len / 2; return [{ p: [on(-tip, 0), on(tip - .5, 0)], w: .16, tone: '#eceae2' }, { p: [on(tip - .85, -.3), on(tip - .15, 0), on(tip - .85, .3)], w: .24, tone: '#eceae2' }] }
 export const FRONT_LINES: { p: Point[]; w: number; tone: string }[] = [
-  ...arrow(-248.4, 305.8, -.6, -.8), ...arrow(-228.7, 315.4, 0, 1), ...arrow(-225, 315.6, -.1, -1), { p: [[-225.6, 322.2], [-225.2, 318.4]], w: .32, tone: '#2f8fd6' },
+  ...arrow(-248.4, 305.8, -.6, -.8), ...arrow(-228.7, 315.4, 0, 1), ...arrow(-225, 315.6, -.1, -1), ...arrow(-228.4, 333.4, .62, .78),
   ...[0, .27, .54, .81].map(f => ({ p: [f, f + .12].map((v): Point => [-228.7 + v * 2, 324.6 - v * 8.6]), w: .13, tone: '#d9a92f' })),
 ]
 
