@@ -14,7 +14,7 @@ const DOORS: Record<string, Door> = {
   'h-dorm': { at: [-308.4, 211.3, -312.4, 208.4], low: true },
   'n-student': { at: [18.3, -200.7, 20.5, -197.4], low: true },
   'n-create': { at: [208.7, -131.8, 203.1, -128.1], low: true },
-  'n-myeongjin': { at: [126.5, -45, 122.5, -42.4], low: true },
+  'n-myeongjin': { at: [125.8, -46.1, 121.8, -43.5], low: true },
   'n-eng1': { at: [-2.6, -108.4, -5.9, -113.5], low: true },
   'n-eng5': { at: [36.9, -101.4, 40.9, -103.6] },
   'n-culture': { at: [341.8, -72.3, 346.6, -75.3], low: true },
