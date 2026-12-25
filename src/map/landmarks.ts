@@ -124,7 +124,7 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
     // 문 사이마다 벽돌과 창. 문 자리는 arcade.ts
     for (const { from, to, cells } of STORE_CELLS) fins(b, on(from), on(to), street - 1.1, under, 'shop', core, { cells })
     fins(b, high1[corner1], high1[corner1 + 1], porch, field - .55, 'hall', core, { skip: [[0, 2.2]] }); fins(b, high1[corner1 + 1], high1[corner1 + 2], porch, field - .55, 'hall', core) }
-  mccEast(b, field, porch, bars, decks, solids); meshes.push(...buildEastFace(b, porch, field)); meshes.push(...buildArcade(b, { street, porch, field }, bars, decks, solids, p => ground.at(...p), { wall: under.slice(1, 4), top: L1 - 1.7 })); flat(topRing, field - .06, '#bdb8ac'); meshes.push(spread('cement', [[topRing, field]]))
+  mccEast(b, field, porch, bars, decks, solids); meshes.push(...buildEastFace(b, porch, field)); meshes.push(...buildArcade(b, { street, porch, field }, bars, decks, solids, p => ground.at(...p), { wall: under.slice(1, 4), top: L1 - 1.66 })); flat(topRing, field - .06, '#bdb8ac'); meshes.push(spread('cement', [[topRing, field]]))
   for (const ring of ROOF_LAWNS) b.volume(ring, field - .06, field + .05, '#a9a598')
   meshes.push(spread('lawn', [...ROOF_LAWNS.map((ring): [Point[], number] => [ring, field + .06]), [rect(-345.1, 393.1, -304.1, 401.7), field + .26], [rect(-353.8, 392.6, -347.8, 402.2), field + .26], [rect(-377.4, 313, -372.4, 320), field + .16], [rect(-377.4, 323, -372.4, 340), field + .16],
     ...[[322.6, 337.6], [340.4, 346.6], [348.4, 367.4], [370, 379.4]].map(([z0, z1]): [Point[], number] => [rect(-355.2, z0, -349.6, z1), field + .07])])); solids.push({ ring: east, top: porch - .05 }, { ring: high1, top: field - .05, bottom: porch - .1 }); decks.push({ ring: topRing, at: () => field })

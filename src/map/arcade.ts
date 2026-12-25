@@ -62,9 +62,9 @@ export function buildArcade(b: Builder, h: { street: number; porch: number; fiel
     for (const y of [field - .1, field + .75, field + 1.6, top]) put(46.87, 48.03, o, 1.16, y, y + .04, '#6e7577') }
   for (let i = 0; i < 4; i++) { const [x, z] = face(52.2 + i * .75, -.95), s = .3 + (i * 7 % 5) * .05; b.add(new THREE.IcosahedronGeometry(s, 1).scale(1.3, .8, 1).translate(x, field + 1.25, z), ['#6f8a4c', '#7d9656', '#5f7a42'][i % 3]) }
   // 가게 문과 진열창. 유리 너머 가게 안까지 그린다
-  const fronts = new Fronts(), top = porch - 1.42, foot = (t: number) => ground(face(t, .9)), pic = (t1: number, t0: number, o: number, y0: number, y1: number, paint: Paint, k = 60) => fronts.add(face(t1, o), face(t0, o), y0, y1, k, paint)
+  const fronts = new Fronts(), top = porch - 1.37, foot = (t: number) => ground(face(t, .9)), pic = (t1: number, t0: number, o: number, y0: number, y1: number, paint: Paint, k = 60) => fronts.add(face(t1, o), face(t0, o), y0, y1, k, paint)
   const panes = (p: Point, q: Point, list: Cells, y1: number, room: Room, art?: (i: number) => Paint | undefined) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), fit = d / list.reduce((n, [w]) => n + w, 0), n: Point = [N[0] * .045, N[1] * .045], at = (s: number): Point => [p[0] + (q[0] - p[0]) * s / d + n[0], p[1] + (q[1] - p[1]) * s / d + n[1]]; let s = 0
-    list.forEach(([w, kind], i) => { const a = s; s += w * fit; if (kind === 'w') fronts.add(at(s - .05), at(a + .05), Math.min(ground(at(a)), ground(at(s))) - .1, y1, 50, glass({ cut: 'w1', frame: '#4b5254', room, art: (c, w, h) => { if (room === 'shelf') fill(c, 0, 0, w, h, 'rgba(14,20,22,.5)'); art?.(i)?.(c, w, h) } })) }) }
+    list.forEach(([w, kind], i) => { const a = s; s += w * fit; if (kind === 'w') fronts.add(at(s - .05), at(a + .05), Math.min(ground(at(a)), ground(at(s))) - .45, y1, 50, glass({ cut: 'w1', frame: '#4b5254', room, art: (c, w, h) => { if (room === 'shelf') fill(c, 0, 0, w, h, 'rgba(14,20,22,.5)'); art?.(i)?.(c, w, h) } })) }) }
   const notice: Paint = (c, w, h) => { poster(c, w * .25, h * .2, .36, .46, '#eceae2'); fill(c, 0, h - .5, w, .06, '#b0893e') }
   for (const { from, to, cells: list, room } of STORE_CELLS) panes(face(from, 0), face(to, 0), list, top, room, i => i % 4 === 1 ? notice : undefined)
   CORNER_CELLS.forEach((list, i) => panes(corner.wall[i], corner.wall[i + 1], list, corner.top, i ? 'cafe' : 'dark'))
