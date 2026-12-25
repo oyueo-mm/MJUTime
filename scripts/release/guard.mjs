@@ -1,0 +1,23 @@
+// 공개하면 안 되는 것이 섞였는지 배포 전에 본다. node scripts/release/guard.mjs [빌드 폴더]
+// 1) 땅 자료가 공개 원본으로 만든 것인지 2) 큰 그림이나 원본 자료가 저장소에 들어왔는지 3) 빌드에 모르는 파일이 있는지
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
+
+/** 위성 고도(Terrain Tiles + Copernicus)로 만든 땅의 지문. build.py로 다시 만들었으면 TOPO 없이 만든 것인지 확인하고 고친다 */
+const GROUND = { human: 'c30a936deda8', nature: '8270299ff756' }
+const wrong = []
+for (const [campus, want] of Object.entries(GROUND)) {
+  const { terrain } = JSON.parse(readFileSync(`src/map/data/${campus}.json`, 'utf8')), got = createHash('sha1').update(JSON.stringify(terrain)).digest('hex').slice(0, 12)
+  if (got !== want) wrong.push(`${campus} 땅이 확인한 공개 자료와 다름 (${got})`)
+}
+const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean)
+for (const file of files) if (/\.(tif|npy|npz|shp|dxf|gpkg|mp4|webm)$/i.test(file) || /(^|\/)(topo|positions|views)[^/]*\.json$/i.test(file)) wrong.push(`원본 자료로 보임: ${file}`)
+const dist = process.argv[2]
+if (dist) for (const name of readdirSync(dist, { recursive: true })) {
+  const path = join(dist, name); if (!statSync(path).isFile()) continue
+  if (!/\.(html|js|css|bin|svg|png|jpg|webmanifest|json|txt)$/.test(path)) wrong.push(`모르는 파일: ${path}`)
+}
+if (wrong.length) { console.error(wrong.map(line => `FAIL ${line}`).join('\n')); process.exit(1) }
+console.log('guard: 통과')
