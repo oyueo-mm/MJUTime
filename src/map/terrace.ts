@@ -30,7 +30,7 @@ export function buildTerrace(b: Builder, field: number, street: (x: number) => n
       } else {
         lump(cell(i, t, end), top, climb ? '#c4bfb3' : WALL); if (climb) { const half = cell(i, t - .36 / deep, t); lump(half, top - rise / 2, '#cbc6ba') }
         else { b.volume(cell(i, t - .03 / deep, t + lip), top - .02, top + .03, CAP); const g1 = k === 2 ? WALK[0] : end; b.volume(cell(i, t + lip, g1 - .02 / deep), top, top + .05, '#7f9652'); decks.push({ ring: cell(i, t + lip, g1), at: () => top }) }
-        if (k === 2 || climb) decks.push({ ring: cell(i, k === 2 ? WALK[0] : t, end), at: () => top }) // 아래 땅이 솟지 않게
+        if (k === 2) decks.push({ ring: cell(i, WALK[0], end), at: () => top }) // 아래 땅이 솟지 않게
         if (k === 2) b.volume(cell(i, WALK[0], WALK[1]), top, top + .06, PAVE)
       }
     })
