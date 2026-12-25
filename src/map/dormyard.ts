@@ -18,7 +18,7 @@ const DOWN: [Point, Point] = [[-282.3, 218.5], [-278.9, 214.1]]
 const CLIMB: [Point, Point] = [[-307, 194.6], [-311.6, 203.8]], HALF = 1.2
 const beside = ([a, c]: [Point, Point], f: number, v: number): Point => { const d = long(a, c), p = mix(a, c, f); return [p[0] - (c[1] - a[1]) / d * v, p[1] + (c[0] - a[0]) / d * v] }
 const lowW = beside(CLIMB, 0, HALF), topW = beside(CLIMB, 1, HALF), topE = beside(CLIMB, 1, -HALF), lowE = beside(CLIMB, 0, -HALF), DECK: Point = [-303, 205.4]
-export const DORM_YARD: Point[] = [[-312.6, 185.6], [-308.2, 185.6], lowW, topW, topE, DECK, [-309.4, 214.8], [-314.9, 216.7], [-319.4, 213.4], [-321, 206], [-321, 199.6], [-314.6, 199.2], [-313.2, 193.6]]
+export const DORM_YARD: Point[] = [[-312.6, 185.6], [-308.34, 185.6], beside(CLIMB, 0, HALF + .14), beside(CLIMB, 1, HALF + .14), topE, DECK, [-309.4, 214.8], [-314.9, 216.7], [-319.4, 213.4], [-321, 206], [-321, 199.6], [-314.6, 199.2], [-313.2, 193.6]]
 const GARDEN: Point[] = [lowW, [-308.2, 185.6], [-306.6, 180], [-303.6, 176.6], [-298.4, 175], [-297.8, 191.1], DECK, topE, lowE]
 /** 정원 서쪽 옹벽 */
 const WALL: Point[] = [topW, lowW, [-308.2, 185.6], [-306.6, 180], [-303.6, 176.6], [-304.2, 173.6]]
@@ -30,7 +30,7 @@ function flight(k: Kit, [a, c]: [Point, Point], y0: number, y1: number, half: nu
   const d = long(a, c), run = (d - flat) / steps, rise = (y1 - y0) / steps, yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]), hold = Math.ceil(steps / 2), ends: [number, number, number][] = []; let s = 0
   for (let i = 0; i < steps; i++) { const deep = run + (i === hold - 1 ? flat : 0), y = y0 + rise * (i + 1); ends.push([s, s + deep, y]); const [x, z] = mix(a, c, (s + deep / 2) / d); k.b.box(deep + .01, y - y0 + .8, half * 2, x, (y + y0 - .8) / 2, z, tone[i % 2], yaw); const [ex, ez] = mix(a, c, (s + .03) / d); k.b.box(.05, .02, half * 2, ex, y + .004, ez, '#89847a', yaw); s += deep }
   const at = (t: number) => { const e = ends.find(q => t <= q[1]) ?? ends[steps - 1], f = Math.max(0, Math.min(1, (t - e[0]) / run)); return e[2] - rise + rise * f }
-  k.deck([beside([a, c], -.02, half), beside([a, c], 1.02, half), beside([a, c], 1.02, -half), beside([a, c], -.02, -half)], (x, z) => at(Math.max(0, Math.min(d, ((x - a[0]) * (c[0] - a[0]) + (z - a[1]) * (c[1] - a[1])) / d)))); return (f: number) => at(f * d)
+  k.way([beside([a, c], -.02, half), beside([a, c], 1.02, half), beside([a, c], 1.02, -half), beside([a, c], -.02, -half)], (x, z) => at(Math.max(0, Math.min(d, ((x - a[0]) * (c[0] - a[0]) + (z - a[1]) * (c[1] - a[1])) / d)))); return (f: number) => at(f * d)
 }
 /** 검은 띠를 두른 굵은 기둥 등 */
 function post(k: Kit, x: number, z: number, y: number) { for (let i = 0; i < 6; i++) k.b.add(new THREE.CylinderGeometry(.19, .19, .4, 14).translate(x, y + .2 + i * .4, z), i % 2 ? '#4a4d50' : '#dddcd6'); k.b.add(new THREE.CylinderGeometry(.13, .13, .22, 12).translate(x, y + 2.5, z), '#f3ecd6'); k.b.add(new THREE.CylinderGeometry(.42, .42, .07, 18).translate(x, y + 2.64, z), '#c9cbc9'); k.solid(x, z, .4, .4, 0, y + 2.7, y - 1) }
@@ -39,7 +39,7 @@ export const dormLevel = (k: Kit) => k.y(...COURT.at) + COURT.up
 export function dormCourt(k: Kit, T: number) {
   const s = new Sheets(), b = k.b, low = (p: Point) => Math.min(T - 1, k.soil(...p) - .6)
   k.platform(DORM_COURT, T, 'slab', PALE, 6)
-  s.band(EDGE.map((p, i): Point => { const a = EDGE[Math.max(0, i - 1)], c = EDGE[Math.min(EDGE.length - 1, i + 1)], d = long(a, c); return [p[0] - (c[1] - a[1]) / d * .1, p[1] + (c[0] - a[0]) / d * .1] }), low, T + .1, 'ashlar')
+  s.band(EDGE.map((p, i): Point => { const a = EDGE[Math.max(0, i - 1)], c = EDGE[Math.min(EDGE.length - 1, i + 1)], d = long(a, c); return [p[0] - (c[1] - a[1]) / d * .1, p[1] + (c[0] - a[0]) / d * .1] }), low, T + .1, 'chisel')
   for (let i = 1; i < 6; i++) b.add(slab(EDGE[i - 1], EDGE[i], .5, [T - .04, T - .04], [T + .12, T + .12]), '#cdc9be')
   rail(k, [EDGE[0], EDGE[1], EDGE[2], EDGE[3], EDGE[4], EDGE[5]], () => T + .1); rail(k, [EDGE[6], EDGE[7], EDGE[8]], () => T + .1)
   // 바닥: 붉은 벽돌 한 칸, 짙은 줄, 돌계단 앞 넓은 판
@@ -62,7 +62,7 @@ export function dormCourt(k: Kit, T: number) {
 
   // 아래 마당으로 내려가는 계단
   const foot = k.y(-278.4, 213.4) + .1, y = flight(k, [DOWN[1], DOWN[0]], foot, T, 1.35, Math.max(8, Math.round((T - foot) / .17)))
-  for (const v of [-1.42, 1.42]) { const line = [0, 1].map(f => beside([DOWN[1], DOWN[0]], f, v)); b.add(slab(line[0], line[1], .2, [foot - 1, foot - 1], [y(0) + .3, T + .16]), '#cdc9be'); rail(k, line, i => i ? T + .1 : foot + .2); const e = beside([DOWN[1], DOWN[0]], 0, v * 1.09), f = beside([DOWN[1], DOWN[0]], 1, v * 1.09); s.band([e, f], foot - 1, p => foot + .3 + (T + .16 - foot - .3) * long(p, e) / long(e, f), 'ashlar') }
+  for (const v of [-1.42, 1.42]) { const line = [0, 1].map(f => beside([DOWN[1], DOWN[0]], f, v)); b.add(slab(line[0], line[1], .2, [foot - 1, foot - 1], [y(0) + .3, T + .16]), '#cdc9be'); rail(k, line, i => i ? T + .1 : foot + .2); const e = beside([DOWN[1], DOWN[0]], 0, v * 1.09), f = beside([DOWN[1], DOWN[0]], 1, v * 1.09); s.band([e, f], foot - 1, p => foot + .3 + (T + .16 - foot - .3) * long(p, e) / long(e, f), 'chisel') }
   // 아래 마당의 흰 그늘막
   { const x = -279, z = 208.2, g = k.y(x, z); for (const [u, v] of [[-.9, -.9], [.9, -.9], [.9, .9], [-.9, .9]]) b.box(.06, 2.1, .06, x + u, g + 1.05, z + v, '#d9dcdc'); b.add(new THREE.ConeGeometry(1.5, .55, 4).rotateY(Math.PI / 4).translate(x, g + 2.35, z), '#f1f1ed'); k.solid(x, z, 1.9, 1.9, 0, g + 2.4, g - .5) }
   k.out.push(...s.finish())
@@ -73,11 +73,11 @@ export function dormBack(k: Kit, T: number) {
   const flat = (ring: Point[], y: number, tone: string) => b.add(new THREE.ShapeGeometry(new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, y, 0), tone)
   // 옹벽 뒤 땅 높이는 마당을 깔기 전에 재 둔다
   const natural = WALL.map((p, i) => i < 3 ? Y + .12 : Math.max(T + .25, Math.min(Y + .1, seen(p[0] - .9, p[1] - .9) + .2))), top = (p: Point) => { const i = WALL.findIndex(q => q === p); if (i >= 0) return natural[i]; let best = 0, far = 1e9; for (let j = 1; j < WALL.length; j++) { const a = WALL[j - 1], c = WALL[j], d = long(a, c), t = Math.max(0, Math.min(1, ((p[0] - a[0]) * (c[0] - a[0]) + (p[1] - a[1]) * (c[1] - a[1])) / d / d)), m = long(p, mix(a, c, t)); if (m < far) { far = m; best = natural[j - 1] + (natural[j] - natural[j - 1]) * t } } return best }
-  k.platform(GARDEN, T, 'soil', '#8d8778', 3); k.platform(DORM_YARD, Y, 'brick', '#bdb8ac', 5)
+  k.platform(GARDEN, T, 'soil', '#8d8778', 3); k.platform(DORM_YARD, Y, 'brick', '#8d6355', 5)
   const behind = WALL.slice(2).map((p, i): Point => i ? [p[0] - 2.4, p[1] - 2.2] : [p[0] - 2.8, p[1]]), level = behind.map(p => Math.max(T, seen(...p)))
-  stone(WALL, top, () => T - 1, .5, 'rubble'); soil(WALL.slice(2), behind, p => top(p) - .04, p => { let best = 0, far = 1e9; behind.forEach((q, i) => { const d = long(p, q); if (d < far) { far = d; best = level[i] } }); return best + .03 }, 9, '#6f7a45')
+  stone(WALL, top, () => T - 1, .5, 'chisel'); soil(WALL.slice(2), behind, p => top(p) - .04, p => { let best = 0, far = 1e9; behind.forEach((q, i) => { const d = long(p, q); if (d < far) { far = d; best = level[i] } }); return best + .03 }, 9, '#6f7a45')
   // 정원 북쪽 끝의 붉은 벽돌 계단
-  { const c = mix(GARDEN[3], GARDEN[4], .5), a: Point = [c[0] - .6, c[1] - 2], foot = seen(a[0], a[1]) + .02; flight(k, [a, c], foot, T, 1.5, Math.max(3, Math.round((T - foot) / .16)), 0, ['#9c5a48', '#a8644f']); s.band([GARDEN[3], GARDEN[4]].map(([x, z]): Point => [x - .02, z - .05]), T - 2.5, T + .02, 'redbrick') }
+  { const c = mix(GARDEN[3], GARDEN[4], .5), a: Point = [c[0] - .6, c[1] - 2], foot = seen(a[0], a[1]) + .02; flight(k, [a, c], foot, T, 1.5, Math.max(3, Math.round((T - foot) / .16)), 0, ['#9c5a48', '#a8644f']); s.band([GARDEN[3], GARDEN[4], [-297.5, 176.8] as Point].map(([x, z]): Point => [x - .02, z - .05]), T - 2.5, T + .02, 'redbrick') }
 
   // 긴 돌계단: 서쪽은 막돌 옹벽과 난간, 동쪽은 비스듬한 돌턱과 난간
   const y = flight(k, CLIMB, T, Y, HALF, 20, 1.6)
@@ -93,7 +93,7 @@ export function dormBack(k: Kit, T: number) {
   { const c = new THREE.CatmullRomCurve3(([[-299.6, 175.4], [-301.8, 179.4], [-303.2, 184.6], [-303, 190], [-304.4, 193.6], [-306.2, 195.2]] as Point[]).map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal').getPoints(26).map((p): Point => [p.x, p.z]), side = (v: number) => c.map((p, i): Point => { const a = c[Math.max(0, i - 1)], q = c[Math.min(c.length - 1, i + 1)], d = long(a, q); return [p[0] - (q[1] - a[1]) / d * v, p[1] + (q[0] - a[0]) / d * v] }), L = side(1.05), R = side(-1.05), l = side(.09), r = side(-.09)
     for (let i = 1; i < c.length; i++) { flat([L[i - 1], L[i], R[i], R[i - 1]], T + .03, i % 2 ? '#c6c1b5' : '#cdc8bc'); flat([l[i - 1], l[i], r[i], r[i - 1]], T + .04, '#6f7170'); for (const e of [L, R]) b.add(slab(e[i - 1], e[i], .16, [T, T], [T + .12, T + .12]), '#a9a498') }
     flat([lowW, lowE, [-303.4, 195.6], [-303.6, 193], [-306.6, 193.2]], T + .028, '#c9c4b8'); for (const i of [12, 13, 14]) b.add(slab(side(-1.5)[i - 1], side(-1.5)[i], .5, [T, T], [T + .45, T + .45]), '#b7b2a6')
-    let j = 0; for (let i = 1; i < c.length - 3; i += 1) for (const [v, kind, size] of [[1.9, 4, .72], [-1.95, 4, .66], [2.9, 13, .8], [-3, 4, .8]] as const) { const p = side(v)[i]; if (++j % 4 === 0 && kind === 4) continue; if (i % 2 && kind === 13) continue; if (p[0] > -299 + (p[1] > 192 ? (192 - p[1]) * .38 : 0) || p[0] < -307.4) continue; k.grow(p[0], T, p[1], kind, size * (.85 + j * .37 % 1 * .35)) }
+    let j = 0; for (let i = 1; i < c.length - 9; i += 1) for (const [v, kind, size] of [[1.9, 4, .72], [-1.95, 4, .66], [2.9, 13, .8], [-3, 4, .8]] as const) { const p = side(v)[i]; if (++j % 4 === 0 && kind === 4) continue; if (i % 2 && kind === 13) continue; if (p[0] > -299 + (p[1] > 192 ? (192 - p[1]) * .38 : 0) || p[0] < -307.4) continue; k.grow(p[0], T, p[1], kind, size * (.85 + j * .37 % 1 * .35)) }
     for (const [x, z] of [[-301.2, 196.4], [-303.4, 199.6], [-305.8, 199.4], [-302.8, 202.6], [-306.6, 201.8], [-304.6, 197.2]] as Point[]) k.grow(x, T, z, 4, .95); k.grow(-304.6, T, 200.6, 0, .62); k.grow(-300.4, T, 187.6, 13, 1); k.grow(-305.6, T, 183.6, 3, .8) }
 
   // 뒤뜰 바닥: 회색 띠, 흰 빗금, 노란 점자 띠
