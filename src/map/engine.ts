@@ -9,7 +9,8 @@ import type { Path } from './route'
 import { MOODS, Sky, type Time } from './sky'
 import { VIEWS } from './tour'
 import type { Season } from './trees'
-import { Walker } from './walker'
+import { readStreet } from './street'
+import { landTime, swoop, Walker } from './walker'
 import { buildWorld, type Model, type Spot as Ground, type World } from './world'
 
 export interface EngineEvents { onSelect: (id: string | null) => void; onNear: (id: string | null) => void; onHeading: (degrees: number) => void; onPose: (x: number, z: number, yaw: number) => void; onTour: (left: number | null) => void; /** 따라가던 길 끝에 닿았을 때 */ onArrive: () => void; onTouch: () => void; /** 마우스가 시선에 묶였는지 */ onLock: (on: boolean) => void; /** 달리기를 켜거나 껐을 때 */ onRun: (on: boolean) => void; onFly: (on: boolean) => void; /** 지도에서 고른 자리로 걸으러 갈 때 */ onDrop: (at: Point) => void; /** 그래픽 장치가 끊겼을 때 */ onLost: () => void }
@@ -306,15 +307,23 @@ export class Engine {
   /** 날기를 켜고 끈다. 켜면 건물 위로 떠오른다 */
   setFly(on = !this.walker.flying) {
     if (!this.walking || !this.world || on === this.walker.flying) return
-    this.stop(); this.drop = null; this.springy = false; this.sink = 0; const { x, z } = this.walker; this.walker.soar(on); this.high = on ? Math.max(this.world.floor(x, z), this.world.roof(x, z) ?? -1e9) + UP : -1e9; this.events.onFly(on); this.dirty = true
+    this.stop(); this.drop = null; this.springy = false; this.sink = 0; const { walker, world } = this, { x, z, level } = walker
+    if (on) { walker.soar(); this.high = Math.max(world.floor(x, z), world.roof(x, z) ?? -1e9) + UP }
+    else {
+      const [mx, my, mz] = walker.motion, land = (keep: number, from: Point) => world.perch(from, level, ([tx, tz], y) => { const time = landTime(level - y); return Array.from({ length: 25 }, (_, i) => .01 + i * .04).map((t): [number, number, number] => [swoop(x, tx, mx * keep, t, time), swoop(z, tz, mz * keep, t, time), swoop(level, y, Math.min(0, my), t, time)]) })
+      let spot = land(1, walker.coast); if (!spot) { walker.halt(); spot = land(0, [x, z]) } // 벽 쪽으로 날던 중이면 그 자리에서 멈춰 내려앉는다
+      if (!spot) { const at = world.push(x, z, .6, world.floor(x, z, level)); spot = { at, level: world.floor(...at, level) } }
+      this.high = -1e9; walker.settle(spot.at, spot.level)
+    }
+    this.events.onFly(on); this.dirty = true
   }
-  /** 날 때 내려가기 단추 */
+  /** 날 때 내려가기 단추. 올라가기는 holdJump */
   holdSink(on: boolean) { this.sink = on ? 1 : 0 }
   setStick(x: number, y: number) { this.stick = [x, y] }
-  hop() { if (!this.walking || this.drop || this.walker.flying) return; if (this.tour || this.goal) this.stop(); this.walker.jump(); this.dirty = true }
+  hop() { if (!this.walking || this.drop || this.walker.flying || this.walker.landing) return; if (this.tour || this.goal) this.stop(); this.walker.jump(); this.dirty = true }
   /** 누르고 있으면 땅에 닿을 때마다 다시 뛴다 */
   holdJump(on: boolean) { if (on) this.hop(); this.springy = on && this.walking }
-  private get lift() { return (this.springy ? 1 : 0) - (this.keys.has('KeyC') ? 1 : this.sink) }
+  private get lift() { return (this.springy || this.keys.has('KeyE') ? 1 : 0) - (this.keys.has('KeyC') || this.keys.has('KeyQ') ? 1 : this.sink) }
   /** 한 번 누르면 켜지고 다시 누르면 꺼진다 */
   setRun(on = !this.fast) { if (on === this.fast) return; this.fast = on; this.events.onRun(on) }
 
@@ -403,7 +412,7 @@ export class Engine {
     const { walker } = this, world = this.world!, has = (...codes: string[]) => codes.some(code => this.keys.has(code)) ? 1 : 0
     if (this.drop && (this.drop.at += dt) >= .95) { this.drop = null; this.seen() }
     if (this.springy && !walker.air && !walker.flying) this.hop()
-    const spin = has('KeyQ', 'ArrowLeft') - has('KeyE', 'ArrowRight'); if (spin) { this.gaze = null; walker.look(spin * dt * 1.9, 0) }
+    const spin = walker.flying ? has('ArrowLeft') - has('ArrowRight') : has('KeyQ', 'ArrowLeft') - has('KeyE', 'ArrowRight'); if (spin) { this.gaze = null; walker.look(spin * dt * 1.9, 0) }
     if (this.gaze) { const { yaw, pitch } = this.gaze, k = Math.min(1, dt * 2.6), a = turn(walker.yaw, yaw), b = pitch - walker.pitch; if (Math.abs(a) + Math.abs(b) < .01) this.gaze = null; else walker.look(a * k, b * k) }
     const side = has('KeyD') - has('KeyA') + this.stick[0], ahead = has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown') - this.stick[1], push = Math.hypot(side, ahead); let moved: boolean
     if (walker.flying) {
@@ -479,6 +488,8 @@ export class Engine {
   photo() { this.renderer.setPixelRatio(this.full); this.renderer.render(this.scene, this.camera); return new Promise<Blob | null>(done => this.renderer.domElement.toBlob(done, 'image/png')) }
   /** 시험용: 보이는 계단을 모두 걸어 본다 */
   async climb() { const { climbAll } = await import('./climb'), { data } = this; const world = this.world!; world.thin(this.camera.position); const out = climbAll(world, this.renderer, data!.site, world.scene.children.filter(o => o.name === 'trees'), campuses[this.campus].gate.at); this.shadows(); return out }
+  /** 시험용: 다리·계단·길·문 앞에 걸린 나무와 떨기 */
+  async tangled() { const { tangles } = await import('./tangle'), out = tangles(this.world!, this.renderer, this.data!.site, campuses[this.campus].gate.at, readStreet(this.campus, this.data!).lanes); this.dirty = true; return out }
   debug() {
     const w = this.walker, p = this.walking ? new THREE.Vector3(w.x, w.eye, w.z) : this.camera.position
     return { campus: this.campus, models: [...this.world?.models ?? []].filter(([, m]) => m.group.visible).map(([id]) => id), missing: this.world ? placesOf(this.campus).filter(place => !this.world!.models.has(place.id)).map(place => place.id) : [], camera: [p.x, p.y, p.z], walking: this.walking, flying: this.rig.flying, yaw: w.yaw, level: w.level, air: w.air, soaring: w.flying, view: { ...this.rig.now }, season: this.season, near: this.near, touring: Boolean(this.tour), time: this.time, ratio: this.renderer.getPixelRatio(), pace: this.pace, route: this.line.children.length > 0, blocked: this.walking && this.world?.blocked(p.x, p.z, w.level), frames: this.renderer.info.render.frame, calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles }

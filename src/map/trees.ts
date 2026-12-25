@@ -5,6 +5,7 @@ import { edgeDistance, inRing, type Ground, type MapData } from './geo'
 import { trace } from './paint'
 import { walkAlong } from './props'
 import { shift, type Street } from './street'
+import { clearWays, type Way } from './ways'
 import { YARDS } from './yards'
 import { local, OAK_SPAN } from './avenue'
 import { CHERRY, WOODS } from './nature/woods'
@@ -23,7 +24,7 @@ const REACH = 115, FULL = 360, WIDE = 240, MID = 620, CELL = 200, PATCH = 18 / 2
 /** 멀리 있는 나무는 가볍게, 걷는 사람 둘레만 자세히 그린다. 길가 나무 말고는 자리를 어림한 장식. */
 export class Trees {
   readonly group = new THREE.Group()
-  private readonly list: Tree[] = []
+  list: Tree[] = []
   /** 먼 나무는 구역마다 따로 묶어 화면 밖 구역을 통째로 건너뛴다 */
   private readonly far: THREE.InstancedMesh[] = []
   private readonly home: THREE.InstancedMesh[] = []
@@ -36,9 +37,9 @@ export class Trees {
   private hidden: number[] = []
   private readonly matrix = new THREE.Matrix4()
   private season: Season = 'summer'
-  constructor(campus: CampusId, data: MapData, street: Street, private readonly ground: Ground, buildings: Point[][], private readonly blocked: (x: number, z: number) => boolean, private readonly light: boolean, private readonly level: (x: number, z: number) => number, plants: Plant[] = []) {
+  constructor(campus: CampusId, data: MapData, street: Street, private readonly ground: Ground, buildings: Point[][], private readonly blocked: (x: number, z: number) => boolean, private readonly light: boolean, private readonly level: (x: number, z: number) => number, plants: Plant[] = [], ways: Way[] = []) {
     this.plant(campus, data, street, buildings)
-    plants.forEach(([x, y, z, kind, s], i) => { const hue = (i * .618 + .3) % 1; this.list.push({ x, y: y + .15, z, s: s * (.94 + hue * .12), h: .95 + hue * .1, turn: i * 2.4, kind, hue }) })
+    plants.forEach(([x, y, z, kind, s], i) => { const hue = (i * .618 + .3) % 1; this.list.push({ x, y: y + .15, z, s: s * (.94 + hue * .12), h: .95 + hue * .1, turn: i * 2.4, kind, hue }) }); this.list = clearWays(this.list, ways, level, (x, z) => !blocked(x, z))
     const make = (kind: Kind, detail: boolean, count: number, look: THREE.Material, form: THREE.BufferGeometry) => { const mesh = new THREE.InstancedMesh(form, look, count); mesh.castShadow = detail || !light; mesh.receiveShadow = true; mesh.count = detail ? 0 : count; mesh.frustumCulled = !detail; mesh.userData.kind = kind; mesh.setColorAt(0, new THREE.Color()); const falls = ![3, 4, 5, 6, 14].includes(kind); if (detail || falls) mesh.customDepthMaterial = shadow(detail, falls ? look.userData.thin : { value: 0 }); this.group.add(mesh); return mesh }
     const cells = new Map<string, number[]>(); const wild = (t: Tree) => (t.kind === 0 || t.kind === 3) && (t.deep || !inRing(t.x, t.z, data.site) && edgeDistance(t.x, t.z, data.site) > 90) // 숲속과 캠퍼스에서 먼 숲은 줄기 없이
     this.list.forEach((t, i) => { const key = [t.kind, wild(t) ? 1 : 0, Math.floor(t.x / CELL), Math.floor(t.z / CELL)].join(), have = cells.get(key); if (have) have.push(i); else cells.set(key, [i]) })
@@ -95,6 +96,8 @@ export class Trees {
     for (let a = i - 1; a <= i + 1; a++) for (let c = j - 1; c <= j + 1; c++) for (const n of this.stems.get(key(a, c)) ?? []) { const t = this.list[n]; if (Math.hypot(x - t.x, z - t.z) < r + .17 * t.s) return true }
     return false
   }
+  /** 떨기나 낮은 가지 속인지 */
+  bushy(x: number, z: number, level: number) { return this.list.some(t => Math.abs(t.x - x) < 4 && Math.abs(t.z - z) < 4 && t.kind === 4 && t.y < level + 1.8 && t.y + 1.9 * t.s > level && Math.hypot(t.x - x, t.z - z) < 1.2 * t.s + .4) }
   trunk(x: number, z: number, r: number): Point | null { for (const i of this.hidden) { const t = this.list[i], d = Math.hypot(x - t.x, z - t.z), m = r + .17 * t.s; if (t.kind !== 4 && d < m && d > .001) return [t.x + (x - t.x) / d * m, t.z + (z - t.z) / d * m] } return null }
 
   private plant(campus: CampusId, data: MapData, street: Street, buildings: Point[][]) {
