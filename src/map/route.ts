@@ -12,8 +12,8 @@ export interface Space {
   push: (x: number, z: number, r: number, level: number) => Point
   /** 둘레 r 안에 벽도 나무도 없는지 */
   clear: (x: number, z: number, r: number, level: number) => boolean
-  /** 맨땅에서 1m 가는 값. 포장길 1, 풀밭은 더 크게 */
-  cost: (x: number, z: number) => number
+  /** 1m 가는 값. 포장길 1, 풀밭은 더 크게. level은 다리나 단 위일 때의 발 높이 */
+  cost: (x: number, z: number, level?: number) => number
 }
 
 /** 평지 1분에 75m, 10m 오를 때마다 1분 더. */
@@ -32,7 +32,7 @@ export class Paths {
   private cell(x: number, z: number, from: number): Cell {
     const { space } = this, y = space.floor(x, z, from), key = this.key(x, z, y), known = this.cells.get(key); if (known) return known
     const open = space.clear(x, z, BODY, y), bare = y - space.soil(x, z) < .06, roomy = open && space.clear(x, z, 1.1, y)
-    const cell = { x, z, y, open, roomy, cost: open ? (bare ? space.cost(x, z) : 1) + (roomy ? 0 : .35) : 9 }; this.cells.set(key, cell); return cell
+    const cell = { x, z, y, open, roomy, cost: open ? space.cost(x, z, bare ? undefined : y) + (roomy ? 0 : .35) : 9 }; this.cells.set(key, cell); return cell
   }
   /** 한 칸에서 옆 칸으로. 못 가면 null */
   private stride(a: Cell, x: number, z: number): { to: Cell; cost: number } | null {

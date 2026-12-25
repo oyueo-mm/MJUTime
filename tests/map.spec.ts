@@ -172,7 +172,7 @@ test('걷다가 큰 지도에서 고른 곳까지 안내받고, 멈췄다 잇고
 test('고른 건물이 길찾기로 이어지고, 캠퍼스를 바꿔도 보던 방식이 남는다', async ({ page }) => {
   await open(page, '#human/h-main'); await mode(page, '길찾기'); const sheet = page.getByRole('region', { name: '길찾기' }); await expect(sheet.getByLabel('도착', { exact: true })).toHaveValue('h-main'); await expect(sheet.getByText(/^\d+분$/)).toBeVisible()
   await mode(page, '지도'); await tour(page); await page.getByRole('group', { name: '캠퍼스' }).getByRole('button', { name: /자연/ }).click(); await expect.poll(async () => (await state(page)).campus, { timeout: 30_000 }).toBe('nature')
-  await expect(page.getByRole('region', { name: '캠퍼스 한 바퀴' }).getByRole('heading')).toHaveText('정문'); await expect.poll(async () => { const { view } = await state(page); return Math.hypot(view.x - 93, view.z + 262) }).toBeLessThan(5)
+  await expect(page.getByRole('region', { name: '캠퍼스 한 바퀴' }).getByRole('heading')).toHaveText('정문'); await expect.poll(async () => { const { view } = await state(page); return Math.hypot(view.x - 69, view.z + 335) }).toBeLessThan(5)
 })
 test('찾는 것이 없으면 모아 보기를 권한다', async ({ page }) => {
   await open(page); await page.getByLabel('건물 찾기').fill('없는곳'); await page.getByRole('navigation', { name: '건물 목록' }).getByRole('button', { name: '카페' }).click()

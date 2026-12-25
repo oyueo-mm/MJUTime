@@ -156,13 +156,16 @@ export class Engine {
   route(from: string | Ground, to: string | Ground) { return this.world?.route(from, to) ?? null }
   /** 지금 걷는 자리 */
   here(): Ground { const { x, z, level } = this.walker; return { at: [x, z], low: level < this.world!.floor(x, z) - 1 ? Math.max(0, level - this.world!.ground.at(x, z)) : undefined } }
-  showRoute(path: Path | null, ends: [string, string] = ['', ''], frame = true) {
+  /** 길 줄. lone이면 건물에 가린 데까지 비쳐 보이지는 않는다(한 바퀴 전체를 겹쳐 그으면 어지럽다). 걸을 때는 눈앞을 가리지 않게 바닥에 가늘게 */
+  showRoute(path: Path | null, ends: [string, string] = ['', ''], frame = true, lone = false) {
+    const low = this.walking
     for (const child of [...this.line.children] as Line2[]) { child.geometry.dispose(); child.material.dispose(); this.line.remove(child) }
     this.pins.splice(0).forEach(pin => pin.el.remove()); this.dirty = true; if (!path || !this.world) return
     const { floor } = this.world, spots: number[] = []
-    let from = path.levels[0]; path.points.forEach((p, i) => { const q = path.points[i - 1] ?? p, count = Math.max(1, Math.ceil(Math.hypot(p[0] - q[0], p[1] - q[1]) / 2.5)); for (let k = i ? 1 : count; k <= count; k++) { const x = q[0] + (p[0] - q[0]) * k / count, z = q[1] + (p[1] - q[1]) * k / count; from = k === count ? path.levels[i] : floor(x, z, from + .6); spots.push(x, from + .5, z) } })
+    let from = path.levels[0]; path.points.forEach((p, i) => { const q = path.points[i - 1] ?? p, count = Math.max(1, Math.ceil(Math.hypot(p[0] - q[0], p[1] - q[1]) / 2.5)); for (let k = i ? 1 : count; k <= count; k++) { const x = q[0] + (p[0] - q[0]) * k / count, z = q[1] + (p[1] - q[1]) * k / count; from = k === count ? path.levels[i] : floor(x, z, from + .6); spots.push(x, from + (low ? .16 : .5), z) } })
     const geometry = () => new LineGeometry().setPositions(spots)
-    for (const [color, linewidth, opacity, depthTest, order] of [['#1d5fd1', 6, .35, false, 1], ['#ffffff', 9, 1, true, 2], ['#1d6bff', 6, 1, true, 3]] as const) {
+    for (const [color, linewidth, opacity, depthTest, order] of low ? [['#1d5fd1', 4, .22, false, 1], ['#1d6bff', 5, .75, true, 3]] as const : [['#1d5fd1', 6, .35, false, 1], ['#ffffff', 9, 1, true, 2], ['#1d6bff', 6, 1, true, 3]] as const) {
+      if (lone && !depthTest) continue
       const line = new Line2(geometry(), new LineMaterial({ color, linewidth, transparent: true, opacity, depthTest, depthWrite: false })); line.renderOrder = order; this.line.add(line)
     }
     const first = path.points[0], last = path.points.at(-1)!
@@ -493,7 +496,7 @@ export class Engine {
     for (const { id, label, tag, x, half, tall, y, distance, behind } of items) {
       const far = tag.model ? this.walking ? this.walker.flying ? 700 : 170 : 2600 : this.walking ? this.walker.flying ? 450 : 110 : this.marks ? 2600 : 900 // 명소는 가까워져야 뜬다
       const box = [x - half, y - tall, x + half, y + 4]
-      const show = !behind && !this.pins.some(pin => pin.el.textContent === tag.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && (!tag.model || tag.model.group.visible) && distance < far && x > half && x < w - half && y > tall + this.roofline && y < h && !used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1]) && !(this.walking && id !== this.near && this.hides(id, tag))
+      const show = !behind && !this.pins.some(pin => pin.el.textContent === tag.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && (!tag.model || tag.model.group.visible) && distance < far && x > half && x < w - half && y > tall + this.roofline && y < h && !used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1]) && !((this.walking ? id !== this.near : id !== this.selected && !label.classList.contains('is-selected') && !this.marks && (!tag.model || this.rig.now.tilt < .52)) && this.hides(id, tag)) // 지도에서도 건물 뒤의 명소와, 낮게 볼 때 가린 건물은 이름을 감춘다
       label.style.visibility = show ? 'visible' : 'hidden'; if (show) { used.push(box); label.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)` }
     }
   }

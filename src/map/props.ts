@@ -105,5 +105,5 @@ export function parkCars(campus: CampusId, data: MapData, ground: Ground, busy: 
   })
   // 눈에서 NEAR 안은 자세한 차, 그 밖은 가벼운 차. close가 아니면 모두 가벼운 차
   const NEAR = 260, crowds = [near, far].map(group => (group.children as THREE.InstancedMesh[]).map(mesh => new Crowd(mesh))), group = new THREE.Group().add(near, far); near.visible = true
-  void middle; return { group, cull(eye: THREE.Vector3, close: boolean, view: THREE.Frustum | null, sun: THREE.Frustum | null) { crowds.forEach((list, i) => { for (const crowd of list) crowd.cull(crowd.all, view, sun, ball => (close && ball.center.distanceTo(eye) < NEAR) === !i) }) } }
+  void middle; return { group, spots, cull(eye: THREE.Vector3, close: boolean, view: THREE.Frustum | null, sun: THREE.Frustum | null) { crowds.forEach((list, i) => { for (const crowd of list) crowd.cull(crowd.all, view, sun, ball => (close && ball.center.distanceTo(eye) < NEAR) === !i) }) } }
 }

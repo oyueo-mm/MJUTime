@@ -52,7 +52,7 @@ export const campuses: Record<CampusId, Campus> = {
       title: '처음 온 날',
       stops: [
         { place: 'h-gate', text: '여기서 시작해요. 담 없이 트여 있어요.' },
-        { place: 'h-admin', text: '정문 오른쪽 건물. 은행과 행정 부서가 있어요.' },
+        { place: 'h-admin', text: '은행과 행정 부서가 있는 건물. 뒤쪽은 도서관 앞 광장이에요.' },
         { place: 'h-library', text: '물결 모양 유리 벽의 도서관. 열람실은 1층, 자료는 3·4층.' },
         { place: 'h-intl', text: '도서관 맞은편 강의동. 예전 이름은 경상관.' },
         { place: 'h-student', text: '학생식당은 3층. 평일 점심은 11:30~14:00.' },
@@ -68,7 +68,7 @@ export const campuses: Record<CampusId, Campus> = {
     course: {
       title: '언덕 끝까지',
       stops: [
-        { place: 'n-gate', text: '돌기둥을 지나면 나무 길이 명진당까지 곧게 뻗어요.' },
+        { place: 'n-gate', text: '둥글게 선 돌기둥이 정문. 여기서 나무 길이 명진당까지 곧게 뻗어요.' },
         { place: 'n-chapel', text: '부채꼴 공연·예배 건물. 셔틀버스 타는 곳이 바로 앞이에요.' },
         { place: 'n-student', text: '학생식당, 카페, 편의점이 모두 1층.' },
         { place: 'n-garden', text: '명진당 북쪽 공원. 나무 사이로 돌길이 이어져요.' },
@@ -76,7 +76,7 @@ export const campuses: Record<CampusId, Campus> = {
         { place: 'n-create', text: '비스듬한 유리 상자를 얹은 모양. 4층에 빵집이 있어요.' },
         { place: 'n-stadium', text: '트랙과 잔디 구장. 서쪽을 따라 관중석이 휘어 있어요.' },
         { place: 'n-horse', text: '구름 위에서 공을 짚은 흰 말. 체육관 앞 잔디에 있어요.' },
-        { place: 'n-gym', text: '팔각 지붕 체육관.' },
+        { place: 'n-gym', text: '백마상 건너, 팔각 지붕을 얹은 체육관.' },
         { place: 'n-hambak', text: '빵집과 편의점은 3층. 차세대과학관과 다리로 이어져요.' },
         { place: 'n-design', text: '건축과 디자인을 가르치는 언덕 위 건물.' },
         { place: 'n-eng3', text: '가장 안쪽 언덕의 붉은 벽돌 건물. 여기가 끝이에요.' },

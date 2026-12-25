@@ -162,7 +162,8 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
   // 문 앞 한 걸음 폭도 비운다
   const doorways: Way[] = placesOf(campus).flatMap(({ id }) => { const e = entryOf(id); if (!e) return []; const dx = e.front[0] - e.door[0], dz = e.front[1] - e.door[1], d = Math.hypot(dx, dz) || 1, u: Point = [dx / d, dz / d], long = d + e.back, at = (s: number, o: number): Point => [e.door[0] + u[0] * s - u[1] * o, e.door[1] + u[1] * s + u[0] * o]; return [{ ring: [at(0, -.7), at(long, -.7), at(long, .7), at(0, .7)], at: e.low ? (x: number, z: number) => ground.at(x, z) : level }] })
   const ways = [...yard.ways, ...works.decks, ...doorways], trees = new Trees(campus, data, street, ground, outlines, built, light, level, yard.plants, ways), { bulbs, poles } = lampMeshes(lamps, ground)
-  const cars = parkCars(campus, data, ground, built, (x, z) => campus === 'nature' && YARDS.nature.clear.some(ring => inRing(x, z, ring))); if (cars) scene.add(cars.group)
+  const cars = parkCars(campus, data, ground, built, (x, z) => campus === 'nature' && YARDS.nature.clear.some(ring => inRing(x, z, ring))); if (cars) { scene.add(cars.group)
+    for (const { x, y, z, yaw } of cars.spots) { const c = Math.cos(yaw), s = Math.sin(yaw), ring = [[-.88, -2.15], [.88, -2.15], [.88, 2.15], [-.88, 2.15]].map(([a, d]): Point => [x + a * c + d * s, z - a * s + d * c]); blocks.push({ ring, box: boxOf(ring), top: y + 1.45, bottom: y - .5 }) } } // 세운 차는 뚫고 지나가지 않는다
   trees.group.name = 'trees'; scene.add(trees.group, bulbs, poles, ...furnish(campus, data, street, ground, (x, z) => built(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))))
 
   const skim = lighten(scene, new Set([land, ...[...models.values()].map(m => m.group)]))
@@ -226,14 +227,14 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
   const target = (id: string | Spot): Target => { if (typeof id !== 'string') return id; if (!models.has(id) && VIEWS[id]) return { at: VIEWS[id].stand }; const entry = entryOf(id), rings = models.get(id)?.rings; return entry ? { at: entry.front, low: entry.low ?? undefined, rings } : { at: rings ? models.get(id)!.center : campuses[campus].gate.at, rings } }
   /** 1m 칸마다 걷기 좋은 정도: 포장 1, 큰찻길과 풀밭은 더 크게 */
   const footing = () => {
-    const [x0, z0, x1] = data.box, n = Math.ceil(x1 - x0), out = Float32Array.from(painter.lawn(n), v => v ? 4 : 1), sheet = document.createElement('canvas'); sheet.width = sheet.height = n; const c = sheet.getContext('2d', { willReadFrequently: true })!
+    const [x0, z0, x1] = data.box, n = Math.ceil(x1 - x0), out = Float32Array.from(painter.lawn(n), v => v ? 4 : 1), bed = new Float32Array(n * n).fill(-1e9), sheet = document.createElement('canvas'); sheet.width = sheet.height = n; const c = sheet.getContext('2d', { willReadFrequently: true })!
     // 찻길은 비싸게, 횡단보도는 싸게 쳐서 보도로 다니다 건널 곳에서 건넌다
     c.fillStyle = '#000'; c.fillRect(0, 0, n, n); c.translate(-x0, -z0); const stroke = (p: Point[], w: number, tone: string) => { c.lineWidth = w; c.strokeStyle = tone; c.beginPath(); p.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.stroke() }
     for (const l of street.lanes) if (l.w >= 5.5) stroke(l.p, l.w - .6, l.campus ? '#00f' : '#f00'); for (const { x, z, u, w, depth } of street.crossings) stroke([[x + u[1] * (w / 2 + 1), z - u[0] * (w / 2 + 1)], [x - u[1] * (w / 2 + 1), z + u[0] * (w / 2 + 1)]], depth, '#0f0')
     const road = c.getImageData(0, 0, n, n).data; for (let i = 0; i < out.length; i++) { const [r, g, b] = road.subarray(i * 4); if (g > 120) out[i] = 1; else if (r > 120) out[i] = 3; else if (b > 120) out[i] = 1.7 }
     // 떨기가 우거진 화단은 막혀 있지 않아도 돌아간다
-    for (const t of trees.list) if (low(t.kind)) { const r = t.s + .4; for (let z = Math.floor(t.z - r); z <= t.z + r; z++) for (let x = Math.floor(t.x - r); x <= t.x + r; x++) { const i = Math.floor(z - z0) * n + Math.floor(x - x0); if (out[i] < 12 && Math.hypot(x + .5 - t.x, z + .5 - t.z) < r) out[i] = 12 } }
-    return (x: number, z: number) => out[Math.floor(z - z0) * n + Math.floor(x - x0)] ?? 4
+    for (const t of trees.list) if (low(t.kind)) { const r = t.s + .4; for (let z = Math.floor(t.z - r); z <= t.z + r; z++) for (let x = Math.floor(t.x - r); x <= t.x + r; x++) { const i = Math.floor(z - z0) * n + Math.floor(x - x0); if (Math.hypot(x + .5 - t.x, z + .5 - t.z) < r) { out[i] = 12; bed[i] = Math.max(bed[i], t.y) } } }
+    return (x: number, z: number, level?: number) => { const i = Math.floor(z - z0) * n + Math.floor(x - x0); return level === undefined ? out[i] ?? 4 : Math.abs(bed[i] - level) < 1.2 ? 12 : 1 } // 단 위의 화단도 돌아간다
   }
   return {
     plants: trees.list, ways, scene, ground, land, models, blocks, decks, floor, push, blocked, roof, perch, covered, box: data.box, plan: painter.plan,
