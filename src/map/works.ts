@@ -3,6 +3,7 @@ import { stelePads } from './monument'
 import type { CampusId, Point } from './campus'
 import { Builder } from './builder'
 import { edgeDistance, inRing, type Ground } from './geo'
+import { settle } from './heights'
 import { relevel } from './nature/heights'
 import { pads } from './nature/pads'
 import { formwork } from './nature/form'
@@ -150,7 +151,7 @@ export function slab(a: Point, c: Point, thick: number, low: [number, number], h
 export function groundwork(campus: CampusId, ground: Ground, street: Street, built: Point[][]): Works {
   const b = new Builder(), blocks: Works['blocks'] = [], decks: Works['decks'] = [], free = (p: Point) => !built.some(ring => inRing(...p, ring) || edgeDistance(...p, ring) < 1)
   const onLane = (p: Point) => street.lanes.some(l => l.w >= 5 && l.p.some((q, i) => { if (!i) return false; const o = l.p[i - 1], dx = q[0] - o[0], dz = q[1] - o[1], t = Math.max(0, Math.min(1, ((p[0] - o[0]) * dx + (p[1] - o[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p[0] - o[0] - dx * t, p[1] - o[1] - dz * t) < l.w / 2 + .3 }))
-  if (campus === 'nature') relevel(ground)
+  if (campus === 'nature') relevel(ground); else settle(ground)
   for (const pad of PADS[campus]) if ('under' in pad) {
     const { ring, under: [[xa, a, ua], [xc, c, uc]], soft } = pad, ya = ground.at(...a) + ua, yc = ground.at(...c) + uc
     ground.around(ring, soft, (k, p) => { const far = inRing(...p, ring) ? 0 : edgeDistance(...p, ring); if (far > soft) return; const want = ya + (yc - ya) * Math.max(0, Math.min(1, (p[0] - xa) / (xc - xa))), t = far / soft; if (ground.heights[k] > want) ground.heights[k] += (want - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) })

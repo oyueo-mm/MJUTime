@@ -19,6 +19,7 @@
 4. 사용자가 보는 지도: http://localhost:5173/MJUTime/ (`.preview/live`). 켜는 법 `npx vite preview --outDir .preview/live --host 127.0.0.1 --port 5173 --strictPort`(백그라운드). 켠 세션이 끝나면 같이 꺼질 수 있으니 먼저 열리는지 보고, 안 열리면 다시 켠다. `.preview/live`는 `publish.sh`로만 바꾼다 작업용 서버: `npx vite --config .preview/pc.config.ts --host 127.0.0.1 --port 5174 --strictPort`. 끝나면 끈다. `node .preview/open.mjs stop`은 화면 찍는 브라우저를 끈다
 ## PC 밖으로 나가면 안 되는 것
 - 측량 등고선으로 만든 인문 땅: `.preview/local/topo/human.json`(sha1 `e9537e881e11`), `.preview/local/human-topo.json`, `.preview/live`. 국외 반출 확인 전에는 커밋·푸시·전송 금지. `pc.config.ts`가 5174와 5173에만 끼운다. 저장소의 인문 땅은 위성 자료(측량점과 평균 5.6m 차이, PC용은 0.7m)이고 `check`는 이것으로 돈다. 공개 배포 전에 풀어야 할 문제
+- 공개판 인문 땅(`cqhe4q`, 2026-12-26): `src/map/heights.ts`가 학생회관 앞(`PLAZA`)을 0으로 우리가 잰 높이 차(`PADS`, 센 계단, 층, 담)를 캠퍼스 전체로 이어 땅을 맞춘다. 등고선 값은 쓰지도 견주지도 않았다. 땅의 지문(`OURS`)이 저장소 것과 같을 때만 돌아 PC의 측량 땅은 그대로다. `human.json`을 새로 만들면 지문이 달라져 꺼지니 `map.test.ts`가 알린다. 고칠 때는 `SPOTS`에 [x, z, 높이]를 넣는다. 어림: 생활관 뒤 골목의 아래쪽, 도서관 북쪽 길, 도서관 길 건너편, 미래관 앞길(±1m). 두 땅에 다 닿는 고침 넷, PC에서 한 번 볼 것: 종합관 앞 화단을 밟고 오르지 못함(`terrace.ts`), 학생회관 현관 바닥을 문 안쪽으로 .7m 늘림(`yards.ts`), 생활관 뒷골목 블록 담 뒤 흙이 땅에 닿음과 그 서쪽 옆면(`dormside.ts`). 남은 것: 종합관 북쪽 날개 밑에 언덕이 조금 닿음
 - 거리뷰·항공사진·유튜브·학교 사진은 보기만. 그림, 자리 번호, 여는 스크립트를 커밋하지 않는다(`.preview/`는 git이 무시)
 ## 도구 (`.preview/`, 5174가 켜져 있어야 함)
 - `look.mjs 이름:h:w:x,z,yaw,pitch …`(걷는 눈, yaw 0 북, + 서쪽) / `이름:h:x,z,거리,방향,각`. 여러 자리를 한 번에 찍고 `python .preview/join.py 2 900 이름들` → `shots/join.jpg` 한 장만 본다

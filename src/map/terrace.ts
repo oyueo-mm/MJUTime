@@ -68,12 +68,12 @@ export function buildTerrace(b: Builder, field: number, ground: (x: number, z: n
   const sheet = (ring: Point[], y: Y, look: THREE.Material, span: number) => { const g = new THREE.ShapeGeometry(new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2), p = g.getAttribute('position'), uv = g.getAttribute('uv'); for (let i = 0; i < p.count; i++) { p.setY(i, y(p.getX(i))); uv.setXY(i, p.getX(i) / span, p.getZ(i) / span) } g.computeVertexNormals(); const mesh = new THREE.Mesh(g, look); mesh.receiveShadow = true; meshes.push(mesh) }
   /** 두 줄 사이를 칸칸이 */
   const cells = (s: Point[], n: Point[], each: (ring: Point[], i: number) => void) => { for (let i = 1; i < s.length; i++) each([s[i - 1], s[i], n[i], n[i - 1]], i) }
-  const hold = (ring: Point[], y: Y) => { decks.push({ ring, at: x => y(x) }); solids.push({ ring, top: Math.min(...ring.map(p => y(p[0]))) - .06, bottom: field - .6 }) }
+  const hold = (ring: Point[], y: Y, plants = -.06) => { decks.push({ ring, at: x => y(x) }); solids.push({ ring, top: Math.min(...ring.map(p => y(p[0]))) + plants, bottom: field - .6 }) }
   const face = (line: Point[], low: Y, high: Y) => { for (let i = 1; i < line.length; i++) { const [a, c] = [line[i - 1], line[i]], d = Math.hypot(c[0] - a[0], c[1] - a[1]), nx = -(c[1] - a[1]) / d * .012, nz = (c[0] - a[0]) / d * .012; fronts.push({ a: [a[0] + nx, a[1] + nz], c: [c[0] + nx, c[1] + nz], low: [low(a[0]), low(c[0])], high: [high(a[0]), high(c[0])], m: run }); run += d } }
   /** 콘크리트 벽과 그 뒤 흙 */
   const bed = (s: Point[], n: Point[], low: Y, high: Y) => {
     const back = mix(s, n, Math.min(.4, .2 / Math.hypot(n[0][0] - s[0][0], n[0][1] - s[0][1]))), soil: Y = x => high(x) - .07
-    cells(s, back, ring => lump(ring, high, CAP)); cells(back, n, ring => lump(ring, x => soil(x) - .02, CON)); cells(inset(back, .12), inset(n, .12), ring => lump(ring, soil, SOIL, field)); cells(s, n, ring => hold(ring, soil)); face(s, low, high)
+    cells(s, back, ring => lump(ring, high, CAP)); cells(back, n, ring => lump(ring, x => soil(x) - .02, CON)); cells(inset(back, .12), inset(n, .12), ring => lump(ring, soil, SOIL, field)); cells(s, n, ring => hold(ring, soil, .35)); face(s, low, high) // 심은 것까지 막아 화단을 밟고 오르지 않는다
     for (const k of [0, s.length - 1]) b.add(slab([s[k][0] + (k ? -.06 : .06), s[k][1]], [n[k][0] + (k ? -.06 : .06), n[k][1]], .12, [low(s[k][0]), low(n[k][0])], [high(s[k][0]), high(n[k][0])]), CAP)
   }
   const part = (from: Y, to: Y, t: number): Y => x => from(x) + (to(x) - from(x)) * t, F: Y = () => field, tops: [Y, Y, Y] = [x => Math.min(field + .36, part(F, W, .24)(x)), part(F, W, .6), part(F, W, .97)], mid = part(W, T, .37), high = part(W, T, .76), brow: Y = x => T(x) + .42
