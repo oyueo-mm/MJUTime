@@ -80,7 +80,7 @@ function dormNorth(k: Kit, T: number) {
   // 계단 밑 평평한 벽돌 참
   k.platform([at(.1, -half - .2), at(.1, half + .1), [-280.5, 168.5], [-279.4, 172.7], [-279.2, 174.8], [-281.8, 174.8]], foot, 'brick', '#8f5545', 1.6)
   // 계단 끝에서 정원 어귀까지
-  k.platform([at(end, -half - .5), [-297.6, 176.7], GARDEN[4], GARDEN[3], [-304, 173.2], at(end, half)], T, 'brick', '#8f5545', 5)
+  k.platform([at(end, -half - .5), [-297.6, 176.7], [-297.6, 178.6], [-298.2, 178.6], GARDEN[4], GARDEN[3], [-304, 173.2], at(end, half)], T, 'brick', '#8f5545', 5)
   const height = (f: number) => f < 0 ? foot : f < m1 ? low(f / m1) : f < m2 ? y1 : f < end ? high((f - m2) / (end - m2)) : T
   // 북쪽 가장자리: 시멘트 턱과 푸른 회색 난간. 남쪽은 건물에 붙은 낮은 담
   const marks = [0, m1, m2, end, end + 4.6], edge = (v: number, up: number, from = 0) => { for (let i = from + 1; i < marks.length; i++) b.add(slab(at(marks[i - 1], v), at(marks[i], v), .24, [foot - 2, foot - 2], [height(marks[i - 1]) + up, height(marks[i]) + up]), '#b9b4a8') }
@@ -106,7 +106,7 @@ export function dormBack(k: Kit, first: number) {
   const natural = WALL.map((p, i) => i < 3 ? Y + .12 : Math.max(T + .25, Math.min(Y + .1, seen(p[0] - .9, p[1] - .9) + .2))), top = (p: Point) => { const i = WALL.findIndex(q => q === p); if (i >= 0) return natural[i]; let best = 0, far = 1e9; for (let j = 1; j < WALL.length; j++) { const a = WALL[j - 1], c = WALL[j], d = long(a, c), t = Math.max(0, Math.min(1, ((p[0] - a[0]) * (c[0] - a[0]) + (p[1] - a[1]) * (c[1] - a[1])) / d / d)), m = long(p, mix(a, c, t)); if (m < far) { far = m; best = natural[j - 1] + (natural[j] - natural[j - 1]) * t } } return best }
   k.platform(GARDEN, T, 'soil', '#8d8778', 3); k.platform(DORM_YARD, Y, 'brick', '#8d6355', 5)
   const behind = WALL.slice(2).map((p, i): Point => i ? [p[0] - 2.4, p[1] - 2.2] : [p[0] - 2.8, p[1]]), level = behind.map(p => Math.max(T, seen(...p)))
-  stone(WALL, top, () => T - 1, .5, 'chisel'); soil(WALL.slice(2), behind, p => top(p) - .04, p => { let best = 0, far = 1e9; behind.forEach((q, i) => { const d = long(p, q); if (d < far) { far = d; best = level[i] } }); return best + .03 }, 9, '#3d4c2c')
+  stone(WALL, top, () => T - 1, .5, 'chisel'); soil(WALL.slice(2), behind, p => top(p) - .04, p => { let best = 0, far = 1e9; for (let j = 1; j < behind.length; j++) { const a = behind[j - 1], c = behind[j], d = long(a, c), t = Math.max(0, Math.min(1, ((p[0] - a[0]) * (c[0] - a[0]) + (p[1] - a[1]) * (c[1] - a[1])) / d / d)), m = long(p, mix(a, c, t)); if (m < far) { far = m; best = level[j - 1] + (level[j] - level[j - 1]) * t } } return best + .03 }, 14, '#76854c')
   dormNorth(k, T)
 
   // 긴 돌계단: 서쪽은 막돌 옹벽과 난간, 동쪽은 비스듬한 돌턱과 난간
