@@ -1,5 +1,7 @@
+import * as THREE from 'three'
 import type { Point } from '../campus'
 import type { Yard } from '../yards'
+import { rack } from './arts'
 import { bars, hump, kerb, line, row, WHITE } from './draw'
 
 /** 방목기념관 앞에서 체육관까지 가운데 찻길과 5공학관 앞 큰 주차장 */
@@ -11,6 +13,8 @@ export const main: Partial<Yard> = {
     { ring: [...UP.slice(1, 5), [173, -55.4], [158, -47], [144, -38], [131, -30]], look: 'grass' },
     { ring: [[131, -30], [144, -38], [158, -47], [174, -57], [172.6, -59.4], [156.6, -49.4], [142.6, -40.4], [129.6, -32.2]], look: 'stone' }, { ring: [[89, 15.4], [95, 12.4], [116, -1.2], [122.4, -4.6], [122, -6.2], [116, -3], [95, 11]], look: 'brick' }, { ring: [[138, -19.2], [150, -26.6], [166, -36.8], [183, -47.4], [184.6, -45], [167.6, -34.4], [151.6, -24.2], [139.6, -16.8]], look: 'brick' },
     { ring: [...NORTH, ...LOT.slice(1), ...UP.slice(1), ...[...DOWN].reverse(), ...[...EDGE].reverse().slice(1), ...[...SOUTH].reverse().slice(1)], look: 'asphalt' },
+    // 길 북쪽은 보도 없이 턱까지 잔디
+    { ring: [...NORTH, [64.4, 9], [54, 13.2], [41, 17.6], [29, 23.4], [19, 28], [3, 32.6]], look: 'grass' },
     // 방목기념관 북쪽: 보도 없이 벽 밑까지 주차 자리
     { ring: [[2, 44], [20, 40], [42, 35], [45, 43], [40, 47.6], [24, 57.6], [20, 56.6], [17, 51.6], [8, 50.6], [2, 51.6]], look: 'asphalt' },
     { ring: [[74.4, 26.2], [80, 22], [86.4, 18.2], [89, 18.4], [91, 23], [88.6, 27.4], [81, 31.4], [76, 30.4]], look: 'soil' },
@@ -44,6 +48,9 @@ export const main: Partial<Yard> = {
     for (let i = 0; i < 15; i++) hoop(82.3 + i * 2.1, 5.9 - i * 1.32, .561); hoop(77.4, 2.6, -1)
     // 주차장 어귀 차단기: 올린 막대
     { const x = 72.1, z = .2, y = k.y(x, z); k.box(x, z, .36, 1.05, .42, '#26282b', .5, 0, true); for (let i = 0; i < 9; i++) k.b.box(.1, .34, .05, x + .2, y + .95 + i * .34, z + .1, i % 2 ? '#c8323a' : '#eef0ef', .5) }
-    for (const [x, z] of [[63.4, 12.4], [62, 13.4]]) k.box(x, z, 1.1, 2.6, .28, '#2476b8', .5, 0, true)
+    for (const [x, z] of [[61.2, 12.8], [60, 13.8]]) k.box(x, z, 1.1, 2.6, .28, '#2476b8', .5, 0, true)
+    // 8동 앞 잔디: 현수막 틀, 흰 돌 조각, 길가 붉은 막대
+    rack(k, 23.8, 29.4, .39); for (const [x, z] of [[21.6, 22.2], [23, 21.7], [26, 20.4], [27.3, 20]]) { const y = k.y(x, z); k.b.add(new THREE.TorusGeometry(.42, .16, 8, 12, Math.PI).rotateY(.4).translate(x, y + .2, z), '#eceae2'); for (const o of [-.42, .42]) k.b.box(.3, .3, .3, x + o * .92, y + .1, z - o * .39, '#eceae2', .4) }
+    for (const [x, z] of [[33.4, 27.4], [40.8, 23.9], [48.6, 20.6]]) { const y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.05, .06, .8, 8).translate(x, y + .42, z), '#e2502c'); k.b.add(new THREE.CylinderGeometry(.14, .16, .06, 8).translate(x, y + .05, z), '#d8492c') }
   },
 }

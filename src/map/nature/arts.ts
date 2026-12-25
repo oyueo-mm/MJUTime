@@ -121,7 +121,7 @@ export const arts: Partial<Yard> = {
     busStop(k, 157.2, -97.6); busStop(k, 172.6, -74.7)
     disc(k, 137.6, -133.4)
     // 세거리 솔숲 앞 현수막 틀
-    { const x = 110.2, z = -203, yaw = 5.095, y = k.y(x, z), n: Point = [Math.sin(yaw), Math.cos(yaw)], u: Point = [Math.cos(yaw), -Math.sin(yaw)]; for (const m of [-3.6, 3.6]) for (const d of [0, -.7]) k.b.box(.09, 5.6, .09, x + u[0] * m + n[0] * d, y + 2.8, z + u[1] * m + n[1] * d, '#c9cdcd', yaw); for (const h of [5.05, 5.6]) k.b.box(7.3, .08, .08, x, y + h, z, '#c9cdcd', yaw); for (const [i, tone] of ['#dcebf2', '#7fc0e2', '#2f86cf', '#cfe8df', '#eef1f1'].entries()) { k.b.box(6.9, .84, .05, x + n[0] * .08, y + 4.5 - i * .97, z + n[1] * .08, tone, yaw); k.b.box(4.6, .2, .02, x + n[0] * .12, y + 4.56 - i * .97, z + n[1] * .12, i === 2 ? '#f1f5f8' : '#38557c', yaw) } k.solid(x, z, 7.4, .4, yaw, y + 5.6, y - 1) }
+    rack(k, 110.2, -203, 5.095)
     { const s = new Sheets(), { stone } = masonry(k, s); stone([[205.4, -66.6], [206.4, -64.6]], ([x, z]) => k.y(x, z) + .5, ([x, z]) => k.y(x, z) - .8, .45, 'ashlar'); k.out.push(...s.finish()) }
     // 체육관 앞마당 서쪽 돌담
     { const s = new Sheets(), { stone } = masonry(k, s); stone(BANK, ([x, z]) => k.y(x + 1.1, z - .55) + 1.15, ([x, z]) => k.y(x + 1.1, z - .55) - .8, .45, 'ashlar'); k.out.push(...s.finish()) }
@@ -139,6 +139,10 @@ export const arts: Partial<Yard> = {
     { const x = 243.3, z = -57.9, y = k.y(x, z); cyl(x, z, .2, .16, y, '#cfd1cd'); cyl(x, z, .09, 5.6, y, '#e8ebea', .06); k.b.box(1.5, .14, .32, x - .7, y + 5.75, z, '#b9bfbf', .3); k.solid(x, z, .25, .25, 0, y + 5.6, y - 1) }
     k.wall([[272.4, -78], [278, -81.4]], .6, '#c9c8c0'); horse(k, 244.6, -98.7, .575 + Math.PI)
   },
+}
+/** 현수막 다섯 장을 건 쇠 틀 */
+export function rack(k: Kit, x: number, z: number, yaw: number) {
+  const y = k.y(x, z), n: Point = [Math.sin(yaw), Math.cos(yaw)], u: Point = [Math.cos(yaw), -Math.sin(yaw)]; for (const m of [-3.6, 3.6]) for (const d of [0, -.7]) k.b.box(.09, 5.6, .09, x + u[0] * m + n[0] * d, y + 2.8, z + u[1] * m + n[1] * d, '#c9cdcd', yaw); for (const h of [5.05, 5.6]) k.b.box(7.3, .08, .08, x, y + h, z, '#c9cdcd', yaw); for (const [i, tone] of ['#dcebf2', '#7fc0e2', '#2f86cf', '#cfe8df', '#eef1f1'].entries()) { k.b.box(6.9, .84, .05, x + n[0] * .08, y + 4.5 - i * .97, z + n[1] * .08, tone, yaw); k.b.box(4.6, .2, .02, x + n[0] * .12, y + 4.56 - i * .97, z + n[1] * .12, i === 2 ? '#f1f5f8' : '#38557c', yaw) } k.solid(x, z, 7.4, .4, yaw, y + 5.6, y - 1)
 }
 function disc(k: Kit, x: number, z: number) { const y = k.y(x, z), t = 1.4, s = Math.sin(t), c = Math.cos(t); k.b.add(new THREE.CylinderGeometry(.05, .05, 3.2, 6).translate(x, y + 1.6, z), '#a7adae'); k.b.add(new THREE.CylinderGeometry(.34, .34, .04, 22).rotateX(Math.PI / 2).rotateY(t).translate(x + s * .09, y + 2, z + c * .09), '#c8332c'); k.b.add(new THREE.CylinderGeometry(.27, .27, .06, 22).rotateX(Math.PI / 2).rotateY(t).translate(x + s * .09, y + 2, z + c * .09), '#f2f1ec'); k.sign('20', x + s * .14, z + c * .14, 2, .32, t, '#22282b'); for (const [r, d, tone] of [[.52, .04, '#c8332c'], [.4, .06, '#e8b92f']] as const) k.b.add(new THREE.CylinderGeometry(r, r, d, 3).rotateX(-Math.PI / 2).rotateY(t).translate(x + s * .09, y + 2.68, z + c * .09), tone); k.b.add(new THREE.CylinderGeometry(.13, .13, .08, 14, 1, false, 0, Math.PI).rotateX(-Math.PI / 2).rotateZ(Math.PI / 2).rotateY(t).translate(x + s * .09, y + 2.56, z + c * .09), '#22282b') }
 
