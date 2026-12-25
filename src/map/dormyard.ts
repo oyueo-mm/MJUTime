@@ -20,6 +20,8 @@ const beside = ([a, c]: [Point, Point], f: number, v: number): Point => { const 
 const lowW = beside(CLIMB, 0, HALF), topW = beside(CLIMB, 1, HALF), topE = beside(CLIMB, 1, -HALF), lowE = beside(CLIMB, 0, -HALF), DECK: Point = [-303, 205.4]
 export const DORM_YARD: Point[] = [[-312.6, 185.6], [-308.34, 185.6], beside(CLIMB, 0, HALF + .14), beside(CLIMB, 1, HALF + .14), topE, DECK, [-309.4, 214.8], [-314.9, 216.7], [-319.4, 213.4], [-321, 206], [-321, 199.6], [-314.6, 199.2], [-313.2, 193.6]]
 const GARDEN: Point[] = [lowW, [-308.2, 185.6], [-306.6, 180], [-303.6, 176.6], [-298.4, 175], [-297.8, 191.1], DECK, topE, lowE]
+/** 뒤뜰 판 밑으로 들어가는 빈 곳. 영상에는 어두운 입구만 보인다. 깊이 3.2m와 안쪽 벽은 어림 */
+const NOOK: Point[] = [DECK, mix(DECK, topE, .42), [-306.6, 208.1], [-305, 208.33]]
 /** 정원 서쪽 옹벽 */
 const WALL: Point[] = [topW, lowW, [-308.2, 185.6], [-306.6, 180], [-303.6, 176.6], [-304.2, 173.6]]
 
@@ -104,7 +106,11 @@ export function dormBack(k: Kit, first: number) {
   const flat = (ring: Point[], y: number, tone: string) => b.add(new THREE.ShapeGeometry(new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, y, 0), tone)
   // 옹벽 뒤 땅 높이는 마당을 깔기 전에 재 둔다
   const natural = WALL.map((p, i) => i < 3 ? Y + .12 : Math.max(T + .25, Math.min(Y + .1, seen(p[0] - .9, p[1] - .9) + .2))), top = (p: Point) => { const i = WALL.findIndex(q => q === p); if (i >= 0) return natural[i]; let best = 0, far = 1e9; for (let j = 1; j < WALL.length; j++) { const a = WALL[j - 1], c = WALL[j], d = long(a, c), t = Math.max(0, Math.min(1, ((p[0] - a[0]) * (c[0] - a[0]) + (p[1] - a[1]) * (c[1] - a[1])) / d / d)), m = long(p, mix(a, c, t)); if (m < far) { far = m; best = natural[j - 1] + (natural[j] - natural[j - 1]) * t } } return best }
-  k.platform(GARDEN, T, 'soil', '#8d8778', 3); k.platform(DORM_YARD, Y, 'brick', '#8d6355', 5)
+  k.platform(GARDEN, T, 'soil', '#8d8778', 3); k.platform(DORM_YARD.flatMap(p => p === DECK ? [NOOK[1], NOOK[2], NOOK[3]] : [p]), Y, 'brick', '#8d6355', 5)
+  // 빈 곳: 위는 얇은 판, 아래는 정원과 같은 높이의 돌바닥, 안쪽 세 면은 벽
+  k.platform(NOOK, Y, 'brick', '#b9b5aa', 1.05); flat(NOOK, T + .02, '#76736b'); for (const [p, q] of [[NOOK[1], NOOK[2]], [NOOK[2], NOOK[3]], [NOOK[3], NOOK[0]]]) k.lean(p, q, .16, Y - 1.05, Y - 1.05, '#57554f', undefined, { from: T - .5 })
+  // 쪽방 앞 돌바닥
+  flat([lowE, mix(DECK, topE, .98), DECK, [-300.2, 201.4], [-302.6, 198.4], [-303.4, 195.6]], T + .026, '#bdb8ac')
   const behind = WALL.slice(2).map((p, i): Point => i ? [p[0] - 2.4, p[1] - 2.2] : [p[0] - 2.8, p[1]]), level = behind.map(p => Math.max(T, seen(...p)))
   stone(WALL, top, () => T - 1, .5, 'chisel'); soil(WALL.slice(2), behind, p => top(p) - .04, p => { let best = 0, far = 1e9; for (let j = 1; j < behind.length; j++) { const a = behind[j - 1], c = behind[j], d = long(a, c), t = Math.max(0, Math.min(1, ((p[0] - a[0]) * (c[0] - a[0]) + (p[1] - a[1]) * (c[1] - a[1])) / d / d)), m = long(p, mix(a, c, t)); if (m < far) { far = m; best = level[j - 1] + (level[j] - level[j - 1]) * t } } return best + .03 }, 14, '#76854c')
   dormNorth(k, T)
@@ -117,7 +123,7 @@ export function dormBack(k: Kit, first: number) {
 
   // 뒤뜰 끝 판: 난간, 두꺼운 돌띠, 그 아래 붉은 벽돌 쪽방과 어두운 빈 곳
   { const a = DECK, c = topE, d = long(a, c), yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]), out: Point = [(c[1] - a[1]) / d, -(c[0] - a[0]) / d], sign = out[1] < 0 ? 1 : -1, put = (f0: number, f1: number, y0: number, y1: number, o: number, tone: string, t = .16) => { const [x, z] = mix(a, c, (f0 + f1) / 2); b.box((f1 - f0) * d, y1 - y0, t, x + out[0] * sign * o, (y0 + y1) / 2, z + out[1] * sign * o, tone, yaw) }
-    put(0, 1, Y - 1.05, Y + .06, .16, '#cfcbc0', .3); put(0, .42, T, Y - 1.05, .06, '#262a2b'); put(.42, .47, T, Y - 1.05, .2, '#c9c5b9', .34); const e = [mix(a, c, .47), mix(a, c, 1)].map(([x, z]): Point => [x + out[0] * sign * .16, z + out[1] * sign * .16]); s.band(e, T, Y - 1.05, 'redbrick'); put(.68, .9, T + 1.05, T + 1.95, .2, '#e6e5de'); for (const [f, g] of [[.69, .785], [.795, .89]]) put(f, g, T + 1.12, T + 1.88, .23, '#3d6167'); rail(k, [a, c], () => Y + .04) }
+    put(0, 1, Y - 1.05, Y + .06, .16, '#cfcbc0', .3); put(.42, .47, T, Y - 1.05, .2, '#c9c5b9', .34); const e = [mix(a, c, .47), mix(a, c, 1)].map(([x, z]): Point => [x + out[0] * sign * .16, z + out[1] * sign * .16]); s.band(e, T, Y - 1.05, 'redbrick'); put(.68, .9, T + 1.05, T + 1.95, .2, '#e6e5de'); for (const [f, g] of [[.69, .785], [.795, .89]]) put(f, g, T + 1.12, T + 1.88, .23, '#3d6167'); rail(k, [a, c], () => Y + .04) }
 
   // 정원 길: 옅은 돌판, 가운데 배수로, 돌턱, 굽은 의자
   { const c = new THREE.CatmullRomCurve3(([[-298.6, 175.2], [-299.8, 176.6], [-301.8, 179.4], [-303.2, 184.6], [-303, 190], [-304.4, 193.6], [-306.2, 195.2]] as Point[]).map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal').getPoints(26).map((p): Point => [p.x, p.z]), side = (v: number) => c.map((p, i): Point => { const a = c[Math.max(0, i - 1)], q = c[Math.min(c.length - 1, i + 1)], d = long(a, q); return [p[0] - (q[1] - a[1]) / d * v, p[1] + (q[0] - a[0]) / d * v] }), L = side(1.5), R = side(-1.5), l = side(.09), r = side(-.09)
