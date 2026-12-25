@@ -202,7 +202,7 @@ export class Engine {
   }
   private paintSelection(id: string | null, on: boolean) {
     const model = id ? this.world?.models.get(id) : null
-    const color = on ? '#c9deff' : id && this.marks?.has(id) ? '#ffdf9e' : '#ffffff'; model?.materials.forEach(material => material.color.set(color))
+    const color = on ? '#c9deff' : id && this.marks?.has(id) ? '#ffdf9e' : '#ffffff'; model?.materials.forEach(material => { const own: THREE.Color = material.userData.own ??= material.color.clone(); material.color.set(color).multiply(own) })
     if (id) this.labels.get(id)?.classList.toggle('is-selected', on)
     if (id === this.selected) this.trace(on && model ? model : null)
   }

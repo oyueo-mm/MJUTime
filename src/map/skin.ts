@@ -19,14 +19,14 @@ const punch = { bay: 3.6, wide: .56, sill: .95, tall: 1.75, deep: .22, split: [2
 const sky = '#6f8ea1'
 /** 건물마다 다른 벽. 색과 창 비율은 공개 사진을 보고 어림. */
 export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
-  'h-main': { ...strip, wall: '#dfd3b8', band: '#dfd3b8', glass: '#94a5a0', roof: '#b9b8b0', surface: 'plain', bay: 5.33, wide: .67, sill: 1, tall: 1.76, deep: .3, split: [4, 2], floor: 3.3 },
+  'h-main': { ...strip, wall: '#dfd3b8', band: '#dfd3b8', glass: '#94a5a0', roof: '#b9b8b0', surface: 'plain', bay: 5.33, wide: .67, sill: 1, tall: 1.76, deep: .3, split: [4, 2], floor: 3.3, frame: '#c3c5bf' },
   'h-student': { ...punch, wall: '#efeee8', band: '#f6f5f0', glass: '#6fa5a2', roof: '#7fa886', surface: 'plain', bay: 2.55, wide: .53, sill: 1.08, tall: 1.5, deep: .28, pier: .3, slab: .3, floor: 3.42, frame: '#8d8a84' },
   studentblank: { ...punch, wall: '#efeee8', band: '#f6f5f0', glass: '#efeee8', roof: '#7fa886', surface: 'plain', bay: 2.55, wide: .012, sill: 1.08, tall: .01, deep: .28, pier: .3, slab: .3, floor: 3.42, frame: '#8d8a84' },
   studentgrey: { ...punch, wall: '#a09d99', band: '#aaa7a3', glass: '#6fa5a2', roof: '#7fa886', surface: 'plain', bay: 2.55, wide: .53, sill: 1.08, tall: 1.5, deep: .28, pier: .3, slab: .3, floor: 3.42, frame: '#8d8a84' },
   studentgreyblank: { ...punch, wall: '#a09d99', band: '#aaa7a3', glass: '#a09d99', roof: '#7fa886', surface: 'plain', bay: 2.55, wide: .012, sill: 1.08, tall: .01, deep: .28, pier: .3, slab: .3, floor: 3.42, frame: '#8d8a84' },
   clayface: { ...punch, wall: '#a09d99', band: '#aaa7a3', glass: '#6fa5a2', roof: '#a09d99', surface: 'plain', bay: 2.55, wide: .53, sill: 1.08, tall: 1.5, deep: .28, pier: .3, slab: .3, floor: 3.42, frame: '#8d8a84' },
   mainend: { ...punch, wall: '#cdc8bc', band: '#d6d1c6', glass: sky, roof: '#d9dad8', surface: 'panel', wide: 0 },
-  mainwhite: { ...strip, wall: '#e9e7e2', band: '#e9e7e2', glass: '#9aa8a4', roof: '#b9b8b0', surface: 'plain', bay: 5.33, wide: .67, sill: 1, tall: 1.76, deep: .25, split: [4, 2], floor: 3.3 },
+  mainwhite: { ...strip, wall: '#e9e7e2', band: '#e9e7e2', glass: '#9aa8a4', roof: '#b9b8b0', surface: 'plain', bay: 5.33, wide: .67, sill: 1, tall: 1.76, deep: .25, split: [4, 2], floor: 3.3, frame: '#c3c5bf' },
   mccbrick: { ...strip, wall: '#2f3438', band: '#666d72', glass: '#6d8f9c', roof: '#c9c6bb', surface: 'lace', bay: 2.9, wide: .46, sill: .12, tall: 3.4, deep: .22, pier: .16, split: [1, 3], frame: '#5b6368', floor: 4.05 },
   mccslit: { ...strip, wall: '#383d41', band: '#d9d6cb', glass: '#567f95', roof: '#c9c6bb', surface: 'lace', bay: 2.8, wide: .62, sill: .3, tall: 2.6, deep: .3, split: [2, 1] },
   mccdeck: { ...strip, wall: '#6f7477', band: '#c9c5ba', glass: '#5d8087', roof: '#c9c6bb', surface: 'plain', bay: 2.6, wide: .8, sill: .35, tall: 2.35, deep: .3, split: [2, 1], frame: '#aab3b4', floor: 4.55 },
@@ -162,7 +162,7 @@ float kn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(kh(i)
 float kin(vec2 q,vec4 r,float e){vec2 a=(q-r.xy)/e+.5,b=(r.zw-q)/e+.5;return clamp(min(min(a.x,a.y),min(b.x,b.y)),0.,1.);}
 vec3 kFace(vec3 c,vec2 p,float e){
   float near=1.-smoothstep(.012,.05,e);c*=1.+(kn(p*vec2(.35,.12))-.5)*.09+(kn(p*vec2(2.1,.5)+7.)-.5)*.05;
-  if(kKind==1){vec2 b=vec2(p.x/.23,p.y/.075);b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);float m=min(min(f.x,1.-f.x)*.23,min(f.y,1.-f.y)*.075);c*=1.+(kh(floor(b))-.5)*.34*near;c=mix(c,vec3(.62,.6,.56)*(.55+.45*c/max(max(c.r,c.g),max(c.b,.01))),(1.-smoothstep(.004,.009,m))*near*.75);}
+  if(kKind==1){vec2 b=vec2(p.x/.23,p.y/.075);b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);float m=min(min(f.x,1.-f.x)*.23,min(f.y,1.-f.y)*.075);c*=1.+(kh(floor(b))-.5)*.34*near;c=mix(c,vec3(.62,.6,.56)*mix(.42,1.,smoothstep(.1,.3,dot(kWall,vec3(.333))))*(.55+.45*c/max(max(c.r,c.g),max(c.b,.01))),(1.-smoothstep(.004,.009,m))*near*.75);}
   else if(kKind==2){vec2 b=p/vec2(.3,.15),f=fract(b);float m=min(min(f.x,1.-f.x)*.3,min(f.y,1.-f.y)*.15);c*=1.+(kh(floor(b))-.5)*.07*near;c*=1.-(1.-smoothstep(.003,.008,m))*near*.22;}
   else if(kKind==3||kKind==5){vec2 z=kKind==3?vec2(.6,.3):vec2(1.2,.6),b=p/z;if(kKind==3)b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);float m=min(min(f.x,1.-f.x)*z.x,min(f.y,1.-f.y)*z.y),n=1.-smoothstep(.03,.14,e);c*=1.+(kh(floor(b))-.5)*(kKind==3?.24:.08)*n;c*=1.-(1.-smoothstep(.005,.014,m))*n*.3;}
   else if(kKind==4)c*=1.-.16*smoothstep(.3,.5,abs(fract(p.x/.32)-.5))*(1.-smoothstep(.06,.2,e));

@@ -193,7 +193,7 @@ export class Painter {
 }
 
 type Paving = Exclude<Floor, 'grass' | 'asphalt' | 'lot'>
-const FLAT: Record<Paving, string> = { stone: '#c9c5b9', brick: '#c3a392', pink: '#c99e8c', paver: '#bd7f61', sand: '#cdb896', wood: '#8a6a50', check: '#d0ad81', clay: '#a5765a', turf: '#a3a486', soil: '#7d6853', tan: '#ada08c', slab: '#c9bba7', shade: '#7e8653', ivy: '#6d9246', grey: '#a09c94', sage: '#858f86' }
+const FLAT: Record<Paving, string> = { stone: '#c9c5b9', brick: '#c3a392', pink: '#c99e8c', paver: '#bd7f61', sand: '#cdb896', wood: '#8a6a50', check: '#d0ad81', clay: '#93694f', turf: '#a3a486', soil: '#7d6853', tan: '#ada08c', slab: '#c9bba7', shade: '#7e8653', ivy: '#6d9246', grey: '#a09c94', sage: '#858f86' }
 /** 바닥마다 입히는 결 */
 export const LAID: Record<Floor, Grain> = { grass: 'grass', asphalt: 'asphalt', lot: 'asphalt', stone: 'square', grey: 'brick', sage: 'square', brick: 'brick', pink: 'brick', paver: 'paver', tan: 'brick', slab: 'slab', sand: 'loose', soil: 'loose', shade: 'litter', wood: 'wood', check: 'check', clay: 'clay', turf: 'turf', ivy: 'ivy' }
 const KIND: Record<string, Grain> = {
@@ -218,7 +218,7 @@ export function crackle(tones: string[], joint: string, n: number, gap: number) 
 }
 export function paving(name: Paving) {
   const have = made.get(name); if (have) return have
-  if (name === 'clay') { const stamped = crackle(['#a36f50', '#9e6b4d', '#a87556', '#a16e50', '#ab795a'], '#93644a', 8, 3); made.set(name, stamped); return stamped }
+  if (name === 'clay') { const stamped = crackle(['#946a52', '#8f664f', '#997058', '#926950', '#9b735a'], '#8a624b', 8, 3); made.set(name, stamped); return stamped }
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256; const c = canvas.getContext('2d')!
   if (['sand', 'soil', 'shade'].includes(name)) { c.fillStyle = FLAT[name]; c.fillRect(0, 0, 256, 256); let s = 9; const r = () => { s = s * 16807 % 2147483647; return s / 2147483647 }; for (let i = 0; i < 2600; i++) { c.fillStyle = r() < .5 ? '#ffffff1c' : '#3a28181c'; const k = 1 + r() * 3; c.fillRect(r() * 256, r() * 256, k, k) } made.set(name, canvas); return canvas }
   if (name === 'ivy') { c.fillStyle = '#557338'; c.fillRect(0, 0, 256, 256); let s = 23; const r = () => { s = s * 16807 % 2147483647; return s / 2147483647 }; for (let i = 0; i < 900; i++) { const x = r() * 256, y = r() * 256, k = 4 + r() * 7, turn = r() * 6; c.fillStyle = ['#5f8839', '#71a045', '#84b152', '#587c36', '#96bd5e'][Math.floor(r() * 5)]; for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) { c.beginPath(); c.ellipse(x + dx, y + dy, k, k * .7, turn, 0, 7); c.fill() } } made.set(name, canvas); return canvas }

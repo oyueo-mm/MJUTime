@@ -2,11 +2,11 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 // 나무와 떨기의 모양, 잎 그림, 재질. 어디에 심는지는 trees.ts
-/** 나무 종류: 잎나무, 벚나무, 은행나무, 소나무, 낮은 덤불, 향나무, 옆으로 퍼진 소나무, 메타세쿼이아, 성긴 길가 나무, 좁고 높은 은행나무, 버즘나무, 붉은 단풍나무, 층층이 뾰족한 대왕참나무, 좁고 뾰족한 푸른 향나무 */
-export type Kind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15
-export const KINDS: Kind[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+/** 나무 종류: 잎나무, 벚나무, 은행나무, 소나무, 낮은 덤불, 향나무, 옆으로 퍼진 소나무, 메타세쿼이아, 성긴 길가 나무, 좁고 높은 은행나무, 버즘나무, 붉은 단풍나무, 층층이 뾰족한 대왕참나무, 좁고 뾰족한 푸른 향나무 …, 16은 줄기가 곧고 높은 소나무 */
+export type Kind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16
+export const KINDS: Kind[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 /** 종류마다 쓰는 잎 그림 칸: 0 넓은 잎, 1 갈라진 잎, 2 솔잎, 3 잔잎, 4 은행잎, 5 깃꼴 잎, 6 향나무, 7 겨울 잔가지 */
-const CELLS = [0, 0, 4, 2, 3, 6, 2, 5, 0, 4, 1, 1, 1, 6, 6, 0]
+const CELLS = [0, 0, 4, 2, 3, 6, 2, 5, 0, 4, 1, 1, 1, 6, 6, 0, 2]
 const pick = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('tree')
 /** 재어 보고 고르는 설정(주소의 ?tree=): 없으면 650m 밖의 나무를 오려 내지 않는 판으로 그리고, 나무를 땅과 건물보다 먼저 그린다. 'cut'이면 먼 나무도 오려 내고, 'late'면 나무를 나중에 그린다 */
 export const SOLID = pick !== 'cut', EARLY = pick !== 'late'
@@ -24,7 +24,7 @@ export function shape(name: Kind, detail: boolean, rough = false, full = 1, roun
     return [mark(new THREE.IcosahedronGeometry(r * .74, 0).scale(1, flat, 1).rotateY(x * 2 + y).translate(x, y, z), 1, tone * .5)]
   }
   /** 잎 다발: 늘 보는 쪽을 향하는 판. 자리는 가운데 점 하나이고, 모서리로 벌리는 일은 그래픽 장치가 한다 */
-  const size = [1.15, 1.1, .95, .95, .62, .6, .9, .95, .8, .78, 1, 1, .66, .27, .36][kind], cell = CELLS[name], sprays = () => {
+  const size = [1.15, 1.1, .95, .95, .62, .6, .9, .95, .8, .78, 1, 1, .66, .27, .36, 1.1, .85][kind], cell = CELLS[name], sprays = () => {
     const at: number[] = [], order: number[] = [], normal: number[] = [], uv: number[] = [], leaf: number[] = [], card: number[] = [], low = Math.min(...lumps.map(l => l[2] - l[0] * l[5])), high = Math.max(...lumps.map(l => l[2] + l[0] * l[5])), mid = lumps.reduce((m, l) => m + l[2] / lumps.length, 0), wide = Math.max(...lumps.map(l => Math.hypot(l[1], l[3]) + l[0]))
     for (const [r, x, y, z, tone, flat] of lumps) for (let i = 0, count = detail ? Math.max(1, Math.round(full * (kind >= 8 ? 13 : 21) * r * r * (.4 + .6 * flat) / size / size)) : rough ? kind === 4 ? 2 : 5 : kind === 4 ? 4 : 5; i < count; i++) {
       const up = 1 - 2 * (i + .5) / count, a = i * 2.39996 + random(), d = Math.sqrt(1 - up * up), out = new THREE.Vector3(Math.cos(a) * d, up, Math.sin(a) * d), k = r * (detail ? kind < 3 ? .5 + random() * .6 : .66 + random() * .38 : .5), c = new THREE.Vector3(x + out.x * k, y + out.y * k * flat, z + out.z * k)
@@ -50,7 +50,11 @@ export function shape(name: Kind, detail: boolean, rough = false, full = 1, roun
   if (kind === 13) return join([trunk(.07, .5), blob(.48, 0, .85, 0, .88, 1.4), blob(.44, 0, 1.6, 0, .96, 1.5), blob(.32, 0, 2.35, 0, 1.03, 1.7), blob(.16, 0, 3.05, 0, 1.1, 2.2)])
   if (kind === 14) return join([bent(.13, 3.5, .14), ...(detail ? [limb(0, 1.4, 0, 1.1, 1.05, 0), limb(0, 1.5, 0, 1.1, 1, 3.4), limb(0, 2.1, 0, 1.1, 1, 1.6), limb(0, 2.3, 0, 1.1, .95, 4.6)] : []), // 층층이 다듬은 향나무
     blob(1.02, .1, 3.75, 0, 1.04, .62), blob(.72, .85, 3, .3, .97, .5), blob(.7, -.8, 2.85, -.3, .95, .5), blob(.64, .1, 2.55, -.85, .9, .5), blob(.62, -.15, 2.3, .85, .88, .5), blob(.55, .8, 1.95, -.4, .84, .48), blob(.5, -.8, 1.75, .35, .82, .48)])
-  if (kind === 5) return join([trunk(.12, .8), blob(.95, 0, 1.3, 0, .9, 1.1), blob(.8, 0, 2.4, 0, .97, 1.2), blob(.55, 0, 3.5, 0, 1.03, 1.35), blob(.28, 0, 4.4, 0, 1.08, 1.6)])
+  if (kind === 5 && detail) { for (let i = 0; i < 11; i++) lumps.push([.98 - i * .078, 0, .75 + i * .4, 0, .86 + i * .022, .62]); return join([trunk(.12, .8), mark(new THREE.ConeGeometry(.78, 4.5, 9, 1, true).translate(0, 2.55, 0), 1, .45)]) } // 매끈한 원뿔
+  if (kind === 16) return join(detail // 큰 소나무: 곧고 가는 붉은 줄기, 위쪽 절반에만 성긴 잎
+    ? [bent(.19, 13, .22, 2, .4), ...[7.2, 8.3, 9.4, 10.6].flatMap((h, i) => [limb(0, h, 0, 1.7 - i * .2, 1.2, i * 2.4, .05), limb(0, h + .4, 0, 1.6 - i * .2, 1.15, i * 2.4 + 2.8, .05)]), blob(.85, 1.15, 7.7, .4, .85, .32), blob(.81, -1.1, 8.3, -.5, .88, .32), blob(.95, .3, 9, 1, .92, .32), blob(.95, .1, 9.5, -1, .92, .32), blob(.99, -.8, 10.4, .4, .97, .32), blob(.90, .8, 10.9, -.2, 1, .32), blob(1.03, 0, 12.1, 0, 1.03, .32), blob(.72, .1, 13.1, 0, 1.07, .32)]
+    : [mark(new THREE.CylinderGeometry(.1, .19, 9.5, 4, 1, true).translate(0, 4.75, 0), 0, 2), blob(1.35, .1, 8.5, 0, .9, .75), blob(1.4, -.1, 10.4, 0, .97, .7), blob(1.15, 0, 12.4, 0, 1.04, .75)])
+  if (kind === 5) return join([trunk(.12, .8), ...[[.9, 1.05], [.8, 1.75], [.67, 2.45], [.53, 3.1], [.38, 3.75], [.22, 4.4]].map(([r, y], i) => blob(r, 0, y, 0, .88 + i * .04, .9))])
   if (kind === 7) return join(detail // 메타세쿼이아: 곧은 줄기에 아래가 넓은 뾰족한 원뿔
     ? [bent(.17, 12, .03), ...[3.4, 4.2, 5.1, 6, 7, 8].flatMap((h, i) => [limb(0, h, 0, 1.9 - i * .22, 1.2, i * 2.4), limb(0, h + .3, 0, 1.8 - i * .22, 1.15, i * 2.4 + 2.7)]), ...[0, 1, 2].map(i => blob(1.02, Math.cos(i * 2.1) * 1.05, 4 + i * .25, Math.sin(i * 2.1) * 1.05, .84, .85)), ...[0, 1, 2].map(i => blob(.98, Math.cos(i * 2.1 + 1) * .82, 5.6 + i * .25, Math.sin(i * 2.1 + 1) * .82, .9, 1)), ...[0, 1].map(i => blob(.95, Math.cos(i * 3.1) * .5, 7.2 + i * .4, Math.sin(i * 3.1) * .5, .96, 1.05)), blob(1, 0, 8.7, 0, 1, 1.15), blob(.76, 0, 9.9, 0, 1.03, 1.3), blob(.52, 0, 11, 0, 1.07, 1.5), blob(.28, 0, 12, 0, 1.1, 1.8)]
     : [mark(new THREE.CylinderGeometry(.08, .17, 6, 4, 1, true).translate(0, 3, 0), 0, 1), blob(1.7, 0, 4.4, 0, .84), blob(1.45, 0, 6.2, 0, .9), blob(1.15, 0, 8.2, 0, .97, 1.1), blob(.75, 0, 10, 0, 1.03, 1.3), blob(.4, 0, 11.6, 0, 1.08, 1.6)])
