@@ -116,6 +116,7 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   sandwall: { ...punch, wall: '#ddd0b6', band: '#ddd0b6', glass: sky, roof: '#eceae5', surface: 'plain', wide: 0 },
   darkglass: { ...strip, wall: '#4a5257', band: '#565f64', glass: '#4f656d', roof: '#cfd1cd', surface: 'plain', bay: 1.6, wide: .95, sill: .12, tall: 3.3, deep: .1, split: [1, 1], frame: '#8f999d' },
   paleglass: { ...strip, wall: '#8b9aa3', band: '#8b9aa3', glass: '#a9c6d4', roof: '#cfd1cd', surface: 'plain', bay: 1.6, wide: .95, sill: .06, tall: 1.75, deep: .08, split: [1, 1], frame: '#6f8088', floor: 1.9 },
+  curtain: { ...strip, wall: '#5c6a76', band: '#5c6a76', glass: '#a9cbe2', roof: '#cfd1cd', surface: 'plain', bay: 1.35, wide: .94, sill: .05, tall: 2.62, deep: .06, split: [1, 1], frame: '#3f4b54', floor: 2.72 },
   columns: { ...strip, wall: '#cfc4ab', band: '#d3c9b1', glass: '#5f7f86', roof: '#cfc8b8', surface: 'plain', bay: 4.3, wide: .84, sill: .8, tall: 2.3, deep: .5, pier: .7, slab: .5, split: [3, 1], frame: '#aeb6b5', floor: 3.5 },
   creampanel: { ...punch, wall: '#e2d6bd', band: '#e2d6bd', glass: sky, roof: '#cfc8b8', surface: 'panel', wide: 0 },
   mjblank: { ...punch, wall: '#b3afa5', band: '#b3afa5', glass: sky, roof: '#d5d7d3', surface: 'brick', wide: 0 },

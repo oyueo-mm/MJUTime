@@ -2,6 +2,8 @@ import * as THREE from 'three'
 import type { Point } from '../campus'
 import type { Yard } from '../yards'
 import { FLOOR_AT, PLINTH } from './myeongwon'
+import { Sheets } from '../library'
+import { slab } from '../works'
 import { weep } from './weep'
 import { bars, dashes, grove, kerb, line, row } from './draw'
 
@@ -14,6 +16,9 @@ const LOT: Point[] = [[65, 14.2], [65.8, 9], [65.4, 3], [62, -1.5], [61.6, -5], 
 /** 2공학관 옆 잔디 블록 주차장 */
 const BLOCKS: Point[] = [[-31, -59.4], [-18.8, -68.2], [-1, -40.2], [-14.4, -31.6]], mix = (a: Point, c: Point, f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f]
 const SEATS: Point[][] = [[[-.4, -65], [3.6, -57.4], [14.6, -50.4]], [[4.8, -68], [8.6, -61.8], [23.2, -53]], [[9, -71], [12.6, -65], [26, -57.4]], [[13.2, -73.4], [16.6, -68], [28.6, -61]]]
+
+/** 1공학관 북쪽 돌 축대의 앞줄: 동쪽 모퉁이에서 서쪽 끝으로 */
+const BANK: Point[] = [[39.6, -150.4], [30, -144.7], [20, -138.6], [12, -133.8], [6, -130.1]]
 
 /** 1·5공학관과 명진당 사이: 걷는 길, 잔디밭, 주차장 */
 export const quad: Partial<Yard> = {
@@ -29,7 +34,7 @@ export const quad: Partial<Yard> = {
     { ring: [[133.3, -34.1], [128.2, -42.0], [125.3, -40.1], [131.0, -31.4]], look: 'grass' }, { ring: path([107.4, -30.4], [117.2, -16.8], 1.3), look: 'stone' }, { ring: path([118.4, -17.6], [131.8, -26], 1.5), look: 'stone' }, { ring: path([68, -4.8], [65.8, -8.6], 4.4), look: 'brick' },
     { ring: path([17, -21.6], [50.6, -39.4], 4), look: 'stone' }, { ring: path([95, -84], [104, -84], 6), look: 'stone' },
     // 1공학관 앞 나무 띠, 2공학관 옆 잔디 블록 주차장과 건물 쪽 풀밭
-    { ring: [[-11.4, -75.2], [10.4, -88.8], [11.4, -87.2], [-10.4, -73.6]], look: 'grass' }, { ring: BLOCKS, look: 'grass' }, { ring: [[-35, -57.6], [-31.4, -59.2], [-14.8, -31.4], [-17.4, -27.4], [-22, -34]], look: 'grass' },
+    { ring: [[-11.4, -75.2], [10.4, -88.8], [11.4, -87.2], [-10.4, -73.6]], look: 'grass' }, { ring: BLOCKS, look: 'grass' }, { ring: [...BANK, [4.4, -132.4], [10.6, -136.2], [18.6, -141.2], [28.6, -147.4], [38.6, -153.6], [42, -155.8], [43, -152.4], [41.4, -148.6]], look: 'brick' }, { ring: [[-35, -57.6], [-31.4, -59.2], [-14.8, -31.4], [-17.4, -27.4], [-22, -34]], look: 'grass' },
   ],
   lines: [
     ...Array.from({ length: 28 }, (_, i) => { const f = (i + .5) / 28; return line([mix(BLOCKS[0], BLOCKS[1], f), mix(BLOCKS[3], BLOCKS[2], f)], .34, '#a9a796') }),
@@ -55,7 +60,7 @@ export const quad: Partial<Yard> = {
     [86.4, -42.4, 3, 1], [90.4, -41, 3, .95], [89, -37.4, 3, .9], [76, -58, 8, 1.35], [73.6, -63.4, 8, 1.25], ...grove([[-8, -23], [3, -31], [14, -16], [4, -11], [-2, -14]], 5, [1, 4, 8], .75),
     ...grove([[-30, -56], [-15, -32], [-20, -36], [-32, -44], [-44, -50], [-36, -56]], 5, [4, 2], .6), ...grove([[-62, -96], [-49, -78], [-43, -68], [-43, -62], [-60, -42], [-66, -44], [-66, -72], [-84, -76], [-84, -84], [-74, -98]], 4.8, [0, 0, 3, 0], 1.65),
   ],
-  hedges: [{ line: [[124.4, -46.3], [104.1, -77.7]], size: .55 }, { line: [[17, -74.6], [.4, -64]], size: .8 }, { line: [[1.6, -127.4], [42, -152.6]], size: .7 }],
+  hedges: [{ line: [[124.4, -46.3], [104.1, -77.7]], size: .55 }, { line: [[17, -74.6], [.4, -64]], size: .8 }],
   build: k => {
     for (const seat of SEATS) k.wall(seat, .38, '#6f6c66', { cap: '#8f8b82', thick: .4 })
     // 명진당 정문 계단: 여섯 단과 단참, 양옆 낮은 벽. 거리뷰로 쟀다
@@ -74,6 +79,16 @@ export const quad: Partial<Yard> = {
     k.fence([[18, -77.6], [-1.6, -65]], 1.35, '#26292b', .3); for (const [f, t] of [[.28, '#dfe8f0'], [.46, '#6f9fd0']] as const) { const x = 18 - 19.6 * f - .1, z = -77.6 + 12.6 * f - .16; k.b.box(2.6, .8, .04, x, k.y(x, z) + .85, z, t, Math.atan2(12.6, 19.6)) }
     for (const [x, z] of [[59, -101.4], [66, -105.6], [86.4, -66.2], [19.6, -22.4], [10.4, -21.6], [-3, -37]]) k.globe(x, z)
     for (const [x, z, t] of [[8, -33, 1], [4, -44, 1]]) k.bench(x, z, t)
-    k.bollards([[42.4, -154], [48, -158]], 1.5, '#b9b5a9')
+    for (const [x, z] of [[43, -153.4], [45, -154.7], [48.2, -157]]) k.box(x, z, .85, .5, .5, '#b9b5a9', -.62, 0, true)
+    // 1공학관 북쪽 덩굴 덮인 돌 축대와 그 위 잔디. 높이는 거리뷰 세 자리로 어림
+    { const s = new Sheets(), end = BANK[BANK.length - 1], tall = (p: Point) => p[0] < 12 ? .3 + (p[0] - end[0]) / (12 - end[0]) * 2.2 : 2.5 + Math.max(0, p[0] - 30) / 9.6 * .6, tops = BANK.map(p => k.soil(...p) + tall(p))
+      const put = (a: Point, c: Point, ya: number, yc: number, ga: number, gc: number) => { const d = Math.hypot(c[0] - a[0], c[1] - a[1]), n: Point = [-(c[1] - a[1]) / d, (c[0] - a[0]) / d], f = (p: Point): number => Math.hypot(p[0] - a[0], p[1] - a[1]) / d
+        s.band([a, c], p => ga + (gc - ga) * f(p) - .8, p => ya + (yc - ya) * f(p), 'field'); const b0: Point = [a[0] + n[0] * 1.5, a[1] + n[1] * 1.5], b1: Point = [c[0] + n[0] * 1.5, c[1] + n[1] * 1.5]; k.b.add(slab(b0, b1, 3, [ya - .5, yc - .5], [ya + .03, yc + .03]), '#6f9550')
+        k.solid((a[0] + c[0]) / 2 + n[0] * .4, (a[1] + c[1]) / 2 + n[1] * .4, d, .8, -Math.atan2(c[1] - a[1], c[0] - a[0]), Math.max(ya, yc), Math.min(ga, gc) - 1)
+        for (let m = .5; m < d; m += .8) { const g = m / d, y = ya + (yc - ya) * g, r = Math.sin(m * 7.3 + a[0]); k.grow(a[0] + (c[0] - a[0]) * g - n[0] * .1, y - .5 - Math.abs(r) * .9, a[1] + (c[1] - a[1]) * g - n[1] * .1, 4, .5 + r * .12) } }
+      for (let i = 1; i < BANK.length; i++) put(BANK[i], BANK[i - 1], tops[i], tops[i - 1], k.soil(...BANK[i]), k.soil(...BANK[i - 1]))
+      const e: Point = [42.8, -145.4]; put(BANK[0], e, tops[0], tops[0] - .8, k.soil(...BANK[0]), k.soil(...e)); k.out.push(...s.finish())
+      // 모퉁이 현수막 틀: 네 장
+      const A: Point = [41.9, -149.2], C: Point = [45.9, -147.2], yaw = -Math.atan2(C[1] - A[1], C[0] - A[0]), g = k.soil(44, -148.2); for (const [x, z] of [A, C]) k.box(x, z, .1, 6.2, .1, '#9aa1a3', yaw, 0, true); for (const [h, t, tone] of [[1, .95, '#eef0ee'], [2.25, 1.2, '#dfe9f1'], [3.45, .95, '#e3b53a'], [5.5, .9, '#e9eef0']] as [number, number, string][]) k.b.box(4.3, t, .05, 43.9, g + h, -148.2, tone, yaw) }
   },
 }
