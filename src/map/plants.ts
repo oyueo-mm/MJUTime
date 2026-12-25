@@ -24,7 +24,7 @@ export function shape(name: Kind, detail: boolean, rough = false, full = 1, roun
     return [mark(new THREE.IcosahedronGeometry(r * .74, 0).scale(1, flat, 1).rotateY(x * 2 + y).translate(x, y, z), 1, tone * .5)]
   }
   /** 잎이 성긴 나무는 다발을 덜 꽂는다 */
-  const airy = kind === 2 || kind === 9 ? .72 : kind === 16 ? .85 : kind < 2 ? .8 : 1
+  const airy = kind === 2 || kind === 9 ? .72 : kind === 16 ? .85 : kind < 2 ? .8 : kind === 4 ? .95 : 1
   /** 잎 다발: 늘 보는 쪽을 향하는 판. 자리는 가운데 점 하나이고, 모서리로 벌리는 일은 그래픽 장치가 한다 */
   const size = [1.15, 1.1, .95, 1.1, .62, .6, 1, .95, .8, .78, 1, 1, .66, .27, .36, 1.1, 1.05, .3][kind], cell = CELLS[name], sprays = () => {
     const at: number[] = [], order: number[] = [], normal: number[] = [], uv: number[] = [], leaf: number[] = [], card: number[] = [], low = Math.min(...lumps.map(l => l[2] - l[0] * l[5])), high = Math.max(...lumps.map(l => l[2] + l[0] * l[5])), mid = lumps.reduce((m, l) => m + l[2] / lumps.length, 0), wide = Math.max(...lumps.map(l => Math.hypot(l[1], l[3]) + l[0]))
@@ -55,7 +55,7 @@ export function shape(name: Kind, detail: boolean, rough = false, full = 1, roun
   if (round) return join([blob(.86, 0, .78, 0, 1, .95)])
   if (kind === 17) { const spots = [-.36, 0, .36].flatMap(x => [-.36, 0, .36].map(z => [x, z])); return join(detail // 네모반듯하게 깎은 산울타리 한 칸: 한 변이 1인 정육면체
     ? [mark(new THREE.BoxGeometry(.94, .9, .92).translate(0, .45, 0).toNonIndexed(), 1, .5), ...spots.flatMap(([x, z]) => [blob(.17, x, .84, z, 1.12, .5), ...(x || z ? [blob(.17, x, .5, z, .86), blob(.17, x, .2, z, .66)] : [])])]
-    : [-.25, .25].flatMap(x => [-.25, .25].map(z => blob(.4, x, .55, z, 1)))) }
+    : [-.24, .24].map(x => blob(.5, x, .52, 0, 1))) }
   if (kind === 4) return join(detail ? [blob(.95, 0, .75, 0, 1, .95), blob(.6, .5, .6, .4, .92), blob(.6, -.5, .55, -.35, .9)] : [blob(1, 0, .75, 0, 1)])
   if (kind === 13) return join([trunk(.07, .5), blob(.48, 0, .85, 0, .88, 1.4), blob(.44, 0, 1.6, 0, .96, 1.5), blob(.32, 0, 2.35, 0, 1.03, 1.7), blob(.16, 0, 3.05, 0, 1.1, 2.2)])
   if (kind === 14) return join([bent(.13, 3.5, .14), ...(detail ? [limb(0, 1.4, 0, 1.1, 1.05, 0), limb(0, 1.5, 0, 1.1, 1, 3.4), limb(0, 2.1, 0, 1.1, 1, 1.6), limb(0, 2.3, 0, 1.1, .95, 4.6)] : []), // 층층이 다듬은 향나무
@@ -78,7 +78,7 @@ export function shape(name: Kind, detail: boolean, rough = false, full = 1, roun
   // 대왕참나무: 곧은 줄기에 옆으로 뻗은 가지가 층층이, 위로 갈수록 좁다
   if (kind === 12) { const tiers = [[1.45, 2.3], [1.5, 2.95], [1.32, 3.6], [1.12, 4.25], [.92, 4.9], [.7, 5.5], [.48, 6.1], [.3, 6.6]] // 대왕참나무: 납작한 가지가 층층이, 사이가 비친다
     return join(detail ? [trunk(.1, 6.9), ...tiers.slice(0, 7).flatMap(([r, y], i) => [0, 1, 2, 3].map(j => limb(0, y - .1, 0, r * .9, 1.42, i * .9 + j * 1.571, .035))), ...tiers.flatMap(([r, y], i) => i > 5 ? [blob(r * 1.1, 0, y + .1, 0, 1.06, .9)] : [0, 1, 2, 3].map(j => { const a = i * .9 + j * 1.571; return blob(r * .52, Math.cos(a) * r * .66, y + (j % 2) * .16, -Math.sin(a) * r * .66, .9 + i * .03, .34) }))] : [trunk(.12, 4), blob(1.4, 0, 2.9, 0, .92, .7), blob(1.15, 0, 4.2, 0, .98, .8), blob(.75, 0, 5.7, 0, 1.04, 1.2)]) }
-  if (kind === 9) return join(detail ? [bent(.15, 10, .14, 1, .2), ...crown(17, 2.9, 10.1, [.84, .46], 1.05, f => 1.5 * (1 - f) ** .8 + .1, .05)] : [trunk(.18, 4), blob(1.6, 0, 4.4, 0, .9, 1.05), blob(1.25, .1, 6.7, 0, 1, 1.25), blob(.7, 0, 9, 0, 1.06, 1.6)])
+  if (kind === 9) return join(detail ? [bent(.15, 10, .14, 1, .2), ...crown(17, 2.9, 10.1, [.84, .46], 1.05, f => 1.25 * (1 - f) ** .8 + .1, .05)] : [trunk(.18, 4), blob(1.6, 0, 4.4, 0, .9, 1.05), blob(1.25, .1, 6.7, 0, 1, 1.25), blob(.7, 0, 9, 0, 1.06, 1.6)])
   if (kind === 2) return join(detail ? [bent(.19, 7.4, .1, 1, .25), ...crown(17, 2.9, 8.2, [1.16, .7], .95, f => 2.1 * (1 - f) ** .7 + .1, .07)] : [trunk(.22, 3), blob(2, 0, 4.4, 0, .9, 1.1), blob(1.4, .1, 6.7, 0, 1.03, 1.3)])
   if (kind === 1) return join(detail // 벚나무: 낮게 갈라져 옆으로 벌어진다
     ? [bent(.17, 2.3, .16), ...fork(1.8, 3.3, .72, .1, 5), ...crown(17, 3.7, 6.5, [.98, 1.05], .5, f => 3 * Math.sqrt(1 - f * f * .9))]
@@ -128,7 +128,7 @@ function sprig() {
   }
   const leaf = (x: number, y: number, turn: number, len: number, wide: number, tone: string) => { c.save(); c.translate(x, y); c.rotate(turn); c.fillStyle = tone; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(len * .4, -wide, len, 0); c.quadraticCurveTo(len * .4, wide, 0, 0); c.fill(); c.strokeStyle = 'rgba(0,0,0,.16)'; c.lineWidth = .8; c.beginPath(); c.moveTo(0, 0); c.lineTo(len, 0); c.stroke(); c.restore() }
   // 넓은 잎: 잔가지 양옆으로 어긋나게
-  cell(0, () => along(16, 6.5, (x, y, turn) => { for (const side of [-1, 1]) leaf(x, y, turn + side * (.6 + random() * .6), 14 + random() * 7, 5.2 + random() * 1.8, gray(y)) }))
+  cell(0, () => along(17, 5.4, (x, y, turn) => { for (const side of [-1, 1]) leaf(x, y, turn + side * (.6 + random() * .6), 11.5 + random() * 6, 4.4 + random() * 1.5, gray(y)) }))
   // 갈라진 잎: 버즘나무, 단풍나무, 대왕참나무
   cell(1, () => along(15, 11, (x, y, turn) => { const r = 11 + random() * 6, t = turn + (random() - .5) * 2.2; c.fillStyle = gray(y); c.beginPath(); for (let j = 0; j <= 10; j++) { const a = t - 2.4 + j * .48, d = j % 2 ? r * (1 - Math.abs(j - 5) * .06) : r * .52; c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d) } c.closePath(); c.fill() }))
   // 솔잎: 가지 끝마다 부챗살로 뻗은 바늘
@@ -138,7 +138,7 @@ function sprig() {
   // 잔잎: 깎은 산울타리와 떨기나무
   cell(3, () => { for (let i = 0; i < 900; i++) { const a = random() * 6.283, d = Math.sqrt(random()) * (92 + 20 * Math.sin(a * 5) + 10 * Math.sin(a * 9 + 1)), x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d; if (inside(x, y, 14)) leaf(x, y, random() * 6.283, 11 + random() * 5, 4.6 + random() * 1.6, gray(y, i / 900 * 60 - 40)) } })
   // 은행잎: 짧은 가지마다 모여 달린 부채
-  cell(4, () => along(24, 7, (x, y, turn) => { for (let j = 0; j < 2; j++) { const t = turn + (random() - .5) * 3, r = 7 + random() * 4, a = x + Math.cos(t) * 4, b = y + Math.sin(t) * 4; if (!inside(a, b, r)) continue; c.fillStyle = gray(y); c.beginPath(); c.moveTo(a, b); c.arc(a, b, r, t - .85, t - .06); c.lineTo(a + Math.cos(t) * r * .7, b + Math.sin(t) * r * .7); c.arc(a, b, r, t + .06, t + .85); c.fill() } }))
+  cell(4, () => along(24, 7, (x, y, turn) => { for (let j = 0; j < 3; j++) { const t = turn + (random() - .5) * 3, r = 5.5 + random() * 3, a = x + Math.cos(t) * 4, b = y + Math.sin(t) * 4; if (!inside(a, b, r)) continue; c.fillStyle = gray(y); c.beginPath(); c.moveTo(a, b); c.arc(a, b, r, t - .85, t - .06); c.lineTo(a + Math.cos(t) * r * .7, b + Math.sin(t) * r * .7); c.arc(a, b, r, t + .06, t + .85); c.fill() } }))
   // 깃꼴 잎: 메타세쿼이아. 늘어진 잔가지 양옆의 가는 잎
   cell(5, () => { for (let i = 0; i < 40; i++) { const a = random() * 6.283, d = Math.sqrt(random()) * 74; let x = 128 + Math.cos(a) * d, y = 108 + Math.sin(a) * d * .9, turn = Math.PI / 2 + (x - 128) * -.012 + (random() - .5) * .9; const len = 48 + random() * 26, lift = i - 20; for (let e = 0; e < len; e += 3) { x += Math.cos(turn) * 3; y += Math.sin(turn) * 3; const w = 11 * Math.sin(Math.min(1, e / len + .12) * Math.PI) + 2; if (!inside(x, y, w)) break; c.strokeStyle = gray(y, lift); c.lineWidth = 1.7; for (const side of [-1, 1]) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(turn + side * 1.05) * w, y + Math.sin(turn + side * 1.05) * w); c.stroke() } } } })
   // 향나무: 위로 타오르는 듯한 비늘잎 다발
@@ -197,7 +197,7 @@ export function leaves(tier: 'near' | 'mid' | 'far' = 'near', thin = { value: 0 
   material.onBeforeCompile = shader => {
     shader.uniforms.thin = thin
     shader.vertexShader = shader.vertexShader.replace('#include <common>', HEAD + hash)
-      .replace('#include <color_vertex>', '#include <color_vertex>\nvP=position+vec3(instanceMatrix[3].xz*.37,0.);vLeaf=leaf;if(leaf.x>1.5){if(thin>.5&&vColor.g<max(vColor.r,vColor.b)*1.1)vLeaf.x=9.;else if(vColor.b>vColor.g&&vColor.g>.5)vLeaf.x=5.;}\nvColor=mix(leaf.y>2.5?vec3(.5,.45,.385):leaf.y>1.5?vec3(.15,.108,.082):vec3(.15,.124,.1),vColor*leaf.y,min(leaf.x,1.));if(leaf.x>.5)vColor*=.78+tn(vP*1.3)*.44;')
+      .replace('#include <color_vertex>', '#include <color_vertex>\nvP=position+vec3(instanceMatrix[3].xz*.37,0.);vLeaf=leaf;if(leaf.x>1.5){if(thin>.5&&vColor.g<max(vColor.r,vColor.b)*1.1)vLeaf.x=9.;else if(vColor.b>vColor.g&&vColor.g>.5)vLeaf.x=5.;}\nvColor=mix(leaf.y>2.5?vec3(.5,.45,.385):leaf.y>1.5?vec3(.15,.108,.082):vec3(.15,.124,.1),vColor*(vColor.b>vColor.g&&vColor.g>.5?mix(leaf.y,1.25,.65):leaf.y),min(leaf.x,1.));if(leaf.x>.5)vColor*=.78+tn(vP*1.3)*.44;')
       .replace('#include <project_vertex>', SPREAD).replace('#include <worldpos_vertex>', 'vec4 worldPosition=spot;')
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vLeaf;varying vec3 vP;${hash}`).replace('#include <map_fragment>', tier === 'far' ? WHOLE : CUT)
       .replace('#include <color_fragment>', '#include <color_fragment>\nif(vLeaf.x<.5){float q=tn(vP*vec3(9.,4.5,9.));if(vLeaf.y>2.5)diffuseColor.rgb*=mix(vec3(.5,.52,.48),vec3(1.12),smoothstep(.34,.52,q));else diffuseColor.rgb*=.62+.5*tn(vP*vec3(22.,2.6,22.));}\nelse{if(kind>-.5)diffuseColor.rgb*=cutout.rgb*1.25;else{vec4 t=texture2D(map,(vec2(3.,1.)+.22+fract(vec2(vP.x+vP.z*.7,vP.y+vP.z*.3)*1.15)*.56)/vec2(4.,2.));diffuseColor.rgb*=mix(.35,1.15*t.r,t.a);}}')
