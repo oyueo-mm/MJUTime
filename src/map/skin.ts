@@ -122,9 +122,9 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   columns: { ...strip, wall: '#cfc4ab', band: '#d3c9b1', glass: '#5f7f86', roof: '#cfc8b8', surface: 'plain', bay: 4.3, wide: .84, sill: .8, tall: 2.3, deep: .5, pier: .7, slab: .5, split: [3, 1], frame: '#aeb6b5', floor: 3.5 },
   creampanel: { ...punch, wall: '#e2d6bd', band: '#e2d6bd', glass: sky, roof: '#cfc8b8', surface: 'panel', wide: 0 },
   mjblank: { ...punch, wall: '#b3afa5', band: '#b3afa5', glass: sky, roof: '#d5d7d3', surface: 'brick', wide: 0 },
-  mjstone: { ...punch, wall: '#b9b5aa', band: '#b9b5aa', glass: '#5b686c', roof: '#d5d7d3', surface: 'brick', bay: 3.1, wide: .42, sill: 1, tall: 2.1, deep: .3, split: [1, 2], frame: '#55493f', floor: 3.8 },
-  redwall: { ...punch, wall: '#a58c82', band: '#a58c82', glass: sky, roof: '#c9c6bb', surface: 'brick', wide: 0 },
-  mjgrid: { ...punch, wall: '#aeaaa0', band: '#f7f8f4', glass: '#6b7b82', roof: '#d5d7d3', surface: 'brick', bay: 2.35, wide: .6, sill: .95, tall: 1.75, deep: .7, pier: .42, slab: .5, split: [1, 2], frame: '#4a423b', floor: 3.7 },
+  mjstone: { ...punch, wall: '#a9a498', band: '#a9a498', glass: '#5b686c', roof: '#d5d7d3', surface: 'brick', bay: 3.1, wide: .56, sill: 1.05, tall: 1.8, deep: .3, split: [2, 1], frame: '#55493f', floor: 3.8 },
+  redwall: { ...punch, wall: '#8f6a5c', band: '#8f6a5c', glass: sky, roof: '#c9c6bb', surface: 'brick', wide: 0 },
+  mjgrid: { ...punch, wall: '#a3a199', band: '#a3a199', glass: '#5d7276', roof: '#d5d7d3', surface: 'brick', bay: 2.42, wide: .42, sill: 1.35, tall: 1.55, deep: .18, split: [1, 2], frame: '#2f2a26', floor: 3.7 },
   /** 길 건너 아파트: 흰 벽에 갈색·회색 세로줄, 아래 네 층은 베이지 돌 */
   tower: { ...punch, wall: '#ffffff', band: '#ffffff', glass: '#6f9496', roof: '#ffffff', surface: 'tower', bay: 3.7, wide: .42, sill: 1, tall: 1.3, deep: .12 },
   around: { ...punch, wall: '#ffffff', band: '#f4f2ec', glass: '#6d7f8a', roof: '#ffffff', surface: 'brick', bay: 4, wide: .46, sill: 1, tall: 1.35, deep: .12 },
