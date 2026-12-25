@@ -6,6 +6,7 @@
 - 나무는 세 단계(`trees.ts`: 115m 안 자세히, 240m 안 중간, 그 밖은 덩어리). 날 때도 똑같이 적용, 바닥 그림은 높이에 따라 넓게(`engine.ts`의 `refine`)
 - 2026-12-25 사용자가 사진으로 짚은 인문 열 곳과 자연 다섯 곳은 모두 고쳐서 합침(브랜치 `w2y7na` 5dbfe8a, `pez706` cf054d7, `qtvj4u` 5bfc643, `7mqvd1` 683f16a, `loqkqe` 48c6eb2, `toxems` 2f85314, `6y4vn7` 9b1518c, `18nef4` a514165까지, 앞머리는 `claude/project-thread-`). 이어서 다섯 곳(도서관 앞 계단 옆 돌 걸상, 국제관 경사로를 막던 벽, 다리 밑 기둥·걸상·검은 돌, MCC 계단 참과 엠블럼 `emblem.ts`, 도서관 동쪽 벽돌길 `bookside.ts`의 `backPath`)도 고침. 사용자가 다시 보고 말한 것부터 이어서 한다
 - 휴대폰 화면: 세로 `tall`, 눕힘 `low` 두 꼴(조건은 `ui/phone.ts`와 `styles.css` 끝의 두 묶음에 똑같이). 오른쪽 단추는 `더 보기`에 접힘, 걷는 동안 아래 메뉴 숨김, 뒤로 가기는 열린 것부터 닫음, 두 번 누르기는 `controls.ts`가 직접 셈. 새 단추를 넣으면 `tests/map.spec.ts`의 `휴대폰 …` 시험이 가림과 잘림을 잡는다. 접힌 단추를 누르는 시험은 `tool()`을 쓴다
+- 가로등 배너(`banner.ts`, 두 캠퍼스 공통)는 2025년 거리뷰를 보고 다시 그림. 다는 곳은 `Kit.flags`, 높이는 `up`. 정문 화단은 등 다섯 가운데 첫째·셋째·다섯째만 배너. 어림: 크기 60×183cm, 게시판 머리글 첫 글자('총')
 ## 이 PC에서 합치고 시험하고 반영하기
 1. 합칠 브랜치를 이름으로 fetch. 합치기 전에 `git log -p HEAD..origin/<브랜치> -- . ':!src/map/data' ':!*.json'`에서 `panoid|pano_id|map.kakao|photo-section`이 0줄이고 그림 파일이 없는지 본다. 있으면 올리기 전에 사용자에게 알린다
 2. `git merge --no-edit`, 이 문서는 손으로 합침, `npx tsc --noEmit -p .`
