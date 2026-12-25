@@ -109,7 +109,7 @@ export class Engine {
       const label = document.createElement('button'); label.type = 'button'; label.className = 'map-label'; label.textContent = model.place.name; label.tabIndex = -1
       label.addEventListener('click', () => this.events.onSelect(id)); this.layer.append(label); this.labels.set(id, label)
     }
-    this.setTime(this.time); this.home(true); return true
+    this.setTime(this.time); this.home(true); setTimeout(() => { if (this.world === world) world.settle(this.renderer) }, 1500); return true
   }
   private clear() {
     this.labels.forEach(label => label.remove()); this.labels.clear(); this.trace(null); this.selected = null; this.marks = null; this.showRoute(null); this.setDoor(null)
@@ -359,7 +359,7 @@ export class Engine {
     const groups = [...this.world.models.values()].filter(m => m.group.visible).map(m => m.group)
     if (this.walking) {
       const [hit] = ray.intersectObjects([this.world.land, ...groups], true); if (!hit || hit.distance > 260) return
-      const { x, z } = hit.point, y = this.world.floor(x, z), flat = hit.object === this.world.land || Math.abs(hit.point.y - y) < .4
+      const { x, z } = hit.point, y = this.world.floor(x, z), flat = hit.object.userData.ground || Math.abs(hit.point.y - y) < .4
       this.stop(); this.goal = [x, z]; this.stuck = 0; this.spot.position.set(x, y + .12, z); this.spot.visible = flat; this.dirty = true; return
     }
     const hit = ray.intersectObjects(groups, true)[0], place = hit?.object.userData.place ?? null, y = hit && this.world.floor(hit.point.x, hit.point.z)
@@ -389,8 +389,14 @@ export class Engine {
     }
     if (this.renderer.getPixelRatio() !== this.ratio) this.renderer.setPixelRatio(this.ratio)
     this.flow = true; this.settled = now; this.sky.mesh.position.copy(this.camera.position)
-    this.dirty = false; this.world.thin(this.camera.position); this.renderer.render(this.scene, this.camera); this.placeLabels(); this.placePins()
+    this.dirty = false; this.thin(); this.renderer.render(this.scene, this.camera); this.placeLabels(); this.placePins()
     const view = this.camera.getWorldDirection(new THREE.Vector3()); this.events.onHeading(Math.atan2(view.x, -view.z) * 180 / Math.PI)
+  }
+  private readonly view = new THREE.Frustum(); private readonly through = new THREE.Matrix4()
+  /** 화면에도 그림자에도 안 드는 나무와 차를 빼 둔다 */
+  private thin() {
+    const { camera, sun } = this; camera.updateMatrixWorld(); this.view.setFromProjectionMatrix(this.through.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); sun.shadow.updateMatrices(sun); this.world!.thin(camera.position, this.view, sun.shadow.getFrustum())
   }
   private stuck = 0
   private step(dt: number) {
@@ -472,7 +478,7 @@ export class Engine {
   /** 지금 화면을 그림 파일로 */
   photo() { this.renderer.setPixelRatio(this.full); this.renderer.render(this.scene, this.camera); return new Promise<Blob | null>(done => this.renderer.domElement.toBlob(done, 'image/png')) }
   /** 시험용: 보이는 계단을 모두 걸어 본다 */
-  async climb() { const { climbAll } = await import('./climb'), { data } = this; const world = this.world!; const out = climbAll(world, this.renderer, data!.site, world.scene.children.filter(o => o.name === 'trees'), campuses[this.campus].gate.at); this.shadows(); return out }
+  async climb() { const { climbAll } = await import('./climb'), { data } = this; const world = this.world!; world.thin(this.camera.position); const out = climbAll(world, this.renderer, data!.site, world.scene.children.filter(o => o.name === 'trees'), campuses[this.campus].gate.at); this.shadows(); return out }
   debug() {
     const w = this.walker, p = this.walking ? new THREE.Vector3(w.x, w.eye, w.z) : this.camera.position
     return { campus: this.campus, models: [...this.world?.models ?? []].filter(([, m]) => m.group.visible).map(([id]) => id), missing: this.world ? placesOf(this.campus).filter(place => !this.world!.models.has(place.id)).map(place => place.id) : [], camera: [p.x, p.y, p.z], walking: this.walking, flying: this.rig.flying, yaw: w.yaw, level: w.level, air: w.air, soaring: w.flying, view: { ...this.rig.now }, season: this.season, near: this.near, touring: Boolean(this.tour), time: this.time, ratio: this.renderer.getPixelRatio(), pace: this.pace, route: this.line.children.length > 0, blocked: this.walking && this.world?.blocked(p.x, p.z, w.level), frames: this.renderer.info.render.frame, calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles }

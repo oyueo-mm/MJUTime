@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { Crowd } from './lighten'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Builder } from './builder'
 import { CARS } from './nature/cars'
@@ -102,5 +103,7 @@ export function parkCars(campus: CampusId, data: MapData, ground: Ground, busy: 
     const plain = new THREE.ExtrudeGeometry(shape, { depth: 1.8, bevelEnabled: false }).translate(0, 0, -.9).rotateY(Math.PI / 2)
     far.add(paint(mergeGeometries([plain.index ? plain.toNonIndexed() : plain, roof])!), scatter([[cabin(), glass], [box(1.7, .2, 4.1, 0, .28), black], ...wheels.map(([x, z]): [THREE.BufferGeometry, string] => [disc(.33, 6, x * .93, z), black])], mine, .3))
   })
-  void middle; return { near, far }
+  // 눈에서 NEAR 안은 자세한 차, 그 밖은 가벼운 차. close가 아니면 모두 가벼운 차
+  const NEAR = 260, crowds = [near, far].map(group => (group.children as THREE.InstancedMesh[]).map(mesh => new Crowd(mesh))), group = new THREE.Group().add(near, far); near.visible = true
+  void middle; return { group, cull(eye: THREE.Vector3, close: boolean, view: THREE.Frustum | null, sun: THREE.Frustum | null) { crowds.forEach((list, i) => { for (const crowd of list) crowd.cull(crowd.all, view, sun, ball => (close && ball.center.distanceTo(eye) < NEAR) === !i) }) } }
 }
