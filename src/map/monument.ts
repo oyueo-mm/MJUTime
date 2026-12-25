@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { fresh } from './pictures'
 import type { Point } from './campus'
+import { plate } from './plate'
 import type { Survey } from './works'
 import type { Kit } from './yards'
 
@@ -28,13 +29,44 @@ function cast(k: Kit, name: Cast, material: THREE.Material, at: [number, number,
 const noise = (i: number, j: number) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v) }
 function sheet(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) { const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h; draw(canvas.getContext('2d')!); const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return map }
 
-/** 앉은 동상. 네모난 돌 의자의 찻길 쪽에 앉아 길을 따라 북동쪽을 본다. at: 앞면에서 잰 자리 → 좌표, yaw: 돌 의자의 각 */
-export function seated(k: Kit, x: number, z: number, y: number, yaw: number) {
-  cast(k, 'figure', new THREE.MeshStandardMaterial({ color: '#a68046', vertexColors: true, roughness: .42, metalness: .3 }), [x, y, z], yaw, 34, 'figureFar'); k.solid(x, z, .7, .8, yaw, y + .95, y - .5)
+/** 바닥 놋쇠 띠의 글. 동상 앞에서부터 여섯 줄, 왼쪽과 오른쪽을 번갈아 간다. 2024년 공개 사진에서 읽은 그대로 */
+const LIFE = ['1972년 2월 4일 출생', '1989년 휘문고 재학 중 전국교직원노동조합 지지 활동', '1991년 명지대학교 입학, 민중 노래패 활동', '1991년 3월 22일 시위 도중 직격 최루탄에 안면 부상', '1991년 4월 26일 강경대 열사 산화', '2021년 국민훈장 모란장 수훈']
+const granite = () => { const map = sheet(512, 512, c => { c.fillStyle = '#c3c2be'; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 15000; i++) { const v = noise(i, 11); c.fillStyle = v > .62 ? 'rgba(236,235,230,.55)' : v > .2 ? 'rgba(112,112,112,.34)' : 'rgba(52,53,56,.5)'; c.fillRect(noise(i, 12) * 512, noise(i, 13) * 512, 1 + noise(i, 14) * 3, 1 + noise(i, 15) * 3) } }); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(1.6, 1.6); return map }
+const BRASS = 64
+const brass = () => sheet(1536, BRASS * 6, c => LIFE.forEach((text, i) => {
+  const y = i * BRASS; c.fillStyle = '#b39148'; c.fillRect(0, y, 1536, BRASS); for (let j = 0; j < 2600; j++) { c.fillStyle = noise(i * 9000 + j, 21) > .5 ? 'rgba(228,199,124,.3)' : 'rgba(96,70,26,.26)'; c.fillRect(noise(i * 9000 + j, 22) * 1536, y + noise(i * 9000 + j, 23) * BRASS, 3, 2) }
+  c.font = '800 40px "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif'; c.textBaseline = 'middle'; c.fillStyle = '#4d3911'; c.fillText(text, 21.5, y + 35.5); c.fillStyle = '#8a6a28'; c.fillText(text, 20, y + 34)
+  const w = c.measureText(text).width + 40; LONG[i] = w; c.strokeStyle = '#7c5e24'; c.lineWidth = 5; c.strokeRect(2.5, y + 2.5, w - 5, BRASS - 5); c.strokeStyle = '#dcbd74'; c.lineWidth = 1.5; c.strokeRect(6, y + 6, w - 12, BRASS - 12)
+}))
+const LONG: number[] = []
+
+/** 강경대 열사 동상 자리: 마주 보는 화강암 의자 둘과 그 사이 바닥. 찻길 쪽 의자에 앉아 길을 따라 북동쪽을 본다.
+ *  (x, z)는 동상이 앉은 의자의 가운데, 안에서 x는 동상의 앞, z는 동상의 오른쪽(찻길 쪽). 크기는 사진 속 사람과 벽돌로 어림 */
+export function kangSeat(k: Kit, x: number, z: number, y: number, yaw: number) {
+  const L = 1.4, H = .47, far = 3.2, at = (a: number, c: number): Point => [x + a * Math.cos(yaw) + c * Math.sin(yaw), z - a * Math.sin(yaw) + c * Math.cos(yaw)]
+  const [sx, sz] = at(.14, .22); cast(k, 'figure', new THREE.MeshStandardMaterial({ color: '#d79c5c', vertexColors: true, roughness: .3, metalness: .82, envMapIntensity: 1.75 }), [sx, y + H + .004, sz], yaw, 34, 'figureFar'); k.solid(sx, sz, .7, .8, yaw, y + H + .95, y)
+  for (const a of [0, far]) { const [px, pz] = at(a, 0); k.solid(px, pz, .66, L, yaw, y + H, y - .3) }
+  if (typeof document === 'undefined') return
+  const near = new THREE.Group(), stone = new THREE.MeshStandardMaterial({ map: granite(), roughness: .78 }), add = (g: THREE.BufferGeometry, m: THREE.Material, px = 0, py = 0, pz = 0) => { const mesh = new THREE.Mesh(g, m); mesh.position.set(px, py, pz); mesh.castShadow = mesh.receiveShadow = true; near.add(mesh); return mesh }
+  // 의자: 모서리를 둥글린 돌, 바닥에서 살짝 벌어진다. 위에는 나무 판 셋
+  const side = new THREE.Shape(), w = .3; side.moveTo(-w - .035, -.27); side.lineTo(-w - .035, .012); side.quadraticCurveTo(-w, .015, -w, .06); side.lineTo(-w, H - .06); side.quadraticCurveTo(-w, H - .03, -w + .03, H - .03); side.lineTo(w - .03, H - .03); side.quadraticCurveTo(w, H - .03, w, H - .06); side.lineTo(w, .06); side.quadraticCurveTo(w, .015, w + .035, .012); side.lineTo(w + .035, -.27)
+  const block = new THREE.ExtrudeGeometry(side, { depth: L - .06, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 4, curveSegments: 6 }).translate(0, 0, -L / 2 + .03), woods = ['#744a3a', '#6b4334', '#795040'].map(color => new THREE.MeshStandardMaterial({ color, roughness: .72 }))
+  for (const a of [0, far]) { add(block, stone, a); for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(.178, .02, L - .12), woods[(i + (a ? 1 : 0)) % 3], a + (i - 1) * .183, H - .007) }
+  // 바닥: 줄마다 끊은 화강암 판과 둘레 돌
+  const floor = (a0: number, a1: number, c0: number, c1: number, m = stone) => { const g = new THREE.BoxGeometry(a1 - a0, .7, c1 - c0), p = g.getAttribute('position'), n = g.getAttribute('normal'), uv = g.getAttribute('uv'); for (let i = 0; i < p.count; i++) if (n.getY(i) > .5) uv.setXY(i, p.getX(i) + (a0 + a1) / 2, p.getZ(i) + (c0 + c1) / 2); add(g, m, (a0 + a1) / 2, -.338, (c0 + c1) / 2) }
+  const rows = LIFE.map((_, i) => .83 + i * .38), cuts = [-.42, ...rows, far + .42]; for (let i = 0; i < cuts.length - 1; i++) floor(cuts[i] + .003, cuts[i + 1] - .003, -L / 2, L / 2)
+  const rim = new THREE.MeshStandardMaterial({ map: stone.map, color: '#c9c8c4', roughness: .85 }); for (const s of [-1, 1]) floor(-.42, far + .42, s > 0 ? L / 2 + .005 : -L / 2 - .2, s > 0 ? L / 2 + .2 : -L / 2 - .005, rim)
+  // 놋쇠 글자 띠와 이어지는 가는 줄. 글은 동상을 바라보고 읽는다
+  const map = brass(), metal = new THREE.MeshStandardMaterial({ map, roughness: .5, metalness: .25 }), line = new THREE.MeshStandardMaterial({ color: '#94733a', roughness: .5, metalness: .3 })
+  rows.forEach((a, i) => { const long = LONG[i] / BRASS * .066, s = i % 2 ? 1 : -1, g = new THREE.PlaneGeometry(long, .066).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), uv = g.getAttribute('uv'); for (let j = 0; j < 4; j++) uv.setXY(j, uv.getX(j) * LONG[i] / 1536, 1 - (i + 1 - uv.getY(j)) / 6)
+    add(g, metal, a, .0155, s * (L / 2 - long / 2)); add(new THREE.BoxGeometry(.012, .006, L - long), line, a, .0125, -s * long / 2) })
+  // 의자 앞면의 이름. 동상의 왼쪽
+  const name = (color: string, out: number, slip: number) => { const m = plate('민주열사 강경대', .084, color); (m.material as THREE.MeshStandardMaterial).metalness = .3; m.position.set(.33 + out, H - .125 - slip, -.37 - slip); m.rotation.y = Math.PI / 2; near.add(m) }; name('#5d451a', .002, .003); name('#c79c46', .008, 0)
+  const lod = new THREE.LOD(); lod.addLevel(near, 0); lod.addLevel(new THREE.Object3D(), 150, .08); lod.position.set(x, y, z); lod.rotation.y = yaw; k.out.push(lod)
 }
 
 /** 비석 앞면. 위에 제목, 아래에 본문이 오른쪽부터 세로로 내려온다. 사진으로 못 읽는 글자(□)는 닳은 자국으로 남긴다 */
-const TITLE = ['欽差經', '理朝', '鮮都', '御史', '楊公', '去思', '碑'], TEXT = ['楊公名鎬號蒼嶼河南人庚辰進士', '萬曆二十五年奉', '命經理朝鮮秋倭賊陷□□三道兵已迫', '城公自平壤單車赴□□諸將□却', '保全東國冬又親冒矢石□□□□', '□國再□□□無□□□□□□', '民□□□留□□□□']
+const TITLE = ['欽差經', '理朝', '鮮都', '御史', '楊公', '去思', '碑'], TEXT = ['楊公名鎬號□嶼河南人庚辰進士', '萬曆二十五年奉', '命經理朝鮮秋倭賊陷□□三道兵已迫', '城公自平壤單車□□□諸□□却', '保全東國冬又親冒矢石□□□□', '□國再□□□無□□□□□□', '民□□□留□□□□']
 const inscription = () => sheet(1024, 2628, c => {
   c.fillStyle = '#6f7370'; c.fillRect(0, 0, 1024, 2628)
   for (let i = 0; i < 9000; i++) { c.fillStyle = noise(i, 1) > .5 ? 'rgba(150,154,148,.16)' : 'rgba(52,56,55,.16)'; c.fillRect(noise(i, 2) * 1024, noise(i, 3) * 2628, 2 + noise(i, 4) * 5, 2 + noise(i, 5) * 9) }
@@ -123,5 +155,3 @@ export function cageSeat(k: Kit, x: number, z: number, w: number, y: number, yaw
   cage(k, x, z, w - .06, .4, .46, y, yaw); const c = Math.cos(yaw), s = Math.sin(yaw); for (let i = 0; i < 4; i++) { const d = -.195 + i * .13; k.b.box(w + .04, .045, .118, x + s * d, y + .425, z + c * d, ['#a5683f', '#9a5f39', '#ad7046', '#9f643c'][i], yaw) }
   k.solid(x, z, w, .5, yaw, y + .45, y - 1)
 }
-/** 의자와 나무 바닥이 있는 동상 자리의 글 */
-export const plinth = (k: Kit, x: number, z: number, y: number, yaw: number) => k.sign('민주열사 강경대', x, z, 0, .1, yaw, '#b8913c', undefined, y)
