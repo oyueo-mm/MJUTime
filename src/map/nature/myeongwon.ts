@@ -37,16 +37,18 @@ export const myeongwon: Partial<Yard> = {
     // 세거리 모퉁이: 하늘색과 남색 안내판, 잔디의 돌
     for (const [x, w, h, tone] of [[97.95, .68, 1.75, '#2f9fd6'], [97.25, .64, 2.05, '#1f58a8']] as [number, number, number, string][]) { const z = -186.9, y = k.y(x, z); k.b.box(w, .14, .34, x, y + .07, z, '#8e8f8c'); k.b.box(w, h, .16, x, y + .14 + h / 2, z, tone); for (let i = 0; i < Math.round(h / .13) - 3; i++) for (const s of [-.09, .09]) k.b.box(w * (.5 + (i * 3 % 5) * .07), .045, .01, x, y + h - .1 - i * .12, z + s, '#dfeaf3'); k.solid(x, z, w, .3, 0, y + h, y - 1) }
     k.rocks([[98.4, -177.4], [99.4, -176.9]], .62, '#a3a39c')
-    const low = k.y(...FLOOR_AT) + .15, black = '#2c2f32', stone = '#7d8081'
+    const low = k.y(...FLOOR_AT) + .15, black = '#2c2f32', stone = '#bfc1bd'
     // 테라스: 바닥, 검은 난간, 벽돌담 위 흰 이빨 무늬
     k.platform(TERRACE, low, 'stone', stone, 7)
     const edge = (a: Point, c: Point, teeth: boolean) => { const d = Math.hypot(c[0] - a[0], c[1] - a[1]), t = -Math.atan2(c[1] - a[1], c[0] - a[0]), n: Point = [-(c[1] - a[1]) / d, (c[0] - a[0]) / d], at = (m: number): Point => [a[0] + (c[0] - a[0]) * m / d, a[1] + (c[1] - a[1]) * m / d]; const [mx, mz] = at(d / 2)
       k.b.box(d, .2, .4, mx, low + 1, mz, black, t); k.b.box(d, .14, .44, mx, low + .07, mz, black, t)
       for (let m = .3; m < d; m += teeth ? .95 : 1.4) { const p = at(m); k.b.box(.22, .85, .3, p[0], low + .5, p[1], black, t) } void n; k.solid(mx, mz, d, .3, t, low + 1.2, low - 1) }
-    edge(TERRACE[0], TERRACE[1], true); edge(TERRACE[1], TERRACE[2], true); edge(TERRACE[11], TERRACE[0], false); edge([159.9, -80.9], [165.6, -72], false); edge([168.1, -73.5], [169.2, -74.2], false); edge([169.2, -74.2], [171, -71.4], false); edge([171, -71.4], [168.6, -67], false)
+    // 남쪽 모퉁이는 가는 쇠 난간
+    const rail = (a: Point, c: Point) => { const d = Math.hypot(c[0] - a[0], c[1] - a[1]), t = -Math.atan2(c[1] - a[1], c[0] - a[0]), n = Math.max(1, Math.round(d / 1.2)), mx = (a[0] + c[0]) / 2, mz = (a[1] + c[1]) / 2; for (const h of [.35, .68, 1.02]) k.b.box(d, .05, .05, mx, low + h, mz, '#9aa09f', t); for (let i = 0; i <= n; i++) k.b.box(.05, 1.02, .05, a[0] + (c[0] - a[0]) * i / n, low + .51, a[1] + (c[1] - a[1]) * i / n, '#9aa09f', t); k.solid(mx, mz, d, .3, t, low + 1.1, low - 1) }
+    edge(TERRACE[0], TERRACE[1], true); edge(TERRACE[1], TERRACE[2], true); edge(TERRACE[11], TERRACE[0], false); edge([159.9, -80.9], [165.6, -72], false); rail([168.1, -73.5], [169.2, -74.2]); rail([169.2, -74.2], [171, -71.4]); rail([171, -71.4], [168.6, -67])
     // 도서관으로 오르는 벽돌 계단과 회색 옆벽
     { const v: Point = [.535, .845], a: Point = [163.2, -78.7], run = 7.1, y0 = k.y(164, -80.6), n = Math.max(8, Math.round((low - y0) / .165)); for (let i = 0; i < n; i++) { const m = (i + .5) * run / n, top = y0 + (low - y0) * (i + 1) / n; k.box(a[0] + v[0] * m, a[1] + v[1] * m, 3, top - y0 + 1.5, run / n + .01, i % 2 ? '#8a5445' : '#96604f', .564, -1.5, true, y0) }
-      const s: Point = [164.7, -79.6], e: Point = [168.7, -73.2]; k.lean(s, e, .35, y0 + .5, low + .9, '#62676b', undefined, { cap: '#7b8084', from: y0 - 1.6 }) }
+      const s: Point = [164.7, -79.6], e: Point = [168.7, -73.2]; k.lean(s, e, .35, y0 + .5, low + .9, '#565c60', undefined, { cap: '#7b8084', from: y0 - 1.6 }) }
     // 비탈을 받친 거친 돌담 두 단
     { const s = new Sheets(), { stone } = masonry(k, s), out = (p: Point) => k.y(p[0] + 3, p[1] - 1.8)
       stone([[140.8, -118.8], [137, -125], [133, -131.6], [130.4, -136]], p => out(p) + 1.2, p => k.y(...p) - 1.4, .5, 'field'); stone([[134.4, -115.6], [138, -117.6], [133, -123.6], [129, -130]], p => out(p) + 2.5, p => k.y(...p) - 1.6, .5, 'field')
