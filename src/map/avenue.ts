@@ -58,7 +58,7 @@ export const AVENUE_LINES: Mark[] = [
 ]
 /** 어린이 보호구역 제한 속도 */
 export const AVENUE_WORDS: { at: Point; u: Point; text: string }[] = [[87.4, -1.8, 1], [137.2, -2, 1], [144, -5.2, -1], [32, -4.5, -1], [195, -3, -1], [258.5, -3.4, -1]].map(([s, o, way]) => ({ at: avenue(s, o), u: [U[0] * way, U[1] * way], text: '30' }))
-const WALKS: [number, number, number][] = [[72, 112.3, 8.4], [119, 146.3, 8.6], [150.5, 202, 7.6], [204.7, 227.8, 7.2], [232.4, 276, 7]]
+const WALKS: [number, number, number][] = [[3, 17.4, 7.6], [19, 33, 7.6], [35, 48, 7.6], [50, 62, 7.8], [65, 112.3, 8.4], [119, 146.3, 8.6], [150.5, 202, 7.6], [204.7, 227.8, 7.2], [232.4, 276, 7]]
 for (const [a, c] of WALKS) AVENUE_LINES.push(run(a + .4, c - .4, 5.7, .32, '#b99b45')) // 점자 띠
 /** 정문 모퉁이의 둥근 턱과 상가 쪽 보도 */
 export const AVENUE_FLOORS: { ring: Point[]; look: 'asphalt' | 'stone' | 'sage' }[] = [

@@ -19,7 +19,7 @@ export interface Space {
 /** 평지 1분에 75m, 10m 오를 때마다 1분 더. */
 const PACE = 75, CLIMB = 10
 /** 몸 반지름, 한 걸음에 오르내리는 턱, 찾다가 그만둘 칸 수 */
-const BODY = .57, LIFT = .46, LIMIT = 260_000, HASTE = 1.25
+const BODY = .61, LIFT = .46, LIMIT = 260_000, HASTE = 1.25
 const WAYS: [number, number, number][] = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]]
 interface Cell { x: number; z: number; y: number; open: boolean; roomy: boolean; cost: number }
 
@@ -27,7 +27,8 @@ interface Cell { x: number; z: number; y: number; open: boolean; roomy: boolean;
 export class Paths {
   private readonly cells = new Map<number, Cell>()
   constructor(private readonly space: Space) {}
-  private key(x: number, z: number, y: number) { return (Math.round((x - this.space.box[0]) * 4) * 16384 + Math.round((z - this.space.box[1]) * 4)) * 1024 + Math.round(y * 2) + 256 }
+  /** 자리를 4mm까지 가른다. 뭉뚱그리면 다른 길을 찾다 본 옆자리를 가져와, 살펴보지 않은 모서리를 지난다 */
+  private key(x: number, z: number, y: number) { return (Math.round((x - this.space.box[0]) * 256) * 1048576 + Math.round((z - this.space.box[1]) * 256)) * 1024 + Math.round(y * 2) + 256 }
   private cell(x: number, z: number, from: number): Cell {
     const { space } = this, y = space.floor(x, z, from), key = this.key(x, z, y), known = this.cells.get(key); if (known) return known
     const open = space.clear(x, z, BODY, y), bare = y - space.soil(x, z) < .06, roomy = open && space.clear(x, z, 1.1, y)
@@ -50,6 +51,7 @@ export class Paths {
     const { space } = this, from = low ? space.soil(x, z) : Infinity, [a, b] = space.push(x, z, BODY + .01, space.floor(x, z, from)); return this.cell(a, b, from)
   }
   find(from: Target, to: Target): Path | null {
+    if (this.cells.size > 600_000) this.cells.clear()
     const first = this.start(from), last = this.start(to), [x0, z0] = [first.x, first.z], cost = new Map<Cell, number>([[first, 0]]), back = new Map<Cell, Cell>(), done = new Set<Cell>(), heap: [number, Cell][] = []
     const ahead = (c: Cell) => Math.hypot(c.x - last.x, c.z - last.z) / PACE + Math.max(0, last.y - c.y) / CLIMB
     const push = (item: [number, Cell]) => { let i = heap.push(item) - 1; while (i) { const up = (i - 1) >> 1; if (heap[up][0] <= heap[i][0]) break; [heap[up], heap[i]] = [heap[i], heap[up]]; i = up } }
