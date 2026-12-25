@@ -58,7 +58,7 @@ export class Engine {
   /** 계속 뛰기(휴대폰 단추, 앞으로 두 번 누르기) */
   private fast = false; private springy = false; private rush = 0
   private spin = false
-  private inset = { left: 0, bottom: 0 }
+  private inset = { left: 0, bottom: 0, top: 0 }
   private readonly sky = new Sky()
   private readonly fill = new THREE.HemisphereLight()
   private readonly pmrem: THREE.PMREMGenerator
@@ -160,10 +160,10 @@ export class Engine {
   }
   /** 점들이 모두 들어오게 본다. 세로 화면에서는 가장 가까이 볼 수 있는 방향으로 돌린다. */
   private fit(points: Point[], tilt: number) {
-    const now = this.rig.now.heading, wide = Math.tan(21 * Math.PI / 180), free = 1 - this.inset.bottom / this.host.clientHeight
+    const now = this.rig.now.heading, wide = Math.tan(21 * Math.PI / 180), free = 1 - (this.inset.bottom + this.inset.top) / this.host.clientHeight, open = 1 - this.inset.left / this.host.clientWidth
     const views = (this.camera.aspect < 1 ? Array.from({ length: 24 }, (_, i) => now + i * Math.PI / 12) : [now]).map(heading => {
       const sin = Math.sin(heading), cos = Math.cos(heading), span = (v: number[]) => [(Math.min(...v) + Math.max(...v)) / 2, (Math.max(...v) - Math.min(...v)) / 2 + 35], [u, across] = span(points.map(([x, z]) => x * cos - z * sin)), [w, along] = span(points.map(([x, z]) => x * sin + z * cos))
-      return { heading, at: [u * cos + w * sin, w * cos - u * sin] as Point, distance: Math.max(across / (wide * this.camera.aspect) + along * .5, along / (wide * free) * 1.1) }
+      return { heading, at: [u * cos + w * sin, w * cos - u * sin] as Point, distance: Math.max(across / (wide * this.camera.aspect * open) + along * .5, along / (wide * free) * 1.1) }
     })
     const best = views.reduce((a, b) => b.distance < a.distance * .97 ? b : a)
     this.fly(this.pose(best.at, Math.min(FAR, Math.max(200, best.distance * 1.1)), best.heading / RAD, tilt))
@@ -171,7 +171,7 @@ export class Engine {
   plan() { return this.world ? { canvas: this.world.plan, box: this.world.box } : null }
 
   /** 정보창이 가리는 만큼 화면 중심을 옮긴다. */
-  setInset(left: number, bottom: number) { this.inset = { left, bottom }; this.resize() }
+  setInset(left: number, bottom: number, top = 0) { this.inset = { left, bottom, top }; this.resize() }
   home(instant = false) {
     const { at, distance, heading, tilt } = campuses[this.campus].view
     this.fly(this.pose(at, this.camera.aspect < 1 ? distance * 1.8 : distance, heading, tilt), instant)
@@ -184,7 +184,7 @@ export class Engine {
     const model = id ? this.world?.models.get(id) : null
     if (!model || !move || this.walking) return
     const reach = Math.max(...model.rings.flat().map(p => Math.hypot(p[0] - model.center[0], p[1] - model.center[1]))), heading = this.rig.now.heading / RAD
-    this.fly(this.pose(model.center, Math.max(150, reach * 3.4 + (model.top - model.base) * 1.6) * (this.camera.aspect < 1 ? 1.35 : 1), heading, 33, (model.top - model.base) / 2)); this.spin = spin && !reduced()
+    this.fly(this.pose(model.center, Math.max(150, reach * 3.4 + (model.top - model.base) * 1.6) * (this.camera.aspect < 1 ? Math.max(1.35, .95 / this.camera.aspect) : 1), heading, 33, (model.top - model.base) / 2)); this.spin = spin && !reduced()
   }
   private paintSelection(id: string | null, on: boolean) {
     const model = id ? this.world?.models.get(id) : null
@@ -298,13 +298,14 @@ export class Engine {
     const canvas = this.renderer.domElement, signal = this.abort.signal; let down: { x: number; y: number; id: number; moved: number; at: number } | null = null
     const look = (dx: number, dy: number, touch: boolean) => { const k = (touch ? .0052 : .0032) * this.camera.fov / 62; this.walker.look(-dx * k, -dy * k * (touch ? .8 : 1)); this.dirty = true }
     canvas.addEventListener('pointerdown', event => { if (this.walking) this.events.onTouch(); if (down || this.locked) return; down = { x: event.clientX, y: event.clientY, id: event.pointerId, moved: 0, at: event.timeStamp }; if (this.walking) { canvas.setPointerCapture(event.pointerId); canvas.style.cursor = 'grabbing' } }, { signal })
+    canvas.addEventListener('pointerdown', event => { if (down && down.id !== event.pointerId) down.moved = 99 }, { signal }) // 두 손가락은 누르기가 아니다
     canvas.addEventListener('pointermove', event => {
       if (this.locked) { if (this.walking) look(event.movementX, event.movementY, false); return }
       if (!down || down.id !== event.pointerId) return
       const dx = event.clientX - down.x, dy = event.clientY - down.y; down.moved += Math.abs(dx) + Math.abs(dy); down.x = event.clientX; down.y = event.clientY
       if (this.walking && down.moved > 4) look(dx, dy, true) // 끄는 쪽을 바라본다. F로 고정했을 때와 같은 방향
     }, { signal })
-    const up = (event: PointerEvent) => { if (!down || down.id !== event.pointerId) return; const tap = down.moved < 8 && event.timeStamp - down.at < 500 && event.button === 0; down = null; if (this.walking) canvas.style.cursor = ''; if (tap && event.type === 'pointerup') this.pick(event) }
+    const up = (event: PointerEvent) => { if (!down || down.id !== event.pointerId) return; const tap = down.moved < (event.pointerType === 'touch' ? 14 : 8) && event.timeStamp - down.at < 500 && event.button === 0; down = null; if (this.walking) canvas.style.cursor = ''; if (tap && event.type === 'pointerup') this.pick(event) }
     canvas.addEventListener('pointerup', up, { signal }); canvas.addEventListener('pointercancel', up, { signal })
     canvas.addEventListener('wheel', event => { if (!this.walking) return; event.preventDefault(); this.wide = Math.max(28, Math.min(75, this.wide * Math.exp(event.deltaY * .0008))); this.setFov(); this.dirty = true }, { signal, passive: false })
     canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(this.frame); this.events.onLost() }, { signal })
@@ -320,6 +321,7 @@ export class Engine {
     }, { signal })
     addEventListener('keyup', event => { if (event.code === 'Space') { this.springy = false; if (this.walking && !typing(event)) event.preventDefault() } this.keys.delete(event.code); this.rig.keys.delete(event.code) }, { signal }); addEventListener('blur', clear, { signal })
   }
+  private calmer = 0
   private trod: { id: string; at: Point; level: number } | null = null
   private pick(event: PointerEvent) {
     if (!this.world) return
@@ -334,7 +336,7 @@ export class Engine {
     const hit = ray.intersectObjects(groups, true)[0], place = hit?.object.userData.place ?? null, y = hit && this.world.floor(hit.point.x, hit.point.z)
     // MCC관 운동장처럼 밟을 수 있는 옥상을 눌렀으면 거기서 걷는다
     this.trod = hit && Math.abs(hit.point.y - y!) < .4 && !this.world.blocked(hit.point.x, hit.point.z, y) ? { id: place, at: [hit.point.x, hit.point.z], level: y! } : null
-    const ground = place || !this.doors ? null : this.rig.cast(event.clientX, event.clientY); this.setDoor(ground); this.events.onSelect(place)
+    const ground = place || !this.doors ? null : this.rig.cast(event.clientX, event.clientY); this.setDoor(ground); if (ground && event.pointerType === 'touch') { this.door.style.pointerEvents = 'none'; clearTimeout(this.calmer); this.calmer = window.setTimeout(() => { this.door.style.pointerEvents = '' }, 350) } /* 두 번 누르기의 둘째가 단추에 걸리지 않게 */ this.events.onSelect(place)
   }
 
   private readonly tick = (now: number) => {
@@ -403,9 +405,10 @@ export class Engine {
   private shade() {
     const now = performance.now(); if (now - this.shadeAt < 1000) return this.shadeBox
     const box = this.host.ownerDocument.querySelector('.tools')?.getBoundingClientRect(), own = this.host.getBoundingClientRect(); this.shadeAt = now
+    const page = this.host.ownerDocument, top = (page.querySelector('.chips') ?? page.querySelector('.top'))?.getBoundingClientRect(); this.roofline = top && top.width > own.width * .8 ? top.bottom - own.top : 0 // 세로 휴대폰은 찾기와 모아 보기 줄이 위를 다 가린다
     return this.shadeBox = box?.width ? [box.left - own.left, box.top - own.top, box.right - own.left, box.bottom - own.top] : [1e9, 0, 1e9, 0]
   }
-  private shadeAt = -1e9
+  private shadeAt = -1e9; private roofline = 0
   private shadeBox = [1e9, 0, 1e9, 0]
   private placeLabels() {
     const { clientWidth: w, clientHeight: h } = this.host, used: number[][] = [], v = new THREE.Vector3(), shade = this.shade()
@@ -418,7 +421,7 @@ export class Engine {
     }).sort((a, b) => Number(b.id === this.selected) - Number(a.id === this.selected) || (a.model.place.opened ? 0 : 1) - (b.model.place.opened ? 0 : 1) || a.distance - b.distance)
     for (const { id, label, model, x, half, y, distance, behind } of items) {
       const box = [x - half, y - 30, x + half, y + 4]
-      const show = !behind && !this.pins.some(pin => pin.el.textContent === model.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && model.group.visible && distance < (this.walking ? this.walker.flying ? 700 : 170 : 2600) && x > half && x < w - half && y > 30 && y < h && !used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1]) && !(this.walking && id !== this.near && this.hides(id, model))
+      const show = !behind && !this.pins.some(pin => pin.el.textContent === model.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && model.group.visible && distance < (this.walking ? this.walker.flying ? 700 : 170 : 2600) && x > half && x < w - half && y > 30 + this.roofline && y < h && !used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1]) && !(this.walking && id !== this.near && this.hides(id, model))
       label.style.visibility = show ? 'visible' : 'hidden'; if (show) { used.push(box); label.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)` }
     }
   }
@@ -427,12 +430,12 @@ export class Engine {
   private readonly veil = new Map<string, { on: boolean; at: number }>()
   private placePins() {
     const { clientWidth: w, clientHeight: h } = this.host, v = new THREE.Vector3()
-    for (const { el, at } of this.doorAt ? [...this.pins, { el: this.door, at: this.doorAt }] : this.pins) { v.copy(at).project(this.camera); el.style.visibility = v.z > 1 ? 'hidden' : 'visible'; el.style.transform = `translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${((1 - v.y) / 2 * h).toFixed(1)}px) translate(-50%,-100%)` }
+    for (const { el, at } of this.doorAt ? [...this.pins, { el: this.door, at: this.doorAt }] : this.pins) { v.copy(at).project(this.camera); el.style.visibility = v.z > 1 ? 'hidden' : 'visible'; const x = (v.x + 1) / 2 * w; el.style.transform = `translate(${(el === this.door && w < 760 ? Math.max(66, Math.min(w - 66, x)) : x).toFixed(1)}px,${((1 - v.y) / 2 * h).toFixed(1)}px) translate(-50%,-100%)` }
   }
   private resize() {
     const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return
     this.renderer.setSize(w, h); this.camera.aspect = w / h; if (this.walking) this.setFov()
-    this.camera.setViewOffset(w, h, -this.inset.left / 2, this.inset.bottom / 2, w, h); this.camera.updateProjectionMatrix(); this.dirty = true
+    this.camera.setViewOffset(w, h, -this.inset.left / 2, (this.inset.bottom - this.inset.top) / 2, w, h); this.camera.updateProjectionMatrix(); this.dirty = true
   }
   where(): Spot { const w = this.walker; return this.walking ? { walk: true, x: w.x, z: w.z, yaw: w.yaw, pitch: w.pitch, up: w.flying ? w.level : undefined } : { walk: false, pose: (({ x, z, distance, heading, tilt }) => ({ x, z, distance, heading, tilt }))(this.rig.now) } }
   back(spot: Spot) { if (spot.walk !== this.walking) return; if (spot.walk) { this.drop = null; this.walker.face(spot.yaw, spot.pitch); this.put([spot.x, spot.z]); if (spot.up !== undefined) { this.setFly(true); this.walker.face(spot.yaw, spot.pitch); this.walker.level = this.high = spot.up; this.walker.eye = spot.up + 1.62; this.seen() } } else this.fly(spot.pose, true) }

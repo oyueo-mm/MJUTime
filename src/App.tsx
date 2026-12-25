@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { BookOpen, Building2, RefreshCw, Camera, CircleHelp, Flower2, Leaf, MousePointer2, Plane, Rotate3d, Snowflake, TreeDeciduous, ChevronLeft, ChevronRight, Coffee, Compass, Footprints, History, Home, Landmark, Layers, Map as MapIcon, Minus, Moon, Navigation, Pause, Play, Plus, Printer, BedDouble, Route, Search, Store, Sun, Sunset, Utensils, X } from 'lucide-react'
+import { BookOpen, Building2, RefreshCw, Camera, CircleHelp, Flower2, Leaf, MousePointer2, Plane, Rotate3d, Snowflake, TreeDeciduous, ChevronLeft, ChevronRight, Coffee, Ellipsis, Compass, Footprints, History, Home, Landmark, Layers, Map as MapIcon, Minus, Moon, Navigation, Pause, Play, Plus, Printer, BedDouble, Route, Search, Store, Sun, Sunset, Utensils, X } from 'lucide-react'
 import { byId, campuses, collect, kinds, openedYear, placesOf, search, stateAt, type CampusId, type Point } from './map/campus'
 import { Engine, type Spot } from './map/engine'
 import type { Path } from './map/route'
@@ -9,6 +9,7 @@ import { events as historyEvents } from './history/data/history'
 import { Card } from './ui/Card'
 import { Help } from './ui/Help'
 import { heldSpot, reopen, useFresh } from './ui/fresh'
+import { useBack, useShape } from './ui/phone'
 import { MiniMap, type Pose } from './ui/MiniMap'
 import { RouteSheet, type Trip } from './ui/RouteSheet'
 import { Moves, Stick } from './ui/Stick'
@@ -48,7 +49,7 @@ export default function App() {
   const [stop, setStop] = useState(0), [year, setYear] = useState(NOW), [playing, setPlaying] = useState(false), [touring, setTouring] = useState<number | null>(null)
   const [time, setTime] = useState<Time>(() => TIMES.find(item => item[0] === saved('mju-time'))?.[0] ?? 'day'), [guide, setGuide] = useState(() => !saved('mju-guide')), [toast, setToast] = useState('')
   const [trip, setTrip] = useState<Trip>(start.trip ?? { from: 'gate', to: '' }), [path, setPath] = useState<Path | null>(null), [tourPath, setTourPath] = useState<Path | null>(null)
-  const [season, setSeason] = useState<Season>(() => SEASONS.find(item => item[0] === saved('mju-season'))?.[0] ?? 'summer'), [help, setHelp] = useState(false), [locked, setLocked] = useState(false), [running, setRunning] = useState(false), [soaring, setSoaring] = useState(false), [turning, setTurning] = useState(false), [walked, setWalked] = useState(false)
+  const [season, setSeason] = useState<Season>(() => SEASONS.find(item => item[0] === saved('mju-season'))?.[0] ?? 'summer'), [help, setHelp] = useState(false), [locked, setLocked] = useState(false), [running, setRunning] = useState(false), [soaring, setSoaring] = useState(false), [turning, setTurning] = useState(false), [walked, setWalked] = useState(false), [more, setMore] = useState(false), shape = useShape()
   const info = campuses[campus], place = selected ? byId.get(selected) ?? null : null, results = useMemo(() => search(query, campus), [query, campus])
   const walkFrom = useRef<string | Point | undefined>(undefined), dropAt = useRef<(at: Point) => void>(() => undefined), walkPath = useRef<Path | null>(null), pending = useRef<string | null>(start.place), modeNow = useRef(mode), drawMini = useRef<((pose: Pose) => void) | null>(null)
   modeNow.current = mode; const campusNow = useRef(campus), timeNow = useRef(time), seasonNow = useRef(season); campusNow.current = campus; timeNow.current = time; seasonNow.current = season
@@ -61,7 +62,7 @@ export default function App() {
       const created: Engine = new Engine(host.current!, layer.current!, {
         onSelect: id => { if (modeNow.current === 'route') { if (id) setTrip(value => ({ ...value, to: id })) } else if (modeNow.current !== 'walk') setSelected(id) },
         onNear: setNear, onHeading: degrees => { if (needle.current) needle.current.style.transform = `rotate(${-degrees}deg)` },
-        onPose: (x, z, yaw) => drawMini.current?.({ x, z, yaw }), onTour: left => setTouring(left === null ? null : Math.ceil(left / 10) * 10), onTouch: () => { if (modeNow.current === 'walk') setWalked(true); else { setGuide(false); save('mju-guide', '1') } }, onLock: setLocked, onRun: setRunning, onFly: setSoaring, onDrop: at => dropAt.current(at),
+        onPose: (x, z, yaw) => drawMini.current?.({ x, z, yaw }), onTour: left => setTouring(left === null ? null : Math.ceil(left / 10) * 10), onTouch: () => { setMore(false); if (touch) { setListing(false); field.current?.blur() } if (modeNow.current === 'walk') setWalked(true); else { setGuide(false); save('mju-guide', '1') } }, onLock: setLocked, onRun: setRunning, onFly: setSoaring, onDrop: at => dropAt.current(at),
         onLost: () => { // 끊기면 보던 자리를 기억해 두고 가볍게 다시 연다
           spotBack.current = { campus: campusNow.current, at: created.where() }; lite.current = true
           const now = Date.now(); losses.current = [...losses.current.filter(at => now - at < 60_000), now]
@@ -88,10 +89,15 @@ export default function App() {
   }, [campus, round])
   const again = () => { if (why === 'data') { location.reload(); return } losses.current = []; setStatus('loading'); setRound(value => value + 1) }
   const spot = mode === 'route' && trip.to ? `/${trip.from}>${trip.to}` : selected ? `/${selected}` : ''
-  useEffect(() => { history.replaceState(null, '', `#${campus}${spot}`) }, [campus, spot])
+  useEffect(() => { history.replaceState(history.state, '', `#${campus}${spot}`) }, [campus, spot, mode, listing, help])
   useEffect(() => { engine.current?.setTime(time); save('mju-time', time) }, [time])
   useEffect(() => { engine.current?.setSeason(season); save('mju-season', season) }, [season])
   useEffect(() => { engine.current?.setDrag(turning ? 'turn' : 'pan') }, [turning, round])
+  const panel = Boolean(place) && mode === 'map', sheet = mode === 'course' || mode === 'time' || mode === 'route'
+  useEffect(() => { // 창이 가리는 만큼 비켜서 본다. 길이나 건물로 옮겨 가기 전에 정해 둔다
+    const [left, bottom, top] = shape === 'low' ? [panel || sheet ? 330 : 0, 0, 0] : shape === 'tall' ? [0, sheet ? mode === 'route' && trip.to ? 330 : 225 : panel ? 88 + Math.min(250, innerHeight * .4) : 0, sheet ? 68 : panel ? 114 : 0] : [panel ? 330 : 0, sheet ? 200 : 0, 0]
+    engine.current?.setInset(left, bottom, top)
+  }, [panel, sheet, mode, round, shape, trip.to])
   useEffect(() => { if (status === 'ready' && mode !== 'course') engine.current?.select(selected, true) }, [selected, status, mode])
   useEffect(() => { if (status === 'ready' && mode === 'course') engine.current?.select(info.course.stops[stop].place, true, true) }, [mode, stop, status, info])
   useEffect(() => { if (status === 'ready') engine.current?.setYear(mode === 'time' ? year : null) }, [mode, year, status])
@@ -118,10 +124,8 @@ export default function App() {
     return () => clearInterval(timer)
   }, [playing, mode, info])
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 1800); return () => clearTimeout(timer) }, [toast])
-  const panel = Boolean(place) && mode === 'map'
-  useEffect(() => { const narrow = innerWidth < 760, sheet = mode === 'course' || mode === 'time' || mode === 'route'; engine.current?.setInset(panel && !narrow ? 330 : 0, sheet ? 200 : panel && narrow ? 260 : 0) }, [panel, mode, round])
 
-  const change = useCallback((next: Mode, from?: string | Point, along: Path | null = null) => { walkFrom.current = from; walkPath.current = along; setMode(next); setListing(false); setPlaying(false); setFlat(false); setStop(0); setTouring(null); setWalked(false); if (next !== 'map') { setSelected(null); setKind(null) } if (next === 'time') setYear(NOW) }, [])
+  const change = useCallback((next: Mode, from?: string | Point, along: Path | null = null) => { walkFrom.current = from; walkPath.current = along; setMode(next); setListing(false); setMore(false); setPlaying(false); setFlat(false); setStop(0); setTouring(null); setWalked(false); if (next !== 'map') { setSelected(null); setKind(null) } if (next === 'time') setYear(NOW) }, [])
   dropAt.current = at => change('walk', at)
   useEffect(() => { engine.current?.setDoors(mode === 'map') }, [mode, round])
   const go = (id: string) => {
@@ -142,13 +146,14 @@ export default function App() {
     if (touch && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }) } catch { /* 취소 */ } return }
     const link = document.createElement('a'), url = URL.createObjectURL(blob); link.href = url; link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); setToast('사진 저장됨')
   }
+  const close = () => { if (help) setHelp(false); else if (listing) { setListing(false); field.current?.blur() } else if (mode === 'walk') back(); else if (mode !== 'map') change('map'); else if (selected) setSelected(null); else setKind(null) }
+  useBack(touch, help || listing || mode !== 'map' || Boolean(selected || kind), close)
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
       if (event.key === '?' && !(event.target instanceof HTMLInputElement)) setHelp(value => !value)
       if (event.code === 'KeyF' && mode === 'walk' && !event.repeat) engine.current?.lock()
       if (event.key === '/' && !(event.target instanceof HTMLInputElement) && field.current?.offsetParent) { event.preventDefault(); field.current.focus() }
-      if (event.key !== 'Escape') return
-      if (help) setHelp(false); else if (listing) { setListing(false); field.current?.blur() } else if (mode === 'walk') back(); else if (mode !== 'map') change('map'); else if (selected) setSelected(null); else setKind(null)
+      if (event.key === 'Escape') close()
     }
     addEventListener('keydown', keys); return () => removeEventListener('keydown', keys)
   }, [listing, mode, change, selected, back, help])
@@ -167,36 +172,39 @@ export default function App() {
       <div className="switch" role="group" aria-label="캠퍼스">{Object.values(campuses).map(item => <button key={item.id} aria-pressed={item.id === campus} onClick={() => switchTo(item.id)}>{item.name.slice(0, 2)}<span>{item.city}</span></button>)}</div>
       <div className="search">
         <Search size={17} aria-hidden />
-        <input ref={field} value={query} placeholder="건물, 식당, 카페" aria-label="건물 찾기" onFocus={() => setListing(true)} onChange={event => { setQuery(event.target.value); setListing(true) }} onKeyDown={event => { if (event.nativeEvent.isComposing) return; if (event.key === 'Enter' && results[0]) { go(results[0].id); event.currentTarget.blur() } if (event.key === 'ArrowDown') { event.preventDefault(); document.querySelector<HTMLButtonElement>('.list button')?.focus() } }} />
+        <input ref={field} value={query} placeholder="건물, 식당, 카페" aria-label="건물 찾기" enterKeyHint="search" autoComplete="off" onFocus={() => setListing(true)} onChange={event => { setQuery(event.target.value); setListing(true) }} onKeyDown={event => { if (event.nativeEvent.isComposing) return; if (event.key === 'Enter' && results[0]) { go(results[0].id); event.currentTarget.blur() } if (event.key === 'ArrowDown') { event.preventDefault(); document.querySelector<HTMLButtonElement>('.list button')?.focus() } }} />
         {listing ? <button aria-label="목록 닫기" onClick={() => { setListing(false); setQuery('') }}><X size={16} /></button> : <kbd aria-hidden>/</kbd>}
       </div>
     </header>
 
     {mode === 'map' && !listing && <div className="chips" role="group" aria-label="모아 보기">{kinds.map(item => { const count = collect(item.id, campus).size, Icon = ICONS[item.id]; return count ? <button key={item.id} aria-pressed={kind === item.id} onClick={() => { setSelected(null); setKind(kind === item.id ? null : item.id) }}><Icon size={15} aria-hidden />{item.name}</button> : null })}</div>}
 
-    {listing && <nav className="list" aria-label="건물 목록" onKeyDown={event => { const step = event.key === 'ArrowDown' ? 'nextElementSibling' : event.key === 'ArrowUp' ? 'previousElementSibling' : null; if (step) { event.preventDefault(); ((document.activeElement?.[step] as HTMLElement | null) ?? field.current)?.focus() } }}>
+    {listing && <nav className="list" aria-label="건물 목록" onTouchMove={() => field.current?.blur()} onKeyDown={event => { const step = event.key === 'ArrowDown' ? 'nextElementSibling' : event.key === 'ArrowUp' ? 'previousElementSibling' : null; if (step) { event.preventDefault(); ((document.activeElement?.[step] as HTMLElement | null) ?? field.current)?.focus() } }}>
       {results.length ? results.map(item => <button key={item.id} onClick={() => go(item.id)}><i>{item.no ?? <Building2 size={13} />}</i><b>{item.name}</b><span>{(query && item.inside?.find(text => text.replace(/\s/g, '').includes(query.replace(/\s/g, '')))) || item.use}</span>{item.campus !== campus && <em>{campuses[item.campus].name.slice(0, 2)}</em>}</button>) : <p>찾는 건물이 없어요</p>}
     </nav>}
 
     {panel && place && <Card place={place} onClose={() => setSelected(null)} onShare={share} onWalk={() => change('walk', place.id)} onRoute={() => { setTrip({ from: 'gate', to: place.id }); change('route') }} />}
 
-    <div className="tools">
+    <div className="tools" data-more={more}>
       {mode !== 'walk' && <>
-        <button aria-label="확대" onClick={() => engine.current?.zoom(.7)}><Plus size={18} /></button>
-        <button aria-label="축소" onClick={() => engine.current?.zoom(1.4)}><Minus size={18} /></button>
+        <button className="zoom" aria-label="확대" onClick={() => engine.current?.zoom(.7)}><Plus size={18} /></button>
+        <button className="zoom" aria-label="축소" onClick={() => engine.current?.zoom(1.4)}><Minus size={18} /></button>
         {!touch && <button aria-label="끌어서 돌리기" title="끌어서 돌리기" aria-pressed={turning} onClick={() => setTurning(!turning)}><Rotate3d size={18} /></button>}
         <button aria-label="위에서 보기" aria-pressed={flat} onClick={() => { engine.current?.flat(!flat); setFlat(!flat) }}><Layers size={18} /></button>
         <button aria-label="북쪽을 위로" onClick={() => engine.current?.north()}><span ref={needle} className="needle"><Compass size={18} /></span></button>
         <button aria-label="처음 화면" onClick={() => { setFlat(false); setSelected(null); setKind(null); engine.current?.home() }}><Home size={17} /></button>
       </>}
-      <button aria-label={`${timeName}. 눌러서 바꾸기`} title={timeName} onClick={() => { const next = TIMES[(at + 1) % 3]; setTime(next[0]); setToast(next[1]) }}><TimeIcon size={18} /></button>
-      <button aria-label={`${seasonName}. 눌러서 계절 바꾸기`} title={seasonName} onClick={() => { const next = SEASONS[(now + 1) % 4]; setSeason(next[0]); setToast(next[1]) }}><SeasonIcon size={18} /></button>
-      <button aria-label="사진 저장" title="사진 저장" onClick={photo}><Camera size={18} /></button>
-      <button aria-label="조작법" title="조작법" onClick={() => setHelp(true)}><CircleHelp size={18} /></button>
+      <button className="more-tools" aria-label="더 보기" aria-expanded={more} onClick={() => setMore(!more)}>{more ? <X size={18} /> : <Ellipsis size={18} />}</button>
+      <div className="extra">
+      <button aria-label={`${timeName}. 눌러서 바꾸기`} title={timeName} onClick={() => { const next = TIMES[(at + 1) % 3]; setTime(next[0]); setToast(next[1]) }}><TimeIcon size={18} /><span className="word">{timeName}</span></button>
+      <button aria-label={`${seasonName}. 눌러서 계절 바꾸기`} title={seasonName} onClick={() => { const next = SEASONS[(now + 1) % 4]; setSeason(next[0]); setToast(next[1]) }}><SeasonIcon size={18} /><span className="word">{seasonName}</span></button>
+      <button aria-label="사진 저장" title="사진 저장" onClick={photo}><Camera size={18} /><span className="word">사진</span></button>
+      <button aria-label="조작법" title="조작법" onClick={() => { setMore(false); setHelp(true) }}><CircleHelp size={18} /><span className="word">조작법</span></button>
+      </div>
     </div>
 
     {mode === 'walk' && <>
-      <div className="near">{touring !== null ? <b>도착까지 {touring}m</b> : nearPlace ? <><b>{nearPlace.name}</b> 앞{nearPlace.inside && <span>{nearPlace.inside.slice(0, 2).join(' · ')}</span>}</> : info.name}<button aria-label="걷기 끝내기" onClick={back}><X size={16} /></button></div>
+      <div className="near">{touring !== null ? <b>도착까지 {touring}m</b> : nearPlace ? <><b>{nearPlace.name}</b> 앞{nearPlace.inside && <span>{nearPlace.inside.slice(0, 2).join(' · ')}</span>}</> : info.name}<button aria-label="걷기 끝내기" onClick={back}><span className="word">나가기</span><X size={16} /></button></div>
       {status === 'ready' && engine.current && <MiniMap engine={engine.current} path={walkPath.current} listen={listen} onJump={(x, z) => engine.current?.jump(x, z)} />}
 {locked ? <><i className="cross" aria-hidden /><p className="hint">Esc로 마우스 풀기{soaring ? ' · Space 위로 · C 아래로 · R 내리기' : running && ' · 달리는 중'}</p></> : <>
         {!walked && <p className="hint">{touch ? '왼쪽 스틱으로 걷기 · 화면을 끌어 둘러보기' : 'W A S D 걷기 · 끌어서 둘러보기 · Shift 달리기 · R 날기'}</p>}
@@ -224,7 +232,7 @@ export default function App() {
       <p className="more"><a href="./history.html">역사 타임머신</a><a href="./geography.html">남가좌동 변화 지도</a></p>
     </section>}
 
-    {guide && !kind && mode === 'map' && status === 'ready' && !panel && <p className="hint">{touch ? '한 손가락 이동 · 두 손가락 확대 · 땅을 누르면 걷기' : '끌어서 이동 · 오른쪽 버튼으로 돌리기 · 휠로 확대 · 땅을 누르면 거기서 걷기'}</p>}
+    {guide && !kind && !listing && mode === 'map' && status === 'ready' && !panel && <p className="hint">{touch ? '한 손가락 이동 · 두 손가락 확대 · 땅을 누르면 걷기' : '끌어서 이동 · 오른쪽 버튼으로 돌리기 · 휠로 확대 · 땅을 누르면 거기서 걷기'}</p>}
     {help && <Help touch={touch} onClose={() => setHelp(false)} />}
     <p className="toast" role="status" data-on={Boolean(toast)}>{toast}</p>
     {renewed && <button className="fresh" onClick={() => reopen(engine.current && status === 'ready' && (mode === 'map' || mode === 'walk') ? { campus, walk: mode === 'walk', at: engine.current.where() } : null)}><RefreshCw size={15} aria-hidden />새 지도 열기</button>}

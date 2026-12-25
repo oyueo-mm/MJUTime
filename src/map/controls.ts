@@ -4,7 +4,7 @@ import * as THREE from 'three'
 export interface View { x: number; z: number; distance: number; heading: number; tilt: number }
 export interface Site { box: number[]; at: (x: number, z: number) => number; /** 그 자리의 지붕 높이. 건물이 없으면 null */ roof: (x: number, z: number) => number | null }
 export const NEAR = 14, FAR = 1500
-const FLAT = Math.PI / 2 - .008, LOW = .09, SLOP = 5
+const FLAT = Math.PI / 2 - .008, LOW = .09, SLOP = 5, THUMB = 10
 const turn = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
@@ -26,7 +26,7 @@ export class Rig {
   private flight: { from: View & { lift: number }; to: View & { lift: number }; at: number; time: number } | null = null
   private slide = { x: 0, z: 0 }
   private readonly touches = new Map<number, { x: number; y: number }>()
-  private grab: { point: THREE.Vector3 | null; x: number; y: number; moved: number; turn: boolean; at: number } | null = null
+  private grab: { point: THREE.Vector3 | null; x: number; y: number; moved: number; slop: number; turn: boolean; at: number } | null = null
   private pair: { x: number; y: number; gap: number; angle: number; mode: 'wait' | 'pinch' | 'tilt'; dy: number; dx: number; spread: number; twist: number } | null = null
   private readonly ray = new THREE.Raycaster()
   private readonly abort = new AbortController()
@@ -69,7 +69,7 @@ export class Rig {
       if (!this.enabled) return
       this.touches.set(event.pointerId, { x: event.clientX, y: event.clientY }); canvas.setPointerCapture(event.pointerId); this.begin()
       if (this.touches.size === 2) { this.grab = null; const s = this.span(); this.pair = { ...s, mode: 'wait', dx: 0, dy: 0, spread: 1, twist: 0 } }
-      else if (this.touches.size === 1) { const turning = event.button > 0 || event.shiftKey || event.ctrlKey || event.metaKey || this.drag === 'turn' && event.pointerType === 'mouse'; this.grab = { point: turning ? null : this.cast(event.clientX, event.clientY), x: event.clientX, y: event.clientY, moved: 0, turn: turning, at: event.timeStamp }; canvas.style.cursor = turning ? 'move' : 'grabbing' }
+      else if (this.touches.size === 1) { const turning = event.button > 0 || event.shiftKey || event.ctrlKey || event.metaKey || this.drag === 'turn' && event.pointerType === 'mouse'; this.grab = { point: turning ? null : this.cast(event.clientX, event.clientY), x: event.clientX, y: event.clientY, moved: 0, slop: event.pointerType === 'touch' ? THUMB : SLOP, turn: turning, at: event.timeStamp }; canvas.style.cursor = turning ? 'move' : 'grabbing' }
       else this.pair = null
     })
     on('pointermove', event => {
@@ -77,24 +77,29 @@ export class Rig {
       const dx = event.clientX - old.x, dy = event.clientY - old.y; old.x = event.clientX; old.y = event.clientY
       if (this.pair) { this.pinch(); return }
       const g = this.grab; if (!g) return
-      const before = g.moved; g.moved += Math.abs(dx) + Math.abs(dy); if (g.moved < SLOP) return
-      if (g.turn) { this.turnBy(before < SLOP ? 0 : dx, before < SLOP ? 0 : dy); return }
+      const before = g.moved; g.moved += Math.abs(dx) + Math.abs(dy); if (g.moved < g.slop) return
+      if (g.turn) { this.turnBy(before < g.slop ? 0 : dx, before < g.slop ? 0 : dy); return }
       const px = event.clientX - g.x, py = event.clientY - g.y, x = this.now.x, z = this.now.z; g.x = event.clientX; g.y = event.clientY; this.pan(g.point, px, py, event.clientX, event.clientY)
       const dt = Math.max(4, event.timeStamp - g.at) / 1000, k = Math.min(1, dt * 14); g.at = event.timeStamp; this.slide.x += ((this.now.x - x) / dt - this.slide.x) * k; this.slide.z += ((this.now.z - z) / dt - this.slide.z) * k
     })
     const up = (event: PointerEvent) => {
       if (!this.touches.delete(event.pointerId)) return
-      const g = this.grab; if (!g || g.turn || g.moved < SLOP || event.timeStamp - g.at > 70 || this.calm) this.slide = { x: 0, z: 0 }
+      const g = this.grab, still = g && !g.turn && g.moved < g.slop; if (!g || g.turn || still || event.timeStamp - g.at > 70 || this.calm) this.slide = { x: 0, z: 0 }
+      if (event.pointerType === 'touch') { // 손가락으로 두 번 누르기. dblclick이 안 오는 휴대폰이 있어 직접 센다
+        const was = this.tapped; this.tapped = still && event.type === 'pointerup' ? { x: event.clientX, y: event.clientY, at: event.timeStamp } : null
+        if (was && this.tapped && this.tapped.at - was.at < 320 && Math.hypot(this.tapped.x - was.x, this.tapped.y - was.y) < 32) { this.tapped = null; this.doubled = event.timeStamp; const { clientX, clientY } = event; setTimeout(() => { if (this.enabled) this.zoom(.42, clientX, clientY, true) }) }
+      }
       this.pair = null; this.grab = null; canvas.style.cursor = ''
-      const [left] = this.touches.values(); if (left) this.grab = { point: this.cast(left.x, left.y), x: left.x, y: left.y, moved: SLOP, turn: false, at: event.timeStamp } // 한 손가락만 떼면 이어서 이동
+      const [left] = this.touches.values(); if (left) this.grab = { point: this.cast(left.x, left.y), x: left.x, y: left.y, moved: THUMB, slop: SLOP, turn: false, at: event.timeStamp } // 한 손가락만 떼면 이어서 이동
     }
     on('pointerup', up); on('pointercancel', up)
     canvas.addEventListener('wheel', event => {
       if (!this.enabled) return; event.preventDefault(); this.onStart()
       const unit = event.deltaMode === 1 ? 24 : event.deltaMode === 2 ? 400 : 1; this.zoom(Math.exp(clamp(event.deltaY * unit * (event.ctrlKey ? .011 : .0017), -.5, .5)), event.clientX, event.clientY)
     }, { signal, passive: false })
-    canvas.addEventListener('dblclick', event => { if (this.enabled) this.zoom(.42, event.clientX, event.clientY, true) }, { signal })
+    canvas.addEventListener('dblclick', event => { if (this.enabled && event.timeStamp - this.doubled > 700) this.zoom(.42, event.clientX, event.clientY, true) }, { signal })
   }
+  private tapped: { x: number; y: number; at: number } | null = null; private doubled = -1e9
   private turnBy(dx: number, dy: number) { this.want.heading -= dx * .0052; this.want.tilt = clamp(this.want.tilt + dy * .0042, LOW, FLAT) }
   /** 잡은 땅을 손끝에 붙인다. 멀리 지평선 쪽을 잡으면 화면 비율로 움직인다. */
   private pan(point: THREE.Vector3 | null, px: number, py: number, x: number, y: number) {
