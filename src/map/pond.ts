@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Point } from './campus'
 import { adminLane } from './admin'
+import type { Pool } from './koi'
 import { slab } from './works'
 import type { Kit } from './yards'
 
@@ -17,10 +18,12 @@ export function humanWalk(k: Kit) {
   for (const ring of [rect(west, 257.9, east, z0), rect(west, z1, east, 271.6), rect(west, z0, far[0], z1), rect(near[1], z0, east, z1)]) k.platform(ring, G, 'stone', '#aaa69b', 1.6)
   for (const [x0, x1] of [far, near]) {
     b.box(x1 - x0, .1, HALF * 2, (x0 + x1) / 2, water - .5, AXIS, '#3d4433')
-    k.out.push(new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, HALF * 2).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, water, AXIS), new THREE.MeshStandardMaterial({ color: '#4d6238', roughness: .08, metalness: .35, transparent: true, opacity: .86 })))
+    { // 물속 잉어(koi.ts)가 비치게 맑게. 잉어는 여기 적은 자리에서 헤엄친다
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, HALF * 2).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, water, AXIS), new THREE.MeshStandardMaterial({ color: '#4d6238', roughness: .08, metalness: .35, transparent: true, opacity: .6 }))
+      pool.userData.pool = { x0, x1, z0, z1, y: water } satisfies Pool; k.out.push(pool)
+    }
     for (const z of [z0, z1]) { const s = z < AXIS ? -1 : 1; b.box(x1 - x0 + .1, curb - water + .5, .42, (x0 + x1) / 2, (curb + water - .5) / 2, z + s * .12, stone); b.box(x1 - x0, .03, .012, (x0 + x1) / 2, water + .16, z - s * .1, '#7f7b70'); k.solid((x0 + x1) / 2, z + s * .12, x1 - x0, .42, 0, curb + .9, G - 1) }
     k.deck(rect(x0, z0, x1, z1), () => water - .3) // 뛰어들어도 무릎 깊이. 다시 뛰어 나온다
-    for (let i = 0; i < 3; i++) { const x = x0 + .7 + i * (x1 - x0 - 1) / 3, z = AXIS + Math.sin(i * 2.4 + x) * .8; b.add(new THREE.SphereGeometry(.08, 8, 6).scale(1.7, .35, .55).rotateY(i * 1.3).translate(x, water + .01, z), i % 2 ? '#a9572c' : '#c0672f') }
   }
   b.box(.42, curb - water + .5, HALF * 2 + .7, far[0] - .1, (curb + water - .5) / 2, AXIS, stone); b.box(.42, curb - water + .5, HALF * 2 + .7, near[1] + .1, (curb + water - .5) / 2, AXIS, stone)
   k.solid(far[0] - .1, AXIS, .42, HALF * 2, 0, curb + .9, G - 1); k.solid(near[1] + .1, AXIS, .42, HALF * 2, 0, curb + .9, G - 1)
