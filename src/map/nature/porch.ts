@@ -102,7 +102,7 @@ function between(k: Kit) {
     w.box(k.b, 29.1, 31.6, -.4, .5, -1.05, -.05, light); { const [x, z] = w.at(30.35, -.55); k.solid(x, z, 2.5, 1, w.yaw, w.y0 + .5, w.y0 - 1) }
     const { fine, close: shut } = near(k, WELFARE(26.6, 1), 2), steel = '#c5cbcb'; for (const m of [24.9, 25.9, 26.9, 27.9, 28.4]) { w.prism(fine, [[m, 3.12], [m + .05, 3.12], [m + .05, 3.2], [m, 3.2]], -1.75, 0, steel) } for (const q of [-1.7, -.9]) w.box(fine, 24.7, 28.6, 3.2, 3.26, q - .03, q + .03, steel); w.box(k.b, 24.6, 28.7, 3.27, 3.3, -1.85, -.02, 'glass#a9c4c1')
     for (const m of [25, 28.3]) w.box(fine, m - .025, m + .025, 3.2, 3.75, -.9, -.84, steel)
-    { const [x, z] = w.at(24.9, -.75); k.b.box(.56, 1.75, .03, x, w.y0 + 1.25, z, '#e6b7d2', face - .5); k.b.box(.46, .3, .035, x, w.y0 + 1.85, z, '#f7eef3', face - .5); k.b.box(.6, .08, .34, x, w.y0 + .36, z, '#2c2f31', face - .5) } w.box(k.b, 28.35, 28.5, .32, 1.6, -.5, -.35, '#2f9a8b'); shut() }
+    { const [x, z] = w.at(24.9, -.75); k.banner('stand', x, z, .56, 1.72, 2.12, face - .5, { base: w.y0, to: false, bow: .025 }); k.b.box(.03, 1.75, .02, x - Math.sin(face - .5) * .05, w.y0 + 1.25, z - Math.cos(face - .5) * .05, '#8a9092', face - .5); k.b.box(.6, .08, .34, x, w.y0 + .36, z, '#2c2f31', face - .5) } w.box(k.b, 28.35, 28.5, .32, 1.6, -.5, -.35, '#2f9a8b'); shut() }
   close()
 }
 

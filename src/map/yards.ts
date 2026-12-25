@@ -4,7 +4,9 @@ import type { CampusId, Point } from './campus'
 import { BETWEEN_FLOORS, BETWEEN_HEDGES, BETWEEN_LINES, humanBetween } from './between'
 import { laid } from './paint'
 import { BANNER, banners, cloth, noticeBoard } from './banner'
+import { hang, printed, type Cloth, type Hang, type Spot3 } from './hang'
 import { plate } from './plate'
+import type { ArtName } from './prints'
 import type { Kind, Plant } from './trees'
 import { humanPark, PARK_FLOORS, PARK_HEDGES, PARK_LINES, PARK_TREES } from './park'
 import { BEHIND_FLOORS, BEHIND_HEDGES, BEHIND_LINES, BEHIND_TREES, humanBehind } from './behind'
@@ -62,7 +64,7 @@ export interface Yard {
 const bar = (long: number) => { const g = new THREE.BoxGeometry(long, .045, .045); g.setIndex([...g.index!.array].slice(12)); return g }
 /** 광장과 길가에 놓는 것들. 자리와 크기는 거리뷰를 보고 어림. */
 export class Kit {
-  readonly b = new Builder(); readonly out: THREE.Object3D[] = []; readonly blocks: Block[] = []; readonly lids: number[][] = []; readonly plants: Plant[] = []; /** 나무와 떨기를 비워 둘 다리와 계단 */ readonly ways: Way[] = []; readonly cloths: THREE.BufferGeometry[] = []
+  readonly b = new Builder(); readonly out: THREE.Object3D[] = []; readonly blocks: Block[] = []; readonly lids: number[][] = []; readonly plants: Plant[] = []; /** 나무와 떨기를 비워 둘 다리와 계단 */ readonly ways: Way[] = []; readonly cloths: THREE.BufferGeometry[] = []; readonly hung: Cloth[] = []
   /** 불을 켜는 등. 밤에 둘레 땅이 밝아진다 */
   readonly lights: Point[] = []
   /** y는 바닥(마당과 계단까지), soil은 맨땅 높이 */
@@ -140,6 +142,10 @@ export class Kit {
   rock(x: number, z: number, r: number, tone = '#9a8f7f') { const g = new THREE.DodecahedronGeometry(r, 0).scale(1.25, .75, 1).rotateY(x * 7 + z).translate(x, this.y(x, z) + r * .3, z); this.b.add(g, tone) }
   rocks(line: Point[], r: number, tone?: string) { for (let i = 1; i < line.length; i++) { const [a, c] = [line[i - 1], line[i]], d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(d / (r * 1.9))); for (let k = 0; k < n; k++) { const f = k / n, w = Math.sin((a[0] + k) * 13.7) * .2; this.rock(a[0] + (c[0] - a[0]) * f + w, a[1] + (c[1] - a[1]) * f - w, r * (.8 + Math.abs(w) * 2), tone) } } }
   sign(text: string, x: number, z: number, up: number, size: number, yaw: number, color = '#ffffff', back?: string, base = this.y(x, z)) { const mesh = plate(text, size, color, back); mesh.position.set(x, base + up, z); mesh.rotation.y = yaw; this.out.push(mesh) }
+  /** 끈으로 묶은 현수막. a와 c는 앞에서 보아 왼쪽 위, 오른쪽 위 귀. 도안은 `prints.ts` */
+  hang(art: ArtName, a: Spot3, c: Spot3, h: number, o?: Hang) { this.hung.push(hang(this.b, art, a, c, h, o)) }
+  /** 가운데 자리와 보는 쪽으로 거는 현수막. up은 위 끝 높이로, 땅이 기울면 천도 따라 기운다. base를 주면 반듯하게 */
+  banner(art: ArtName, x: number, z: number, w: number, h: number, up: number, yaw: number, o: Hang & { base?: number } = {}) { const c = Math.cos(yaw) * w / 2, s = Math.sin(yaw) * w / 2, y = (px: number, pz: number) => (o.base ?? this.y(px, pz)) + up; this.hang(art, [x - c, y(x - c, z + s), z + s], [x + c, y(x + c, z - s), z - s], h, o) }
   bollards(line: Point[], gap = 1.5, tone = '#c9ccca') { for (let i = 1; i < line.length; i++) { const [a, c] = [line[i - 1], line[i]], n = Math.max(1, Math.round(Math.hypot(c[0] - a[0], c[1] - a[1]) / gap)); for (let k = 0; k <= n; k++) { const x = a[0] + (c[0] - a[0]) * k / n, z = a[1] + (c[1] - a[1]) * k / n; this.b.add(new THREE.CylinderGeometry(.08, .08, .8, 6).translate(x, this.y(x, z) + .4, z), tone); this.solid(x, z, .2, .2, 0, this.y(x, z) + .8, this.y(x, z) - .5) } } }
   /** 배수로 덮개처럼 바닥에 붙는 긴 띠 */
   strip(line: Point[], w: number, color: string, up = .02) { for (let i = 1; i < line.length; i++) { const [a, c] = [line[i - 1], line[i]], d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(d / 2)), yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]); for (let k = 0; k < n; k++) { const f = (v: number): Point => [a[0] + (c[0] - a[0]) * v, a[1] + (c[1] - a[1]) * v], s = f(k / n), e = f((k + 1) / n), ys = this.y(...s), ye = this.y(...e); this.b.add(new THREE.BoxGeometry(Math.hypot(d / n, ye - ys) + .02, .1, w).rotateZ(Math.atan2(ye - ys, d / n)).rotateY(yaw).translate((s[0] + e[0]) / 2, (ys + ye) / 2 + up - .05, (s[1] + e[1]) / 2), color) } } }
@@ -264,6 +270,6 @@ export const YARDS: Record<CampusId, Yard> = {
 }
 /** 광장 짓기. y는 계단과 옥상까지 따진 높이, soil은 맨땅 높이(윗판 밑 천장은 보이므로 묻힌 면은 맨땅으로만 가린다) */
 export function furnishYards(campus: CampusId, y: Level, deck: (ring: Point[], at: Level) => void, soil: Level) {
-  const kit = new Kit(y, deck, soil); YARDS[campus].build(kit); kit.out.push(...banners(kit.cloths))
+  const kit = new Kit(y, deck, soil); YARDS[campus].build(kit); kit.out.push(...banners(kit.cloths), ...printed(kit.hung))
   const meshes = kit.b.finish(soil); [...meshes, ...kit.out].forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); return { objects: [...kit.out, ...meshes] as THREE.Object3D[], blocks: kit.blocks, lids: kit.lids, plants: kit.plants, ways: kit.ways, lights: kit.lights }
 }

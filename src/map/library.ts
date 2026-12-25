@@ -278,9 +278,11 @@ export function humanMiddle(k: Kit) {
   // 오르막 서쪽 높은 돌담
   const high: Point[] = [[-298, 255.4], [-295.4, 250], [-293.6, 245.4], [-292.4, 239.6], [-291.2, 234.4], [-289.1, 229.5]], top = k.y(-289.4, 243) + 2.7
   for (let i = 1; i < high.length; i++) k.lean(high[i - 1], high[i], .5, top, top, '#a89c86', undefined, { cap: '#b9ae9a' }); s.band(high.map(([x, z]): Point => [x + .28, z + .06]), p => g(p) - .6, top, 'diamond')
-  // 현수막 셋. 글은 2025년 6월 거리뷰에서 읽히는 큰 글씨만
-  for (const [x, z, w, up, tone, yaw, text, ink, size] of [[-293.1, 244, 6, 2, '#f1f1ee', 1.36, '안전 수칙을 지키는 당신이 진정한 명지인입니다.', '#c8354a', .36], [-292.6, 240.8, 4.6, 1.05, '#e6f0ee', 1.4, '교양 마이크로디그리 이수 안내', '#1f8f8c', .34], [-292.2, 238.4, 3.6, .3, '#f3d3dc', 1.4, '천원의 아침밥', '#d8527f', .42]] as const) { k.b.box(w, .72, .04, x + .42, top - 2.6 + up, z, tone, yaw); k.sign(text, x + .47, z + .03, up, size, yaw, ink, undefined, top - 2.6) }
-  for (const [x, z] of [[-292.75, 247.3], [-291.35, 236.4]]) { const y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.05, .06, top - y + 1.7, 8).translate(x, (y + top + 1.7) / 2, z), '#b9bcba') }
+  // 기둥 셋 사이에 줄로 당겨 건 현수막 여섯(2025년 6월 거리뷰). 왼쪽 두 기둥은 `behind.ts`
+  { const poles: Point[] = [[-297, 257.6], [-292.6, 246.6], [-291.35, 236.4]]
+    for (const [bay, art, from, w, h, up] of [[1, 'safety', 2.1, 6, .82, 2.98], [1, 'micro', 3.2, 4.6, .82, 2.02], [1, 'morning', 5, 3.6, .72, 1.1], [0, 'guide', 6.2, 4, .78, 3.02], [0, 'counsel', 4.1, 3.8, .74, 2.08], [0, 'library', 5.6, 4, .78, 1.2]] as const) {
+      const [p, q] = [poles[bay], poles[bay + 1]], d = Math.hypot(q[0] - p[0], q[1] - p[1]), at = (s: number): Point => [p[0] + (q[0] - p[0]) * s / d + .06, p[1] + (q[1] - p[1]) * s / d], [a, c] = [at(from), at(from + w)], y = ([x, z]: Point) => k.y(x + .4, z) + up; k.hang(art, [a[0], y(a), a[1]], [c[0], y(c), c[1]], h, { to: [p, q], wrap: .068, sag: .09 }) } }
+  for (const [x, z] of [[-291.35, 236.4]]) { const y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.05, .06, top - y + 1.7, 8).translate(x, (y + top + 1.7) / 2, z), '#b9bcba') }
 
   // 유리 쉼터와 자판기, 네모 화분
   { const y = k.y(-257, 237.4), up = y + .28, x = -257.7, z = 231.8; k.platform([[-260.4, 230.4], [-252.2, 230.6], [-252.2, 236.4], [-253.8, 237], [-256, 235], [-260.4, 233.8]], up, 'wood', '#4a3b33', 1.2); k.b.box(5, 2.35, 2.6, x, up + 1.18, z, '#2f4a48'); k.b.box(5.4, .4, 3, x, up + 2.5, z, '#2b2f31'); for (let i = 0; i <= 5; i++) k.b.box(.07, 2.35, .07, x - 2.5 + i, up + 1.18, z + 1.33, '#1f2224'); k.b.box(4.2, .9, .03, x, up + 1.4, z + 1.32, '#7fa09c'); k.sign('CLEAN ZONE', x - .2, z + 1.53, 2.5, .26, 0, '#e9eeee', undefined, up); k.b.box(.95, 1.9, .8, -254.3, up + .95, 233.6, '#1f7a5a'); k.b.box(.8, 1, .04, -254.3, up + 1.25, 234.02, '#cfe6dc'); k.blocks.push({ ring: rect(-260.2, 230.5, -255.2, 233.1), top: up + 2.6, bottom: y - 1 }, { ring: rect(-254.8, 233.2, -253.8, 234), top: up + 1.9, bottom: y - 1 })
