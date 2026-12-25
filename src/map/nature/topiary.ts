@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import type { Point } from '../campus'
 import type { Kit } from '../yards'
 import { clipped } from '../ivy'
 import { clippedGlobes } from '../plants'
@@ -18,3 +19,17 @@ export function yews(k: Kit, spots: [number, number, number, number][]) {
 }
 /** 둥글게 다듬은 떨기. [x, z, 반지름] */
 export function globes(k: Kit, spots: [number, number, number][]) { k.out.push(clippedGlobes(spots.map(([x, z, r]) => [x, k.y(x, z) - r * .1, z, r]))) }
+/** 네모나게 깎은 울타리. 가운데 줄을 따라 폭 w, 높이 h로 두르고 겉을 조금 울퉁불퉁하게 */
+export function boxed(k: Kit, rows: { line: Point[]; w: number; h: number }[], tone = '#e4eab0', bright = 1.75) {
+  const side: Point[] = [[-.5, -.15], [-.5, .84], [-.42, 1], [.42, 1], [.5, .84], [.5, -.15]], parts = rows.map(({ line, w, h }) => {
+    const at: number[] = [], uv: number[] = [], index: number[] = [], spine: { p: Point; n: Point; m: number }[] = []; let run = 0
+    line.forEach((p, i) => { const a = line[Math.max(0, i - 1)], c = line[Math.min(line.length - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, n: Point = [-(c[1] - a[1]) / l, (c[0] - a[0]) / l]
+      if (i) { const o = line[i - 1], d = Math.hypot(p[0] - o[0], p[1] - o[1]), steps = Math.max(1, Math.round(d / 1.1)), f: Point = [-(p[1] - o[1]) / d, (p[0] - o[0]) / d]; for (let j = 1; j < steps; j++) spine.push({ p: [o[0] + (p[0] - o[0]) * j / steps, o[1] + (p[1] - o[1]) * j / steps], n: f, m: run + d * j / steps }); run += d; k.solid((o[0] + p[0]) / 2, (o[1] + p[1]) / 2, d, w, -Math.atan2(p[1] - o[1], p[0] - o[0]), k.y(...p) + h, Math.min(k.y(...o), k.y(...p)) - 1) }
+      spine.push({ p, n, m: run }) })
+    const lump = (x: number, y: number, z: number) => Math.sin(x * 2.1 + y * 3) * .035 + Math.sin(z * 2.9 - y * 2 + x) * .03
+    for (const { p, n, m } of spine) { let girth = 0; side.forEach(([s, t], i) => { const x = p[0] + n[0] * s * w, z = p[1] + n[1] * s * w, y = k.y(x, z), e = lump(x, t, z); at.push(x + n[0] * Math.sign(s) * e, y + t * h + (t > .5 ? e : 0), z + n[1] * Math.sign(s) * e); if (i) girth += Math.hypot((s - side[i - 1][0]) * w, (t - side[i - 1][1]) * h); uv.push(m / 1.6, girth / 1.6) }) }
+    const N = side.length; for (let i = 1; i < spine.length; i++) for (let j = 1; j < N; j++) { const a = (i - 1) * N + j - 1, c = i * N + j - 1; index.push(a, a + 1, c, c, a + 1, c + 1) }
+    for (const [e, flip] of [[0, true], [spine.length - 1, false]] as const) for (let j = 2; j < N; j++) { const a = e * N; index.push(...(flip ? [a, a + j, a + j - 1] : [a, a + j - 1, a + j])) }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); g.computeVertexNormals(); return g })
+  put(k, parts, tone, bright)
+}

@@ -2,7 +2,7 @@ import type { Point } from '../campus'
 import type { Kit, Yard } from '../yards'
 import { Sheets } from '../library'
 import { masonry } from '../masonry'
-import { grove, line, row, type Tree } from './draw'
+import { grove, row, type Tree } from './draw'
 
 /** 명진당 앞 공원 명원과, 명진당을 두른 테라스 */
 /** 꺾인 점을 부드럽게 이은 가운데 줄 */
@@ -17,8 +17,8 @@ export const WAYS: Way[] = ([
   { way: [[51.8, -162], [55, -159.4], [59, -155.6], [65, -151.6], [70.4, -149.6], [75.6, -146.2], [80.4, -141.8], [86, -139.8], [90.4, -137.2], [94, -134.2], [98.6, -132.8], [103.4, -133.4], [108, -135.4], [112.6, -137.6]], w: 2, as: 'slab' },
   // 가운데에서 떨기 사이 곧은 길, 북쪽 마당, 돌담 앞까지
   { way: [[94.6, -134.4], [94.9, -138.6], [96.2, -143.6], [99, -146.4]], w: 1.5, as: 'slab' }, { way: [[99, -146.4], [97, -151], [94.8, -155.6], [92.8, -159], [92.4, -162.6]], w: 1.1, as: 'step' }, { way: [[96.2, -143.6], [92.6, -145.6], [88.6, -146.6]], w: 1.1, as: 'step' },
-  // 세거리 모퉁이에서 벽돌 마당으로, 북쪽 마당에서 큰길 보도로 난 흙길
-  { way: [[92.4, -178.4], [96, -175], [97.6, -171], [96, -166.6], [92.4, -163.6], [90, -164.6]], w: 2.2, as: 'dirt' }, { way: [[99, -146.4], [102.6, -148], [103.2, -154], [105, -161], [107, -167.4], [109.8, -172.8]], w: 1.1, as: 'dirt' },
+  // 세거리 모퉁이에서 벽돌 마당으로 밟힌 풀길. 2025년 거리뷰에서는 잔디에 묻혀 희미하다
+  { way: [[92.4, -178.4], [96, -175], [97.6, -171], [96, -166.6], [92.4, -163.6], [90, -164.6]], w: 1.3, as: 'dirt' },
   // 남서쪽 찻길에서 들어와 가운데로, 둥근 언덕을 끼고 남쪽으로
   { way: [[75.4, -122.3], [77.4, -123.2], [80.6, -124.6], [82.6, -126.8], [86.6, -129.4], [90.6, -131.6], [94, -134.2]], w: 1.5, as: 'slab' }, { way: [[81.4, -125.2], [83.4, -121.8], [86.8, -118.8], [90.8, -117], [96, -115.4], [101, -113.4], [105.2, -112.2]], w: 1.1, as: 'step' },
   // 가운데에서 동쪽을 돌아 남쪽 찻길로
@@ -39,12 +39,9 @@ export const PLINTH = .75
 
 export const myeongwon: Partial<Yard> = {
   floors: [
-    // 세거리 모퉁이 잔디로 오르는 통나무 계단. 턱이 낮아 바닥 그림으로만 그린다
-    { ring: [[91, -186.4], [93.4, -186.2], [92.6, -178], [90.2, -178]], look: 'stone' },
-    ...WAYS.filter(l => l.as !== 'step').map(({ way, w, as }) => ({ ring: ribbon(way, w), look: as === 'bark' ? 'tan' as const : 'sand' as const })), { ring: disc(87.6, -147, 2.9), look: 'sand' }, { ring: disc(94.4, -134.2, 1.9), look: 'sand' },
+    ...WAYS.filter(l => l.as !== 'step').map(({ way, w, as }) => ({ ring: ribbon(way, w), look: as === 'bark' ? 'tan' as const : as === 'dirt' ? 'turf' as const : 'sand' as const })), { ring: disc(87.6, -147, 2.9), look: 'sand' }, { ring: disc(94.4, -134.2, 1.9), look: 'sand' },
     { ring: [[86, -168], [91, -167.6], [92.6, -163.4], [87, -162.2]], look: 'brick' }, { ring: [[86, -160.4], [90, -160], [89.4, -155.6], [86, -156.2]], look: 'brick' },
   ],
-  lines: Array.from({ length: 10 }, (_, i) => line([[91 - i * .08, -185.8 + i * .85], [93.4 - i * .08, -185.6 + i * .85]], .16, '#8b8069')),
   clear: [[[56, -160], [90, -188], [101, -187], [142, -118], [168, -66], [165, -62], [104, -82], [92, -93]]],
   trees: [
     // 언덕의 둥근 관목과 잎나무. 항공사진 자리 그대로
@@ -59,8 +56,8 @@ export const myeongwon: Partial<Yard> = {
   build: k => {
     // 세거리 모퉁이: 하늘색과 남색 안내판, 잔디의 돌
     for (const [x, w, h, tone] of [[97.95, .68, 1.75, '#2f9fd6'], [97.25, .64, 2.05, '#1f58a8']] as [number, number, number, string][]) { const z = -186.9, y = k.y(x, z); k.b.box(w, .14, .34, x, y + .07, z, '#8e8f8c'); k.b.box(w, h, .16, x, y + .14 + h / 2, z, tone); for (let i = 0; i < Math.round(h / .13) - 3; i++) for (const s of [-.09, .09]) k.b.box(w * (.5 + (i * 3 % 5) * .07), .045, .01, x, y + h - .1 - i * .12, z + s, '#dfeaf3'); k.solid(x, z, w, .3, 0, y + h, y - 1) }
-    // 흙길에 박은 통나무 디딤단: 보도에서 언덕 위 의자까지. 2025년 거리뷰, 칸수는 어림
-    { const way = WAYS[4].way, tone = ['#8d7a62', '#7e6c56', '#988570']; let run = 0; for (let i = 1; i < way.length; i++) { const [a, c] = [way[i - 1], way[i]], d = Math.hypot(c[0] - a[0], c[1] - a[1]); run += d; if (run < 1.05) continue; run = 0; const y = k.y(...c); k.b.box(.22, .24, 2.1, c[0], y + .02, c[1], tone[i % 3], -Math.atan2(c[1] - a[1], c[0] - a[0])) } }
+    // 모퉁이에서 떨기 사이로 오르는 낮은 돌계단. 칸수는 어림
+    for (let i = 0; i < 11; i++) k.box(92.2 - i * .09, -186 + i * .78, 2.5, .13, .5, i % 2 ? '#a69a86' : '#b3a893', .03)
     k.rocks([[98.4, -177.4], [99.4, -176.9]], .62, '#a3a39c')
     const low = k.y(...FLOOR_AT) + .15, black = '#4a5357', stone = '#bfc1bd'
     // 테라스: 바닥, 검은 난간, 벽돌담 위 흰 이빨 무늬
@@ -83,7 +80,9 @@ export const myeongwon: Partial<Yard> = {
     k.box(98.2, -161.9, 1.5, .8, .3, '#eeeeea', .5, .25, true); k.sign('明園', 98.12, -162.06, 1.3, .95, Math.PI + .5, '#f1f1ea'); k.sign('明園', 98.28, -161.74, 1.3, .95, .5, '#f1f1ea')
     // 큰길 보도에서 오르는 돌판 계단. 잔디 비탈에 한 장씩 깔렸다
     const flags = (p: Point[], gap: number, deep: number, wide: number, high: number, tones: string[], loose = 0) => { let left = gap / 2, n = 0; for (let i = 1; i < p.length; i++) { const [a, c] = [p[i - 1], p[i]], d = Math.hypot(c[0] - a[0], c[1] - a[1]), t = -Math.atan2(c[1] - a[1], c[0] - a[0]); for (; left < d; left += gap, n++) { const f = left / d, w = Math.sin(n * 2.4) * loose; k.box(a[0] + (c[0] - a[0]) * f - (c[1] - a[1]) / d * w, a[1] + (c[1] - a[1]) * f + (c[0] - a[0]) / d * w, deep, high, wide, tones[n % tones.length], t + w * .5) } left -= d } }
-    flags(CLIMB, .8, .52, 2.1, .1, ['#b5b1a5', '#a49f92', '#bab6ab'])
+    // 아래는 잔디에 띄엄띄엄 놓인 판돌, 위 절반은 폭이 넓은 낮은 단
+    const lie = (p: Point[], gap: number, deep: number, wide: number, tones: string[]) => { let left = gap / 2, n = 0; for (let i = 1; i < p.length; i++) { const [a, c] = [p[i - 1], p[i]], d = Math.hypot(c[0] - a[0], c[1] - a[1]), u: Point = [(c[0] - a[0]) / d, (c[1] - a[1]) / d]; for (; left < d; left += gap, n++) { const at = (m: number, o: number, up: number): [number, number, number] => { const x = a[0] + u[0] * (left + m) - u[1] * o, z = a[1] + u[1] * (left + m) + u[0] * o; return [x, k.y(x, z) + up, z] }, D = deep / 2, W = wide / 2; k.face([at(-D, -W, .1), at(-D, W, .1), at(D, W, .1), at(D, -W, .1)], tones[n % tones.length]); k.face([at(-D, -W, .1), at(-D, W, .1), at(-D, W, -.05), at(-D, -W, -.05)], '#6f6a5f') } left -= d } }
+    const half = CLIMB.findIndex(p => p[0] < 121); lie(CLIMB.slice(0, half + 1), 1, .55, 1.9, ['#cfcabd', '#bdb8ab', '#d6d1c5']); lie(CLIMB.slice(half), .72, .46, 3, ['#bdb6a5', '#aea797', '#c6bfae'])
     for (const { way, w, as } of WAYS) if (as === 'slab') flags(way, .82, .6, w - .1, .07, ['#c6c2b6', '#b8b4a8', '#cdc9be', '#bfbbae']); else if (as === 'step') flags(way, .72, .5, w * .72, .08, ['#bfbbaf', '#aeaa9e', '#c8c4b9'], .1)
     // 둥근 자리에 둘러 놓은 돌 의자
     for (let i = 0; i < 14; i++) { const r = i < 9 ? 2.3 : 1.15, a = i < 9 ? i * .698 : i * 1.257, x = 87.6 + Math.cos(a) * r, z = -147 + Math.sin(a) * r; k.box(x, z, .42, .4, .42, i % 2 ? '#8b877c' : '#9c988c', a, 0, true) }

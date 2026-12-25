@@ -1,4 +1,4 @@
-import type { Pad, Survey } from '../works'
+import type { Lift, Pad, Survey } from '../works'
 import { hanokPads } from './hanok'
 import { hillPads } from './hill'
 import { lotPads } from './lot'
@@ -9,9 +9,10 @@ import { fieldPads } from './field'
 import { stepPad } from './steps'
 import { theatrePads } from './theatre'
 import { grounds } from './ground'
+import { parkRise } from './rise'
 
 /** 평평하게 고르는 마당. 높이는 거리뷰 자리에서 잰 길 높이에 맞춘다 */
-export const pads: (Pad | Survey)[] = [
+export const pads: (Pad | Survey | Lift)[] = [
   // 5공학관과 명진당 사이: 큰 주차장, 볕 마당, 잔디가 모두 앞길과 같은 높이다 (from 184.8)
   { ring: [[62, -5], [66, -8], [69, -17], [82.5, -24.5], [40, -90], [46, -98], [56, -104], [64, -112], [72, -124.6], [80, -112.4], [86, -102.4], [92, -93], [99.4, -84], [105.5, -83], [137, -36], [137.6, -19.4], [129.4, -11.4], [122, -6.2], [95, 11], [88.6, 14.4], [72, 25.4], [70, 22], [65, 14.2], [65.6, 4], [62, -1.5]], from: [117, -10], soft: 5, spots: [[74, 1, -0.5], [66, 21, -0.9], [74, 16, -0.7], [83, 10, -0.5], [91, 5, -0.4], [100, 0, -0.3], [108, -5, -0.1], [117, -10, 0.0], [126, -15, -0.2], [135, -20, -0.4], [110, -17, 0.0], [94, -13, -0.2], [78, -2, -0.5], [64, -3, -0.4], [72, -7, -0.3], [90, -18, -0.1], [106, -30, 0.1], [80, -20, -0.1], [100, -50, 0.1], [118, -36, 0.1], [90, -65, 0.1], [76, -45, 0.0], [60, -72, 0.0], [130, -30, -0.1], [112, -62, 0.2], [104, -76, 0.4], [97, -86, 0.5], [88, -100, 0.4], [76, -116, 0.0], [70, -124, -0.4], [62, -108, 0.1], [46, -94, 0.4]] },
   // 학생회관 앞: 주차 마당과 들머리는 완만하고, 안쪽 쉼터는 앞길보다 2~3m 낮다
@@ -45,4 +46,5 @@ export const pads: (Pad | Survey)[] = [
   eng3Pad, ...grounds,
   stepPad, ...hillPads, ...lotPads, ...hanokPads, ...theatrePads,
   designPad, climbPad, ...fieldPads,
+  parkRise,
 ]
