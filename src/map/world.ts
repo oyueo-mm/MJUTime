@@ -171,6 +171,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
 
   release(scene, new Set([painter.map, painter.glow])); await pause()
   const skim = lighten(scene, new Set([land, ...[...models.values()].map(m => m.group)]))
+  yard.objects.length = around.length = 0 // 나누기 전의 큰 덩어리(30MB쯤)를 붙들지 않게
   let close = false, afoot = false, regrow = false
 
   const alive = (model?: Model) => !model || model.group.visible
