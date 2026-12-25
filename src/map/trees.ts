@@ -45,7 +45,7 @@ export class Trees {
   private paint(mesh: THREE.InstancedMesh, i: number, at: number) {
     const t = this.list[i], c = new THREE.Color(), h = t.hue, season = this.season
     if (t.kind === 4) c.setHSL(.25 + h * .05, .4, .25 + h * .09); else if (t.kind === 14) c.setHSL(.3 + h * .03, .33, .19 + h * .05); else if (t.kind === 13) c.setHSL(.39 + h * .05, .15, .27 + h * .06); else if (t.kind === 5) c.setHSL(.33 + h * .05, .3, .2 + h * .06); else if (t.kind === 3 || t.kind === 6) c.setHSL(.285 + h * .06, .3, .185 + h * .075); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
-    else if (t.kind === 11) c.setHSL((season === 'autumn' ? .985 : .02) + h * .055, season === 'autumn' ? .66 : .4, (season === 'autumn' ? .36 : .23) + h * .07)
+    else if (t.kind === 11) c.setHSL((season === 'autumn' ? .985 : .985) + h * .05, season === 'autumn' ? .66 : .4, (season === 'autumn' ? .36 : .19) + h * .07)
     else if (season === 'spring') { if (t.kind === 1) c.setHSL(.95 + h * .02, .62, .84 + h * .06); else c.setHSL(.23 + h * .04, .42, .4 + h * .08) }
     else if (season === 'autumn') { if (t.kind === 2 || t.kind === 9) c.setHSL(.125 + h * .02, .8, .47 + h * .06); else if (t.kind === 1) c.setHSL(.02 + h * .05, .6, .36 + h * .08); else c.setHSL(.04 + h * .13, .52, .34 + h * .08) }
     else if (t.kind === 8 || t.kind === 12) c.setHSL(.245 + h * .035, .46, .33 + h * .08)
