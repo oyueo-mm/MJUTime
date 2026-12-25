@@ -45,6 +45,8 @@ export class Paths {
   private straight(a: Cell, c: Cell) {
     const d = Math.hypot(c.x - a.x, c.z - a.z), n = Math.max(1, Math.ceil(d / .8)); let at = a, sum = 0
     for (let i = 1; i <= n; i++) { const next = this.stride(at, i === n ? c.x : a.x + (c.x - a.x) * i / n, i === n ? c.z : a.z + (c.z - a.z) * i / n); if (!next) return Infinity; sum += next.cost; at = next.to }
+    // 담 모서리처럼 한 뼘만 꺼진 곳도 밟지 않게 촘촘히 본다
+    for (let i = 1, k = Math.ceil(d / .1), y = a.y; i < k; i++) { const next = this.space.floor(a.x + (c.x - a.x) * i / k, a.z + (c.z - a.z) * i / k, y); if (Math.abs(next - y) > LIFT) return Infinity; y = next }
     return Math.abs(at.y - c.y) < .1 ? sum : Infinity
   }
   private start({ at: [x, z], low }: Target): Cell {
