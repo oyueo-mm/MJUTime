@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { bodyOf, EYE, headOf, swing, tailOf, type Pose, type Vec } from './cat'
-import type { Coat } from './coat'
+import type { Coat, Tone } from './coat'
 
 /** 겹겹이 띄운 털. 안쪽 겹은 살, 바깥 겹으로 갈수록 성기다 */
 export const LAYERS = 9
@@ -21,7 +21,12 @@ diffuseColor.rgb*=mix(1.,.66+.4*vLayer,.25+.75*vFur)+.24*(fn(q*vec3(520.,520.,90
   return skin
 }
 const color = new THREE.Color()
-export function paint(g: THREE.BufferGeometry, tone: (q: Vec, i: number) => string) { const rest = g.getAttribute('rest'), out = new Uint8Array(rest.count * 3); for (let i = 0; i < rest.count; i++) { color.set(tone([rest.getX(i), rest.getY(i), rest.getZ(i)], i)); out.set([color.r * 255, color.g * 255, color.b * 255], i * 3) } g.setAttribute('color', new THREE.BufferAttribute(out, 3, true)); return g }
+/** memo를 주면 5mm마다 한 번만 칠해 두고 다른 자세에서도 꺼내 쓴다 */
+export function paint(g: THREE.BufferGeometry, tone: (q: Vec, i: number) => Tone, memo?: Map<number, Tone>) {
+  const rest = g.getAttribute('rest').array, n = rest.length / 3, out = new Uint8Array(n * 3)
+  for (let i = 0; i < n; i++) { const q: Vec = [rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2]]; let c: Tone | undefined; if (memo) { const key = (Math.round(q[0] * 200) + 128) * 65536 + (Math.round(q[1] * 200) + 128) * 256 + Math.round(q[2] * 200) + 128; c = memo.get(key); if (!c) memo.set(key, c = tone(q, i)) } else c = tone(q, i); out[i * 3] = c[0] * 255; out[i * 3 + 1] = c[1] * 255; out[i * 3 + 2] = c[2] * 255 }
+  g.setAttribute('color', new THREE.BufferAttribute(out, 3, true)); return g
+}
 /** 자리마다의 털 길이(m). 얼굴과 귀와 발은 짧다 */
 const LENGTH = { body: ([, y, z]: Vec) => y < .06 ? .0028 : y < .14 ? .0045 : z > .17 ? .009 : .0075, head: ([x, y, z]: Vec) => y > .04 ? .0012 : z > .03 ? .0012 : .0012 + Math.min(1, (.03 - z) / .035) * .0045 + (y < -.02 ? .002 : 0) + (Math.abs(x) > .04 && y < .01 ? .0015 : 0), tail: () => .008 }
 function grow(g: THREE.BufferGeometry, long: (q: Vec) => number) { const rest = g.getAttribute('rest'), out = new Float32Array(rest.count); for (let i = 0; i < rest.count; i++) out[i] = long([rest.getX(i), rest.getY(i), rest.getZ(i)]); g.setAttribute('fur', new THREE.BufferAttribute(out, 1)); return g }
@@ -42,17 +47,23 @@ function features(coat: Coat, shut: boolean) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(tone, 3)); return g
 }
 
+/** 빚은 몸. 살집이 같은 고양이끼리는 색만 다르게 칠해 나눠 쓴다 */
+export class Moulds {
+  private readonly made = new Map<string, THREE.BufferGeometry>()
+  take(key: string, pose: Pose, plump: number) { const name = `${plump}:${key}`; let g = this.made.get(name); if (!g) this.made.set(name, g = grow(bodyOf(pose, plump), LENGTH.body)); const own = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'rest', 'fur']) own.setAttribute(a, g.getAttribute(a)); own.setIndex(g.index); return own }
+}
 /** 고양이 한 마리의 겉. 자세가 바뀌면 몸을 새로 빚어 갈아 끼우고, 빚은 것은 두고 쓴다 */
 export class Puppet {
   readonly group = new THREE.Group(); private readonly body: THREE.InstancedMesh; private readonly head: THREE.InstancedMesh; private readonly tail: THREE.InstancedMesh; readonly neck = new THREE.Group(); private readonly open: THREE.Mesh; private readonly shut: THREE.Mesh
   private readonly shapes = new Map<string, THREE.BufferGeometry>()
-  constructor(private readonly coat: Coat, skin: THREE.Material, wet: THREE.Material, first: Pose) {
-    this.body = layered(this.mould('first', first), skin); this.head = layered(grow(paint(headOf(coat.cheek), coat.head), LENGTH.head), skin)
+  private readonly memo = new Map<number, Tone>()
+  constructor(private readonly moulds: Moulds, private readonly coat: Coat, skin: THREE.Material, wet: THREE.Material, first: Pose, key: string) {
+    this.body = layered(this.mould(key, first), skin); this.head = layered(grow(paint(headOf(coat.cheek), coat.head), LENGTH.head), skin)
     const tail = tailOf(); this.tail = layered(grow(paint(tail, (q, i) => coat.tail(Math.floor(i / 9) / 22, q)), LENGTH.tail), skin); this.open = new THREE.Mesh(features(coat, false), wet); this.shut = new THREE.Mesh(features(coat, true), wet)
     for (const m of [this.body, this.head, this.tail]) { m.frustumCulled = false; m.receiveShadow = true }
-    this.neck.add(this.head, this.open, this.shut); this.group.add(this.body, this.neck, this.tail); this.group.scale.setScalar(coat.size); this.pose(first, first.face, 'first')
+    this.neck.add(this.head, this.open, this.shut); this.group.add(this.body, this.neck, this.tail); this.group.scale.setScalar(coat.size); this.pose(first, first.face, key)
   }
-  private mould(key: string, pose: Pose) { let g = this.shapes.get(key); if (!g) this.shapes.set(key, g = grow(paint(bodyOf(pose, this.coat.plump), this.coat.body), LENGTH.body)); return g }
+  private mould(key: string, pose: Pose) { let g = this.shapes.get(key); if (!g) this.shapes.set(key, g = paint(this.moulds.take(key, pose, this.coat.plump), this.coat.body, this.memo)); return g }
   has(key: string) { return this.shapes.has(key) }
   /** 몸은 key의 모양으로. 머리 각과 꼬리는 그때그때 */
   pose(pose: Pose, face: Vec, key: string, sway = 0, lift = 0) {

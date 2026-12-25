@@ -3,7 +3,7 @@ import type { CampusId, Point } from './campus'
 import { BASK, blend, CURL, FLOP, lick, LOAF, SIT, STAND, STRIDE, walking, type Pose, type Vec } from './cat'
 import { COATS, type CoatId } from './coat'
 import { dormFront } from './dorm'
-import { furs, LAYERS, Puppet } from './fur'
+import { furs, LAYERS, Moulds, Puppet } from './fur'
 
 /** 캠퍼스에 사는 진짜 고양이들. 털빛은 coat.ts, 몸은 cat.ts와 fur.ts */
 export type Rest = 'sit' | 'lick' | 'loaf' | 'bask' | 'flop' | 'curl'
@@ -95,7 +95,7 @@ const SAYS = ['냐아', '냐옹', '애옹', '…', '먀']
 
 export class Cats {
   readonly group = new THREE.Group()
-  private readonly cats: Cat[]; private readonly skin = furs(); private readonly wet = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3 }); private readonly shade: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; private readonly ball = new THREE.Sphere(); private said = 0
+  private readonly cats: Cat[]; private readonly moulds = new Moulds(); private readonly skin = furs(); private readonly wet = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3 }); private readonly shade: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; private readonly ball = new THREE.Sphere(); private said = 0
   constructor(campus: CampusId, ground: Ground) {
     // 발밑 그늘. 해 그림자는 드문드문 다시 만들어 움직이는 것에는 맞지 않는다
     const n = 20, at = [0, 0, 0], tone = [0, 0, 0, .42], index: number[] = []; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; at.push(Math.sin(a), 0, Math.cos(a)); tone.push(0, 0, 0, 0); if (i) index.push(0, i, i + 1) }
@@ -111,10 +111,10 @@ export class Cats {
       const was = cat.seen; cat.seen = group.visible = far < SEEN && view.intersectsSphere(this.ball); if (cat.seen !== was) moved = true
       const away = guest && Math.abs(guest.level - m.y) < 2 ? Math.hypot(guest.x - m.x, guest.z - m.z) : Infinity; if (away > LOOK + 2) cat.met = false
       if (!cat.seen) continue
-      if (!cat.puppet) { if (baked) continue; baked = true; cat.puppet = new Puppet(COATS[m.who.coat], this.skin, this.wet, POSES[m.now]); group.add(cat.puppet.group); cat.key = 'first'; moved = true }
+      if (!cat.puppet) { if (baked) continue; baked = true; cat.puppet = new Puppet(this.moulds, COATS[m.who.coat], this.skin, this.wet, POSES[m.now], m.now); group.add(cat.puppet.group); cat.key = ''; moved = true }
       const layers = far < 5 ? LAYERS : far < 12 ? 6 : far < 25 ? 3 : 1; cat.puppet.detail(layers)
       if (away < MEET && !cat.met && !m.asleep) { cat.met = true; hello = this.call(cat) }
-      if (far > ALIVE && cat.key !== 'first' || still && cat.key !== 'first') continue
+      if ((far > ALIVE || still) && cat.key) continue
       moved = true; cat.clock += dt; const t = cat.clock
       let key: string, pose: Pose
       if (m.walking) { const i = Math.floor(m.phase * STEPS) % STEPS; key = `walk${i}`; pose = walking(i / STEPS) }

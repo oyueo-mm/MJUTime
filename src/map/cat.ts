@@ -60,20 +60,20 @@ function bones(p: Pose, plump: number): Bone[] {
   p.legs.forEach(([a, b, c, d], i) => { const hind = i > 1; bone(a, b, hind ? .058 * Math.sqrt(f) : .044, hind ? .036 : .028, .026, true); bone(b, c, hind ? .032 : .027, hind ? .0185 : .0195, .016, true); bone(c, d, hind ? .0185 : .0195, .0215, .012, true); const toe = unit([d[0] - c[0], 0, d[2] - c[2]]); bone(d, add(d, toe, .016), .0215, .0195, .01, true) })
   return out
 }
-const reach = (b: Bone, x: number, y: number, z: number) => { const px = x - b.a[0], py = y - b.a[1], pz = z - b.a[2], t = Math.max(0, Math.min(1, (px * b.d[0] + py * b.d[1] + pz * b.d[2]) / (b.long * b.long))); return Math.hypot(px - b.d[0] * t, py - b.d[1] * t, pz - b.d[2] * t) - b.r0 - (b.r1 - b.r0) * t }
+const reach = (b: Bone, x: number, y: number, z: number) => { const { a, d } = b, px = x - a[0], py = y - a[1], pz = z - a[2], k = (px * d[0] + py * d[1] + pz * d[2]) / (b.long * b.long), t = k < 0 ? 0 : k > 1 ? 1 : k, u = px - d[0] * t, v = py - d[1] * t, w = pz - d[2] * t; return Math.sqrt(u * u + v * v + w * w) - b.r0 - (b.r1 - b.r0) * t }
 
 /** 거리가 0인 겉을 그물로 뜬다(surface nets) */
 function net(low: Vec, high: Vec, cell: number, fill: (field: Float32Array, size: Vec) => void) {
   const size = low.map((v, i) => Math.ceil((high[i] - v) / cell) + 1) as Vec, [nx, ny, nz] = size, field = new Float32Array(nx * ny * nz).fill(1), at: number[] = [], normal: number[] = [], index: number[] = [], id = new Int32Array(nx * ny * nz).fill(-1); fill(field, size)
-  const X = 1, Y = nx, Z = nx * ny, corner = [0, X, Y, X + Y, Z, X + Z, Y + Z, X + Y + Z], edges = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]
+  const X = 1, Y = nx, Z = nx * ny, corner = [0, X, Y, X + Y, Z, X + Z, Y + Z, X + Y + Z], edges = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7], f = new Float64Array(8), l = (a: number, b: number, t: number) => a + (b - a) * t
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    const o = i + j * Y + k * Z; let mask = 0; for (let c = 0; c < 8; c++) if (field[o + corner[c]] < 0) mask |= 1 << c; if (!mask || mask === 255) continue
-    let x = 0, y = 0, z = 0, n = 0; for (const [a, b] of edges) { if ((mask >> a & 1) === (mask >> b & 1)) continue; const p = field[o + corner[a]], q = field[o + corner[b]], t = p / (p - q); x += (a & 1) + ((b & 1) - (a & 1)) * t; y += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; z += (a >> 2) + ((b >> 2) - (a >> 2)) * t; n++ }
+    const o = i + j * Y + k * Z; if (field[o] === 1 && field[o + 1] === 1) continue; let mask = 0; for (let c = 0; c < 8; c++) if (field[o + corner[c]] < 0) mask |= 1 << c; if (!mask || mask === 255) continue
+    for (let c = 0; c < 8; c++) f[c] = field[o + corner[c]]
+    let x = 0, y = 0, z = 0, n = 0; for (let e = 0; e < 24; e += 2) { const a = edges[e], b = edges[e + 1]; if ((mask >> a & 1) === (mask >> b & 1)) continue; const t = f[a] / (f[a] - f[b]); x += (a & 1) + ((b & 1) - (a & 1)) * t; y += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; z += (a >> 2) + ((b >> 2) - (a >> 2)) * t; n++ }
     x /= n; y /= n; z /= n; id[o] = at.length / 3; at.push(low[0] + (i + x) * cell, low[1] + (j + y) * cell, low[2] + (k + z) * cell)
-    const f = corner.map(c => field[o + c]), l = (a: number, b: number, t: number) => a + (b - a) * t
-    const g = unit([l(l(f[1] - f[0], f[3] - f[2], y), l(f[5] - f[4], f[7] - f[6], y), z), l(l(f[2] - f[0], f[3] - f[1], x), l(f[6] - f[4], f[7] - f[5], x), z), l(l(f[4] - f[0], f[5] - f[1], x), l(f[6] - f[2], f[7] - f[3], x), y)]); normal.push(...g)
+    const gx = l(l(f[1] - f[0], f[3] - f[2], y), l(f[5] - f[4], f[7] - f[6], y), z), gy = l(l(f[2] - f[0], f[3] - f[1], x), l(f[6] - f[4], f[7] - f[5], x), z), gz = l(l(f[4] - f[0], f[5] - f[1], x), l(f[6] - f[2], f[7] - f[3], x), y), d = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1; normal.push(gx / d, gy / d, gz / d)
   }
-  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const o = i + j * Y + k * Z, s = field[o] < 0; for (const [e, u, v] of [[X, Y, Z], [Y, Z, X], [Z, X, Y]]) if (field[o + e] < 0 !== s) { const a = id[o], b = id[o - u], c = id[o - u - v], d = id[o - v]; if (s) index.push(a, b, c, a, c, d); else index.push(a, c, b, a, d, c) } }
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const o = i + j * Y + k * Z; if (field[o] === 1) continue; const s = field[o] < 0; for (let w = 0; w < 3; w++) { const e = w === 0 ? X : w === 1 ? Y : Z, u = w === 0 ? Y : w === 1 ? Z : X, v = w === 0 ? Z : w === 1 ? X : Y; if (field[o + e] < 0 === s) continue; const a = id[o], b = id[o - u], c = id[o - u - v], d = id[o - v]; if (s) index.push(a, b, c, a, c, d); else index.push(a, c, b, a, d, c) } }
   return { at, normal, index }
 }
 /** 막대들을 살살 녹여 붙여 격자에 채운다 */
@@ -86,12 +86,16 @@ const melt = (all: Bone[], low: Vec, cell: number) => (field: Float32Array, [nx,
 const geometry = (at: number[], normal: number[], index: number[], rest: number[]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(normal, v => v * 127), 3, true)); g.setAttribute('rest', new THREE.Float32BufferAttribute(rest, 3)); g.setIndex(index); return g }
 
 /** 자세 하나의 몸통과 다리. cell은 그물코(m) */
-export function bodyOf(pose: Pose, plump = 1, cell = .0075) {
+export function bodyOf(pose: Pose, plump = 1, cell = .0085) {
   const now = bones(pose, plump), then = bones(STAND, plump), ends = now.flatMap(b => [b.a, add(b.a, b.d)]), low = [0, 1, 2].map(i => Math.min(...ends.map(e => e[i])) - .11) as Vec, high = [0, 1, 2].map(i => Math.max(...ends.map(e => e[i])) + .11) as Vec, { at, normal, index } = net(low, high, cell, melt(now, low, cell)), rest: number[] = []
   for (let i = 0; i < at.length; i += 3) {
-    let w = 0; const sum: Vec = [0, 0, 0], q: Vec = [at[i], at[i + 1], at[i + 2]]
-    now.forEach((b, k) => { const g = Math.exp(-Math.max(0, reach(b, ...q) + .004) / .006); if (g < .01) return; const p = sub(q, b.a), s = then[k], u = dot(p, b.dir) / b.long, tall = u < 0 ? u * b.long : u > 1 ? s.long + (u - 1) * b.long : u * s.long; let r = add(s.a, s.dir, tall); r = add(r, s.side, dot(p, b.side)); r = add(r, s.ref, dot(p, b.ref)); w += g; sum[0] += r[0] * g; sum[1] += r[1] * g; sum[2] += r[2] * g })
-    rest.push(sum[0] / w, sum[1] / w, sum[2] / w)
+    let w = 0, sx = 0, sy = 0, sz = 0; const x = at[i], y = at[i + 1], z = at[i + 2]
+    for (let k = 0; k < now.length; k++) {
+      const b = now[k], far = reach(b, x, y, z) + .004; if (far > .028) continue; const g = Math.exp(-Math.max(0, far) / .006), c = then[k], px = x - b.a[0], py = y - b.a[1], pz = z - b.a[2]
+      const u = (px * b.dir[0] + py * b.dir[1] + pz * b.dir[2]) / b.long, m = u < 0 ? u * b.long : u > 1 ? c.long + (u - 1) * b.long : u * c.long, p = px * b.side[0] + py * b.side[1] + pz * b.side[2], q = px * b.ref[0] + py * b.ref[1] + pz * b.ref[2]
+      w += g; sx += g * (c.a[0] + c.dir[0] * m + c.side[0] * p + c.ref[0] * q); sy += g * (c.a[1] + c.dir[1] * m + c.side[1] * p + c.ref[1] * q); sz += g * (c.a[2] + c.dir[2] * m + c.side[2] * p + c.ref[2] * q)
+    }
+    w ||= 1; rest.push(sx / w, sy / w, sz / w)
     if (at[i + 1] < .002) at[i + 1] = .002 // 바닥에 눌린 살
   }
   return geometry(at, normal, index, rest)
