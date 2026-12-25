@@ -87,7 +87,7 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   ivorytile: { ...punch, wall: '#dcdbc8', band: '#dcdbc8', glass: sky, roof: '#58b594', surface: 'stack', wide: 0 },
   mintboard: { ...punch, wall: '#a5dcca', band: '#a5dcca', glass: sky, roof: '#4a524f', surface: 'board', wide: 0 },
   stucco: { ...punch, wall: '#e9e6dc', band: '#e9e6dc', glass: sky, roof: '#eceeec', surface: 'plain', wide: 0 },
-  peach: { ...punch, wall: '#dc9a70', band: '#dc9a70', glass: sky, roof: '#e6e7e4', surface: 'plain', wide: 0 },
+  peach: { ...punch, wall: '#d3a88c', band: '#d3a88c', glass: sky, roof: '#e6e7e4', surface: 'plain', wide: 0 },
   sandstone: { ...punch, wall: '#b5a585', band: '#b5a585', glass: sky, roof: '#57ab80', surface: 'plain', wide: 0 },
   greystone: { ...punch, wall: '#a6a9ab', band: '#a6a9ab', glass: sky, roof: '#f3f4f2', surface: 'panel', wide: 0 },
   siding: { ...punch, wall: '#e6e9e8', band: '#e6e9e8', glass: sky, roof: '#e2e5e3', surface: 'board', wide: 0 },
