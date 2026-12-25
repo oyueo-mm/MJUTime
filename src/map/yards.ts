@@ -3,6 +3,7 @@ import { Builder } from './builder'
 import type { CampusId, Point } from './campus'
 import { BETWEEN_FLOORS, BETWEEN_HEDGES, BETWEEN_LINES, humanBetween } from './between'
 import { laid } from './paint'
+import { lamplight } from './lamplight'
 import { BANNER, banners, cloth, noticeBoard } from './banner'
 import { hang, printed, type Cloth, type Hang, type Spot3 } from './hang'
 import { plate } from './plate'
@@ -67,6 +68,9 @@ export class Kit {
   readonly b = new Builder(); readonly out: THREE.Object3D[] = []; readonly blocks: Block[] = []; readonly lids: number[][] = []; readonly plants: Plant[] = []; /** 나무와 떨기를 비워 둘 다리와 계단 */ readonly ways: Way[] = []; readonly cloths: THREE.BufferGeometry[] = []; readonly hung: Cloth[] = []
   /** 불을 켜는 등. 밤에 둘레 땅이 밝아진다 */
   readonly lights: Point[] = []
+  /** 밤에 켜지는 등알과 그 둘레에 번지는 빛의 자리 */
+  readonly lenses: { shape: THREE.BufferGeometry; at: [number, number, number] }[] = []
+  lens(shape: THREE.BufferGeometry, x: number, y: number, z: number, yaw = 0) { this.lenses.push({ shape: shape.rotateY(yaw).translate(x, y, z), at: [x, y - .04, z] }) }
   /** y는 바닥(마당과 계단까지), soil은 맨땅 높이 */
   constructor(readonly y: Level, readonly deck: (ring: Point[], at: Level) => void, readonly soil: Level) {}
   /** 다리와 계단: 밟는 자리이면서 나무와 떨기가 들지 않는 곳 */
@@ -123,7 +127,7 @@ export class Kit {
   /** 네모 화분틀 */
   planter(x: number, z: number, w: number, d: number, h = .45, color = '#4d5053', yaw = 0) { this.box(x, z, w, h, d, color, yaw, 0, true); this.box(x, z, w - .35, .06, d - .35, '#6d5a43', yaw, h) }
   /** 세 갈래 가로등. 깃발을 달 수 있다 */
-  lamp(x: number, z: number, yaw = 0, flag: number | boolean = true) { this.lights.push([x, z]); const y = this.y(x, z); this.b.add(new THREE.CylinderGeometry(.06, .1, 5, 6).translate(x, y + 2.5, z), '#25282b'); this.b.add(new THREE.CylinderGeometry(.16, .18, .5, 8).translate(x, y + .25, z), '#25282b'); for (let i = 0; i < 3; i++) { const a = yaw + i * 2.094, px = x + Math.sin(a) * .5, pz = z + Math.cos(a) * .5; this.b.box(.05, .05, .5, x + Math.sin(a) * .25, y + 4.85, z + Math.cos(a) * .25, '#25282b', a); this.b.add(new THREE.CylinderGeometry(.13, .24, .4, 10).translate(px, y + 4.8, pz), '#25282b'); this.b.add(new THREE.CylinderGeometry(.2, .2, .04, 10).translate(px, y + 4.59, pz), '#f3ecd6') } if (flag) this.flags(x, z, yaw, flag === true ? undefined : flag); this.solid(x, z, .3, .3, 0, y + 5, y - 1) }
+  lamp(x: number, z: number, yaw = 0, flag: number | boolean = true) { this.lights.push([x, z]); const y = this.y(x, z); this.b.add(new THREE.CylinderGeometry(.06, .1, 5, 6).translate(x, y + 2.5, z), '#25282b'); this.b.add(new THREE.CylinderGeometry(.16, .18, .5, 8).translate(x, y + .25, z), '#25282b'); for (let i = 0; i < 3; i++) { const a = yaw + i * 2.094, px = x + Math.sin(a) * .5, pz = z + Math.cos(a) * .5; this.b.box(.05, .05, .5, x + Math.sin(a) * .25, y + 4.85, z + Math.cos(a) * .25, '#25282b', a); this.b.add(new THREE.CylinderGeometry(.13, .24, .4, 10).translate(px, y + 4.8, pz), '#25282b'); this.lens(new THREE.CylinderGeometry(.2, .2, .04, 10), px, y + 4.59, pz) } if (flag) this.flags(x, z, yaw, flag === true ? undefined : flag); this.solid(x, z, .3, .3, 0, y + 5, y - 1) }
 /** 기둥 양옆 배너 한 쌍. up은 천 아래 끝의 높이 */
   flags(x: number, z: number, yaw: number, up = 2.2) {
     const y = this.y(x, z), c = Math.cos(yaw), s = Math.sin(yaw), { h } = BANNER, metal = '#a9afb1', rod = (r: number, l: number, at: number, top: number, tone = metal) => this.b.add(new THREE.CylinderGeometry(r, r, l, 8).rotateZ(Math.PI / 2).rotateY(yaw).translate(x + c * at, y + top, z - s * at), tone)
@@ -131,11 +135,11 @@ export class Kit {
     for (const k of [-1, 1]) this.cloths.push(...cloth(x + c * k * .44, y + up + h / 2, z - s * k * .44, yaw, k * .012 + .022))
   }
   /** 두 팔 가로등: 회색 기둥에 납작한 타원 등 둘 */
-  twin(x: number, z: number, yaw = 0, flag: number | boolean = false) { this.lights.push([x, z]); const y = this.y(x, z), c = Math.cos(yaw), s = Math.sin(yaw), tone = '#565b5e'; this.b.add(new THREE.CylinderGeometry(.075, .1, 5.3, 10).translate(x, y + 2.65, z), tone); this.b.add(new THREE.CylinderGeometry(.17, .19, .4, 12).translate(x, y + .2, z), tone); for (const k of [-1, 1]) { this.b.box(.6, .06, .07, x + c * k * .35, y + 5.2, z - s * k * .35, tone, yaw); this.b.add(new THREE.SphereGeometry(.5, 14, 8).scale(1, .16, .42).rotateY(yaw).translate(x + c * k * 1, y + 5.24, z - s * k * 1), tone); this.b.add(new THREE.CylinderGeometry(.3, .3, .03, 12).scale(1.2, 1, .5).rotateY(yaw).translate(x + c * k * 1.02, y + 5.16, z - s * k * 1.02), '#f3ecd6') } if (flag) this.flags(x, z, yaw, flag === true ? undefined : flag); this.solid(x, z, .3, .3, 0, y + 5, y - 1) }
+  twin(x: number, z: number, yaw = 0, flag: number | boolean = false) { this.lights.push([x, z]); const y = this.y(x, z), c = Math.cos(yaw), s = Math.sin(yaw), tone = '#565b5e'; this.b.add(new THREE.CylinderGeometry(.075, .1, 5.3, 10).translate(x, y + 2.65, z), tone); this.b.add(new THREE.CylinderGeometry(.17, .19, .4, 12).translate(x, y + .2, z), tone); for (const k of [-1, 1]) { this.b.box(.6, .06, .07, x + c * k * .35, y + 5.2, z - s * k * .35, tone, yaw); this.b.add(new THREE.SphereGeometry(.5, 14, 8).scale(1, .16, .42).rotateY(yaw).translate(x + c * k * 1, y + 5.24, z - s * k * 1), tone); this.lens(new THREE.CylinderGeometry(.3, .3, .03, 12).scale(1.2, 1, .5), x + c * k * 1.02, y + 5.16, z - s * k * 1.02, yaw) } if (flag) this.flags(x, z, yaw, flag === true ? undefined : flag); this.solid(x, z, .3, .3, 0, y + 5, y - 1) }
   /** 공 모양 등 */
-  globe(x: number, z: number) { const y = this.y(x, z); this.b.add(new THREE.CylinderGeometry(.05, .09, 3.1, 6).translate(x, y + 1.55, z), '#5b4a3c'); this.b.add(new THREE.CylinderGeometry(.2, .1, .3, 10).translate(x, y + 3.15, z), '#2d2f31'); this.b.add(new THREE.SphereGeometry(.3, 14, 10).translate(x, y + 3.5, z), '#f4f0e2'); this.solid(x, z, .2, .2, 0, y + 3.6, y - 1) }
+  globe(x: number, z: number) { const y = this.y(x, z); this.b.add(new THREE.CylinderGeometry(.05, .09, 3.1, 6).translate(x, y + 1.55, z), '#5b4a3c'); this.b.add(new THREE.CylinderGeometry(.2, .1, .3, 10).translate(x, y + 3.15, z), '#2d2f31'); this.lights.push([x, z]); this.lens(new THREE.SphereGeometry(.3, 14, 10), x, y + 3.5, z); this.solid(x, z, .2, .2, 0, y + 3.6, y - 1) }
   /** 갓 쓴 등 */
-  lantern(x: number, z: number) { const y = this.y(x, z), add = (g: THREE.BufferGeometry, h: number, c: string) => this.b.add(g.translate(x, y + h, z), c); add(new THREE.CylinderGeometry(.06, .08, 3.2, 6), 1.6, '#8d9396'); add(new THREE.CylinderGeometry(.2, .1, .22, 14), 3.3, '#7c8386'); add(new THREE.CylinderGeometry(.24, .2, .34, 14), 3.58, '#eef0e8'); add(new THREE.CylinderGeometry(.1, .58, .3, 18), 3.9, '#8d9396'); this.solid(x, z, .2, .2, 0, y + 4, y - 1) }
+  lantern(x: number, z: number) { const y = this.y(x, z), add = (g: THREE.BufferGeometry, h: number, c: string) => this.b.add(g.translate(x, y + h, z), c); add(new THREE.CylinderGeometry(.06, .08, 3.2, 6), 1.6, '#8d9396'); add(new THREE.CylinderGeometry(.2, .1, .22, 14), 3.3, '#7c8386'); this.lights.push([x, z]); this.lens(new THREE.CylinderGeometry(.24, .2, .34, 14), x, y + 3.58, z); add(new THREE.CylinderGeometry(.1, .58, .3, 18), 3.9, '#8d9396'); this.solid(x, z, .2, .2, 0, y + 4, y - 1) }
   pole(x: number, z: number, h: number, flag?: string) { const y = this.y(x, z); this.b.add(new THREE.CylinderGeometry(.04, .08, h, 6).translate(x, y + h / 2, z), '#cfd3d3'); this.b.add(new THREE.SphereGeometry(.1, 8, 6).translate(x, y + h, z), '#d8b65a'); if (flag) this.b.box(1.8, 1.2, .03, x + .95, y + h - .8, z, flag); this.solid(x, z, .2, .2, 0, y + h, y - 1) }
   bin(x: number, z: number, yaw = 0, color = '#24539c') { for (const k of [-.36, .36]) { const px = x + Math.cos(yaw) * k, pz = z - Math.sin(yaw) * k; this.box(px, pz, .66, .85, .55, color, yaw, .08, true); this.b.add(new THREE.CylinderGeometry(.29, .29, .66, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(yaw).translate(px, this.y(px, pz) + .93, pz), shade(color, 1.15)) } }
   /** 자연석 */
@@ -270,6 +274,6 @@ export const YARDS: Record<CampusId, Yard> = {
 }
 /** 광장 짓기. y는 계단과 옥상까지 따진 높이, soil은 맨땅 높이(윗판 밑 천장은 보이므로 묻힌 면은 맨땅으로만 가린다) */
 export function furnishYards(campus: CampusId, y: Level, deck: (ring: Point[], at: Level) => void, soil: Level) {
-  const kit = new Kit(y, deck, soil); YARDS[campus].build(kit); kit.out.push(...banners(kit.cloths), ...printed(kit.hung))
-  const meshes = kit.b.finish(soil); [...meshes, ...kit.out].forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); return { objects: [...kit.out, ...meshes] as THREE.Object3D[], blocks: kit.blocks, lids: kit.lids, plants: kit.plants, ways: kit.ways, lights: kit.lights }
+  const kit = new Kit(y, deck, soil); YARDS[campus].build(kit); kit.out.push(...banners(kit.cloths), ...printed(kit.hung)); const glow = lamplight(kit.lenses)
+  const meshes = kit.b.finish(soil); [...meshes, ...kit.out].forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); return { objects: [...kit.out, ...meshes, ...glow] as THREE.Object3D[], blocks: kit.blocks, lids: kit.lids, plants: kit.plants, ways: kit.ways, lights: kit.lights }
 }

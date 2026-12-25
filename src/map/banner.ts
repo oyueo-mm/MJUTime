@@ -33,6 +33,8 @@ function drawing() {
   p.fillStyle = 'rgba(8,12,28,.2)'; p.fillRect(0, 0, 9, 1281); p.fillRect(411, 0, 9, 1281); p.strokeStyle = 'rgba(190,205,238,.42)'; p.lineWidth = 1.4; p.setLineDash([7, 4]); p.beginPath(); for (const y of [37, 41, 1240, 1244]) { p.moveTo(4, y); p.lineTo(416, y) } for (const x of [11, 409]) { p.moveTo(x, 41); p.lineTo(x, 1240) } p.stroke(); p.setLineDash([])
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 16; return map
 }
+/** 밤에는 위의 등이 천을 비춘다. 세기는 world.ts의 setLights가 바꾼다 */
+const lit = (map: THREE.Texture) => new THREE.MeshStandardMaterial({ map, roughness: .62, emissive: '#ffe0b0', emissiveMap: map, emissiveIntensity: 0 })
 let look: THREE.MeshStandardMaterial | undefined
 fresh(() => { look = undefined })
 /** 배너 한 장의 두 얼굴. 바람을 조금 받아 배가 부르고 세로로 옅은 결이 진다 */
@@ -43,7 +45,7 @@ export function cloth(x: number, y: number, z: number, yaw: number, bow = .03): 
 /** 온 캠퍼스의 배너를 한 덩이로 */
 export function banners(parts: THREE.BufferGeometry[]): THREE.Mesh[] {
   if (!parts.length) return []
-  look ??= new THREE.MeshStandardMaterial({ map: drawing(), roughness: .62 }); const mesh = new THREE.Mesh(mergeGeometries(parts), look); parts.forEach(g => g.dispose()); return [mesh]
+  look ??= lit(drawing()); const mesh = new THREE.Mesh(mergeGeometries(parts), look); mesh.userData.lamplit = 1.15; parts.forEach(g => g.dispose()); return [mesh]
 }
 
 /** 정문 안 게시판: 하늘빛 틀, 하얀 문 셋, 초록 바탕에 종이 한 장. 머리글 첫 글자는 흐려서 '총'으로 읽음. 뒷면은 못 봄 */

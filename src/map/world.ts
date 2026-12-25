@@ -278,11 +278,11 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
     setSeason(season) { trees.setSeason(season); const [r, g, b, dry] = ({ spring: [1.02, 1.03, .95, .05], summer: [1, 1, 1, 0], autumn: [1.18, 1, .78, .25], winter: [1.3, 1.1, .8, .8] })[season]; grass.value.set(r, g, b, dry) },
     setLights(level) {
       lamp.value = level; buses.setLights(level); landMaterial.emissiveIntensity = level * .62; bulbs.material.color.set(level ? '#ffe2ad' : '#dfe3e4')
-      scene.traverse(object => { if (object instanceof THREE.Mesh && object.userData.glass) (object.material as THREE.MeshStandardMaterial).emissiveIntensity = level * .3 })
+      scene.traverse(object => { if (object instanceof THREE.Mesh && (object.userData.glass || object.userData.lamplit)) (object.material as THREE.MeshStandardMaterial).emissiveIntensity = level * (object.userData.lamplit ?? .3); object.userData.lamp?.(level) })
     },
     dispose() {
       painter.dispose(); dropGrains(sheets.map); buses.dispose(); cats.dispose(); drop(scene)
-      scene.traverse(object => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); (object.material as THREE.Material).dispose(); if (object instanceof THREE.InstancedMesh) object.dispose() } })
+      scene.traverse(object => { if (object instanceof THREE.Mesh || object instanceof THREE.Points) { object.geometry.dispose(); (object.material as THREE.Material).dispose(); if (object instanceof THREE.InstancedMesh) object.dispose() } })
     },
   }
 }
