@@ -1,5 +1,5 @@
 import { miraeFace } from './mirae'
-import { DORM_EAST, DORM_HOUSE, DORM_TOWER, DORM_WEST, dormTop } from './dorm'
+import { buildDorm, COURT } from './dorm'
 import * as THREE from 'three'
 import type { Place, Point, SkinId } from './campus'
 import { Builder, toShape } from './builder'
@@ -191,17 +191,7 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
         { const y = L + h.roof, up = (x: number, z: number, w: number, d: number, tall: number, tone: string, t: number) => b.box(w, tall, d, x, y + tall / 2, z, tone, t); up(-198.2, 300.6, 6, 4.4, 2.3, '#dfe1dd', .3); up(-198.2, 300.6, 6.3, 4.7, 2.4, '#8fb596', .3); up(-203.6, 301.6, 1.2, 2, 1.6, '#e4e6e3', .1); up(-195.4, 281.6, 1.4, 1.1, 1.2, '#dfe1dd', .7); for (const [x0, z0, n] of [[-212.6, 302.4, 6], [-214.6, 304.6, 7]]) for (let i = 0; i < n; i++) up(x0 + i * 1.4, z0 - i * .06, 1.15, .7, .9, '#c9cecd', .04) } // 옥상 작은 채와 실외기 줄: 항공사진
         group.add(...adminFront(b, L)); for (let i = 0; i < 2; i++) for (let j = 0; j < 9; j++) b.box(1.5, .9, .9, -196.4 + j * 1.5 + i * 1.1, L + h.roof + .5, 299 - j * 1.22 + i * 1.3, '#c9cecd', .69)
         no([-218.8, 309.85], high - 5.3, .05, 1, '#7d9cc0', 2.1); solids.push({ ring: adminLow, top: high }, { ring: rings[0], top: high, bottom: L + 7.2 }, { ring: tower, top: L + 20.3 }, ...adminColumns().map(ring => ({ ring, top: high }))); decks.push({ ring: adminArcade, at: () => L + .15 }); roofAt = high; break }
-      case 'h-dorm': { // 앞마당 높이의 하얀 아래층, 벽돌 여섯 층, 꼭대기는 dorm.ts
-        const T = foot([-284.4, 230]) + 3.7, low = T + 3.7, high = low + 6 * 3.1, R = rings[0], west = DORM_WEST(R), east = DORM_EAST(R), tower = scaled(DORM_TOWER(R), 1.05); base = T; top = high + 4.8; wall(rings, base - 7, base, 'gymstone'); wall(rings, base, low, 'dormwhite'); lip(R, low - .15, .4, '#efece4', .3)
-        const brick = (i: number) => i < 2 || i === 3; wall([west], low, high, 'h-dorm', { only: brick }); wall([west], high, top, 'h-dorm', { only: brick }); wall([east], low, high - 3.1, 'h-dorm', { only: i => i !== 10 }); wall([east], high - 3.1, high, 'dormpatch', { only: i => i !== 10 }); wall([east], high, top, 'dormwhite', { only: i => i !== 10 })
-        roof([east], top, '#d8d6cf', '#cfcabf', 0); roof([west], top, '#d3d1ca', '#a59c90', 0); lip(west, top - .2, .3, '#a59c90', .1)
-        wall([tower], low - 3.7, top + 1.9, 'mainend'); roof([tower], top + 1.9, '#b9c0ae', '#a59d92', .5); wall([DORM_HOUSE], base + 6, high, 'redblankwall'); wall([DORM_HOUSE], high, top + 3.7, 'redblankwall'); roof([DORM_HOUSE], top + 3.7, '#d8d6ce', '#a59d92', .25)
-        dormTop(b, R, high, top).forEach(mesh => group.add(mesh))
-        const on = (p: Point, q: Point, s0: number, s1: number, y0: number, y1: number, tone: string, out: number) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), u: Point = [(q[0] - p[0]) / d, (q[1] - p[1]) / d], s = (s0 + s1) / 2; b.box(s1 - s0, y1 - y0, .3, p[0] + u[0] * s - u[1] * out, (y0 + y1) / 2, p[1] + u[1] * s + u[0] * out, tone, -Math.atan2(u[1], u[0])) }
-        const A: Point = [-291.3, 216.7], B: Point = [-297.2, 225.6], C: Point = [-305.4, 232], D: Point = [-314.2, 238]
-        for (let k = 0; k < 5; k++) { on(D, C, 3, 10.6, low + .5 + k * 3.1, low + 2.9 + k * 3.1, '#8ab3b6', .1); on(D, C, 2.8, 10.6, low + 2.9 + k * 3.1, low + 3.6 + k * 3.1, '#5d8286', .14); on(C, B, 0, 4.4, low + .5 + k * 3.1, low + 2.9 + k * 3.1, '#8ab3b6', .1); on(C, B, 0, 4.6, low + 2.9 + k * 3.1, low + 3.6 + k * 3.1, '#5d8286', .14) }
-        on(C, B, 5.6, 10.3, low + 3.7, low + 5.9, '#8cc0c4', .1); on(B, A, .1, 10.4, low + 3.7, low + 5.9, '#8cc0c4', .1); on(B, A, 0, 10.6, low + 3.45, low + 3.7, '#efece4', .16)
-        on(B, A, .6, 7.4, T, T + 3, '#2f3335', .12); on(B, A, .4, 7.8, T + 3, T + 3.4, '#efece4', 1.4); for (const s of [.8, 7.4]) on(B, A, s - .2, s + .2, T, T + 3, '#efece4', 2.4); break }
+      case 'h-dorm': { const made = buildDorm({ b, T: foot(COURT.at) + COURT.up, wall, roof }); base = made.base; top = made.top; group.add(...made.meshes); decks.push(...made.decks); solids.push(...made.solids); break }
       case 'n-create': { // 유리 상자 위에 더 큰 흰 상자
         const lower = f.part(.06, .94, .1, .9), lift = y + F, ring = rings[0]
         wall([lower], y, lift, 'glass', { down: true }); b.volume(ring, lift - .5, lift, '#f6f7f5'); wall([ring], lift, top, 'slits'); roof([ring], top, '#cfd0c9', '#ffffff', 1.3)
