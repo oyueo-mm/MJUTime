@@ -4,14 +4,14 @@ import { inRing, type MapData } from './geo'
 
 /** 길 폭(m) */
 export const ROAD: Record<string, number> = { trunk: 16, trunk_link: 8, primary: 15, secondary: 12, tertiary: 10, residential: 6, unclassified: 6, service: 5.5, pedestrian: 5, living_street: 5, footway: 2.4, steps: 2.4, path: 1.6, track: 2.6, cycleway: 2.4 }
-export interface Lane { k: string; p: Point[]; w: number; /** 옆 보도 폭 */ side: number; /** 가운데 노란 선 */ mid: boolean; /** 차로 점선 */ lanes: number; /** 가장자리 노란 선. 1과 -1은 한쪽만 */ edge: boolean | 1 | -1; campus: boolean; box: number[]; /** 선을 손으로 그린 큰길 */ drawn?: boolean }
+export interface Lane { k: string; p: Point[]; w: number; /** 옆 보도 폭 */ side: number; /** 가운데 노란 선 */ mid: boolean; /** 차로 점선 */ lanes: number; /** 가장자리 노란 선. 1과 -1은 한쪽만 */ edge: boolean | 1 | -1; /** 붉은 자전거길 없이 잿빛 보도만 */ grey?: boolean; campus: boolean; box: number[]; /** 선을 손으로 그린 큰길 */ drawn?: boolean }
 /** 길을 가로지르는 줄무늬. u는 차가 가는 방향 */
 export interface Crossing { x: number; z: number; u: Point; w: number; depth: number; hump: boolean; signal: boolean; /** 정지선을 손으로 그린 곳 */ drawn?: boolean }
 export interface Street { lanes: Lane[]; crossings: Crossing[]; signals: { x: number; z: number; u: Point; w: number }[]; stops: { x: number; z: number; yaw: number; name: string }[]; words: { x: number; z: number; u: Point; text: string }[]; median: Point[]; fence: Point[][] }
 
 /** 지나는 점으로 고른 길의 폭과 선. 항공사진과 거리뷰를 보고 잰 어림값. */
-const SPECIAL: Record<CampusId, { near: Point; w: number; side?: number; mid?: boolean; edge?: boolean | 1 | -1 }[]> = {
-  human: [{ near: [-380, 494.8], w: 14, side: 4.6, mid: true }, { near: [-241, 319.5], w: 12.5 }, { near: [-234.6, 297], w: 8, edge: true }, { near: [-226.3, 295], w: 6.5, edge: false }, { near: [-252, 270], w: 5.8, mid: false }, { near: [-284.4, 235], w: 8.4 }, { near: [-219.4, 225], w: 7.2, mid: false, edge: false }, { near: [-355, 297.3], w: 5, edge: -1 }, { near: [-447.5, 340], w: 8, side: 3, mid: true, edge: true }, { near: [-183.9, 303], w: 5.9, edge: true }],
+const SPECIAL: Record<CampusId, { near: Point; w: number; side?: number; mid?: boolean; edge?: boolean | 1 | -1; grey?: boolean }[]> = {
+  human: [{ near: [-380, 494.8], w: 14, side: 4.6, mid: true }, { near: [-241, 319.5], w: 12.5 }, { near: [-234.6, 297], w: 8, edge: true }, { near: [-226.3, 295], w: 6.5, edge: false }, { near: [-252, 270], w: 5.8, mid: false }, { near: [-284.4, 235], w: 8.4 }, { near: [-219.4, 225], w: 7.2, mid: false, edge: false }, { near: [-355, 297.3], w: 5, edge: -1 }, { near: [-447.5, 340], w: 8, side: 3, mid: true, edge: true, grey: true }, { near: [-183.9, 303], w: 5.9, edge: true }],
   nature: [
     { near: [76, -320], w: 16, side: 3, mid: false, edge: true }, { near: [171, -91.5], w: 14, side: 2.4, mid: true }, { near: [51, 28.8], w: 14, side: 1.6, mid: true }, { near: [381, -109], w: 9, side: 1.6, mid: true },
     { near: [5, -144], w: 10, side: 2, mid: true }, { near: [105, 124], w: 8, mid: true }, { near: [-23, 87], w: 6 }, { near: [-260, -163], w: 7, mid: true }, { near: [-238.7, 204.9], w: 7, side: 2.2, mid: false }, { near: [-112.7, 203.6], w: 6.4 },
@@ -32,7 +32,7 @@ export function readStreet(campus: CampusId, data: MapData): Street {
     if (r.w) return { k: r.k, p: r.p, w: r.w, side: 4.2, mid: false, lanes: 0, edge: false, campus: false, box: boxOf(r.p, r.w / 2 + 5.2), drawn: true }
     const special = SPECIAL[campus].find(s => r.p.some((p, i) => i && near(s.near, r.p[i - 1], p).d < 2.5) && (ROAD[r.k] ?? 3) >= 5), w = special?.w ?? ROAD[r.k] ?? 3, inside = r.p.filter(p => inRing(...p, data.site)).length > r.p.length / 2
     const big = w >= 9, side = special?.side ?? (['secondary', 'tertiary', 'primary'].includes(r.k) ? 2.6 : 0)
-    return { k: r.k, p: r.p, w, side, mid: special?.mid ?? (big && !r.one && r.k !== 'trunk'), lanes: w > 11.4 && !inside || r.k === 'trunk' ? Math.round(w / 3.3) : 0, edge: special?.edge ?? (big && r.k !== 'trunk'), campus: inside, box: boxOf(r.p, w / 2 + side + 1) }
+    return { k: r.k, p: r.p, w, side, mid: special?.mid ?? (big && !r.one && r.k !== 'trunk'), lanes: w > 11.4 && !inside || r.k === 'trunk' ? Math.round(w / 3.3) : 0, edge: special?.edge ?? (big && r.k !== 'trunk'), grey: special?.grey, campus: inside, box: boxOf(r.p, w / 2 + side + 1) }
   })
   const drive = lanes.filter(l => l.w >= 5 && l.k !== 'pedestrian')
   const onto = (p: Point, reach: number) => { let best: ReturnType<typeof near> & { lane: Lane } | null = null; for (const lane of drive) if (p[0] > lane.box[0] - reach && p[0] < lane.box[2] + reach && p[1] > lane.box[1] - reach && p[1] < lane.box[3] + reach) for (let i = 1; i < lane.p.length; i++) { const hit = near(p, lane.p[i - 1], lane.p[i]); if (hit.d < reach && (!best || hit.d < best.d - .1 || hit.d < best.d + .1 && lane.w > best.lane.w)) best = { ...hit, lane } } return best }

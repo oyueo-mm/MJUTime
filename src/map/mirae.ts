@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import type { Point } from './campus'
 import type { Builder } from './builder'
-import { crackle } from './paint'
+import { diamonds, drape, ivySheet } from './ivy'
+import type { Kind } from './trees'
 import { MIRAE_LINE, slab } from './works'
 import type { Kit } from './yards'
 
@@ -30,23 +31,47 @@ export function miraeFace(b: Builder, h: (v: number) => number, cap: Point[], ea
     for (let i = -1; i < 4; i++) { const y = 43.5 + 3.4 * i; side(10.6, 2.3, y + 1.9, y + 2.65); if (i > 0) { side(1.7, .6, y + 1.5, y + 2.5); side(18.9, .55, y + 1.1, y + 2.9) } } }
 }
 
+/** 찻길 가 짙은 쇠난간 */
+const POST = '#3d4245'
+function guard(k: Kit, line: Point[]) {
+  for (let i = 1; i < line.length; i++) { const a = line[i - 1], c = line[i], d = Math.hypot(c[0] - a[0], c[1] - a[1]), m = Math.max(1, Math.round(d / 2)); for (let j = 0; j < m; j++) { const e = (f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f], p = e(j / m), q = e((j + .92) / m), yp = k.y(...p), yq = k.y(...q); k.b.box(.11, .95, .11, p[0], yp + .47, p[1], POST); for (const v of [.35, .6, .86]) k.b.add(slab(p, q, .05, [yp + v, yq + v], [yp + v + .06, yq + v + .06]), POST); k.solid((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, d / m, .1, -Math.atan2(c[1] - a[1], c[0] - a[0]), yp + .9, yp - 1) } }
+}
+/** 콘크리트 전봇대. 아래에 노랑과 검정 띠 */
+function pylon(k: Kit, x: number, z: number) {
+  const y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.15, .2, 11, 10).translate(x, y + 5.5, z), '#8d8a83'); for (let i = 0; i < 5; i++) k.b.add(new THREE.CylinderGeometry(.205, .205, .16, 10).translate(x, y + .7 + i * .3, z), i % 2 ? '#d9b02c' : '#26282a'); k.b.box(.5, .8, .4, x, y + 6.4, z + .3, '#7d8180'); k.b.box(1.9, .1, .1, x, y + 9.6, z, '#7d8180'); k.solid(x, z, .4, .4, 0, y + 9, y - 1)
+}
+/** 미래관 서쪽 나무. 소나무와 담 안 떨기는 거리뷰, 언덕 떨기와 길 건너 줄은 어림 */
+const beside = (i: number, f: number, d: number): Point => { const [a, b] = [MIRAE_LINE[i], MIRAE_LINE[i + 1]], p = [a[0] + a[2] * d, a[1] + a[3] * d], q = [b[0] + b[2] * d, b[1] + b[3] * d]; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f] }
+export const MIRAE_TREES: [number, number, Kind, number][] = [
+  [-462.6, 295.4, 3, 1.35], [-460, 298.7, 0, .56], [-463.6, 291.6, 4, 1.35], [-472, 284.4, 4, 1.7], [-474.6, 281.4, 4, 1.5], [-463.4, 288.4, 4, 1.4], [-453.8, 306.6, 5, .9], [-451.8, 308.2, 5, .8],
+  ...([[-471, 276.6], [-466.4, 278], [-461.6, 276.2], [-456, 277.6], [-451, 275.4], [-446.4, 277.4], [-441.4, 275], [-436.4, 275.8], [-468.6, 273.4], [-458.8, 273], [-448.6, 272.8], [-431, 273], [-424.6, 271], [-420.6, 267.6]] as Point[]).map(([x, z], i): [number, number, Kind, number] => [x, z, 4, .8 + i * 7 % 5 * .16]),
+  ...[[0, .05], [0, .35], [0, .7], [1, 0], [1, .3], [1, .65], [2, .05], [2, .4], [2, .75]].map(([i, f], n): [number, number, Kind, number] => [...beside(i, f, -9.6 - n % 3 * .9), ([3, 0, 3] as Kind[])[n % 3], n % 3 === 1 ? .7 : .85 + n % 2 * .12]), [-471.6, 311.6, 3, .9], [-468.4, 317, 0, .75],
+]
+export const MIRAE_HEDGES = [{ line: [beside(2, .8, -8.1), beside(1, 0, -8.1), beside(0, 0, -8.1), [-467.6, 318.4]] as Point[], size: .8 }]
+
 /** 미래관 서쪽 길가: 돌축대 두 단, 콘크리트 담과 살 울타리, 작은 놀이터. 자리는 거리뷰 네 곳에서 쟀다(1m 안팎) */
 function miraeStreet(k: Kit) {
-  const zero = k.y(-472, 297), off = (i: number, d: number): Point => [MIRAE_LINE[i][0] + MIRAE_LINE[i][2] * d, MIRAE_LINE[i][1] + MIRAE_LINE[i][3] * d], map = new THREE.CanvasTexture(crackle(['#938b78', '#89816e', '#9d9582', '#7f7866'], '#5c574b', 5, 7)); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12
-  const v: number[] = [], uv: number[] = [], lay = (p: Point, q: Point, y: [number, number, number, number], run: number) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), c = [[p[0], y[0], p[1]], [q[0], y[1], q[1]], [q[0], y[2], q[1]], [p[0], y[3], p[1]]], t = [[run, y[0]], [run + d, y[1]], [run + d, y[2]], [run, y[3]]]; for (const i of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { v.push(...c[i]); uv.push(t[i][0] / 1.7, t[i][1] / 1.7) } }
-  for (const [d, low, high] of [[7.15, -.7, 3.05], [10, 2.2, 5.95]]) for (let i = 1, run = 0; i < 3; i++) { const p = off(i, d), q = off(i + 1, d), a = zero + MIRAE_LINE[i][4], c = zero + MIRAE_LINE[i + 1][4]; lay(p, q, [a + low, c + low, c + high, a + high], run); run += Math.hypot(q[0] - p[0], q[1] - p[1]); const w = d < 8 ? 3 : 2.6, p2 = off(i, d + w / 2 + .03), q2 = off(i + 1, d + w / 2 + .03); k.b.add(slab(p2, q2, w, [a + low, c + low], [a + high - .02, c + high - .02]), '#6f7f48'); k.blocks.push({ ring: [p, q, off(i + 1, d + w), off(i, d + w)], top: Math.min(a, c) + high, bottom: Math.min(a, c) - 1 }) }
+  const zero = k.y(-472, 297), off = (i: number, d: number): Point => [MIRAE_LINE[i][0] + MIRAE_LINE[i][2] * d, MIRAE_LINE[i][1] + MIRAE_LINE[i][3] * d], map = new THREE.CanvasTexture(diamonds()); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12
+  const v: number[] = [], uv: number[] = [], lay = (p: Point, q: Point, y: [number, number, number, number], run: number) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), c = [[p[0], y[0], p[1]], [q[0], y[1], q[1]], [q[0], y[2], q[1]], [p[0], y[3], p[1]]], t = [[run, y[0]], [run + d, y[1]], [run + d, y[2]], [run, y[3]]]; for (const i of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { v.push(...c[i]); uv.push(t[i][0] / 3, t[i][1] / 3) } }
+  for (const [d, low, high] of [[7.15, -.7, 3.05], [10, 2.2, 5.95]]) for (let i = 1, run = 0; i < 3; i++) { const p = off(i, d), q = off(i + 1, d), a = zero + MIRAE_LINE[i][4], c = zero + MIRAE_LINE[i + 1][4]; lay(p, q, [a + low, c + low, c + high, a + high], run); run += Math.hypot(q[0] - p[0], q[1] - p[1]); const w = d < 8 ? 3 : 2.6, p2 = off(i, d + w / 2 + .03), q2 = off(i + 1, d + w / 2 + .03); k.b.add(slab(p2, q2, w, [a + low, c + low], [a + high - .02, c + high - .02]), '#3f5a2c'); drape(k, p, q, [a + high, c + high], [-MIRAE_LINE[i][2], -MIRAE_LINE[i][3]], d < 8 ? 1.9 : 2.9); k.blocks.push({ ring: [p, q, off(i + 1, d + w), off(i, d + w)], top: Math.min(a, c) + high, bottom: Math.min(a, c) - 1 }) }
   { const p = off(1, 7.15), q = off(1, 13.4), y = zero + MIRAE_LINE[1][4]; lay(p, off(1, 10), [y - 1, y - 1, y + 3.05, y + 3.05], 0); lay(off(1, 10), q, [y - 1, y - 1, y + 5.95, y + 5.95], 3) }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); const stone = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: .95 })); stone.castShadow = stone.receiveShadow = true; k.out.push(stone)
+  // 미래관 뒤 언덕을 덮은 덩굴. 축대 윗면은 빼고 깐다
+  { const [ox, oz] = off(1, 0); ivySheet(k, [-480, 262, -412, 282], .55, (x, z) => (x - ox) * .667 + (z - oz) * .744 > .4 || (x - ox) * .744 - (z - oz) * .667 > 13) }
   // 담 한 칸, 살 울타리 한 칸
   const line: Point[] = [[-479, 278.7], [-475.7, 282.3], [-466.7, 292.3], [-456.9, 306], [-451.8, 311]]; let wall = true
   for (let i = 1; i < line.length; i++) { const a = line[i - 1], c = line[i], d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(d / 2.35)), P = (f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f]; for (let j = 0; j < n; j++, wall = !wall) { const p = P(j / n), q = P((j + 1) / n), yp = k.y(...p), yq = k.y(...q)
-    if (wall) { k.lean(p, q, .32, yp + 1.2, yq + 1.2, '#b3b7b6', undefined, { cap: '#c3c6c4' }); continue }
-    for (const u of [.3, .85]) k.b.add(slab(p, q, .05, [yp + u, yq + u], [yp + u + .06, yq + u + .06]), '#aeb7ba'); for (let m = 1; m < 13; m++) { const f = m / 13, x = p[0] + (q[0] - p[0]) * f, z = p[1] + (q[1] - p[1]) * f; k.b.box(.06, 1, .03, x, yp + (yq - yp) * f + .58, z, '#c4cccf', -Math.atan2(q[1] - p[1], q[0] - p[0])) } k.blocks.push({ ring: [p, q, [q[0] + .12, q[1] - .1], [p[0] + .12, p[1] - .1]], top: Math.max(yp, yq) + 1.1, bottom: Math.min(yp, yq) - 1 }) } }
+    if (wall) { k.lean(p, q, .32, yp + 1.2, yq + 1.2, '#98a1a4', undefined, { cap: '#a7b0b2' }); continue }
+    for (const u of [.3, .85]) k.b.add(slab(p, q, .05, [yp + u, yq + u], [yp + u + .06, yq + u + .06]), '#3f4745'); for (let m = 1; m < 13; m++) { const f = m / 13, x = p[0] + (q[0] - p[0]) * f, z = p[1] + (q[1] - p[1]) * f; k.b.box(.085, 1.1, .035, x, yp + (yq - yp) * f + .62, z, '#4b5553', -Math.atan2(q[1] - p[1], q[0] - p[0])) } k.blocks.push({ ring: [p, q, [q[0] + .12, q[1] - .1], [p[0] + .12, p[1] - .1]], top: Math.max(yp, yq) + 1.1, bottom: Math.min(yp, yq) - 1 }) } }
   // 놀이터: 지붕 달린 단, 파란 미끄럼, 알록달록한 통
   { const x = -468.6, z = 287, y = k.y(x, z); k.b.box(3.6, .05, 4.4, x + .6, y + .02, z + .4, '#6d6257', .85); for (const [a, c] of [[-.6, -.6], [.6, -.6], [.6, .6], [-.6, .6]]) k.b.box(.1, 2.2, .1, x + a, y + 1.1, z + c, '#33567a'); k.b.box(1.3, .1, 1.3, x, y + .95, z, '#c9a24a'); k.b.add(new THREE.ConeGeometry(1.15, .7, 6).translate(x, y + 2.5, z), '#2f8a86'); k.b.box(.08, .8, 1.1, x - .62, y + 1.4, z, '#e3b93c')
     k.b.add(slab([x - .3, z + .6], [x - 1.1, z + 2.3], .6, [y + .85, y + .05], [y + .95, y + .15]), '#2f62b0'); const tones = ['#c43a34', '#3f9a52', '#e8b935', '#2f62b0', '#c43a34']; for (let i = 0; i < 5; i++) { const f = (i + .5) / 5; k.b.add(new THREE.CylinderGeometry(.38, .38, .52, 12).rotateZ(Math.PI / 2 - .3).translate(x + .75 + f * 2.4, y + 1.25 - f * .85, z), tones[i]) } k.solid(x + .8, z, 3.4, 1.4, 0, y + 1.8, y - .5) }
-  // 보도 가 검은 난간
-  for (const [i, a, c] of [[0, .3, .97], [1, .03, .97]] as const) { const p = off(i, 4.35), q = off(i + 1, 4.35), n = 6, P = (f: number): Point => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; for (let j = 0; j < n; j++) { const s = P(a + (c - a) * j / n), e = P(a + (c - a) * (j + 1) / n), ys = k.y(...s), ye = k.y(...e); k.b.box(.1, .95, .1, s[0], ys + .47, s[1], '#24282a'); for (const u of [.25, .45, .65, .85]) k.b.add(slab(s, e, .05, [ys + u, ye + u], [ys + u + .05, ye + u + .05]), '#2c3032') } }
+  // 찻길 양쪽 짙은 난간. 건널목 자리는 비운다
+  const kerb = (i: number, f: number, d: number): Point => { const p = off(i, d), q = off(i + 1, d); return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f] }
+  guard(k, [kerb(0, .22, 4.35), off(1, 4.35), kerb(1, .97, 4.35)]); guard(k, [[-463.4, 300.6], [-457.4, 310.2]]); guard(k, [kerb(0, .16, -4.35), off(1, -4.35), off(2, -4.35), kerb(2, .9, -4.35)]); guard(k, [[-469.4, 307.2], [-463.8, 316.6], [-459.6, 325.6]])
+  pylon(k, -462, 299.7); pylon(k, ...kerb(1, .8, 5.2)); for (const p of [[-466.2, 296.6], [-465.2, 298]] as Point[]) k.box(p[0], p[1], .15, .85, .15, '#2b3032')
+  // 길 건너 아파트 쪽 나무 살 울타리
+  { const line: Point[] = [off(2, -7.3), off(1, -7.3), off(0, -7.3), [-466.8, 318]]; for (let i = 1; i < line.length; i++) { const a = line[i - 1], c = line[i], d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.round(d / .24), turn = -Math.atan2(c[1] - a[1], c[0] - a[0]), ya = k.y(...a), yc = k.y(...c); for (const u of [.25, .8]) k.b.add(slab(a, c, .05, [ya + u, yc + u], [ya + u + .07, yc + u + .07]), '#5b4a3c'); for (let j = 0; j < n; j++) { const f = (j + .5) / n, x = a[0] + (c[0] - a[0]) * f, z = a[1] + (c[1] - a[1]) * f; k.b.box(.1, 1, .03, x, k.y(x, z) + .52, z, '#675546', turn) } } }
 }
 
 /** 미래관 현관과 앞 화단, 종합관 서쪽 끝, 잔디 블록 주차장과 지하로 내려가는 길 */
@@ -107,11 +132,11 @@ export function humanWest(k: Kit) {
   for (const [x, z, a] of [[-399.4, 306.8, 1], [-411.6, 311.6, -1]] as const) { const y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.05, .09, 5, 8).translate(x, y + 2.5, z), '#777e80'); k.b.add(new THREE.CylinderGeometry(.13, .14, .9, 8).translate(x, y + .45, z), '#777e80'); k.b.box(1.7, .05, .06, x - a * .8, y + 4.95, z, '#777e80'); k.b.box(.75, .09, .26, x - a * 1.7, y + 4.93, z, '#9aa1a2') }
 
   // 거북골로 보도: 짙은 난간, 노란 턱, 말뚝, 전봇대
-  const post = '#3d4245', guard = (line: Point[]) => { for (let i = 1; i < line.length; i++) { const a = line[i - 1], c = line[i], d = Math.hypot(c[0] - a[0], c[1] - a[1]), m = Math.round(d / 2); for (let j = 0; j < m; j++) { const e = (f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f], p = e(j / m), q = e((j + .92) / m), yp = k.y(...p), yq = k.y(...q); k.b.box(.11, .95, .11, p[0], yp + .47, p[1], post); for (const v of [.35, .6, .86]) k.b.add(slab(p, q, .05, [yp + v, yq + v], [yp + v + .06, yq + v + .06]), post); k.solid((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, d / m, .1, -Math.atan2(c[1] - a[1], c[0] - a[0]), yp + .9, yp - 1) } } }
-  guard([[-448.8, 325.4], [-443.2, 339.4], [-438.4, 349.6], [-436, 354.6]]); guard([[-459.4, 326], [-453.4, 339], [-449.6, 347.6]])
+  const post = POST
+  guard(k, [[-448.8, 325.4], [-443.2, 339.4], [-438.4, 349.6], [-436, 354.6]]); guard(k, [[-459.4, 326], [-453.4, 339], [-449.6, 347.6]])
   for (const [x, z] of [[-450, 322.4], [-448.6, 324], [-433.4, 361.4], [-432, 364]]) k.box(x, z, .16, .95, .16, post)
   for (let i = 0; i < 6; i++) { const x = -447 + i * 1.3, z = 348.2 - i * .62; k.strip([[x, z], [x - .4, z - 3]], .7, '#d8a92c') }
-  { const x = -446.4, z = 322.4, y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.15, .2, 11, 10).translate(x, y + 5.5, z), '#8d8a83'); for (let i = 0; i < 5; i++) k.b.add(new THREE.CylinderGeometry(.205, .205, .16, 10).translate(x, y + .7 + i * .3, z), i % 2 ? '#d9b02c' : '#26282a'); k.b.box(.5, .8, .4, x, y + 6.4, z + .3, '#7d8180'); k.b.box(1.9, .1, .1, x, y + 9.6, z, '#7d8180'); k.solid(x, z, .4, .4, 0, y + 9, y - 1) }
+  pylon(k, -446.4, 322.4)
   { const x = -447.6, z = 319.4, y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.04, .04, 2.9, 8).translate(x, y + 1.45, z), '#8f9799'); k.sign('미등록 차량\n진입불가', x - .06, z, y + 2.4, .22, -Math.PI / 2 - .3, '#c33a34', '#f3f3ef', 0) }
   // MCC 서쪽 아래로 꺼진 마당을 두른 낮은 담
   for (const [a, c] of [[[-419.6, 353.6], [-418.2, 366]], [[-418.2, 366], [-416.6, 376]]] as [Point, Point][]) k.lean(a, c, .3, k.y(...a) + .95, k.y(...c) + .95, '#cfcbc0', undefined, { cap: '#dcd8cd' })
