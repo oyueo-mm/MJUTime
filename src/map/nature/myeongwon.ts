@@ -12,6 +12,8 @@ const disc = (x: number, z: number, r: number): Point[] => Array.from({ length: 
 export const TERRACE: Point[] = [[141.5, -117], [163.2, -83], [159.9, -80.9], [165.6, -71.9], [166.1, -72.2], [169.2, -74.2], [171, -71.4], [168, -66], [166, -62.4], [139.2, -105], [102.6, -82], [103, -93.6]]
 /** 테라스와 명진당 바닥 높이를 재는 자리 */
 export const FLOOR_AT: Point = [118, -56]
+/** 테라스 바닥에서 마당 쪽 정문 단까지 */
+export const PLINTH = .75
 
 export const myeongwon: Partial<Yard> = {
   floors: [
