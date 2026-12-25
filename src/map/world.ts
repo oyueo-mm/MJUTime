@@ -12,7 +12,7 @@ import { area, edgeDistance, Ground, inRing, middle, outside, type MapData } fro
 import { dropGrains, GRAIN_HEAD, GRAINS, grains, grainUniforms } from './grain'
 import { Painter } from './paint'
 import { drop, release } from './pictures'
-import { entryOf } from './doors'
+import { entryOf, otherFronts } from './doors'
 import { furnish, lampMeshes, lampSpots, parkCars } from './props'
 import { Paths, type Path, type Target } from './route'
 import { gables } from './park'
@@ -247,6 +247,8 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
   await Promise.all([sheets.ready, pause()])
   let paths: Paths | null = null
   const target = (id: string | Spot): Target => { if (typeof id !== 'string') return id; if (!models.has(id) && VIEWS[id]) return { at: VIEWS[id].stand }; const entry = entryOf(id), rings = models.get(id)?.rings; return entry ? { at: entry.front, low: entry.low ?? undefined, rings } : { at: rings ? models.get(id)!.center : campuses[campus].gate.at, rings } }
+  /** 문이 여럿이면 문마다 */
+  const targets = (id: string | Spot): Target[] => [target(id), ...typeof id === 'string' ? otherFronts(id).map((at): Target => ({ at, rings: models.get(id)?.rings })) : []]
   /** 1m 칸마다 걷기 좋은 정도: 포장 1, 큰찻길과 풀밭은 더 크게 */
   const footing = () => {
     const [x0, z0, x1] = data.box, n = Math.ceil(x1 - x0), out = Float32Array.from(painter.lawn(n), v => v ? 4 : 1), bed = new Float32Array(n * n).fill(-1e9), sheet = document.createElement('canvas'); sheet.width = sheet.height = n; const c = sheet.getContext('2d', { willReadFrequently: true })!
@@ -268,7 +270,11 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
     busy: () => painter.busy, advance(renderer, count) { const done = painter.advance(renderer, count); if (done) regrow = true; return done },
     thin(eye, view, sun) { if (view && tufts) { tufts.move(eye.x, eye.z, eye.y, afoot && eye.y - floor(eye.x, eye.z) < 4, regrow); regrow = false } skim(view ? eye : null); trees.thin(eye); trees.cull(view ?? null, sun ?? null); cars?.cull(eye, close, view ?? null, sun ?? null) },
     focus(x, z, size, walking) { painter.focus(x, z, size); afoot = walking; close = walking || size < 400; trees.focus(x, z, close) },
-    route: (from, to) => (paths ??= new Paths({ box: data.box, floor, soil: (x, z) => ground.at(x, z), push, clear, cost: footing() })).find(target(from), target(to)),
+    route(from, to) {
+      paths ??= new Paths({ box: data.box, floor, soil: (x, z) => ground.at(x, z), push, clear, cost: footing() }); let best: Path | null = null
+      for (const a of targets(from)) for (const b of targets(to)) { const path = paths.find(a, b); if (path && (!best || path.meters / 75 + path.climb / 10 < best.meters / 75 + best.climb / 10)) best = path }
+      return best
+    },
     entry(id) { // 문에서 바깥으로, 막히지 않는 데까지 열 걸음쯤 물러선다
       const e = entryOf(id), view = VIEWS[id]; if (!e) return view ? { at: view.stand, level: floor(...view.stand), look: [view.face[0], view.face[1]] } : null
       const dx = e.front[0] - e.door[0], dz = e.front[1] - e.door[1], d = Math.hypot(dx, dz); let at = e.front, level = floor(...at, e.low === null ? undefined : ground.at(...at) + e.low)

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Point } from '../campus'
 import { slab } from '../works'
+import { hang, printed } from '../hang'
 import type { Kit } from '../yards'
 import type { Built, Tools } from './buildings'
 import { nearby } from './near'
@@ -86,7 +87,7 @@ export function hall({ b, group, solids, foot, wall, roof, plant, no }: Tools): 
   // 전광판과 내걸린 현수막
   const on = (m: number, w: number, y0: number, y1: number, deep: number, tone: string, out = 0) => put(s, m, w, F + y0, F + y1, deep, tone, out), word = (m: number, y: number, out: number, tone: string, size: number, text: string) => no(s.at(m, out), F + y, s.n[0], s.n[1], tone, size, text)
   on(3.65, 5.3, 3.75, 5.95, .4, '#17191b', .22); on(3.65, 4.9, 3.95, 5.75, .42, '#25292c', .24); word(3.65, 5.25, .48, '#e8ecee', .42, '명지대 학생회관'); for (const [i, w] of [1.2, 1.5, 1.4].entries()) { on(2.1 + i * 1.6, w, 4.35, 4.75, .02, '#cfd6d8', .46); on(2.1 + i * 1.6, w - .1, 4.4, 4.7, .02, '#25292c', .475) }
-  on(14.55, 4.9, 2.75, 7.35, .05, '#e9e7f3', .1); word(14.4, 6.6, .15, '#8f7fc0', .78, '재학생 맞춤형'); word(14.4, 5.75, .15, '#8f7fc0', .88, '고용서비스'); on(13.4, 1.3, 4.72, 4.98, .02, '#e58fc0', .14); for (let i = 0; i < 4; i++) on(13.6, 2.2 - i % 2 * .5, 4.4 - i * .22, 4.46 - i * .22, .02, '#b9b2d6', .14); for (const [m, y, h, tone] of [[15.4, 3.35, 1.1, '#8c7bc8'], [15.95, 3.5, 1.3, '#a997da'], [16.45, 3.3, 1, '#7f6fbd']] as [number, number, number, string][]) { on(m, .26, y, y + h, .02, tone, .14); on(m, .22, y + h + .04, y + h + .26, .02, '#e8c9bd', .14) } on(14.55, 4.9, 2.75, 2.95, .02, '#9d8fce', .14)
+  { const p = s.at(12.1, .12), q = s.at(17, .12), turned = s.n[0] * (p[1] - q[1]) + s.n[1] * (q[0] - p[0]) < 0, [a, c] = turned ? [q, p] : [p, q]; group.add(...printed([hang(b, 'jobs', [a[0], F + 7.35, a[1]], [c[0], F + 7.35, c[1]], 4.6, { bow: .03, to: false })])) }
   // 햄버거 가게: 세로 널판에 검은 간판, 붉은 글씨
   on(3.4, 6.4, -.9, 2.35, .5, '#6b4a33', -.2); for (let i = 0; i < 11; i++) on(.5 + i * .58, .5, 1.95, 2.55 + i % 3 * .1, .1, i % 2 ? '#8a623f' : '#75512f', .1); on(.85, .8, -.8, 2.2, .1, '#1d1b1a', .12); on(3.6, 4, 1.85, 2.45, .1, '#1e1d1b', .16); on(2.6, 2.2, .35, 1.6, .06, '#23211f', .09); on(2.6, 1.7, .5, 1.2, .04, '#d9a24a', .13); on(5.1, 2.6, .1, 1.7, .06, '#c9cdc9', .08); on(5.1, 2.4, .2, 1.6, .06, 'glass#6b7f7c', .1)
   for (const [i, c] of ['C', 'a', 'f', 'é'].entries()) word(.85, 1.8 - i * .68, .2, '#f2efe6', .6, c); word(3.6, 2.15, .24, '#e6d04a', .56, 'Burger 307'); word(4.6, 1.15, .18, '#d8232e', .8, 'Burger'); word(5.5, .55, .18, '#d8232e', .72, 'Burger'); word(2.6, 1.4, .16, '#e6d04a', .22, 'Burger 307')

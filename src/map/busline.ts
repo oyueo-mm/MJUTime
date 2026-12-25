@@ -16,7 +16,7 @@ export const LONG = 10.95, WIDE = 2.49, NOSE = 2.65, BASE = 5.3
 /** 학교 앞은 어린이 보호구역(30km/h) */
 const SLOW = 8, FAST = 10.5, PULL = .95, BRAKE = 1.15, HARD = 6, GRIP = 1.5
 /** 빨강을 만나는 차례: 초록, 노랑, 빨강(초) */
-const GREEN = 34, AMBER = 3, RED = 16
+const GREEN = 45, AMBER = 3, RED = 21
 export type Light = 'green' | 'amber' | 'red'
 const FORK: Point = [34.4, 132.6], CROSS: Point = [-460, 566.1], GATE = 26
 /** 한 대씩 지나는 갈림길과 종점 마당: 자리와 반지름 */
@@ -29,7 +29,7 @@ export interface Track {
   /** 앞 범퍼가 서는 자리 */
   stops: { s: number; name: string }[]
   /** 정지선 */
-  lights: number[]; crossings: number[]
+  lights: number[]; /** 신호 횡단보도마다 바로 앞. 건너는 불이 켜질 때 아직 못 지난 버스가 선다 */ guards: number[]; crossings: number[]
   /** 한 대씩 지나는 구간. id는 갈림길 번호 */
   zones: Zone[]
 }
@@ -88,10 +88,10 @@ export function flows(campus: CampusId, data: MapData, crossings: Crossing[]): F
     const stops = (halts ?? data.marks.bus).flatMap(([x, z, name]) => { const hit = side([x, z], 12); return hit && hit.right > .5 && hit.s > 25 && hit.s < at.length - 12 ? [{ s: hit.s + 4, name }] : [] }).sort((a, b) => a.s - b.s).filter((stop, i, all) => !i || stop.s - all[i - 1].s > 40)
     const zones = KNOTS[campus].flatMap(([x, z, r], id) => { const out: Zone[] = []; let a = -1; at.forEach((p, i) => { const on = gap(p, [x, z]) < r; if (on && a < 0) a = i; if (a >= 0 && (!on || i === at.length - 1)) { out.push({ id, a, b: i, line: at.slice(a, i + 1) }); a = -1 } }); return out }).sort((a, b) => a.a - b.a)
     const over = (list: Crossing[]) => list.flatMap(c => { const hit = side([c.x, c.z], c.w / 2 + 1); return hit ? [{ s: hit.s, c }] : [] }).sort((a, b) => a.s - b.s), fork = campus === 'human' ? zones.find(z => z.id === 0) : undefined
-    const lights = over(crossings.filter(c => c.signal)).map(({ s, c }) => s - c.depth / 2 - (c.drawn ? 3.9 : 2.4)).filter((s, i, all) => (!i || s - all[i - 1] > 45) && (!fork || s < fork.a + 12 || s > fork.b)) /* 정문 앞 두 신호는 하나로 바뀐다 */
+    const guards = over(crossings.filter(c => c.signal)).map(({ s, c }) => s - c.depth / 2 - (c.drawn ? 3.9 : 2.4)), lights = guards.map(s => fork && s >= fork.a + 12 && s <= fork.b ? fork.a - .6 : s).filter((s, i, all) => !i || s - all[i - 1] > 45) /* 정문 앞 두 신호는 하나로 바뀐다. 삼거리를 지나서 만나는 횡단보도는 삼거리에 들기 전에 선다 */
     const cap = new Float32Array(at.length); at.forEach((p, i) => { const a = at[Math.max(0, i - 5)], b = at[Math.min(at.length - 1, i + 5)], t1 = Math.atan2(p[1] - a[1], p[0] - a[0]), t2 = Math.atan2(b[1] - p[1], b[0] - p[0]), bend = Math.abs(Math.atan2(Math.sin(t2 - t1), Math.cos(t2 - t1))) / 5, [s, o] = local(p); cap[i] = Math.min(campus === 'human' && s > -40 && s < 420 && Math.abs(o) < 9 || look === 'shuttle' ? SLOW : FAST, Math.sqrt(GRIP / Math.max(1e-4, bend))) })
     for (let i = at.length - 2; i >= 0; i--) cap[i] = Math.min(cap[i], Math.sqrt(cap[i + 1] ** 2 + 2 * .8)) // 굽이에 닿기 전에 미리 늦춘다
-    return { at, cap, stops, lights, crossings: over(crossings).map(c => c.s), zones }
+    return { at, cap, stops, lights, guards, crossings: over(crossings).map(c => c.s), zones }
   }
   return paths.map(({ every, list }) => { const made = new Map<Point[], ReturnType<typeof finish>>(); return { every, list: list.map(([route, out, line]) => { if (!made.has(line)) made.set(line, finish(line, route)); return { route, out, ...made.get(line)! } }) } })
 }
@@ -190,6 +190,14 @@ function curve(p: Point[]): Point[] {
 
 /** 신호등 색. t는 초 */
 export const lightAt = (t: number): Light => { const k = t % (GREEN + AMBER + RED); return k < GREEN ? 'green' : k < GREEN + AMBER ? 'amber' : 'red' }
+/** 한 차례 안의 모든 불. 큰길이 빨강인 동안 횡단보도가 한꺼번에 열리고(정문 앞 셋), 그다음 정문에서 나오는 차가 간다.
+ *  CLEAR는 정지선을 막 지난 버스가 두 번째 횡단보도까지 빠져나갈 시간 */
+export interface Phase { road: Light; gate: Light; walk: boolean; /** 깜빡이느라 꺼진 때 */ dark: boolean; /** 건널 수 있는 남은 초. 0이면 안 보임 */ left: number; /** 곧 켜지거나 켜져 있어 차가 횡단보도에 들면 안 되는 때 */ shut: boolean }
+const CLEAR = 5, WALK = 10, STEADY = 3, EXIT = 3
+export function phaseAt(t: number): Phase {
+  const road = lightAt(t), k = t % (GREEN + AMBER + RED) - GREEN - AMBER - CLEAR, walk = k >= 0 && k < WALK, out = k - WALK - 1
+  return { road, gate: out >= 0 && out < EXIT ? 'green' : out >= EXIT && out < EXIT + 1.5 ? 'amber' : 'red', walk, dark: walk && k >= STEADY && k % 1 >= .5, left: walk && k >= STEADY ? Math.ceil(WALK - k) : 0, shut: k >= -3 && k < WALK }
+}
 /** 버스 한 대. s는 앞 범퍼가 있는 자리 */
 export interface Bus { track: Track; s: number; v: number; /** 정류장에 선 남은 시간 */ rest: number; /** 다음에 설 정류장 */ next: number; /** 문이 열린 만큼 0~1 */ door: number; braking: boolean; /** 깜빡이: 1 오른쪽, -1 왼쪽 */ turn: number; /** 0이면 길에 있음, 1이면 쉬는 차 */ away: number; /** 갈림길 앞에서 기다린 시간과 그 갈림길 */ wait: number; zone: Zone | null }
 interface Hold { bus: Bus; zone: Zone }
@@ -216,6 +224,7 @@ export class Traffic {
     bus.track = track; bus.s = s; bus.v = track.cap[Math.floor(s)] * .8; bus.next = track.stops.findIndex(stop => stop.s > s + 30); if (bus.next < 0) bus.next = track.stops.length; bus.rest = bus.door = bus.away = bus.turn = bus.wait = 0; bus.zone = null; bus.braking = false; return true
   }
   get light(): Light { return lightAt(this.time) }
+  get phase(): Phase { return phaseAt(this.time) }
   /** person은 땅에 선 사람. 길에 있으면 그 앞에서 선다 */
   step(dt: number, person: Person | null = null) {
     this.time += dt; const { light } = this
@@ -244,6 +253,7 @@ export class Traffic {
     const { track, s, v } = bus, to = (d: number, brake = BRAKE) => d <= .02 ? 0 : Math.sqrt(2 * brake * d); let want = track.cap[Math.min(track.cap.length - 1, Math.floor(s) + 1)]
     const stop = track.stops[bus.next]; if (stop) want = Math.min(want, Math.max(stop.s - s > .1 ? .3 : 0, to(stop.s - s)))
     if (light !== 'green') for (const line of track.lights) { const d = line - s; if (d > -.3 && (light === 'red' || v * v < 2 * 2 * d)) want = Math.min(want, to(d - .1)) }
+    if (light === 'red' && this.phase.shut) for (const line of track.guards) { const d = line - s; if (d > -.3 && v * v < 2 * 3 * Math.max(.1, d)) want = Math.min(want, to(d - .1)) }
     let blocked: Zone | null = null
     for (const z of track.zones) { // 갈림길은 길이 겹치는 버스끼리 차례로 지난다. 먼저 온 차가 맡아 둔다
       const d = z.a - s; if (d > 40 || s - LONG > z.b) continue; const held = this.held.get(z.id) ?? []; if (held.some(h => h.bus === bus && h.zone === z)) continue

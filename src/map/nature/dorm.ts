@@ -7,6 +7,7 @@ import { inRing } from '../geo'
 import { bars, grove, hump, kerb, line, row, WHITE } from './draw'
 import { gable } from './labs'
 import { side, type Side } from './side'
+import { hall35, lobby } from './portico'
 
 const DARK = '#2f3638', GREEN = '#4f8079', CREAM = '#ddd0b0', PEACH = '#c7a18a', PALE = '#efe8d2', NAVY = '#2c3f8f'
 const mix = (p: Point, q: Point, f: number): Point => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]
@@ -81,7 +82,7 @@ function tower(t: Tools, G: number, r: Point[], core: Point[], low: Point[], low
   const win = (q: Side, m: number, h: number, wide: number) => { q.box(b, m - wide / 2 - .4, m + wide / 2 + .4, h - .4, h + 1.8, -.07, .05, PALE); q.window(b, m, h, wide, 1.4, { ...pane, k: -.05 }) }
   wall([r], G + 3.9, G + 10.5, 'dormpeach'); wall([r], G + 10.5, G + TOP, 'dormcream'); roof([r], G + TOP, top, CREAM, .5); solids.push({ ring: r, top: G + TOP }); { const c: Point = [(SW[0] + NE[0]) / 2, (SW[1] + NE[1]) / 2], hip = r.map((p): Point => [c[0] + (p[0] - c[0]) * .62, c[1] + (p[1] - c[1]) * .62]); b.loft(hip, hip.map((p): Point => [c[0] + (p[0] - c[0]) * .1, c[1] + (p[1] - c[1]) * .1]), G + TOP, G + TOP + 3.4, '#7c8a8a') }
   // 아래층은 물러나고 흰 기둥
-  { const q = s.quad(1.2, s.long - 1.2, 2.4, w.long - .2); wall([q], G - 3, G + 3.9, 'dormpeach', { down: true }); b.volume(r, G + 3.7, G + 3.9, '#cbb9a4'); for (const f of [.02, .2, .8, .98]) b.volume(Array.from({ length: 10 }, (_, i): Point => { const [x, z] = s.at(s.long * f, .5), a = i * Math.PI / 5; return [x + Math.cos(a) * .46, z + Math.sin(a) * .46] }), G - .6, G + 3.8, '#dcd9d0'); s.box(b, 4.6, s.long - 4.6, .1, 3.3, 2.3, 2.5, '#30393c'); for (let m = 5; m < s.long - 4.6; m += 1.4) s.box(b, m, m + .08, .1, 3.3, 2.24, 2.4, '#8d9698'); s.box(b, 0, s.long, -.6, .1, -.6, 2.4, '#b59a88') }
+  { const q = s.quad(1.2, s.long - 1.2, 2.4, w.long - .2); wall([q], G - 3, G + 3.9, 'dormpeach', { down: true }); b.volume(r, G + 3.7, G + 3.9, '#cbb9a4'); for (const f of [.02, .2, .8, .98]) b.volume(Array.from({ length: 10 }, (_, i): Point => { const [x, z] = s.at(s.long * f, .5), a = i * Math.PI / 5; return [x + Math.cos(a) * .46, z + Math.sin(a) * .46] }), G - .6, G + 3.8, '#dcd9d0'); lobby(t, s); s.box(b, 0, s.long, -.6, .1, -.6, 2.4, '#b59a88') }
   for (const h of floors) { for (const f of [.12, .27, .7, .87]) win(s, s.long * f, h, 1.5); for (const f of west) win(w, w.long * f, h, 1.6); for (const f of [.15, .38, .62, .85]) win(e, e.long * f, h, 1.6)
     // 서쪽 발코니 줄
     w.box(b, 4.2, 7.2, h - 1, h - .85, -1.3, 0, '#cbbf9f'); w.box(b, 4.2, 7.2, h - .85, h + .2, -1.4, -1.22, CREAM); w.box(b, 4.5, 7, h - .7, h + 1.5, -.06, .1, '#43423d'); w.box(b, 7.1, 7.25, h - 1, h + 1.9, -1.3, 0, CREAM) }
@@ -107,6 +108,8 @@ export function dorm4(t: Tools): Built {
     t.wall([r], G - 1, G + 5.5, 'dormpeach', { down: true }); t.roof([r], G + 5.5, '#eceeea', PEACH, .4); t.solids.push({ ring: r, top: G + 5.9 }); b.box(3.6, .5, 14, -288, G + 5.8, -252.8, '#9fb0b0'); s.window(b, 3.4, .3, 1.7, 2.6, dark); w.window(b, 2, .1, 1.5, 2.8, dark)
     w.box(b, 5.2, 6.6, 0, 3.1, -.04, .1, '#3b2f2b'); for (const m of [8.6, 11, 13.6]) w.window(b, m, 1.1, 1.5, 1.4, dark); w.box(b, .5, .65, 0, 5, -.2, -.05, '#3a4043'); q.box(b, 7.3, q.long, 5.5, 10.5, -.03, .02, '#ddd0b0'); q.box(b, 7.6, 7.75, 5.5, 35.6, -.2, -.05, '#4a3f3a')
     b.volume([[-299.7, -246], [-294.6, -246], [-294.6, -260.5], [-299.7, -260.5]], G + .03, G + .07, '#74767a'); for (let i = 0; i < 5; i++) b.box(4.6, .02, .12, -297.2, G + .08, -247.4 - i * 2.6, WHITE) }
+  // 비상계단 아래 회색 철문. 거리뷰
+  { const y = t.foot(n.at(32.1, -1)) - G; n.box(b, 31, 33.2, y - .3, y + 2.25, -.06, .1, '#8f9ea5'); for (const m of [31.57, 32.63]) n.box(b, m - .5, m + .5, y + .04, y + 2.15, -.1, 0, '#a7b6bd'); for (const m of [31.98, 32.22]) n.box(b, m - .02, m + .02, y + .95, y + 1.2, -.15, -.1, '#4a5357'); n.box(b, 30.8, 33.4, y + 2.3, y + 2.5, -.7, 0, '#cfcabb'); n.window(b, 32.1, y + 2.75, 2, .75, { split: [.33, .66], frame: '#4a5b58', glass: '#5f8a88' }) }
   // 노란 쇠 비상계단
   for (const [m, k] of [[30.6, -.4], [33.6, -.4], [30.6, -3], [33.6, -3]] as const) n.box(b, m - .1, m + .1, -5, 33, k - .1, k + .1, '#c9a35e'); for (let i = 0; i < 11; i++) { const h = -.9 + i * 3.14; n.box(b, 30.6, 33.6, h, h + .12, -3, -.4, '#8d7a52'); for (const u of [.5, 1]) n.box(b, 30.6, 33.6, h + u, h + u + .05, -3.04, -2.96, '#c9a35e') }
   return built
@@ -120,7 +123,7 @@ export function dormb(t: Tools): Built {
     const w = side([-354.6, -236.8], [-354.6, -249], [-340, -245], G); w.window(b, 2.2, .05, 1.9, 2.4, { split: [.5], rows: [.72], frame: '#3f4a4c', glass: '#5f8f8c' }) }
   { const n = side(east[0], east[1], east[2], G); n.box(b, .5, 6.4, 3.2, 5.4, -.08, .1, '#3f4a4c'); const c = ['#d98b3a', '#7f9f4a', '#c95a3c', '#5f8f55', '#d9b04a', '#b9503c', '#8fa95a', '#d9793a']; for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) n.box(b, .6 + i * 1.44, 1.95 + i * 1.44, 3.3 + j * 1.04, 4.3 + j * 1.04, -.12, 0, c[(i + j * 3) % 8]); n.window(b, 3.4, .6, 5.6, 1.3, { split: [.25, .5, .75], rows: [.5], frame: '#3f4a4c', glass: '#4f7a72' }); n.window(b, 3.4, 7.6, 5, 1.3, pane); const u = side(up[0], up[1], up[2], G); for (let m = 2; m < u.long; m += 3.6) u.window(b, m, 7.6, 2.6, 1.3, pane) }
   { const s = side(up[3], up[2], up[0], G); curtain(t, s, 2, s.long - 2, 4.3, 9.6, 2, 1.8, -.02, '#64878c'); { const Y = G + 7.6, tone = '#b98a72', posts = [-342, -334.2, -326.4, -319, -312.9]; for (const x of posts) { const z0 = x > -319.5 ? -251.6 : -246.6; b.box(.4, .45, -240.6 - z0, x, Y, (z0 - 240.6) / 2, tone); b.box(.36, 3.7, .36, x, G + 5.8, -240.8, tone) } b.box(29.5, .45, .4, -327.4, Y, -240.8, tone); b.box(2.4, .14, 11, -314.4, Y + .3, -246.2, '#8f9ca4') } // 옥상마당의 쇠틀. 높이는 어림
-    for (const q of [4, 5, 6, 7].map(i => side(deck[i], deck[i + 1], [-335, -248], G))) { for (let m = 1.6; m < q.long - 1; m += 3.4) q.window(b, m, .5, 2.6, 2.3, { split: [.33, .66], rows: [.75], frame: '#3f4a4c', glass: '#5b7a80' }); q.box(b, 0, q.long, 4, 4.95, 0, .22, '#bd9a84'); q.box(b, 0, q.long, 4.95, 5.05, -.05, .27, PEACH) } }
+    for (const q of [4, 5, 6, 7].map(i => side(deck[i], deck[i + 1], [-335, -248], G))) { const door = q.at(0)[0] === -326; if (door) hall35(t, q, 8.4); for (let m = 1.6; m < q.long - 1; m += 3.4) if (!door || Math.abs(m - 8.4) > 1) q.window(b, m, .5, 2.6, 2.3, { split: [.33, .66], rows: [.75], frame: '#3f4a4c', glass: '#5b7a80' }); q.box(b, 0, q.long, 4, 4.95, 0, .22, '#bd9a84'); q.box(b, 0, q.long, 4.95, 5.05, -.05, .27, PEACH) } }
   return { base: G - 6, top: G + 11.3, roof: G + 10.8 }
 }
 
@@ -143,6 +146,7 @@ export const dormYard: Partial<Yard> = {
     { ring: [[-393, -238], [-385, -233.6], [-362, -228.6], [-340, -231], [-318, -229], [-300, -234], [-258, -232], [-256, -240], [-262, -243], [-300, -242.6], [-312, -240], [-344, -238.6], [-360, -238], [-366, -235], [-387, -239.6]], look: 'tan' }, { ring: [[-409, -240], [-404, -255], [-394, -268], [-378, -276], ...strip(6.5, 2), [-382, -280.6], [-400, -271], [-411, -256], [-416, -240]], look: 'asphalt' }, { ring: [[-407.6, -238], [-402.4, -254], [-393, -266.4], [-377.6, -274], ...strip(9, 6.5), [-378, -276], [-394, -268], [-404, -255], [-409, -240]], look: 'brick' },
     // 뒷길 안쪽: 벽돌 보도와 나무 심은 풀밭
     { ring: [[-268, -266.2], [-250, -266], [-250, -263.4], [-268, -263.7]], look: 'brick' }, { ring: [[-377, -273.4], ...off(9), [-250, -263.4], [-250, -248], [-259, -248], [-259, -260], [-299, -260], [-311, -263], [-326, -267], [-344, -269], [-360, -265]], look: 'grass' },
+    { ring: [[-304.8, -269.2], [-300.4, -268.4], [-300.4, -262.3], [-303.1, -262.3]], look: 'brick' },
     { ring: [[-358, -180.6], [-330, -174], [-300, -171.6], [-281, -166.8], [-268.7, -166.6], [-269.4, -169.6], [-281, -169.6], [-300, -174], [-330, -176.4], [-358, -183]], look: 'brick' },
     // 3동 뒤 솔숲, 앞마당과 길 사이 풀 비탈
     { ring: strip(.2, 2), look: 'grass' }, { ring: strip(-3.4, .2), look: 'asphalt' }, { ring: [[-383, -207], [-355, -215], [-347, -217], [-313, -205], [-288, -205], [-288, -214], [-316, -221], [-348, -225], [-380, -217]], look: 'shade' }, { ring: PATH3, look: 'asphalt' }, { ring: [[-269.4, -169.8], [-269, -166.5], [-260.2, -166.7], [-254.6, -169.9]], look: 'brick' }, { ring: [[-347.2, -183.8], [-344, -183], [-342.8, -181.2], [-340.6, -177.4], [-351.6, -179.6], [-349.4, -182.4]], look: 'asphalt' }, { ring: [[-424, -268], [-415, -264], [-412.4, -252], [-416, -240], [-417.4, -200], [-419, -176], [-421.4, -178], [-421.6, -238], [-424, -254]], look: 'grass' },

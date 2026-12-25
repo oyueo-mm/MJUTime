@@ -43,6 +43,4 @@ export function humanBetween(k: Kit) {
   booth(k); globes(k, -242.1, 285); globes(k, -242.2, 271)
   k.wall(KERB, .15, '#b7b4ab', { thick: .2 }); for (const ring of ISLES) k.wall([...ring, ring[0]], .14, '#b9b6ad', { thick: .18 })
   { const x = -423.1, z = 313.3, y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.045, .06, 4.4, 8).translate(x, y + 2.2, z), '#2b2e31'); k.b.box(.5, .12, .22, x, y + 4.4, z, '#2b2e31') }
-  // 학생회관 북쪽 난간의 현수막. 글은 거리뷰에서 읽은 것
-  { const x = -268, z = 250.36, y = k.y(x, 249.2); k.sign('강풍에 날린 불씨, 되돌릴 수 없는 재난을 부릅니다', x, z, .7, .2, Math.PI, '#2d4f8f', undefined, y) }
 }

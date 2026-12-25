@@ -1,3 +1,4 @@
+import { SOFT } from './ink'
 import * as THREE from 'three'
 import type { Point } from './campus'
 
@@ -17,7 +18,7 @@ export class Fronts {
     if (!this.jobs.length) return []
     const px = (j: Job): [number, number] => [Math.ceil(j.w * j.k), Math.ceil(j.h * j.k)], order = [...this.jobs].sort((a, b) => px(b)[1] - px(a)[1]); let x = 0, y = 0, row = 0
     for (const j of order) { const [w, h] = px(j); if (x + w + PAD * 2 > WIDE) { x = 0; y += row; row = 0 } j.at = [x + PAD, y + PAD]; x += w + PAD * 2; row = Math.max(row, h + PAD * 2) }
-    const tall = Math.ceil((y + row) / 256) * 256, canvas = document.createElement('canvas'), c = canvas.getContext('2d')!; canvas.width = WIDE; canvas.height = tall
+    const tall = Math.ceil((y + row) / 256) * 256, canvas = document.createElement('canvas'), c = canvas.getContext('2d', SOFT)!; canvas.width = WIDE; canvas.height = tall
     const pos: number[] = [], uv: number[] = []
     for (const j of this.jobs) {
       const [u, v] = j.at!, [w, h] = px(j); c.save(); c.beginPath(); c.rect(u - PAD, v - PAD, w + PAD * 2, h + PAD * 2); c.clip(); c.translate(u, v); c.scale(w / j.w, h / j.h); j.paint(c, j.w, j.h); c.restore()

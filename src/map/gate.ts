@@ -1,4 +1,4 @@
-import { AVENUE_RAIL, avenue } from './avenue'
+import { AVENUE_RAIL } from './avenue'
 import * as THREE from 'three'
 import { walls } from './buildings'
 import type { Point } from './campus'
@@ -46,8 +46,7 @@ export function humanFront(k: Kit) {
     on(.5, d, 3.5, 5.18, .34, '#55575f'); on(.5, d + .1, 5.18, 5.26, .4, '#c9cdce'); on(.5, d + .1, 3.42, 3.5, .4, '#c9cdce'); on(.5, d, 2.82, 3.36, .24, '#5c6a72')
     for (const [f, foot] of [[-.03, a[2]], [1.03, c[2]]]) { for (const s of [-.24, .24]) on(f + s / d, .13, foot - .4, 5.5, .13, STEEL); for (let y = foot + .4; y < 5.4; y += .52) on(f, .48, y, y + .06, .07, STEEL); const [x, z] = at(a, c, f); k.blocks.push({ ring: [[x - .35, z - .35], [x + .35, z - .35], [x + .35, z + .35], [x - .35, z + .35]], top: h(5.5), bottom: h(foot - 1) }) }
     k.sign('Your Future Begins Here!', mid[0] + n[0] * .2, mid[1] + n[1] * .2, 4.32, .76, yaw, '#f6f6f4', undefined, zero); for (let i = 0; i < 3; i++) on(.07 + i * .035, .1, 4.86, 4.96, .03, '#d8dadb', .19)
-    on(.5, d - .6, 1.76, 2.66, .03, '#3d6fb4', .05); k.sign('명지대학교 인문캠퍼스', mid[0] + n[0] * .08, mid[1] + n[1] * .08, 2.2, .5, yaw, '#ffffff', undefined, zero); on(.5, d - .6, .68, 1.6, .03, '#e9f1f2', .05); on(.93, .7, .68, 1.6, .035, '#8fd0d6', .05); on(.06, .5, .68, 1.6, .035, '#8fd0d6', .05)
-    for (const f of [0, 1]) for (const y of [2.66, 1.7, .74]) on(f ? .985 : .015, .5, y, y + .02, .02, '#dfe3e4', .05)
+    for (const [art, top] of [['gateTop', 2.7], ['gateLow', 1.66]] as const) { const post = (f: number): Point => { const [x, z] = at(a, c, f); return [x, z] }, e = (d - 7.3) / 2 / d, [p, q] = [at(a, c, e), at(a, c, 1 - e)], o = .16; k.hang(art, [p[0] + n[0] * o, h(top), p[1] + n[1] * o], [q[0] + n[0] * o, h(top), q[1] + n[1] * o], .92, { sag: .05, to: [post(-.03 + .24 / d), post(1.03 - .24 / d)], wrap: .095 }) }
     on(.93, .75, -4.5, -2.5, .7, '#3d4146', .1); on(.93, .5, -3, -2.8, .02, '#d6d9db', .47) }
 
   // MCC관 지하주차장 입구: 콘크리트 띠, 어두운 안쪽, 북쪽은 회색 벽돌
@@ -115,8 +114,6 @@ export function humanFront(k: Kit) {
   // 주차 차단기. 정산소는 between.ts
   { for (const [gx, gz, len, turn, tone] of [[-240.1, 321.2, 4.2, .6, '#e3c23a'], [-242, 320.9, 3.6, .6 + Math.PI, '#2f8fd0']] as const) { const gy = k.y(gx, gz); k.box(gx, gz, .35, 1, .35, '#2b3036', 0, 0, true); k.b.box(len, .1, .06, gx + Math.cos(turn) * len / 2, gy + .95, gz - Math.sin(turn) * len / 2, '#eef0f0', turn); k.b.box(1.5, .3, .04, gx + Math.cos(turn) * len * .5, gy + .85, gz - Math.sin(turn) * len * .5, tone, turn) } }
 
-  // 큰길 신호등 팔에 달린 비보호 좌회전 표지
-  { const [x, z] = avenue(158.2, 2), [px, pz] = avenue(158.4, 4.1), y = k.y(px, pz) + 6.35, yaw = Math.atan2(-.76, .65), on = (a: number, up: number, w: number, t: number) => k.b.box(w, t, .03, x + a * Math.cos(yaw) - .76 * .05, y + up, z - a * Math.sin(yaw) + .65 * .05, '#ffffff', yaw); k.b.box(1, 1.15, .05, x, y, z, '#1f57b8', yaw); on(.12, .1, .1, .5); on(-.08, .32, .45, .1); on(-.3, .32, .06, .32); on(-.36, .32, .06, .16); k.sign('비보호', x - .76 * .06, z + .65 * .06, 0, .26, yaw, '#ffffff', undefined, y - .4) }
   // 행정동 앞 보도 턱의 검은 난간
   for (const [a, c] of AVENUE_RAIL) { const d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.round(d / 2), yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]), at = (i: number): Point => [mix(a[0], c[0], i / n), mix(a[1], c[1], i / n)]; for (let i = 0; i <= n; i++) { const p = at(i), y = k.y(...p); k.b.box(.07, .95, .07, p[0], y + .47, p[1], '#2c3032'); if (i < n) { const q = at(i + 1), z = k.y(...q); for (const u of [.35, .62, .9]) k.b.add(slab(p, q, .045, [y + u, z + u], [y + u + .05, z + u + .05]), '#2c3032') } } k.solid((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, d, .12, yaw, k.y(...c) + 1.2, k.y(...a) - 1) }
 }

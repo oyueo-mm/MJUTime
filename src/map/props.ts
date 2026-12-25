@@ -5,7 +5,8 @@ import { Builder } from './builder'
 import { CARS } from './nature/cars'
 import type { CampusId, Point } from './campus'
 import { edgeDistance, inRing, middle, type Ground, type MapData } from './geo'
-import { type Crossing, shift, type Street } from './street'
+import { buildSignals } from './signals'
+import { shift, type Street } from './street'
 
 type Hit = (x: number, z: number) => boolean
 /** 같은 모양을 여러 곳에 놓는다 */
@@ -16,28 +17,10 @@ function scatter(parts: [THREE.BufferGeometry, string][], spots: { x: number; y:
 }
 const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), rod = (r: number, h: number, x = 0, y = 0, z = 0, r2 = r, n = 8) => new THREE.CylinderGeometry(r, r2, h, n).translate(x, y + h / 2, z)
 
-/** 횡단보도 하나에 딸린 신호등 머리 넷: 보행 신호 둘, 찻길 위 신호 둘. 불은 bus.ts가 켠다 */
-export function signalHeads(c: Crossing, at: (x: number, z: number) => number) {
-  const v: Point = [-c.u[1], c.u[0]]
-  return [-1, 1].flatMap(s => {
-    const x = c.x + v[0] * s * (c.w / 2 + 1.3) + c.u[0] * 2.6, z = c.z + v[1] * s * (c.w / 2 + 1.3) + c.u[1] * 2.6, yaw = Math.atan2(-v[0] * s, -v[1] * s)
-    const px = c.x + v[0] * s * (c.w / 2 + 1.1) + c.u[0] * s * 5.4, pz = c.z + v[1] * s * (c.w / 2 + 1.1) + c.u[1] * s * 5.4, way = c.drawn ? -s : s, arm = c.w * .42
-    return [{ walk: true, x: x + Math.sin(yaw) * .2, y: at(x, z) + 2.65, z: z + Math.cos(yaw) * .2, yaw, foot: [x, z] as Point, s, arm }, { walk: false, x: px - v[0] * s * arm, y: at(px, pz) + 5.85, z: pz - v[1] * s * arm, yaw: Math.atan2(c.u[0] * way, c.u[1] * way), foot: [px, pz] as Point, s, arm }]
-  })
-}
-/** 신호등, 정류장, 울타리, 의자, 정문처럼 길가에 서 있는 것. 신호등·정류장 자리는 OpenStreetMap, 나머지는 거리뷰를 보고 어림. */
+/** 신호등, 정류장, 울타리, 의자, 정문처럼 길가에 서 있는 것. 신호등은 signals.ts. 정류장 자리는 OpenStreetMap, 나머지는 거리뷰를 보고 어림. */
 export function furnish(campus: CampusId, data: MapData, street: Street, ground: Ground, busy: Hit) {
   const out: THREE.Object3D[] = [], b = new Builder(), at = (x: number, z: number) => ground.at(x, z), free = (x: number, z: number) => !busy(x, z)
-  // 차 신호등: 길 오른쪽 기둥에서 팔이 뻗는다. 보행 신호등은 횡단보도 양끝.
-  const bulb = (x: number, y: number, z: number, yaw: number, colors: string[], on: number, tall: boolean) => { const c = Math.cos(yaw), s = Math.sin(yaw); b.box(tall ? .36 : 1.25, tall ? .8 : .42, .3, x, y, z, '#1f2326', yaw); colors.forEach((color, i) => { const o = (i - (colors.length - 1) / 2) * .38; const g = new THREE.CylinderGeometry(.14, .14, .06, 14).rotateX(Math.PI / 2).rotateY(yaw).translate(x + (tall ? 0 : o * c) + s * .17, y + (tall ? -o : 0), z - (tall ? 0 : o * s) + c * .17); b.add(g, i === on ? color : '#3a3532') }) }
-  const lit = (color: string, x: number, y: number, z: number) => { const mesh = new THREE.Mesh(new THREE.SphereGeometry(.1, 8, 6), new THREE.MeshBasicMaterial({ color, toneMapped: false })); mesh.position.set(x, y, z); return mesh }; void lit
-  for (const c of street.crossings) if (c.signal) {
-    const v: Point = [-c.u[1], c.u[0]]
-    for (const { walk, x, y, z, yaw, foot: [fx, fz], s, arm } of signalHeads(c, at)) {
-      const base = at(fx, fz); if (walk) { b.add(rod(.07, 3.1, fx, base, fz), '#b9bec0'); bulb(x, y, z, yaw, ['#e0402f', '#2fc46b'], 1, true); continue }
-      b.add(rod(.12, 6.4, fx, base, fz, .16), '#b9bec0'); b.box(.12, .12, arm, fx - v[0] * s * arm / 2, base + 6.1, fz - v[1] * s * arm / 2, '#b9bec0', Math.atan2(v[0], v[1])); bulb(x, y, z, yaw, ['#e0402f', '#e8b53a', '#2fc46b'], 0, false)
-    }
-  }
+  const signs = buildSignals(b, street, at); if (signs) out.push(signs)
   // 정류장: 벽은 비치는 유리
   const panes: THREE.BufferGeometry[] = []
   for (const s of street.stops) {

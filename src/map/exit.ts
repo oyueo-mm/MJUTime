@@ -1,3 +1,4 @@
+import { SOFT } from './ink'
 import * as THREE from 'three'
 import { fresh } from './pictures'
 import type { Builder } from './builder'
@@ -22,7 +23,7 @@ const cloth = (canvas: HTMLCanvasElement) => { const map = new THREE.CanvasTextu
 
 /** 크림색 쪼갠 블록 벽: 가로 40cm, 세로 19cm. 2025년 거리뷰 */
 function blocks() {
-  const c = document.createElement('canvas'), p = c.getContext('2d')!, tones = ['#d8c6a2', '#d2be98', '#dccbaa', '#cdb890']; c.width = c.height = 512; p.fillStyle = '#ab9973'; p.fillRect(0, 0, 512, 512)
+  const c = document.createElement('canvas'), p = c.getContext('2d', SOFT)!, tones = ['#d8c6a2', '#d2be98', '#dccbaa', '#cdb890']; c.width = c.height = 512; p.fillStyle = '#ab9973'; p.fillRect(0, 0, 512, 512)
   for (let j = 0; j < 10; j++) for (let i = -1; i < 5; i++) { p.fillStyle = tones[(i * 7 + j * 5 + 14) % 4]; p.fillRect(i * 102.4 + j % 2 * 51.2 + 1.5, j * 51.2 + 1.5, 99.4, 48.2); for (let n = 0; n < 9; n++) { p.fillStyle = n % 2 ? 'rgba(255,248,226,.16)' : 'rgba(90,70,40,.12)'; p.fillRect(i * 102.4 + j % 2 * 51.2 + 4 + n * 37 % 88, j * 51.2 + 4 + n * 23 % 40, 8 + n % 3 * 5, 3) } }
   return c
 }

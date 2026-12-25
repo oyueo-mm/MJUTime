@@ -2,7 +2,6 @@ import * as THREE from 'three'
 import type { Builder } from '../builder'
 import type { Point } from '../campus'
 import { crackle, laid } from '../paint'
-import { plate } from '../plate'
 import { slab } from '../works'
 import type { Kit } from '../yards'
 import { nearby } from './near'
@@ -52,7 +51,6 @@ export function myeongjinFront(o: { b: Builder; fine: Builder; group: THREE.Grou
   for (const [a, c] of [[OPEN, P0], [P1, n.long - BACK]] as const) { const t = Math.max(1, Math.round((c - a) / (N * 2))); for (let i = 0; i < t; i++) glazing(n, a + (c - a) * i / t, a + (c - a) * (i + 1) / t, BACK - .06) } glazing(w, BACK, W * 2, BACK - .06)
   // 둘째 칸은 박물관 현수막, 셋째 칸은 한 짝이 열린 유리문
   for (const i of [1, 3]) glazing(w, i * W * 2 + .45, (i + 1) * W * 2 - .45, .24)
-  { const m = W * 3, wide = W * 2 - 1.3; w.box(b, m - wide / 2, m + wide / 2, .42, 2.12, .12, .15, '#2f4688'); w.box(b, m - wide / 2, m + wide / 2, .42, .7, .11, .15, '#eceef0'); for (const [h, size, text] of [[1.55, .38, '명지대학교 박물관'], [1.12, .2, '자연캠퍼스 명진당']] as const) { const p = plate(text, size, '#f2f3f0'), [x, z] = w.at(m, .1); p.position.set(x, low + h, z); p.rotation.y = Math.atan2(-w.n[0], -w.n[1]); group.add(p) } }
   { const a = W * 4 + .45, c = W * 6 - .45, d = a + 1.15, e = d + 1.1, sash = '#b9bfc0', k = .24; w.box(b, a, c, .05, LOW - .02, k, k + .06, '#1d2326'); const pane = (m0: number, m1: number, h0: number, h1: number, tone = '#5d7278') => w.window(b, (m0 + m1) / 2, h0, m1 - m0 - .1, h1 - h0, { k, frame: sash, glass: tone, edge: .05 })
     pane(a, d, .12, 2.12); pane(e, c, .12, 2.12); pane(a, d, 2.22, LOW - .08); pane(d, e, 2.22, LOW - .08); pane(e, c, 2.22, LOW - .08); w.box(b, d, e, .02, .07, k - .1, k + .1, '#9fa3a2')
     // 밖으로 연 문짝, 손잡이, 붙임종이
@@ -113,6 +111,8 @@ export function myeongjinYard(k: Kit, low: number) {
   const group = new THREE.Group(), { fine, close } = nearby(group, [110, -62], low + 2, 150)
   for (const [x, z, t] of TABLES) { cafe(fine, k.y, x, z, t); k.solid(x, z, 1, 1, 0, k.y(x, z) + .75, k.y(x, z) - .5) }
   pebbles(k, fine, [98.3, -62], [106.9, -48.2], 1.25); pebbles(k, fine, [116.9, -32], [121.3, -25.8], 1.25)
+  // 처마 밑 둘째 칸 벽에 건 박물관 현수막
+  { const [x, z] = west.at(W * 3, .06); k.banner('museum', x, z, W * 2 - 1.3, 1.7, 2.12, Math.atan2(-west.n[0], -west.n[1]), { base: low, back: 0, sag: .03 }) }
   // 맷돌 같은 큰 돌 화분, 5공학관 쪽 다리 달린 돌 그릇
   k.box(109.4, -31.6, 1.9, .18, 1.6, '#9b978c', .5, 0, true); { const y = k.y(109.4, -31.6); k.b.add(new THREE.CylinderGeometry(.74, .6, .6, 16).translate(109.4, y + .48, -31.6), '#aaa79c'); k.b.add(new THREE.CylinderGeometry(.58, .58, .03, 16).translate(109.4, y + .78, -31.6), '#5f5c53'); k.solid(109.4, -31.6, 1.3, 1.3, .5, y + .78, y - .5) }
   { const [x, z] = [89.4, -64.2], y = k.y(x, z); for (let i = 0; i < 3; i++) k.b.box(.18, .4, .18, x + Math.sin(i * 2.1) * .34, y + .2, z + Math.cos(i * 2.1) * .34, '#8f8b80', i * 2.1); k.b.add(new THREE.CylinderGeometry(.62, .42, .42, 14).translate(x, y + .6, z), '#a5a196'); k.b.add(new THREE.CylinderGeometry(.5, .5, .02, 14).translate(x, y + .815, z), '#5b5a50'); k.solid(x, z, 1, 1, 0, y + .8, y - .5) }

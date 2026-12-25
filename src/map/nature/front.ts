@@ -47,7 +47,7 @@ export const front: Partial<Yard> = {
     const posts = along(RAIL, 2.2); posts.forEach(({ at: [x, z], yaw }, i) => { const y = k.y(...inside([[x, z], [x + Math.cos(yaw), z - Math.sin(yaw)]], .5)[0]); k.b.box(.1, 1.25, .1, x, y + .6, z, '#6d6059', yaw); const n = posts[i + 1]; if (!n) return
       const v = k.y(n.at[0], n.at[1] + .5), d = Math.hypot(n.at[0] - x, n.at[1] - z), mx = (x + n.at[0]) / 2, mz = (z + n.at[1]) / 2, t = -Math.atan2(n.at[1] - z, n.at[0] - x), m = (y + v) / 2; for (const h of [.3, .58, .86, 1.2]) k.b.box(d + .04, h > 1 ? .08 : .05, h > 1 ? .08 : .05, mx, m + h, mz, '#7a6c63', t); k.solid(mx, mz, d, .14, t, m + 1.3, m - .8) })
     // 난간에 건 현수막
-    for (const [m, w, tone] of [[7, 2.6, '#eceeee'], [11, 3, '#c9d24a'], [131, 2.6, '#e3dca8'], [138.6, 4, '#dce9f0']] as [number, number, string][]) { const p = along(RAIL, 1e4, m)[0], [x, z] = inside([p.at, [p.at[0] + Math.cos(p.yaw), p.at[1] - Math.sin(p.yaw)]], .1)[0]; k.b.box(w, .8, .03, x, k.y(x, z + .4) + .75, z, tone, p.yaw) }
+    for (const [m, w, art] of [[7, 2.6, 'club'], [11, 3, 'lecture'], [124.8, 2.6, 'game'], [130.4, 4, 'concert']] as const) { const p = along(RAIL, 1e4, m)[0], [x, z] = inside([p.at, [p.at[0] + Math.cos(p.yaw), p.at[1] - Math.sin(p.yaw)]], .13)[0]; k.banner(art, x, z, w, .76, 1.18, p.yaw, { base: k.y(x, z + .4), back: .1 }) }
     // 북쪽 승강장: 유리 정류장 다섯 칸이 이어진다
     for (const x of [128.6, 133.2, 137.8, 142.4, 147]) shelter(k, x, -312.3, 4, 1)
     shelter(k, 116.4, -296.7, 4.4, -1); shelter(k, 121.4, -296.7, 4.4, -1); k.sign('명지대', 116.4, -297.8, 2.2, .3, Math.PI, '#ffffff', '#3a4a52')

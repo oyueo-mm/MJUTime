@@ -22,7 +22,7 @@ function gangway(k: Kit, a: Point, c: Point, w: number, y0: number, y1: number) 
   beam(0, d, 0, -.18, 0, w, '#c4c2b9'); for (const s of [-1, 1]) { const o = s * w / 2; beam(0, d, o, -.75, .08, .16, '#59626a'); beam(0, d, o, -.2, -.12, .3, '#69737b'); beam(0, d, o * .5, -.6, -.15, .2, '#454c52'); for (const h of [.35, .62, .89]) beam(0, d, o, h, h + .035, .035, '#a3abae'); beam(0, d, o, 1.1, 1.17, .07, '#b9c0c2'); for (let m = 0; m <= d; m += 1.5) { const [x, z] = at(Math.min(m, d), o); k.b.box(.06, 1.1, .08, x, y(m) + .55, z, '#8d969a', yaw) } for (let m = 0; m < d; m += 4) { const e = Math.min(4, d - m), [x, z] = at(m + e / 2, o); k.solid(x, z, e, .2, yaw, y(m + e / 2) + 1.15, y(m + e / 2) - .8) } }
   for (let m = 3; m < d; m += 4) { const [x, z] = at(m, 0); k.b.box(.14, .4, w, x, y(m) - .4, z, '#454c52', yaw) }
   // 길 쪽 난간의 현수막 두 장
-  for (const [m0, m1, tone] of [[13, 17.4, '#e9e4e6'], [17.8, 22, '#efeeec']] as const) { beam(m0, m1, w / 2 + .06, .3, 1.05, .02, tone); beam(m0 + .2, m1 - .2, w / 2 + .075, .42, .58, .01, '#c2546a'); beam(m0 + .5, m1 - 1, w / 2 + .075, .7, .86, .01, '#46567f') }
+  for (const [m0, m1, art] of [[13, 17.3, 'lab'], [17.9, 22, 'explore']] as const) { const o = w / 2 + .1, [a, c] = [at(m0, o), at(m1, o)]; k.hang(art, [a[0], y(m0) + 1.1, a[1]], [c[0], y(m1) + 1.1, c[1]], .75, { back: .07 }) }
   for (const o of [-1.2, 1.2]) { const [x, z] = at(d * .5, o), low = k.soil(x, z); if (y(d * .5) - low > 1.4) { k.b.box(.3, y(d * .5) - low, .3, x, (y(d * .5) + low) / 2 - .5, z, '#69737b', yaw); k.solid(x, z, .3, .3, yaw, y(d * .5) - .5, low - 1) } }
   k.way([at(-.2, -w / 2), at(d + .2, -w / 2), at(d + .2, w / 2), at(-.2, w / 2)], (x, z) => y(Math.max(0, Math.min(d, (x - a[0]) * u[0] + (z - a[1]) * u[1]))))
 }

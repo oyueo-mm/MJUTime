@@ -1,3 +1,4 @@
+import { SOFT } from '../ink'
 import type { Point } from '../campus'
 import * as THREE from 'three'
 import { slab, type Survey } from '../works'
@@ -26,7 +27,7 @@ export const fieldPads: Survey[] = [
 ]
 /** 세로로 쓴 흰 간판 */
 function upright(text: string, w: number, h: number, x: number, y: number, z: number, yaw: number) {
-  const paper = document.createElement('canvas'), all = [...text.replace(' ', '')]; paper.width = Math.round(w * 200); paper.height = Math.round(h * 200); const c = paper.getContext('2d')!; c.fillStyle = '#eff0ec'; c.fillRect(0, 0, paper.width, paper.height); c.fillStyle = '#26302c'; c.textAlign = 'center'; c.textBaseline = 'middle'
+  const paper = document.createElement('canvas'), all = [...text.replace(' ', '')]; paper.width = Math.round(w * 200); paper.height = Math.round(h * 200); const c = paper.getContext('2d', SOFT)!; c.fillStyle = '#eff0ec'; c.fillRect(0, 0, paper.width, paper.height); c.fillStyle = '#26302c'; c.textAlign = 'center'; c.textBaseline = 'middle'
   const step = paper.height * .94 / all.length; c.font = `700 ${Math.min(step * .86, paper.width * .72)}px "Malgun Gothic",sans-serif`; all.forEach((char, i) => c.fillText(char, paper.width / 2, paper.height * .03 + step * (i + .5)))
   const map = new THREE.CanvasTexture(paper); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, roughness: .9 })); mesh.position.set(x, y, z); mesh.rotation.y = yaw; return mesh
 }

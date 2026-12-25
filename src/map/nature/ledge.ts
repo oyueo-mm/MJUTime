@@ -35,8 +35,8 @@ export function plazaEdge(k: Kit, deckTop: number) {
     for (let m = .6; m < d; m += 1.2) { const [x, z] = at(m, .18); fine.box(.025, h(m) - low, .02, x, (h(m) + low) / 2, z, '#7c7f7c', yaw) } for (let r = .75; r < 3.6; r += .75) if (Math.min(ya, yc) - r > low) fine.add(slab(at(0, .18), at(d, .18), .02, [ya - r, yc - r], [ya - r + .025, yc - r + .025]), '#7c7f7c')
     for (const u of [.24, 1.08]) k.b.add(slab(a, c, .05, [ya + u, yc + u], [ya + u + .05, yc + u + .05]), steel); const n = Math.max(1, Math.round(d / 1.8)); for (let j = 0; j <= n; j++) { const m = j * d / n, [x, z] = at(m); k.b.box(.07, 1.05, .07, x, h(m) + .6, z, steel, yaw) } for (let m = .14; m < d; m += .14) { const [x, z] = at(m); fine.box(.022, .82, .022, x, h(m) + .68, z, steel, yaw) }
     { const [x, z] = at(d / 2); k.solid(x, z, d, .3, yaw, Math.max(ya, yc) + 1.1, Math.min(ya, yc) - .4) }
-    // 서쪽 끝 난간 바깥에 묶은 흰 현수막
-    if (i === 1 || i === 2) { const m0 = i === 1 ? .5 : 0, m1 = i === 1 ? d : 2.2; k.b.add(slab(at(m0, .06), at(m1, .06), .02, [h(m0) + .3, h(m1) + .3], [h(m0) + 1.05, h(m1) + 1.05]), '#ece8df') }
+    // 서쪽 끝 난간 바깥에 묶은 흰 현수막. 두 칸에 걸쳐 있다
+    if (i === 2) { const p = rows[0], d0 = Math.hypot(a[0] - p.p[0], a[1] - p.p[1]), n: Point = [(a[1] - p.p[1]) / d0, -(a[0] - p.p[0]) / d0], from: Point = [p.p[0] + (a[0] - p.p[0]) * 1.2 / d0 + n[0] * .08, p.p[1] + (a[1] - p.p[1]) * 1.2 / d0 + n[1] * .08], to = at(1.8, .08); k.hang('shuttle', [to[0], h(1.8) + 1.16, to[1]], [from[0], ya + 1.16, from[1]], .88) }
   }
   // 계단 옆 모서리의 화강암 기둥
   { const [x, z] = EDGE[0], y = k.soil(x - .8, z - .4); k.b.box(.62, T + .32 - y + .6, .62, x, (T + .32 + y - .6) / 2, z, '#a9aaa6', -Math.atan2(.759, .651)); k.b.box(.72, .1, .72, x, T + .36, z, cap, -Math.atan2(.759, .651)); k.solid(x, z, .62, .62, 0, T + .4, y - .6) }

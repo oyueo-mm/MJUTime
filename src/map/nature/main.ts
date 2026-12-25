@@ -57,7 +57,7 @@ export const main: Partial<Yard> = {
     { const x = 72.1, z = .2, y = k.y(x, z); k.box(x, z, .36, 1.05, .42, '#26282b', .5, 0, true); for (let i = 0; i < 9; i++) k.b.box(.07, i % 3 === 1 ? .16 : .5, .04, x + .2, y + .95 + i * .34, z + .1, i % 3 === 1 ? '#c8323a' : '#eef0ef', .5) }
     for (const [x, z, tone] of [[62.7, 14.1, '#1f62ab'], [62.1, 14.4, '#2f9fd6']] as const) k.box(x, z, .58, 1.85, .2, tone, .5, 0, true)
     // 8동 앞 잔디: 현수막 틀, 흰 돌 조각, 길가 붉은 막대
-    rack(k, 23.8, 29.4, .39); for (const [x, z] of [[21.6, 22.2], [23, 21.7], [26, 20.4], [27.3, 20]]) { const y = k.y(x, z); k.b.add(new THREE.TorusGeometry(.42, .16, 8, 12, Math.PI).rotateY(.4).translate(x, y + .2, z), '#eceae2'); for (const o of [-.42, .42]) k.b.box(.3, .3, .3, x + o * .92, y + .1, z - o * .39, '#eceae2', .4) }
+    rack(k, 23.8, 29.4, .39, ['chip', 'award', 'science', 'women', 'academy']); for (const [x, z] of [[21.6, 22.2], [23, 21.7], [26, 20.4], [27.3, 20]]) { const y = k.y(x, z); k.b.add(new THREE.TorusGeometry(.42, .16, 8, 12, Math.PI).rotateY(.4).translate(x, y + .2, z), '#eceae2'); for (const o of [-.42, .42]) k.b.box(.3, .3, .3, x + o * .92, y + .1, z - o * .39, '#eceae2', .4) }
     for (const [x, z] of [[33.4, 27.4], [40.8, 23.9], [48.6, 20.6]]) { const y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.05, .06, .8, 8).translate(x, y + .42, z), '#e2502c'); k.b.add(new THREE.CylinderGeometry(.14, .16, .06, 8).translate(x, y + .05, z), '#d8492c') }
   },
 }

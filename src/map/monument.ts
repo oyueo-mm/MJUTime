@@ -1,3 +1,4 @@
+import { SOFT } from './ink'
 import * as THREE from 'three'
 import { fresh } from './pictures'
 import type { Point } from './campus'
@@ -30,7 +31,7 @@ function cast(k: Kit, name: Cast, material: THREE.Material, at: [number, number,
   if (typeof window !== 'undefined') void load().then(all => { near.geometry = all[name]; if (far) (away as THREE.Mesh).geometry = all[far] }).catch(() => { /* 못 받으면 받침만 보인다 */ })
 }
 const noise = (i: number, j: number) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v) }
-function sheet(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) { const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h; draw(canvas.getContext('2d')!); const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return map }
+function sheet(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) { const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h; draw(canvas.getContext('2d', SOFT)!); const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return map }
 
 /** 바닥 놋쇠 띠의 글. 동상 앞에서부터 여섯 줄, 왼쪽과 오른쪽을 번갈아 간다. 2024년 공개 사진에서 읽은 그대로 */
 const LIFE = ['1972년 2월 4일 출생', '1989년 휘문고 재학 중 전국교직원노동조합 지지 활동', '1991년 명지대학교 입학, 민중 노래패 활동', '1991년 3월 22일 시위 도중 직격 최루탄에 안면 부상', '1991년 4월 26일 강경대 열사 산화', '2021년 국민훈장 모란장 수훈']
@@ -158,13 +159,13 @@ export function memorial(k: Kit, h: (v: number) => number) {
   { const [x, z] = at(long / 2, 0); cage(k, x, z, long, top - low, .5, low, turn); k.solid(x, z, long, .5, turn, top, low - 1) }
   // 철망 테두리
   for (let m = 0; m <= 8; m++) { const [x, z] = at(long * m / 8, .258); k.b.box(.014, top - low, .014, x, (top + low) / 2, z, '#9da2a2', turn) }
-  // 동판(윗변이 울퉁불퉁한 돋을새김)과 검은 돌판 셋. 글은 옮기지 않고 세로줄로만
+  // 동판(윗변이 울퉁불퉁한 돋을새김)과 검은 돌판 셋. 글은 옮기지 않고 가로줄로만(사용자, 2026-12-26)
   const plaque = (m: number, w: number, tall: number, y: number, kind: 'relief' | 'poem' | 'note') => {
     const [x, z] = at(m, .29); if (typeof document === 'undefined') return
     const map = sheet(512, Math.round(512 * tall / w), q => { const W = q.canvas.width, H = q.canvas.height; q.fillStyle = kind === 'relief' ? '#6b6054' : '#2a2c2d'; q.fillRect(0, 0, W, H)
       if (kind === 'relief') { for (let i = 0; i < 420; i++) { const u = noise(i, 1) * W, v = noise(i, 2) * H, r = 8 + noise(i, 3) * 34, g = q.createRadialGradient(u - r * .3, v - r * .4, 0, u, v, r); g.addColorStop(0, noise(i, 4) > .5 ? 'rgba(158,144,122,.4)' : 'rgba(28,24,20,.36)'); g.addColorStop(1, 'rgba(60,52,44,0)'); q.fillStyle = g; q.fillRect(u - r, v - r, r * 2, r * 2) }
         q.strokeStyle = 'rgba(150,134,110,.4)'; for (let i = 0; i < 30; i++) { q.lineWidth = 2 + noise(i, 5) * 4; const v = H * (.35 + noise(i, 6) * .55), u = W * (i < 15 ? .28 : .72) + (noise(i, 7) - .5) * W * .3; q.beginPath(); q.moveTo(u, v); q.quadraticCurveTo(u + 40 * (noise(i, 8) - .5), v - 40, u + 90 * (noise(i, 9) - .5), v - 70 * noise(i, 3)); q.stroke() } }
-      else { q.fillStyle = 'rgba(206,208,204,.75)'; const n = kind === 'poem' ? 17 : 0; for (let i = 0; i < n; i++) if (i !== 11) for (let j = 0, m = 6 + Math.floor(noise(i, 1) * 9); j < m; j++) { const u = W * (.92 - i * .052), v = H * (.1 + j * .05); q.fillRect(u, v, 11, 2.5); q.fillRect(u + 7, v, 2.5, 11); q.fillRect(u + noise(i, j) * 4, v + 6, 8, 2) } if (!n) for (let i = 0; i < 4; i++) q.fillRect(W * .1, H * (.22 + i * .17), W * (i === 3 ? .4 : .78), H * .05) } })
+      else { q.fillStyle = 'rgba(206,208,204,.75)'; const n = kind === 'poem' ? 8 : 4, step = n > 4 ? .095 : .17, v0 = n > 4 ? .15 : .22; for (let i = 0; i < n; i++) q.fillRect(W * .1, H * (v0 + i * step), W * (i === n - 1 ? .4 : .78), H * (n > 4 ? .032 : .05)) } })
     const mat = new THREE.MeshStandardMaterial({ map, bumpMap: kind === 'relief' ? map : null, bumpScale: 6, roughness: kind === 'relief' ? .5 : .38, metalness: kind === 'relief' ? .25 : 0 }), g = new THREE.PlaneGeometry(w, tall, kind === 'relief' ? 24 : 1, 1)
     if (kind === 'relief') { const p = g.getAttribute('position'); for (let i = 0; i <= 24; i++) p.setY(i, tall / 2 - .05 + .025 * Math.sin(i * .9) + .02 * Math.sin(i * 2.3) + (i === 20 ? .1 : i === 19 || i === 21 ? .05 : 0)) }
     const face = new THREE.Mesh(g, mat); face.position.set(x + Math.sin(turn) * .032, y, z + Math.cos(turn) * .032); face.rotation.y = turn; k.out.push(face); k.b.box(w, tall - (kind === 'relief' ? .08 : 0), .06, x, y - (kind === 'relief' ? .04 : 0), z, '#33302b', turn)
