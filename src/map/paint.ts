@@ -2,6 +2,8 @@ import * as THREE from 'three'
 import type { CampusId, Point } from './campus'
 import { inRing, middle, type MapData } from './geo'
 import { shift, type Street } from './street'
+import { DRY, FAKE, grounds, OLD } from './nature/pitch'
+import { BANK, ENTRY } from './nature/stadium'
 import { LANES, LETTERS, TURF } from './nature/track'
 import { HILLS, WOODS } from './nature/woods'
 import { grate } from './avenue'
@@ -100,7 +102,7 @@ export class Painter {
     for (const [x, z] of lamps) { const g = c.createRadialGradient(x, z, 0, x, z, 13); g.addColorStop(0, '#a08a68'); g.addColorStop(.4, '#4a3f2e'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(x - 13, z - 13, 26, 26) }
   }
   /** 가까운 그림에서 풀밭인지 */
-  green(x: number, z: number) { const part = 1 / this.scale.value / (this.detail / TILE), i = Math.floor(x / part), j = Math.floor(z / part), cells = this.turf.get(`${Math.round(part * 100)},${i},${j}`), n = TILE / 4; return !!cells?.[Math.floor((z / part - j) * n) * n + Math.floor((x / part - i) * n)] }
+  green(x: number, z: number) { if (this.campus === 'nature' && FAKE.some(ring => inRing(x, z, ring))) return false; const part = 1 / this.scale.value / (this.detail / TILE), i = Math.floor(x / part), j = Math.floor(z / part), cells = this.turf.get(`${Math.round(part * 100)},${i},${j}`), n = TILE / 4; return !!cells?.[Math.floor((z / part - j) * n) * n + Math.floor((x / part - i) * n)] }
   private aim(c: CanvasRenderingContext2D, at: Region) { const k = c.canvas.width / at.size; c.setTransform(k, 0, 0, k, -at.x * k, -at.z * k); c.lineJoin = c.lineCap = 'round' }
 
   /** 조각 하나를 그리고, 바닥 결 번호를 투명도 칸에 적는다 */
@@ -154,7 +156,7 @@ export class Painter {
     }
     const joints = new Map<string, { p: Point; n: number; w: number }>(); for (const l of drive) l.p.forEach((q, i) => { const key = q.join(), have = joints.get(key) ?? { p: q, n: 0, w: 0 }; have.n += i && i < l.p.length - 1 ? 2 : 1; have.w = Math.max(have.w, l.w); joints.set(key, have) })
     c.lineCap = 'round'; for (const l of drive) l.p.forEach((q, i) => { const j = joints.get(q.join())!; if (j.n < 3) return; const color = l.side || l.campus ? tar : campus === 'nature' ? '#949390' : '#8f8b85'; for (const n of [l.p[i - 1], l.p[i + 1]]) if (n) { const d = Math.hypot(n[0] - q[0], n[1] - q[1]) || 1, t = Math.min(1, (j.w / 2 + .6) / d); line([q, [q[0] + (n[0] - q[0]) * t, q[1] + (n[1] - q[1]) * t]], l.w - .02, color) } })
-    const open = data.areas.filter(a => a.k === 'pitch' && seen(a.p) && !(campus === 'nature' && a.s === 'volleyball') && !this.skip.some(ring => inRing(...middle(a.p), ring)))
+    const open = data.areas.filter(a => a.k === 'pitch' && seen(a.p) && !(campus === 'nature' && (a.s === 'volleyball' || a.s === 'basketball' || OLD.some(at => inRing(...at, a.p)))) && !this.skip.some(ring => inRing(...middle(a.p), ring)))
     const bowl = open.filter(a => !a.s && a.p.length > 6); for (const a of bowl) fill(a.p, '#a79f8b') // 트랙을 품은 운동장 터
     c.lineCap = 'round'
     for (const { ring, look } of YARDS[campus].floors) if (seen(ring)) { if (look !== 'asphalt' && look !== 'lot') line(ring, .3, look === 'grass' ? '#d2cfc6' : look === 'shade' ? '#7e8653' : look === 'ivy' ? '#6d9246' : '#a9a498', true); fill(ring, look === 'grass' ? p.grass : look === 'asphalt' ? tar : look === 'lot' ? campus === 'nature' ? '#a29f99' : '#969893' : look === 'brick' ? brick : FLAT[look], look === 'asphalt' || look === 'lot' ? 'asphalt' : LAID[look]) }
@@ -177,7 +179,7 @@ export class Painter {
     if (street.median.length && seen(street.median)) { line(street.median, .9, '#c9c5bb', true); fill(street.median, FLAT.brick) }
     for (const a of data.areas) if (a.k === 'water' && seen(a.p)) { fill(a.p, '#5d7f7c'); line(a.p, 2.2, '#a39c82', true) }
     for (const a of data.areas) if (a.k === 'track' && seen(a.p)) { fill(a.p, '#a9574c'); for (const lane of LANES) line(lane, .09 + cell * .4, '#f1ede4cc', true) }
-    if (campus === 'nature') for (const ring of TURF) fill(ring, '#4f8f46', 'grass')
+    if (campus === 'nature') { for (const ring of TURF) fill(ring, '#4f8f46', 'grass'); fill(BANK, DRY, 'loose'); for (const ring of ENTRY) fill(ring, stone, 'square'); grounds(c, fill, seen) }
     for (const a of open) if (!bowl.includes(a)) { court(c, a.p, a.s); if (tags) { tag('#4f8f46', a.s === 'soccer' ? 'grass' : a.s === 'tennis' || a.s === 'basketball' ? 'asphalt' : 'loose'); trace(a.p, tags); tags.fill() } }
     if (campus === 'nature' && seen([LETTERS.at])) { const { at, u, text } = LETTERS; c.save(); c.translate(...at); c.rotate(Math.atan2(u[1], u[0])); c.fillStyle = '#eef0ea'; c.font = '700 5.4px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 0, .2); c.restore() }
     // 건물 발치의 그늘
@@ -245,14 +247,14 @@ function slots(ring: Point[], c: CanvasRenderingContext2D) {
 /** 경기장 선. 규격 크기를 그 자리 크기에 맞춘다. */
 export function court(c: CanvasRenderingContext2D, ring: Point[], sport?: string) {
   const f = lay(ring), { w, h } = f, box = (x: number, z: number, a: number, b: number) => c.strokeRect(x, z, a, b), row = (x0: number, z0: number, x1: number, z1: number) => { c.beginPath(); c.moveTo(x0, z0); c.lineTo(x1, z1); c.stroke() }, ringAt = (x: number, z: number, r: number, from = 0, to = 7) => { c.beginPath(); c.arc(x, z, r, from, to); c.stroke() }
-  c.save(); trace(ring, c); c.fillStyle = sport === 'soccer' ? '#4f8f46' : sport === 'tennis' ? '#4f8a63' : sport === 'basketball' ? '#5f8d6a' : '#c9b58c'; c.fill(); c.clip(); c.translate(f.x, f.z); c.rotate(f.angle); c.strokeStyle = '#f3f2ec'; c.lineWidth = .12; c.lineCap = 'butt'
+  c.save(); trace(ring, c); c.fillStyle = sport === 'soccer' ? '#4f8f46' : sport === 'tennis' ? '#79a88a' : sport === 'basketball' ? '#5f8d6a' : '#c9b58c'; c.fill(); c.clip(); c.translate(f.x, f.z); c.rotate(f.angle); c.strokeStyle = '#f3f2ec'; c.lineWidth = .12; c.lineCap = 'butt'
   if (sport === 'soccer') {
     c.fillStyle = '#ffffff12'; for (let i = 0; i < 12; i += 2) c.fillRect(-w / 2 + w * i / 12, -h / 2, w / 12, h)
     const a = w / 2 - 1.5, b = h / 2 - 1.5, k = Math.min(1, w / 100), r = 9.15 * k; box(-a, -b, a * 2, b * 2); row(0, -b, 0, b); ringAt(0, 0, r); ringAt(0, 0, .2)
     for (const s of [-1, 1]) { box(s > 0 ? a - 16.5 * k : -a, -20 * k, 16.5 * k, 40 * k); box(s > 0 ? a - 5.5 * k : -a, -9 * k, 5.5 * k, 18 * k); ringAt(s * (a - 11 * k), 0, r, s > 0 ? Math.PI - .92 : -.92, s > 0 ? Math.PI + .92 : .92) }
   } else if (sport === 'tennis') {
-    const n = Math.max(1, Math.round(w / 17)); if (h > 30 && w > 14) for (let i = 0; i < n; i++) { const x = -w / 2 + w * (i + .5) / n; c.fillStyle = '#3f6fa3'; c.fillRect(x - 5.5, -11.9, 11, 23.8); box(x - 5.5, -11.9, 11, 23.8); row(x - 4.1, -11.9, x - 4.1, 11.9); row(x + 4.1, -11.9, x + 4.1, 11.9); row(x - 4.1, -6.4, x + 4.1, -6.4); row(x - 4.1, 6.4, x + 4.1, 6.4); row(x, -6.4, x, 6.4) }
-    else { const m = Math.max(1, Math.round(w / 34)); for (let i = 0; i < m; i++) { const x = -w / 2 + w * (i + .5) / m; c.fillStyle = '#3f6fa3'; c.fillRect(x - 11.9, -5.5, 23.8, 11); box(x - 11.9, -5.5, 23.8, 11); row(x - 11.9, -4.1, x + 11.9, -4.1); row(x - 11.9, 4.1, x + 11.9, 4.1); row(x - 6.4, 0, x + 6.4, 0); row(x - 6.4, -4.1, x - 6.4, 4.1); row(x + 6.4, -4.1, x + 6.4, 4.1) } }
+    const n = Math.max(1, Math.round(w / 17)); if (h > 30 && w > 14) for (let i = 0; i < n; i++) { const x = -w / 2 + w * (i + .5) / n; c.fillStyle = '#5182b0'; c.fillRect(x - 5.5, -11.9, 11, 23.8); box(x - 5.5, -11.9, 11, 23.8); row(x - 4.1, -11.9, x - 4.1, 11.9); row(x + 4.1, -11.9, x + 4.1, 11.9); row(x - 4.1, -6.4, x + 4.1, -6.4); row(x - 4.1, 6.4, x + 4.1, 6.4); row(x, -6.4, x, 6.4) }
+    else { const m = Math.max(1, Math.round(w / 34)); for (let i = 0; i < m; i++) { const x = -w / 2 + w * (i + .5) / m; c.fillStyle = '#5182b0'; c.fillRect(x - 11.9, -5.5, 23.8, 11); box(x - 11.9, -5.5, 23.8, 11); row(x - 11.9, -4.1, x + 11.9, -4.1); row(x - 11.9, 4.1, x + 11.9, 4.1); row(x - 6.4, 0, x + 6.4, 0); row(x - 6.4, -4.1, x - 6.4, 4.1); row(x + 6.4, -4.1, x + 6.4, 4.1) } }
   } else if (sport === 'basketball') {
     const a = w / 2 - 1, b = h / 2 - 1; box(-a, -b, a * 2, b * 2); row(0, -b, 0, b); ringAt(0, 0, 1.8); for (const s of [-1, 1]) { c.fillStyle = '#a9573f'; c.fillRect(s > 0 ? a - 5.8 : -a, -2.45, 5.8, 4.9); box(s > 0 ? a - 5.8 : -a, -2.45, 5.8, 4.9); ringAt(s * (a - 5.8), 0, 1.8); ringAt(s * (a - 1.6), 0, Math.min(b - .4, 6.75), s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : Math.PI / 2) }
   } else box(-w / 2 + .6, -h / 2 + .6, w - 1.2, h - 1.2)
