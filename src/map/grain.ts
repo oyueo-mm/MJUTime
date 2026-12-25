@@ -66,7 +66,7 @@ export function grains(small: boolean) {
         if (name === 'plain') r += mid[i] * .1 + fine[i] * .14 - Math.max(0, fine[i] - .3) * 1.1
         else if (name === 'asphalt') { const stone = fine[i] + speck[i] * .5; r += mid[i] * .1 + stone * .36 + Math.max(0, stone - .42) * 1.5; warm = fine[(i * 7) % (N * N)] * .06 }
         else if (name === 'loose') { r += mid[i] * .26 + fine[i] * .34 + speck[i] * .3 + Math.max(0, fine[i] - .28) * 1.6; warm = mid[i] * .08 }
-        else if (slab) { const g = slab.gap[i]; r += (slab.tone[i] - .5) * .16 + mid[i] * .14 + fine[i] * .16; r *= 1 - .42 * (1 - clamp((g - .006) / .014)) }
+        else if (slab) { const g = slab.gap[i]; r += (slab.tone[i] - .5) * .16 + mid[i] * .14 + fine[i] * .16; r *= 1 - .16 * (1 - clamp((g - .006) / .014)) }
         else if (cell) {
           const [nx, ny, shift] = cell, w = SPAN / nx, h = SPAN / ny, row = Math.floor((y + .5) / N * ny), u = ((x + .5) / N * nx + row * shift) % 1, v = (y + .5) / N * ny - row, left = u * w, up = v * h, right = w - left, down = h - up, edge = Math.min(left, up, right, down), col = Math.floor((x + .5) / N * nx + row * shift)
           if (name === 'dots') { const a = (u * 6 % 1 - .5) * w / 6, b = (v * 6 % 1 - .5) * h / 6, d = Math.hypot(a, b); r += d < .016 ? .16 + (a + b < 0 ? .1 : -.06) : d < .022 && a + b > 0 ? -.24 : -.04 }

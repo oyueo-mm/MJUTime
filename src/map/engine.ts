@@ -202,7 +202,7 @@ export class Engine {
   }
   private paintSelection(id: string | null, on: boolean) {
     const model = id ? this.world?.models.get(id) : null
-    const color = on ? '#c9deff' : id && this.marks?.has(id) ? '#ffdf9e' : '#ffffff'; model?.materials.forEach(material => material.color.set(color))
+    const color = on ? '#c9deff' : id && this.marks?.has(id) ? '#ffdf9e' : '#ffffff'; model?.materials.forEach(material => { const own = (material.userData.own ??= material.color.clone()) as THREE.Color; material.color.set(color).multiply(own) })
     if (id) this.labels.get(id)?.classList.toggle('is-selected', on)
     if (id === this.selected) this.trace(on && model ? model : null)
   }
@@ -266,7 +266,7 @@ export class Engine {
   /** 작은 지도나 바닥을 눌러 간다. */
   jump(x: number, z: number) {
     if (!this.world || !this.walking) return
-    this.stop(); this.settle(x, z); this.drop = null
+    this.drop = null; this.stop(); this.settle(x, z)
   }
   /** 처음 화면에서 옮겨 다녔는지. 그러면 보던 곳에서 걷기를 시작한다 */
   private strayed() { const { at, distance } = campuses[this.campus].view, { x, z, distance: d } = this.rig.want; return Math.hypot(x - at[0], z - at[1]) > 25 || d < distance * .75 }
