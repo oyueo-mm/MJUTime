@@ -14,9 +14,9 @@ import type { Kit } from './yards'
 export const TERRACE: Point = [-250, 254]
 export const terrace = (y: (x: number, z: number) => number) => y(...TERRACE) + .04
 
-export type Look = 'front' | 'granite' | 'channel' | 'curtain' | 'slats' | 'louvre' | 'rubble' | 'ashlar' | 'field'
+export type Look = 'cedar' | 'milk' | 'front' | 'granite' | 'channel' | 'curtain' | 'slats' | 'louvre' | 'rubble' | 'ashlar' | 'field'
 /** 벽지 한 장이 덮는 너비와 높이(m) */
-const SIZE: Record<Look, [number, number]> = { front: [5.2, 6.8], granite: [6, 3], channel: [2.4, 4.4], curtain: [2.6, 3.6], slats: [1.6, 3], louvre: [2, .9], rubble: [2.4, 2.4], ashlar: [3, 3], field: [5, 5] }
+const SIZE: Record<Look, [number, number]> = { front: [5.2, 6.8], granite: [6, 3], channel: [2.4, 4.4], curtain: [2.6, 3.6], slats: [1.6, 3], louvre: [2, .9], rubble: [2.4, 2.4], ashlar: [3, 3], field: [5, 5], cedar: [1.6, 3], milk: [2.4, 5] }
 const papers = new Map<Look, THREE.MeshStandardMaterial>()
 function paper(look: Look) {
   const known = papers.get(look); if (known) return known
@@ -31,7 +31,9 @@ function paper(look: Look) {
   else if (look === 'front') { // 아래부터 맑은 유리 한 층, 가는 띠, 불투명한 연두 판과 커튼 비치는 윗단
     for (let i = 0; i < 4; i++) { const x = i * n / 4, w = n / 4; box(x, 0, w, n * .3, ['#a9bdb3', '#b7c8bd', '#9fb5ac', '#b1c3b8'][i]); box(x, n * .3, w, n * .25, ['#b9c9bd', '#aebfb4', '#c0cfc3', '#b3c4b8'][i]); box(x, n * .55, w, n * .45, ['#6f8885', '#84a09a', '#5f7a79', '#7b958f'][i]); box(x + w * .5, n * .55, w * .12, n * .45, 'rgba(225,238,230,.2)') }
     for (let i = 0; i < 4; i++) box(i * n / 4, 0, 4, n, '#5d6b69'); for (const y of [0, .3, .55, .985]) box(0, n * y, n, 4, '#5d6b69'); box(n / 4 + 8, n * .56, n / 8, n * .12, '#4d6160') }
-  else if (look === 'slats') for (let i = 0; i < 16; i++) { box(i * 16, 0, 16, n, `hsl(${8 + r() * 8} ${38 + r() * 8}% ${22 + r() * 9}%)`); box(i * 16, 0, 5, n, '#2a1815') }
+  else if (look === 'cedar') for (let i = 0; i < 16; i++) { box(i * 16, 0, 16, n, `hsl(${19 + r() * 7} ${28 + r() * 7}% ${53 + r() * 9}%)`); box(i * 16, 0, 2, n, '#7d5644') } // 햇빛에 바랜 나무 벽
+  else if (look === 'milk') { box(0, 0, n, n, '#dbe2d9'); box(0, n * .5, n, n * .5, '#d0d9d1'); for (const x of [0, n / 2]) box(x, 0, 5, n, '#a9aea6'); for (const y of [0, n * .5]) box(0, y, n, 5, '#a9aea6') } // 뿌연 유리
+  else if (look === 'slats') for (let i = 0; i < 16; i++) { box(i * 16, 0, 16, n, `hsl(${13 + r() * 8} ${34 + r() * 8}% ${25 + r() * 10}%)`); box(i * 16, 0, 5, n, '#2e1d17') }
   else if (look === 'louvre') for (let i = 0; i < 6; i++) { const h = n / 6; box(0, i * h, n, h, '#d2cbb9'); box(0, i * h, n, h * .28, '#efe9da'); box(0, i * h + h * .74, n, h * .26, '#7d776a') }
   else if (look === 'field') { // 이끼 낀 검은 막돌
     c.width = c.height = 512; const N = 512, K = 17, spots = Array.from({ length: K * K }, (_, i) => [(i % K + .1 + r() * .8) * N / K, (Math.floor(i / K) + .1 + r() * .8) * N / K, r(), r()]), shot = p.createImageData(N, N)
@@ -71,25 +73,34 @@ const inset = (ring: Point[], d: number): Point[] => ring.map((p, i) => { const 
 const rect = (x0: number, z0: number, x1: number, z1: number): Point[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
 
 /** 북쪽 1층 물러난 벽. 깊이는 2025년 산책 영상에서 어림 */
-const BACK: Point[] = [[-203.4, 196.4], [-194, 194.6], [-187.5, 196.4], [-171, 196.2], [-161, 195], [-157.4, 196.8], [-153.6, 202], [-149.4, 203.4]]
+const BACK: Point[] = [[-203.4, 196.4], [-194, 194.6], [-187.5, 196.4], [-171, 196.2], [-161, 195], [-157.4, 196.8], [-153.6, 202], [-153, 208], [-154.6, 213.6], [-151.4, 215.4]]
 /** 방목학술정보관: 연두색 유리 띠를 두른 몸통, 풀 심은 지붕, 가운데 큰 천창 */
 export function buildLibrary(_: Point[], ground: Ground) {
   const ring = curve(EDGE, 150), D = terrace((x, z) => ground.at(x, z)), R = D + 10.4, low = Math.min(...EDGE.map(p => ground.at(...p))), L = adminLane((x, z) => ground.at(x, z)) + .63, b = new Builder(), s = new Sheets(), core = inset(ring, 1.1)
-  const inner = (p: Point) => p[0] < -194.8 && p[1] > 223.6 && p[1] < 256.6, north = (p: Point) => !inner(p) && (p[1] < 200 || p[0] < -205)
+  const inner = (p: Point) => p[0] < -194.8 && p[1] > 223.6 && p[1] < 256.6, north = (p: Point) => !inner(p) && (p[1] < 200 || p[0] < -205), deck = (p: Point) => p[0] > -160 && p[1] >= 200 && p[1] < 215.8, wood = (p: Point) => p[0] > -160 && p[1] >= 215.8 && p[1] < 223.4 // 동쪽: 층층이 트인 베란다, 바랜 나무 벽, 유리 몸통 차례
   const run = (keep: (p: Point) => boolean, from = ring) => { const out: Point[][] = []; let line: Point[] = []; const start = Math.max(0, from.findIndex((p, i) => !keep(p) && keep(from[(i + 1) % from.length]))); for (let i = 1; i <= from.length; i++) { const p = from[(start + i) % from.length]; if (keep(p)) line.push(p); else { if (line.length) out.push([...line, p]); line = [] } } if (line.length) out.push(line); return out }
   // 몸통. 유리 뒤에 어두운 속을 둔다
   const posts: Solid[] = []
   const south = (p: Point): Point => p[0] > -193 && p[1] > 251.6 ? [p[0], 251.6] : p
   // 북쪽 1층은 벽이 다섯 걸음쯤 물러나 있다
-  const under = (p: Point) => p[0] > -181 && p[1] < 203 || p[0] > -203.4 && p[1] < 194
+  const under = (p: Point) => p[0] > -181 && p[1] < (p[0] > -160 ? 214.4 : 203) || p[0] > -203.4 && p[1] < 194
   const deep = (p: Point): Point => { let best: Point = BACK[0], far = 1e9; for (let i = 1; i < BACK.length; i++) { const a = BACK[i - 1], c = BACK[i], u = [c[0] - a[0], c[1] - a[1]], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]) / (u[0] * u[0] + u[1] * u[1]))), q: Point = [a[0] + u[0] * t, a[1] + u[1] * t], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < far) { far = d; best = q } } return best }
   const belly = core.map((p): Point => { if (under(p)) { const q = deep(p), l = Math.hypot(q[0] + 180, q[1] - 222); return [q[0] - (q[0] + 180) / l * .25, q[1] - (q[1] - 222) / l * .25] } const q = south(p); return q === p ? p : [q[0], 251.2] })
   b.volume(belly, low - 1, D - 1.6, '#3c5250'); b.volume(core, D - 1.7, R - .2, '#3c5250'); b.volume(inset(ring, .35), D - 1.78, D - 1.6, '#8d9692')
   for (const x of [-187, -178.6, -170.2, -161.8, -154.4]) { const z = x > -156 ? 254.4 : 255.6, y = ground.at(x, z) - .6; b.add(new THREE.CylinderGeometry(.46, .46, D - 1.7 - y, 22).translate(x, (D - 1.7 + y) / 2, z), '#e2e1db') }
-  for (const line of run(p => !inner(p) && !north(p))) { s.band(line, D - 1.6, D + 11, 'channel'); for (const y of [D - 1.6, D + 2.8, D + 7.2]) line.forEach((p, i) => { if (i) b.add(slab(line[i - 1], p, .3, [y - .09, y - .09], [y + .09, y + .09]), '#dfe8e2') }) }
-  const street = (p: Point) => p[0] > -156 && p[1] > 203 && p[1] < 252 // 큰길 쪽 아래층은 나무 살 벽
-  for (const line of run(p => !inner(p) && !north(p) && !street(p) && !under(p), inset(ring, .7))) { s.band(line.map(south), low - 1, L + .02, 'curtain'); s.band(line.map(south), L, D - 1.6, 'front') }
+  for (const line of run(p => !inner(p) && !north(p) && !deck(p) && !wood(p))) { s.band(line, D - 1.6, D + 11, 'channel'); for (const y of [D - 1.6, D + 2.8, D + 7.2]) line.forEach((p, i) => { if (i) b.add(slab(line[i - 1], p, .3, [y - .09, y - .09], [y + .09, y + .09]), '#dfe8e2') }) }
+  const street = (p: Point) => p[0] > -156 && p[1] >= 223.4 && p[1] < 252 // 큰길 쪽 아래층은 나무 살 벽
+  for (const line of run(p => !inner(p) && !north(p) && !street(p) && !under(p) && !wood(p), inset(ring, .7))) { s.band(line.map(south), low - 1, L + .02, 'curtain'); s.band(line.map(south), L, D - 1.6, 'front') }
   for (const line of run(street, inset(ring, .7))) s.band(line.map(south), low - 1, D - 1.6, 'slats')
+  { // 큰길 쪽 북쪽 절반. 높이는 큰길 거리뷰 한 자리에서 잼(1m 안팎)
+    const strip = (line: Point[], y: number) => line.forEach((p, i) => { if (i) b.add(slab(line[i - 1], p, .34, [y - .08, y - .08], [y + .08, y + .08]), '#dfe8e2') })
+    for (const line of run(deck)) { s.band(line, D + 2.2, D + 11, 'channel'); s.band(line, D - 3, D - .2, 'channel'); for (const y of [D + 2.2, D - .2, D - 3]) strip(line, y) }
+    for (const line of run(deck, inset(ring, 2.4))) s.band(line, D - .2, D + 2.2, 'slats')
+    for (const line of run(wood)) { s.band(line, D + 3.1, D + 11, 'channel'); strip(line, D + 3.1) }
+    for (const line of run(wood, inset(ring, .5))) { s.band(line, low - 1, D + 3.1, 'cedar'); const a = line[0], c = line[line.length - 1], d = Math.hypot(c[0] - a[0], c[1] - a[1]), yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]), n: Point = [-(c[1] - a[1]) / d, (c[0] - a[0]) / d], out = n[0] > 0 ? 1 : -1
+      const hole = (f: number, y: number, w: number, h: number, tone: string, o = .12) => b.box(w, h, .12, a[0] + (c[0] - a[0]) * f + n[0] * out * o, y, a[1] + (c[1] - a[1]) * f + n[1] * out * o, tone, yaw)
+      for (const f of [.42, .58, .74]) { hole(f, D + .5, .5, 3.3, '#c9d3d0'); hole(f, D + 5, .62, 2.5, '#8a5f49', .66) } hole(.82, D - 3.2, .5, 2.9, '#c9d3d0'); hole(.62, D - 7, 1.9, 2.4, '#4b5c5c') }
+  }
   s.band([[-193, 251.6], [-193, 256.8]], low - 1, D - 1.6, 'curtain')
   for (const line of run(north)) { for (const [y0, y1] of [[D + 7.6, D + 11], [D + 2.2, D + 5.2], [D - 3, D - .2]]) s.band(line, y0, y1, 'channel'); for (const y of [D + 7.6, D + 5.2, D + 2.2, D - .2, D - 3]) line.forEach((p, i) => { if (i) b.add(slab(line[i - 1], p, .34, [y - .08, y - .08], [y + .08, y + .08]), '#dfe8e2') }) }
   for (const line of run(north, inset(ring, .8))) { for (const [y0, y1] of [[D + 5.2, D + 7.6], [D - .2, D + 2.2]]) { s.band(line, y0, y1, 'slats'); for (let i = 2; i < line.length - 2; i += 3) { const a = line[i], c = line[i + 1], d = Math.hypot(c[0] - a[0], c[1] - a[1]); b.add(slab(a, c, .24, [y0 + .5, y0 + .5], [y1 - .3, y1 - .3]), i % 2 ? '#86a6a6' : '#5f7f80'); if (d < .1) continue } } const shut = line.filter(p => !under(p)); if (shut.length > 1) s.band(shut, low - 1, D - 3, 'curtain') }
@@ -105,7 +116,7 @@ export function buildLibrary(_: Point[], ground: Ground) {
   }
   for (const line of run(inner)) { s.band(line, low - 1, L + .02, 'curtain'); s.band(line, L, D - .9, 'front'); s.band(line, D - .9, D + 8, 'curtain', .4); s.band(line, D + 8, D + 11, 'channel') }
   // 동쪽 찻길 쪽 유리 온실과 갈색 벽
-  { const y = D - 3.3; s.band([[-143.2, 239], [-139, 239], [-139, 257], [-150, 257]], y - 5, y, 'curtain'); s.band([[-147, 240.4], [-143.2, 239]], y - 5, y, 'slats'); b.volume([[-143.5, 238.7], [-138.7, 238.7], [-138.7, 257.3], [-150, 257.3], [-147.2, 247]], y, y + .35, '#c9c2b2') }
+  { const y = D - 5.4; s.band([[-143.2, 239], [-139, 239], [-139, 257], [-150, 257]], y - 5, y, 'milk'); s.band([[-147, 240.4], [-143.2, 239]], y - 5, y, 'slats'); b.volume([[-143.5, 238.7], [-138.7, 238.7], [-138.7, 257.3], [-150, 257.3], [-147.2, 247]], y, y + .35, '#c9c2b2') }
   // 지붕: 풀밭, 가운데 나무 마당과 가림살, 돌 띠, 방 두 개, 천창
   b.volume(ring, R - .3, R, '#7e8a5a'); ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]; b.add(slab(p, q, .55, [R, R], [D + 11, D + 11]), '#d3d1c5') })
   const lay = (x0: number, z0: number, x1: number, z1: number, tone: string, up = .08) => b.box(x1 - x0, up, z1 - z0, (x0 + x1) / 2, R + up / 2, (z0 + z1) / 2, tone)
@@ -114,7 +125,7 @@ export function buildLibrary(_: Point[], ground: Ground) {
   for (const [x0, z0, x1, z1] of [[-214, 209, -205.4, 217.8], [-166.4, 206.8, -157.4, 216.6]]) { b.volume(rect(x0, z0, x1, z1), R, R + 3.4, '#cfc9ba'); b.volume(rect(x0 + .4, z0 + .4, x1 - .4, z1 - .4), R + 3.4, R + 3.45, '#a89f8f') }
   lay(-167, 191.6, -153, 206, '#8f8a80'); for (let z = 193; z < 198; z += 2) for (let x = -172; x < -154; x += 2.4) b.box(2, 1.3, .9, x, R + .7, z, '#d7dad8'); for (let x = -159; x < -151.4; x += 2) for (let z = 200; z < 212; z += 2.2) if (x > -156.6 || z < 206) b.box(.9, 1.3, 1.8, x, R + .7, z, '#d7dad8')
   const sky: Point[] = [[-192.6, 221.4], [-190.6, 220.4], [-175, 220.4], [-172.4, 224], [-173.2, 228.4], [-172, 231.4], [-173.6, 237.6], [-190.4, 238], [-193, 228]]; b.volume(sky, R, R + 1, '#dedbd0'); b.volume(inset(sky, .6), R + 1, R + 1.5, '#8fb8b8'); for (let x = -190; x < -174; x += 2.1) b.box(.1, .1, 16, x, R + 1.55, 229.2, '#d9e3e0'); for (let z = 222; z < 238; z += 2.1) b.box(18, .1, .1, -182.4, R + 1.55, z, '#d9e3e0')
-  const solid = curve(EDGE, 60), solids: Solid[] = [...posts, { ring: solid.map(p => under(p) ? deep(p) : south(p)), top: D - 1.7 }, { ring: solid, top: R + .6, bottom: D - 1.7 }, { ring: rect(-148, 239, -139, 257), top: D - 2.9 }]
+  const solid = curve(EDGE, 60), solids: Solid[] = [...posts, { ring: solid.map(p => under(p) ? deep(p) : south(p)), top: D - 1.7 }, { ring: solid, top: R + .6, bottom: D - 1.7 }, { ring: rect(-148, 239, -139, 257), top: D - 5 }]
   return { meshes: [...b.finish(), ...s.finish()] as THREE.Object3D[], base: ground.at(-198, 256), top: D + 13, roof: R, decks: [] as Deck[], solids, ring: solid }
 }
 
