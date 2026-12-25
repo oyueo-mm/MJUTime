@@ -35,7 +35,7 @@ export interface World {
   /** 나무와 떨기를 비워 둔 다리, 계단, 문 앞 */
   ways: readonly Way[]
   /** 정문 앞 큰길의 7734·7612 버스. 인문에만 있다 */
-  buses: Buses | null
+  buses: Buses
   /** 명지호수의 잉어 */
   koi: Koi | null
   scene: THREE.Group; blocks: Block[]; decks: (Deck & { box: number[]; model?: Model })[]; ground: Ground; land: THREE.Group; models: Map<string, Model>; box: number[]
@@ -180,7 +180,8 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
   const pools = yard.objects.flatMap(o => o.userData.pool ? [o.userData.pool as Pool] : []) // lighten 뒤에는 목록이 비워진다
   const skim = lighten(scene, new Set([land, ...[...models.values()].map(m => m.group)]))
   yard.objects.length = around.length = 0 // 나누기 전의 큰 덩어리(30MB쯤)를 붙들지 않게
-  const buses = campus === 'human' ? new Buses(data, street, ground, light, calm) : null; if (buses) scene.add(buses.group) // 움직이므로 합치기(lighten) 뒤에 넣는다
+  await pause()
+  const buses = new Buses(campus, data, street, ground, light, calm); scene.add(buses.group) // 움직이므로 합치기(lighten) 뒤에 넣는다
   const koi = pools.length ? new Koi(pools) : null; if (koi) scene.add(koi.group)
   let close = false, afoot = false, regrow = false
 
@@ -268,11 +269,11 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
     },
     setSeason(season) { trees.setSeason(season); const [r, g, b, dry] = ({ spring: [1.02, 1.03, .95, .05], summer: [1, 1, 1, 0], autumn: [1.18, 1, .78, .25], winter: [1.3, 1.1, .8, .8] })[season]; grass.value.set(r, g, b, dry) },
     setLights(level) {
-      lamp.value = level; buses?.setLights(level); landMaterial.emissiveIntensity = level * .62; bulbs.material.color.set(level ? '#ffe2ad' : '#dfe3e4')
+      lamp.value = level; buses.setLights(level); landMaterial.emissiveIntensity = level * .62; bulbs.material.color.set(level ? '#ffe2ad' : '#dfe3e4')
       scene.traverse(object => { if (object instanceof THREE.Mesh && object.userData.glass) (object.material as THREE.MeshStandardMaterial).emissiveIntensity = level * .3 })
     },
     dispose() {
-      painter.dispose(); dropGrains(sheets.map); buses?.dispose(); drop(scene)
+      painter.dispose(); dropGrains(sheets.map); buses.dispose(); drop(scene)
       scene.traverse(object => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); (object.material as THREE.Material).dispose(); if (object instanceof THREE.InstancedMesh) object.dispose() } })
     },
   }
