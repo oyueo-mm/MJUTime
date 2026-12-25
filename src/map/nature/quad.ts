@@ -78,7 +78,7 @@ export const quad: Partial<Yard> = {
     // 자전거 세우는 곳
     { const x = 92.4, z = -77, t = 1, y = k.y(x, z); k.b.box(6, .08, 2.6, x, y + 2.3, z, '#7fb2b4', t); for (const s of [-2.8, 0, 2.8]) k.b.box(.08, 2.3, .08, x + Math.cos(t) * s, y + 1.15, z - Math.sin(t) * s, '#8d9599', t); for (let i = 0; i < 6; i++) { const s = -2.5 + i, px = x + Math.cos(t) * s, pz = z - Math.sin(t) * s; for (const e of [-.5, .5]) k.b.add(new THREE.TorusGeometry(.32, .03, 6, 16).rotateY(t + Math.PI / 2).translate(px + Math.sin(t) * e, y + .34, pz + Math.cos(t) * e), '#26282a'); k.b.box(.05, .06, .8, px, y + .62, pz, ['#c33', '#357', '#ddd'][i % 3].replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3'), t) } }
     // 1·5공학관 사이 마당: 잔디 쪽 검은 울타리와 현수막
-    k.fence([[18, -77.6], [-1.6, -65]], 1.35, '#26292b', .3); for (const [f, t] of [[.28, '#dfe8f0'], [.46, '#6f9fd0']] as const) { const x = 18 - 19.6 * f - .1, z = -77.6 + 12.6 * f - .16; k.b.box(2.6, .8, .04, x, k.y(x, z) + .85, z, t, Math.atan2(12.6, 19.6)) }
+    k.fence([[18, -77.6], [-1.6, -65]], 1.35, '#26292b', .3); for (const [f, art] of [[.28, 'major'], [.46, 'bridge']] as const) k.banner(art, 18 - 19.6 * f - .1, -77.6 + 12.6 * f - .16, 2.6, .78, 1.26, Math.atan2(12.6, 19.6) + Math.PI, { back: .08 })
     for (const [x, z] of [[59, -101.4], [66, -105.6], [86.4, -66.2], [19.6, -22.4], [10.4, -21.6], [-3, -37]]) k.globe(x, z)
     for (const [x, z, t] of [[8, -33, 1], [4, -44, 1]]) k.bench(x, z, t)
     for (const [x, z] of [[43, -153.4], [45, -154.7], [48.2, -157]]) k.box(x, z, .85, .5, .5, '#b9b5a9', -.62, 0, true)
@@ -91,6 +91,6 @@ export const quad: Partial<Yard> = {
       for (let i = 1; i < BANK.length; i++) put(BANK[i], BANK[i - 1], tops[i], tops[i - 1], k.soil(...BANK[i]), k.soil(...BANK[i - 1]))
       const e: Point = [42.8, -145.4]; put(BANK[0], e, tops[0], tops[0] - .8, k.soil(...BANK[0]), k.soil(...e)); k.out.push(...s.finish())
       // 모퉁이 현수막 틀: 흰 것과 노란 것
-      const A: Point = [41.9, -149.2], C: Point = [45.9, -147.2], yaw = -Math.atan2(C[1] - A[1], C[0] - A[0]), g = k.soil(44, -148.2); for (const [x, z] of [A, C]) k.box(x, z, .1, 3.7, .1, '#9aa1a3', yaw, 0, true); for (const [h, t, tone] of [[1.15, 1.15, '#e6ebee'], [2.45, .5, '#eef0ee'], [3.1, .75, '#e3b53a']] as [number, number, string][]) k.b.box(4.3, t, .05, 43.9, g + h, -148.2, tone, yaw) }
+      const A: Point = [41.9, -149.2], C: Point = [45.9, -147.2], yaw = -Math.atan2(C[1] - A[1], C[0] - A[0]), g = k.soil(44, -148.2); for (const [x, z] of [A, C]) k.box(x, z, .1, 3.7, .1, '#9aa1a3', yaw, 0, true); for (const [i, art] of (['winter', 'grant', 'study'] as const).entries()) k.banner(art, 43.9, -148.2, 3.96, .78, 3.5 - i * .93, yaw + Math.PI, { base: g, to: [C, A], wrap: .08 }) }
   },
 }

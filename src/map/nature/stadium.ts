@@ -103,6 +103,7 @@ export const stadium: Partial<Yard> = {
     // 관중석 양 끝, 철망 안쪽의 쇠 가드레일
     for (const [from, to] of [[.6, 8.6], [22.4, 29.4]]) { const n = Math.ceil((to - from) / .8), at = (i: number) => spot(from + (to - from) * i / n, 1.03); for (let i = 0; i < n; i++) { const a = at(i), c = at(i + 1), ya = k.y(...a), yc = k.y(...c); k.b.add(slab(a, c, .05, [ya + .5, yc + .5], [ya + .8, yc + .8]), '#a8b0b1'); if (!(i % 2)) k.b.box(.14, .8, .14, a[0], ya + .38, a[1], '#7d6f62') } }
     // 남동쪽 들머리 옆 울타리의 알림판과 현수막
-    for (const [f, w, h, up, text, tone, back] of [[11.6, 2, 1.1, 1.2, '반려동물 출입금지', '#d0312d', '#f4f4f1'], [18.2, .9, .55, 1.3, '출입 주의', '#2a2a26', '#efc52f']] as [number, number, number, number, string, string, string][]) { const a = spot(f, 1.105), c = spot(f + .05, 1.105), yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]) + Math.PI, s = Math.sin(yaw), t = Math.cos(yaw); k.b.box(w, h, .03, a[0], k.y(...a) + up, a[1], back, yaw); k.sign(text, a[0] + s * .04, a[1] + t * .04, up, h * (w > 1 ? .2 : .28), yaw, tone) }
+    { const a = spot(11.6, 1.105), c = spot(11.65, 1.105); k.banner('pets', a[0], a[1], 2, 1.1, 1.75, -Math.atan2(c[1] - a[1], c[0] - a[0]), { base: k.y(...a), sag: .015, back: .16 }) }
+    for (const [f, w, h, up, text, tone, back] of [[18.2, .9, .55, 1.3, '출입 주의', '#2a2a26', '#efc52f']] as [number, number, number, number, string, string, string][]) { const a = spot(f, 1.105), c = spot(f + .05, 1.105), yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]), s = Math.sin(yaw), t = Math.cos(yaw); k.b.box(w, h, .03, a[0], k.y(...a) + up, a[1], back, yaw); k.sign(text, a[0] + s * .04, a[1] + t * .04, up, h * (w > 1 ? .2 : .28), yaw, tone) }
   },
 }

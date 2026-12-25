@@ -7,6 +7,8 @@ import { masonry } from '../masonry'
 import { curb, pits } from './curb'
 import { slab } from '../works'
 import type { Kit, Yard } from '../yards'
+import { badge } from '../hang'
+import type { ArtName } from '../prints'
 import { bars, dashes, grove, hump, kerb, line, row, WHITE, YELLOW, type Line, type Tree } from './draw'
 import { boxed } from './topiary'
 import { nearby } from './near'
@@ -126,11 +128,11 @@ export const arts: Partial<Yard> = {
     // 북쪽 길로 내려가는 옹벽. 위는 광장 높이, 아래는 길 높이
     { const line: Point[] = [[162.6, -129.2], [165, -132.8], [170, -136.6], [174, -139.6], [178.8, -143.2]]; for (let i = 1; i < line.length; i++) { const top = ([x, z]: Point) => Math.max(k.y(x + 2.4, z + 3.2), k.y(x, z)) + .5; k.lean(line[i - 1], line[i], .35, top(line[i - 1]), top(line[i]), '#a3a4a2', undefined, { cap }) } }
     // 광장 북서쪽: 비탈에 묻히며 사라지는 긴 세 단과 현수막
-    { const top = k.y(169, -125.6); k.tiers(167, -122.9, 14.6, 3, .42, .17, Math.atan2(-.759, .651), '#aeb0ae', .8, top - .5); const a: Point = [166.8, -131.4], c: Point = [170.2, -134], yaw = Math.atan2(2.6, 3.4), y = k.y(169, -131.6); k.b.box(4.1, .95, .05, (a[0] + c[0]) / 2, y + .85, (a[1] + c[1]) / 2, '#e8e2d8', yaw); for (const p of [a, c]) k.box(p[0], p[1], .07, 1.5, .07, '#8d9599') }
+    { const top = k.y(169, -125.6); k.tiers(167, -122.9, 14.6, 3, .42, .17, Math.atan2(-.759, .651), '#aeb0ae', .8, top - .5); const a: Point = [166.8, -131.4], c: Point = [170.2, -134], yaw = Math.atan2(2.6, 3.4), y = k.y(169, -131.6); k.banner('shuttle', (a[0] + c[0]) / 2 - .06, (a[1] + c[1]) / 2 - .08, 3.9, .88, 1.36, yaw + Math.PI, { base: y, to: [c, a], wrap: .055 }); for (const p of [a, c]) k.box(p[0], p[1], .07, 1.5, .07, '#8d9599') }
     // 체육관 동쪽 들머리: 현수막 거는 쇠 문틀과 흰 난간
     { const a: Point = [272.7, -86], c: Point = [277.6, -78.9], y = Math.max(k.y(...a), k.y(...c)), at = (f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f], turn = -Math.atan2(c[1] - a[1], c[0] - a[0]), bar = (f: number, h: number, w: number, tall: number, tone = '#9a9d9b', thick = .07) => { const [x, z] = at(f); k.b.box(w, tall, thick, x, y + h, z, tone, turn) }
       for (const f of [0, .045, .955, 1]) bar(f, 2.4, .07, 5.2); for (let h = .4; h < 4.8; h += .45) for (const f of [.0225, .9775]) bar(f, h, .36, .04); for (const h of [4.5, 4.95]) bar(.5, h, 8.6, .06); for (let i = 0; i <= 12; i++) bar(i / 12, 4.72, .05, .45)
-      bar(.5, 2.75, 6, .7, '#2d76b4', .04); bar(.5, 1.9, 6, .9, '#eef0ee', .04); for (const p of [a, c]) k.solid(p[0], p[1], .4, .2, turn, y + 4.9, y - 1); k.fence([[288.4, -106], [284.6, -100.2], [276.6, -91.4], [273.2, -88]], 1.05, '#dfe2e0', .5); k.fence([[273.2, -88], [274.2, -86], [275.8, -83.4], [278, -81]], 1.05, '#dfe2e0', .5) }
+      for (const [art, up] of [['ipp', 3.3], ['academy', 2.36]] as const) k.banner(art, (a[0] + c[0]) / 2, (a[1] + c[1]) / 2, 6.3, .86, up, turn, { base: y, sag: .13, to: [at(.045), at(.955)], wrap: .06 }); for (const p of [a, c]) k.solid(p[0], p[1], .4, .2, turn, y + 4.9, y - 1); k.fence([[288.4, -106], [284.6, -100.2], [276.6, -91.4], [273.2, -88]], 1.05, '#dfe2e0', .5); k.fence([[273.2, -88], [274.2, -86], [275.8, -83.4], [278, -81]], 1.05, '#dfe2e0', .5) }
     // 주차장 들머리: 광장 바닥이 길 위로 이어지고 그 밑은 어둡다
     { const top = k.y(188, -139.6) + .1, front: Point[] = [[178.7, -143.3], [184, -147.4], [193.4, -148.4]], ring: Point[] = [...front, [195.6, -146], [191, -141.4], [180.8, -139.8]], back: Point[] = [[180.2, -142.2], [190.4, -144.2], [195.2, -146]], low = k.y(188, -147)
       const strip = (a: Point, c: Point, f: number, w: number, y: number, h: number, thick: number, tone: string, out = 0) => { const d = Math.hypot(c[0] - a[0], c[1] - a[1]), n: Point = [(c[1] - a[1]) / d, -(c[0] - a[0]) / d]; k.b.box(w, h, thick, a[0] + (c[0] - a[0]) * f + n[0] * out, y + h / 2, a[1] + (c[1] - a[1]) * f + n[1] * out, tone, -Math.atan2(c[1] - a[1], c[0] - a[0])); return d }
@@ -201,8 +203,13 @@ export const arts: Partial<Yard> = {
     k.wall([[272.4, -78], [278, -81.4]], .6, '#c9c8c0'); whiteHorse(k, 244.6, -98.7, .575 + Math.PI)
   },
 }
-/** 현수막 다섯 장을 건 쇠 틀 */
-export function rack(k: Kit, x: number, z: number, yaw: number) {
-  const y = k.y(x, z), n: Point = [Math.sin(yaw), Math.cos(yaw)], u: Point = [Math.cos(yaw), -Math.sin(yaw)]; for (const m of [-3.6, 3.6]) for (const d of [0, -.7]) k.b.box(.09, 5.6, .09, x + u[0] * m + n[0] * d, y + 2.8, z + u[1] * m + n[1] * d, '#c9cdcd', yaw); for (const h of [5.05, 5.6]) k.b.box(7.3, .08, .08, x, y + h, z, '#c9cdcd', yaw); for (const [i, tone] of ['#dcebf2', '#7fc0e2', '#2f86cf', '#cfe8df', '#eef1f1'].entries()) { k.b.box(6.9, .84, .05, x + n[0] * .08, y + 4.5 - i * .97, z + n[1] * .08, tone, yaw); k.b.box(4.6, .2, .02, x + n[0] * .12, y + 4.56 - i * .97, z + n[1] * .12, i === 2 ? '#f1f5f8' : '#38557c', yaw) } k.solid(x, z, 7.4, .4, yaw, y + 5.6, y - 1)
+/** 현수막 다섯 장을 건 쇠 틀: 양옆 사다리 기둥, 위에 세모 살 들보와 동그란 학교 표. 2025년 거리뷰 두 자리 */
+export function rack(k: Kit, x: number, z: number, yaw: number, arts: readonly ArtName[] = ['award', 'science', 'ipp', 'chip', 'academy']) {
+  const y = k.y(x, z), n: Point = [Math.sin(yaw), Math.cos(yaw)], u: Point = [Math.cos(yaw), -Math.sin(yaw)], steel = '#c9cdcd', at = (m: number, d = 0): Point => [x + u[0] * m + n[0] * d, z + u[1] * m + n[1] * d]
+  for (const m of [-3.6, 3.6]) { for (const d of [0, -.7]) { const [px, pz] = at(m, d); k.b.box(.07, 5.6, .07, px, y + 2.8, pz, steel, yaw) } for (let h = .6; h < 5.2; h += .8) { const [px, pz] = at(m, -.35); k.b.box(.04, .04, .64, px, y + h, pz, steel, yaw) } }
+  for (const h of [5.05, 5.6]) k.b.box(7.3, .07, .07, x, y + h, z, steel, yaw)
+  for (let i = 0; i < 10; i++) { const [px, pz] = at(-3.24 + i * .72); k.b.add(new THREE.BoxGeometry(Math.hypot(.72, .5), .035, .035).rotateZ(i % 2 ? -.607 : .607).rotateY(yaw).translate(px, y + 5.325, pz), steel) }
+  { const [px, pz] = at(0, .07); k.hung.push(badge('seal', px, y + 5.42, pz, .4, yaw)); k.b.add(new THREE.CylinderGeometry(.41, .41, .05, 24).rotateX(Math.PI / 2).rotateY(yaw).translate(px - n[0] * .03, y + 5.42, pz - n[1] * .03), steel) }
+  arts.forEach((art, i) => { const [px, pz] = at(0, .09); k.banner(art, px, pz, 6.6, .84, 4.98 - i * .955, yaw, { base: y, sag: .06, to: [at(-3.6), at(3.6)], wrap: .06 }) }); k.solid(x, z, 7.4, .4, yaw, y + 5.6, y - 1)
 }
 function disc(k: Kit, x: number, z: number) { const y = k.y(x, z), t = 1.4, s = Math.sin(t), c = Math.cos(t); k.b.add(new THREE.CylinderGeometry(.05, .05, 3.2, 6).translate(x, y + 1.6, z), '#a7adae'); k.b.add(new THREE.CylinderGeometry(.34, .34, .04, 22).rotateX(Math.PI / 2).rotateY(t).translate(x + s * .09, y + 2, z + c * .09), '#c8332c'); k.b.add(new THREE.CylinderGeometry(.27, .27, .06, 22).rotateX(Math.PI / 2).rotateY(t).translate(x + s * .09, y + 2, z + c * .09), '#f2f1ec'); k.sign('20', x + s * .14, z + c * .14, 2, .32, t, '#22282b'); for (const [r, d, tone] of [[.52, .04, '#c8332c'], [.4, .06, '#e8b92f']] as const) k.b.add(new THREE.CylinderGeometry(r, r, d, 3).rotateX(-Math.PI / 2).rotateY(t).translate(x + s * .09, y + 2.68, z + c * .09), tone); k.b.add(new THREE.CylinderGeometry(.13, .13, .08, 14, 1, false, 0, Math.PI).rotateX(-Math.PI / 2).rotateZ(Math.PI / 2).rotateY(t).translate(x + s * .09, y + 2.56, z + c * .09), '#22282b') }
