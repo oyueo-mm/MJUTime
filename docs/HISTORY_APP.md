@@ -1,5 +1,7 @@
 # 역사 타임머신 (예전 첫 화면)
 
+> 2026-12-26부터 서비스에서 뺐다. `npm run dev` 뒤 http://127.0.0.1:5173/MJUTime/history.html 에서만 열린다. 시험: `npx playwright test --config tests/history/playwright.config.ts`
+>
 > 2026-12-24부터 `history.html`로 옮긴 추가 기능. 코드는 `src/history/`, 테스트는 `tests/history/`. 아래는 옮기기 전 설명이라 `src/…` 경로는 `src/history/…`로 읽을 것.
 
 명지대학교의 역사를 3D 캠퍼스와 인터랙티브 타임라인으로 탐험하는 디지털 타임머신.

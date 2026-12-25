@@ -151,7 +151,7 @@ export class Engine {
   setMarks(marks: Map<string, string> | null) {
     this.marks = marks; for (const [id, label] of this.labels) { const { name } = byId.get(id)!, mark = marks?.get(id); label.textContent = mark ?? name; if (mark && mark !== name) { const own = document.createElement('small'); own.textContent = name; label.prepend(own) } label.classList.toggle('is-mark', Boolean(marks?.has(id))) }
     for (const id of this.world?.models.keys() ?? []) this.paintSelection(id, id === this.selected); this.dirty = true
-    if (marks?.size && this.world) this.fit([...marks.keys()].map(id => this.world!.models.get(id)!.center), 42)
+    if (marks?.size && this.world) this.fit([...marks.keys()].map(id => { const { model, at } = this.tags.get(id)!; return model?.center ?? [at[0], at[2]] }), 42)
   }
   route(from: string | Ground, to: string | Ground) { return this.world?.route(from, to) ?? null }
   /** 지금 걷는 자리 */
@@ -229,8 +229,6 @@ export class Engine {
       for (const [spots, linewidth] of [[roof, 3], [foot, 4]] as const) this.edge.add(new Line2(new LineGeometry().setPositions(spots), new LineMaterial({ color: '#1d6bff', linewidth })))
     }
   }
-  private dated = false
-  setYear(year: number | null) { this.dated = year !== null; this.world?.setYear(year); this.shadows() }
   zoom(factor: number) { this.spin = false; this.sway = 0; this.rig.zoom(factor, undefined, undefined, true) }
   /** 위에서 보기 ↔ 비스듬히 보기 */
   flat(on: boolean) { this.fly({ tilt: (on ? 89.5 : 38) * RAD, heading: on ? 0 : campuses[this.campus].view.heading * RAD }) }
@@ -493,9 +491,9 @@ export class Engine {
       return { id, label, tag, x, half, tall, y, distance, behind: v.z > 1 || at + half > wall && at >= wall }
     }).sort((a, b) => Number(b.id === this.selected) - Number(a.id === this.selected) || (this.walking ? Number(b.id === this.near) - Number(a.id === this.near) : 0) || Number(!a.tag.model) - Number(!b.tag.model) || (a.tag.place.opened ? 0 : 1) - (b.tag.place.opened ? 0 : 1) || a.distance - b.distance)
     for (const { id, label, tag, x, half, tall, y, distance, behind } of items) {
-      const far = tag.model ? this.walking ? this.walker.flying ? 700 : 170 : 2600 : this.walking ? this.walker.flying ? 450 : 110 : 900 // 명소는 가까워져야 뜬다
+      const far = tag.model ? this.walking ? this.walker.flying ? 700 : 170 : 2600 : this.walking ? this.walker.flying ? 450 : 110 : this.marks ? 2600 : 900 // 명소는 가까워져야 뜬다
       const box = [x - half, y - tall, x + half, y + 4]
-      const show = !behind && !this.pins.some(pin => pin.el.textContent === tag.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && (tag.model ? tag.model.group.visible : !this.dated) && distance < far && x > half && x < w - half && y > tall + this.roofline && y < h && !used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1]) && !(this.walking && id !== this.near && this.hides(id, tag))
+      const show = !behind && !this.pins.some(pin => pin.el.textContent === tag.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && (!tag.model || tag.model.group.visible) && distance < far && x > half && x < w - half && y > tall + this.roofline && y < h && !used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1]) && !(this.walking && id !== this.near && this.hides(id, tag))
       label.style.visibility = show ? 'visible' : 'hidden'; if (show) { used.push(box); label.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)` }
     }
   }

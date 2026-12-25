@@ -142,12 +142,6 @@ export const byId = new Map([...places, ...spots].map(place => [place.id, place]
 export const placesOf = (campus: CampusId) => places.filter(place => place.campus === campus)
 export const spotsOf = (campus: CampusId) => spots.filter(place => place.campus === campus)
 export const aboutOf = (place: Place): string | undefined => ABOUT[place.id]
-export const openedYear = (place: Place) => place.opened ? Number(place.opened.slice(0, 4)) : null
-/** 연도별 상태. 시기를 모르는 건물은 숨기지 않고 흐리게. */
-export function stateAt(place: Place, year: number): 'built' | 'unknown' | 'none' {
-  const opened = openedYear(place)
-  return opened === null ? 'unknown' : opened <= year ? 'built' : 'none'
-}
 const plain = (text: string) => text.replace(/[\s·]/g, '').toLowerCase()
 /** 한 낱말이 얼마나 맞는지. 작을수록 가깝고 9는 안 맞음 */
 function rank(place: Place, q: string) {
@@ -158,7 +152,7 @@ function rank(place: Place, q: string) {
   if (name.includes(q)) return 1
   if (alias.some(text => text.includes(q))) return 2
   if (inside.some(text => text.startsWith(q))) return 2.6
-  if (inside.some(text => text.includes(q)) || kinds.some(kind => kind.name === q && inside.some(text => kind.test.test(text)))) return 3
+  if (inside.some(text => text.includes(q)) || kinds.some(kind => kind.name === q && (kind.id === 'spot' ? place.open : inside.some(text => kind.test.test(text))))) return 3
   return q.length > 1 && words.some(text => text.includes(q)) ? 3.4 : 9
 }
 /** 건물 이름, 별명, 안에 있는 것으로 찾는다. '함박관 편의점'처럼 띄어 쓰면 모두 맞는 곳 */
@@ -171,8 +165,9 @@ export function search(query: string, campus: CampusId): Place[] {
     .map(item => ({ ...item, score: item.score + (item.place.campus === side ? 0 : 1) })).sort((a, b) => a.score - b.score).map(item => item.place)
 }
 
-/** 모아 보기. 건물 안내에 적힌 이름으로 고른다. */
+/** 모아 보기. 건물 안내에 적힌 이름으로 고르고, 명소는 `spots` 그대로. 은행과 복사는 단추 없이 찾기에서만 쓴다 */
 export const kinds: { id: string; name: string; test: RegExp }[] = [
+  { id: 'spot', name: '명소', test: /^명소$/ },
   { id: 'food', name: '식당', test: /식당|버거|핫도그/ },
   { id: 'cafe', name: '카페', test: /카페|cafe|파리바게뜨|제빵소/i },
   { id: 'store', name: '편의점', test: /편의점|세븐일레븐|이마트|다이소/ },
@@ -182,6 +177,7 @@ export const kinds: { id: string; name: string; test: RegExp }[] = [
   { id: 'dorm', name: '기숙사', test: /^기숙사$/ },
 ]
 export function collect(kind: string, campus: CampusId): Map<string, string> {
+  if (kind === 'spot') return new Map(spotsOf(campus).map(place => [place.id, place.name]))
   const found = new Map<string, string>(), test = kinds.find(item => item.id === kind)?.test
   if (test) for (const place of placesOf(campus)) {
     const hits = (place.inside ?? []).filter(text => test.test(text))

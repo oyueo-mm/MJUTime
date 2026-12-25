@@ -26,7 +26,7 @@ const results = await Promise.all([
 if (e2e && results.every(Boolean)) {
   // 서버 하나를 같이 쓰고 화면별로 나눠 동시에 돌린다
   const server = await preview({ preview: { host: '127.0.0.1', port: 4187, strictPort: true }, logLevel: 'error' })
-  const suites = full ? ['tests/map.spec.ts', 'tests/history'] : ['tests/map.spec.ts']
+  const suites = full ? ['tests/map.spec.ts', '--config tests/history/playwright.config.ts'] : ['tests/map.spec.ts']
   results.push(...await Promise.all(suites.flatMap(suite => ['desktop', 'mobile'].map(project => run(`${suite} ${project}`, `npx playwright test ${suite} --project=${project} --reporter=line --trace=off --output=test-results/${suite.replace(/\W/g, '-')}-${project}`)))))
   await server.close()
 }
