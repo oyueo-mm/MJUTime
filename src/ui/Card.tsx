@@ -1,7 +1,7 @@
 import { Footprints, Link, Navigation, X } from 'lucide-react'
 import { aboutOf, byFloor, type Place } from '../map/campus'
 
-const opened = (value?: string) => value ? `${value.slice(0, 4)}년 ${Number(value.slice(5))}월` : '모름'
+const opened = (value: string) => `${value.slice(0, 4)}년 ${Number(value.slice(5))}월`
 export function Card({ place, onClose, onWalk, onRoute, onShare }: { place: Place; onClose: () => void; onWalk: () => void; onRoute?: () => void; onShare: () => void }) {
   const groups = byFloor(place), alias = (place.alias ?? []).filter(name => name !== place.use), known = !place.guess?.startsWith('층수'), about = aboutOf(place)
   return <aside className="card" aria-label={place.name}>
@@ -10,8 +10,8 @@ export function Card({ place, onClose, onWalk, onRoute, onShare }: { place: Plac
     <h2>{place.name}</h2>
     {alias.length > 0 && <p className="alias">{alias.join(' · ')}</p>}
     {about && <p className="about">{about}</p>}
-    <div className="actions">{onRoute && <button className="primary" onClick={onRoute}><Navigation size={16} />길찾기</button>}<button className="second" onClick={onWalk}><Footprints size={16} />여기서 걷기</button></div>
-    {!place.open && <dl><div><dt>층수</dt><dd>{known ? <>지상 {place.floors}{place.below ? ` · 지하 ${place.below}` : ''}</> : '모름'}</dd></div><div><dt>문 연 때</dt><dd>{opened(place.opened)}</dd></div></dl>}
+    <div className="actions"><button className="primary" onClick={onWalk}><Footprints size={16} />여기서 걷기</button>{onRoute && <button className="second" onClick={onRoute}><Navigation size={16} />길찾기</button>}</div>
+    {!place.open && (known || place.opened) && <dl>{known && <div><dt>층수</dt><dd>지상 {place.floors}{place.below ? ` · 지하 ${place.below}` : ''}</dd></div>}{place.opened && <div><dt>문 연 때</dt><dd>{opened(place.opened)}</dd></div>}</dl>}
     {groups.length > 0 && <ul className="floors">{groups.map(group => <li key={group.floor}><i>{group.floor || '안에'}</i><span>{group.items.join(', ')}</span></li>)}</ul>}
     {place.guess && <p className="guess">{place.guess}</p>}
   </aside>

@@ -15,10 +15,11 @@ export function MiniMap({ engine, path, listen, onJump, onOpen }: { engine: Engi
       c.fillStyle = '#c9d3b4'; c.fillRect(0, 0, size, size); c.drawImage(plan.canvas, (pose.x - SPAN / 2 - plan.box[0]) * scale, (pose.z - SPAN / 2 - plan.box[1]) * scale, SPAN * scale, SPAN * scale, 0, 0, size, size)
       if (path) { c.beginPath(); path.points.forEach((p, i) => i ? c.lineTo(...to(...p)) : c.moveTo(...to(...p))); c.lineWidth = 7; c.lineJoin = c.lineCap = 'round'; c.strokeStyle = '#1d6bff'; c.stroke() }
       const corner = size * (1 - 38 / (canvas.clientWidth || 168)), used = [[corner, corner, size, size]]; c.font = `700 ${font}px "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'
-      for (const { name, at } of plan.places) {
+      for (const place of plan.places) {
+        const { name, at } = place
         const [x, y] = to(...at), half = c.measureText(name).width / 2 + 5, box = [x - half, y - font * .7, x + half, y + font * .7]
         if (box[0] < 0 || box[1] < 0 || box[2] > size || box[3] > size || used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1])) continue
-        used.push(box); c.lineWidth = font * .34; c.strokeStyle = '#ffffffe6'; c.strokeText(name, x, y); c.fillStyle = '#13294b'; c.fillText(name, x, y)
+        used.push(box); c.lineWidth = font * .34; c.strokeStyle = '#ffffffe6'; c.strokeText(name, x, y); c.fillStyle = 'open' in place ? '#1f5a3d' : '#13294b'; c.fillText(name, x, y)
       }
       c.save(); c.translate(size / 2, size / 2); c.rotate(-pose.yaw)
       const cone = c.createRadialGradient(0, 0, 0, 0, 0, 90); cone.addColorStop(0, '#1d5fd199'); cone.addColorStop(1, '#1d5fd100'); c.fillStyle = cone; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 90, -Math.PI / 2 - .55, -Math.PI / 2 + .55); c.fill()

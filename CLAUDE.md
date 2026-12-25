@@ -1,6 +1,6 @@
 # MJUTime — 명지대 3D 지도
 
-설명·보고는 한국어. 목표: 명지대 캠퍼스 3D 지도와 온라인 탐방. 역사는 추가 기능.
+설명·보고는 한국어. 목표: 온라인 명지대 캠퍼스 탐방(3D 지도). 메뉴는 지도·길찾기·걷기만. 역사 화면은 서비스에서 뺌.
 
 ## 시작할 때
 `docs/HANDOFF.md`만 읽고 시작. 나머지는 필요할 때 해당 부분만.
@@ -8,6 +8,7 @@
 | 하려는 일 | 볼 곳 |
 | --- | --- |
 | 건물 이름·층수·시설·코스 | `src/map/campus.ts` |
+| 명소(건물 아닌 곳) 이름·자리 | `src/map/spots.ts`, `campus.ts`의 `spots` |
 | 건물 모양 | `src/map/buildings.ts`, 도서관·MCC는 `landmarks.ts`(MCC 겉벽 `mcc.ts`), 벽과 창은 `skin.ts` |
 | 땅 그림·하늘·나무 | `src/map/paint.ts`, `sky.ts`, `trees.ts` |
 | 길 폭·횡단보도·신호등 자리 | `src/map/street.ts`, 길가 물건은 `props.ts` |

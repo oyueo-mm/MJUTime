@@ -1,8 +1,8 @@
 import type { Point } from './campus'
 
 /** 건물마다 문 자리와 그 앞에 서는 자리: 문 x, z, 앞 x, z. 문은 건물 모양을 만들며 놓은 자리다.
- *  back은 걷기를 시작할 때 문 앞 자리에서 더 물러서는 거리(기본 9m). low는 다리나 처마 아래에 문이 있는 곳. guess는 문을 확인하지 못해 앞마당 쪽으로 어림한 곳 */
-interface Door { at: [number, number, number, number]; back?: number; low?: boolean; guess?: boolean }
+ *  back은 걷기를 시작할 때 문 앞 자리에서 더 물러서는 거리(기본 9m). low는 다리나 처마 아래에 문이 있는 곳(숫자면 땅에서 그만큼 위의 판까지는 밟는다). guess는 문을 확인하지 못해 앞마당 쪽으로 어림한 곳 */
+interface Door { at: [number, number, number, number]; back?: number; low?: boolean | number; guess?: boolean }
 const DOORS: Record<string, Door> = {
   'h-main': { at: [-345.5, 290, -345.3, 297] },
   'h-student': { at: [-259, 277.7, -258.6, 283] },
@@ -11,7 +11,7 @@ const DOORS: Record<string, Door> = {
   'h-admin': { at: [-209, 285.7, -209.2, 282], low: true },
   'h-library': { at: [-200.7, 252.9, -202, 255.2], low: true },
   'h-mcc': { at: [-260.4, 345, -245, 344], back: 4 },
-  'h-dorm': { at: [-308.4, 211.3, -312.4, 208.4], low: true },
+  'h-dorm': { at: [-308.4, 211.3, -312.4, 208.4], low: 4 },
   'n-student': { at: [18.3, -200.7, 20.5, -197.4], low: true },
   'n-create': { at: [208.7, -131.8, 203.1, -128.1], low: true },
   'n-myeongjin': { at: [125.8, -46.1, 121.8, -43.5], low: true },
@@ -43,5 +43,5 @@ const DOORS: Record<string, Door> = {
   'n-dormb': { at: [-335, -238.6, -335, -234.6], guess: true },
   'n-tennis': { at: [-75.8, 358.4, -72.8, 361.1] },
 }
-export interface Entry { door: Point; front: Point; back: number; low: boolean; guess: boolean }
-export const entryOf = (id: string): Entry | null => { const d = DOORS[id]; return d ? { door: [d.at[0], d.at[1]], front: [d.at[2], d.at[3]], back: d.back ?? 9, low: Boolean(d.low), guess: Boolean(d.guess) } : null }
+export interface Entry { door: Point; front: Point; back: number; low: number | null; guess: boolean }
+export const entryOf = (id: string): Entry | null => { const d = DOORS[id]; return d ? { door: [d.at[0], d.at[1]], front: [d.at[2], d.at[3]], back: d.back ?? 9, low: d.low ? Number(d.low === true ? 0 : d.low) : null, guess: Boolean(d.guess) } : null }

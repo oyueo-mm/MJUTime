@@ -1,7 +1,7 @@
 // 화면 확인용 캡처. 실행 중인 dev 서버가 필요.
-// node scripts/shot.mjs <이름> [#campus/place] [지도|걷기|코스|시간여행] [--mobile] [--js "브라우저에서 실행할 식"]
+// node scripts/shot.mjs <이름> [#campus/place] [지도|길찾기|걷기] [--mobile] [--js "브라우저에서 실행할 식"]
 // 여러 장은 + 로 잇는다. 브라우저 하나로 같이 찍고, 한 장으로 붙인 sheet.png도 만든다.
-// node scripts/shot.mjs gate '#human' 걷기 + gym '#nature/n-gym' + gym-m '#nature/n-gym' --mobile
+// 한 바퀴는 '#human/tour'. node scripts/shot.mjs gate '#human' 걷기 + gym '#nature/n-gym' + gym-m '#nature/n-gym' --mobile
 import { mkdir, readFile } from 'node:fs/promises'
 import { chromium } from '@playwright/test'
 

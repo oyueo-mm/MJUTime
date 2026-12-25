@@ -2,8 +2,8 @@ import type { Point } from './campus'
 
 /** levels는 점마다의 발 높이. 다리 밑과 위를 가른다 */
 export interface Path { points: Point[]; levels: number[]; meters: number; climb: number; minutes: number; profile: [number, number][] }
-/** 찾아갈 곳. at은 문 앞, low면 다리나 처마 밑의 아랫바닥, rings는 문까지 못 갈 때 대신 다가갈 건물 */
-export interface Target { at: Point; low?: boolean; rings?: Point[][] }
+/** 찾아갈 곳. at은 문 앞, low면 다리나 처마 밑의 아랫바닥(땅에서 그 높이까지의 판은 밟는다), rings는 문까지 못 갈 때 대신 다가갈 건물 */
+export interface Target { at: Point; low?: number; rings?: Point[][] }
 /** 길찾기가 아는 세상 */
 export interface Space {
   box: number[]
@@ -50,7 +50,7 @@ export class Paths {
     return Math.abs(at.y - c.y) < .1 ? sum : Infinity
   }
   private start({ at: [x, z], low }: Target): Cell {
-    const { space } = this, from = low ? space.soil(x, z) : Infinity, [a, b] = space.push(x, z, BODY + .01, space.floor(x, z, from)); return this.cell(a, b, from)
+    const { space } = this, from = low === undefined ? Infinity : space.soil(x, z) + low, [a, b] = space.push(x, z, BODY + .01, space.floor(x, z, from)); return this.cell(a, b, from)
   }
   find(from: Target, to: Target): Path | null {
     if (this.cells.size > 600_000) this.cells.clear()

@@ -2,10 +2,11 @@ import * as THREE from 'three'
 import { Line2 } from 'three/addons/lines/Line2.js'
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js'
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
-import { byId, campuses, placesOf, spotsOf, type CampusId, type Point } from './campus'
+import { byId, campuses, placesOf, spotsOf, type CampusId, type Place, type Point } from './campus'
 import { FAR, Rig, type View } from './controls'
 import { area, edgeDistance, heart, inRing, loadMap, type MapData } from './geo'
 import type { Path } from './route'
+import { nearness, SITES } from './spots'
 import { MOODS, Sky, type Time } from './sky'
 import { VIEWS } from './tour'
 import type { Season } from './trees'
@@ -17,6 +18,8 @@ export interface EngineEvents { onSelect: (id: string | null) => void; onNear: (
 /** 다시 열 때 돌아갈 자리 */
 export type Spot = { walk: true; x: number; z: number; yaw: number; pitch: number; up?: number } | { walk: false; pose: Partial<Pose> }
 type Pose = View & { lift: number }
+/** 이름표를 다는 것: 건물이거나 건물이 아닌 명소. own은 그 건물, 또는 명소가 올라앉은 건물 */
+interface Tag { place: Place; at: [number, number, number]; model?: Model; own?: Model; /** 그곳 바닥의 가장 낮은 곳과 높은 곳 */ low: number; high: number }
 const SWAY = 24, TOUR = 7.5, WALK = 4.6, RUN = 11, FLY = 30, DASH = 62, UP = 26, RAD = Math.PI / 180
 const turn = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -106,14 +109,19 @@ export class Engine {
     const [x0, z0, x1, z1] = data.box, x = (x0 + x1) / 2, z = (z0 + z1) / 2, y = world.ground.at(x, z)
     this.sun.target.position.set(x, y, z); this.patch = { x: 1e9, z: 0, size: 0, walking: false }; world.setSeason(this.season)
     this.rig.setSite({ box: data.box, at: world.floor, roof: world.roof })
-    for (const [id, model] of world.models) {
-      const label = document.createElement('button'); label.type = 'button'; label.className = 'map-label'; label.textContent = model.place.name; label.tabIndex = -1
+    for (const [id, model] of world.models) this.tags.set(id, { place: model.place, at: this.crown(model), model, own: model, low: model.base, high: model.top })
+    for (const place of spotsOf(campus)) {
+      const { at: [x, z], ring, lift } = SITES[place.id], level = world.floor(x, z), own = [...world.models.values()].find(model => model.rings.some(ring => inRing(x, z, ring)))
+      const levels = [level, ...(ring ?? []).map(p => world.floor(...p))]; this.tags.set(place.id, { place, at: [x, level + lift, z], own, low: Math.min(...levels), high: Math.max(...levels) })
+    }
+    for (const [id, { place, model }] of this.tags) {
+      const label = document.createElement('button'); label.type = 'button'; label.className = model ? 'map-label' : 'map-label is-spot'; label.textContent = place.name; label.tabIndex = -1
       label.addEventListener('click', () => this.events.onSelect(id)); this.layer.append(label); this.labels.set(id, label)
     }
     this.setTime(this.time); this.home(true); setTimeout(() => { if (this.world === world) world.settle(this.renderer) }, 1500); return true
   }
   private clear() {
-    this.labels.forEach(label => label.remove()); this.labels.clear(); this.trace(null); this.selected = null; this.marks = null; this.showRoute(null); this.setDoor(null)
+    this.labels.forEach(label => label.remove()); this.labels.clear(); this.tags.clear(); this.trace(null); this.selected = null; this.marks = null; this.showRoute(null); this.setDoor(null)
     if (this.world) { this.scene.remove(this.world.scene); this.world.dispose(); this.world = null }
   }
   private shadows() { this.renderer.shadowMap.needsUpdate = true; this.dirty = true }
@@ -143,11 +151,11 @@ export class Engine {
   setMarks(marks: Map<string, string> | null) {
     this.marks = marks; for (const [id, label] of this.labels) { const { name } = byId.get(id)!, mark = marks?.get(id); label.textContent = mark ?? name; if (mark && mark !== name) { const own = document.createElement('small'); own.textContent = name; label.prepend(own) } label.classList.toggle('is-mark', Boolean(marks?.has(id))) }
     for (const id of this.world?.models.keys() ?? []) this.paintSelection(id, id === this.selected); this.dirty = true
-    if (marks?.size && this.world) this.fit([...marks.keys()].map(id => this.world!.models.get(id)!.center), 42)
+    if (marks?.size && this.world) this.fit([...marks.keys()].map(id => { const { model, at } = this.tags.get(id)!; return model?.center ?? [at[0], at[2]] }), 42)
   }
   route(from: string | Ground, to: string | Ground) { return this.world?.route(from, to) ?? null }
   /** 지금 걷는 자리 */
-  here(): Ground { const { x, z, level } = this.walker; return { at: [x, z], low: level < this.world!.floor(x, z) - 1 } }
+  here(): Ground { const { x, z, level } = this.walker; return { at: [x, z], low: level < this.world!.floor(x, z) - 1 ? Math.max(0, level - this.world!.ground.at(x, z)) : undefined } }
   showRoute(path: Path | null, ends: [string, string] = ['', ''], frame = true) {
     for (const child of [...this.line.children] as Line2[]) { child.geometry.dispose(); child.material.dispose(); this.line.remove(child) }
     this.pins.splice(0).forEach(pin => pin.el.remove()); this.dirty = true; if (!path || !this.world) return
@@ -176,7 +184,7 @@ export class Engine {
   plan() {
     if (!this.world) return null
     const { plan: canvas, box, models } = this.world, built = [...models.values()].filter(m => m.group.visible).map(m => ({ id: m.place.id, name: m.place.name, at: heart(m.center, m.rings), rings: m.rings, size: m.rings.reduce((sum, ring) => sum + Math.abs(area(ring)), 0) }))
-    return { canvas, box, places: [...built, ...spotsOf(this.campus).filter(spot => VIEWS[spot.id]).map(({ id, name }) => { const [x, z] = VIEWS[id].face, at: Point = name === '정문' ? VIEWS[id].stand : [x, z]; return { id, name, at, rings: [] as Point[][], size: name === '정문' ? 1e6 : 0 } })] }
+    return { canvas, box, places: [...built, ...spotsOf(this.campus).map(({ id, name }) => ({ id, name, at: SITES[id].at, rings: [] as Point[][], size: name === '정문' ? 1e6 : 0, open: true }))] }
   }
   afoot() { const { x, z, yaw } = this.walker; return { x, z, yaw } }
 
@@ -221,7 +229,6 @@ export class Engine {
       for (const [spots, linewidth] of [[roof, 3], [foot, 4]] as const) this.edge.add(new Line2(new LineGeometry().setPositions(spots), new LineMaterial({ color: '#1d6bff', linewidth })))
     }
   }
-  setYear(year: number | null) { this.world?.setYear(year); this.shadows() }
   zoom(factor: number) { this.spin = false; this.sway = 0; this.rig.zoom(factor, undefined, undefined, true) }
   /** 위에서 보기 ↔ 비스듬히 보기 */
   flat(on: boolean) { this.fly({ tilt: (on ? 89.5 : 38) * RAD, heading: on ? 0 : campuses[this.campus].view.heading * RAD }) }
@@ -315,6 +322,8 @@ export class Engine {
     if (drop) { const t = Math.min(1, drop.at / .95), e = 1 - (1 - t) ** 3; camera.position.lerpVectors(drop.from, camera.position.clone(), e); camera.quaternion.slerpQuaternions(drop.turn, camera.quaternion.clone(), e) }
     let best: string | null = null, distance = 32
     for (const [id, model] of this.world!.models) if (model.group.visible) for (const ring of model.rings) { let d = edgeDistance(x, z, ring); if (d < 32 && [4, 8, 12, 16, 20, 24, 28].some(ahead => inRing(x - Math.sin(yaw) * ahead, z - Math.cos(yaw) * ahead, ring))) d *= .4 /* 마주 보는 건물을 먼저 친다 */; if (d < distance) { distance = d; best = id } }
+    const { flying, level } = this.walker
+    for (const [id, { model, low, high }] of this.tags) if (!model && (flying || level > low - 7 && level < high + 7)) { const d = nearness(SITES[id], x, z, yaw); if (d !== null && d < distance) { distance = d; best = id } } // 옥상과 길처럼 위아래로 겹친 곳은 높이로 가른다
     this.setNear(best); this.events.onPose(x, z, yaw)
   }
   private setNear(id: string | null) { if (id !== this.near) { this.near = id; this.events.onNear(id) } }
@@ -457,38 +466,39 @@ export class Engine {
     if (d > 3 && Math.abs(turn(walker.yaw, Math.atan2(-dx, -dz))) > .04) walker.toward(gx, gz, dt)
     const moved = walker.move(dt, dx / d * speed, dz / d * speed, this.world!), rest = Math.hypot(gx - walker.x, gz - walker.z); this.stuck = d - rest < speed * dt * .2 ? this.stuck + dt : 0; return moved
   }
-  /** 이름표를 다는 곳. 꺾인 건물은 한가운데가 마당일 수 있어 벽에서 가장 먼 안쪽을 쓴다. 옥상이 층진 곳은 그 자리 높이에 맞춘다 */
-  private tag(model: Model) {
-    let spot = this.tags.get(model); if (spot) return spot
-    const [x, z] = heart(model.center, model.rings), roof = this.world!.floor(x, z); spot = [x, (roof > model.base + 6 ? Math.min(roof, model.top) : model.top) + 5, z]; this.tags.set(model, spot); return spot
+  /** 건물 이름표를 다는 곳. 꺾인 건물은 한가운데가 마당일 수 있어 벽에서 가장 먼 안쪽을 쓴다. 옥상이 층진 곳은 그 자리 높이에 맞춘다 */
+  private crown(model: Model): [number, number, number] {
+    const [x, z] = heart(model.center, model.rings), roof = this.world!.floor(x, z); return [x, (roof > model.base + 6 ? Math.min(roof, model.top) : model.top) + 5, z]
   }
-  private readonly tags = new WeakMap<Model, [number, number, number]>()
+  private readonly tags = new Map<string, Tag>()
   /** 오른쪽 단추 줄이 차지한 자리. 크기를 자주 재면 느려져 1초마다 다시 본다 */
   private shade() {
-    const now = performance.now(); if (now - this.shadeAt < 1000) return this.shadeBox
+    const now = performance.now(); if (this.shadeWalk !== this.walking) { this.shadeWalk = this.walking; this.shadeAt = -1e9; window.setTimeout(() => { this.shadeAt = -1e9; this.dirty = true }, 400) } // 걷기로 바뀐 뒤 단추가 새로 놓이면 한 번 더 잰다
+    if (now - this.shadeAt < 1000) return this.shadeBox
     const box = this.host.ownerDocument.querySelector('.tools')?.getBoundingClientRect(), own = this.host.getBoundingClientRect(); this.shadeAt = now
     const page = this.host.ownerDocument, top = (page.querySelector('.chips') ?? page.querySelector('.top'))?.getBoundingClientRect(); this.roofline = top && top.width > own.width * .8 ? top.bottom - own.top : 0 // 세로 휴대폰은 찾기와 모아 보기 줄이 위를 다 가린다
     return this.shadeBox = box?.width ? [box.left - own.left, box.top - own.top, box.right - own.left, box.bottom - own.top] : [1e9, 0, 1e9, 0]
   }
-  private shadeAt = -1e9; private roofline = 0
+  private shadeAt = -1e9; private shadeWalk = false; private roofline = 0
   private shadeBox = [1e9, 0, 1e9, 0]
   private placeLabels() {
     const { clientWidth: w, clientHeight: h } = this.host, used: number[][] = [], v = new THREE.Vector3(), shade = this.shade()
     const items = [...this.labels].map(([id, label]) => {
-      const model = this.world!.models.get(id)!; v.fromArray(this.tag(model)); const distance = v.distanceTo(this.camera.position); v.project(this.camera)
-      const at = (v.x + 1) / 2 * w, own = label.firstElementChild?.textContent?.length ?? 0, half = Math.max(own, (label.textContent?.length ?? 0) - own) * 6.5 + 14, tall = own ? 45 : 30, y = (1 - v.y) / 2 * h
+      const tag = this.tags.get(id)!; v.fromArray(tag.at); const distance = v.distanceTo(this.camera.position); v.project(this.camera)
+      const at = (v.x + 1) / 2 * w, own = label.firstElementChild?.textContent?.length ?? 0, half = Math.max(own, (label.textContent?.length ?? 0) - own) * 6.5 + 14, tall = own ? 45 : 30, high = (1 - v.y) / 2 * h, y = this.walking && !tag.model && id === this.near && v.z < 1 && high < 110 && high > -h ? 110 : high // 바로 앞의 높은 조각은 이름표가 화면 위로 나가지 않게
       // 오른쪽 단추 줄에 가리면 그 옆으로 비킨다. 자리에서 너무 멀어지면 그대로 두어 숨긴다
       const wall = y > shade[1] && y - 30 < shade[3] ? shade[0] - 4 : w, x = at + half > wall && at < wall ? wall - half : at
-      return { id, label, model, x, half, tall, y, distance, behind: v.z > 1 || at + half > wall && at >= wall }
-    }).sort((a, b) => Number(b.id === this.selected) - Number(a.id === this.selected) || (a.model.place.opened ? 0 : 1) - (b.model.place.opened ? 0 : 1) || a.distance - b.distance)
-    for (const { id, label, model, x, half, tall, y, distance, behind } of items) {
+      return { id, label, tag, x, half, tall, y, distance, behind: v.z > 1 || at + half > wall && at >= wall }
+    }).sort((a, b) => Number(b.id === this.selected) - Number(a.id === this.selected) || (this.walking ? Number(b.id === this.near) - Number(a.id === this.near) : 0) || Number(!a.tag.model) - Number(!b.tag.model) || (a.tag.place.opened ? 0 : 1) - (b.tag.place.opened ? 0 : 1) || a.distance - b.distance)
+    for (const { id, label, tag, x, half, tall, y, distance, behind } of items) {
+      const far = tag.model ? this.walking ? this.walker.flying ? 700 : 170 : 2600 : this.walking ? this.walker.flying ? 450 : 110 : this.marks ? 2600 : 900 // 명소는 가까워져야 뜬다
       const box = [x - half, y - tall, x + half, y + 4]
-      const show = !behind && !this.pins.some(pin => pin.el.textContent === model.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && model.group.visible && distance < (this.walking ? this.walker.flying ? 700 : 170 : 2600) && x > half && x < w - half && y > tall + this.roofline && y < h && !used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1]) && !(this.walking && id !== this.near && this.hides(id, model))
+      const show = !behind && !this.pins.some(pin => pin.el.textContent === tag.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && (!tag.model || tag.model.group.visible) && distance < far && x > half && x < w - half && y > tall + this.roofline && y < h && !used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1]) && !(this.walking && id !== this.near && this.hides(id, tag))
       label.style.visibility = show ? 'visible' : 'hidden'; if (show) { used.push(box); label.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)` }
     }
   }
   /** 다른 건물에 가렸는지. 매번 재지 않고 0.2초마다 다시 본다 */
-  private hides(id: string, model: Model) { const now = performance.now(), old = this.veil.get(id); if (old && now - old.at < 200) return old.on; const on = this.world!.covered(this.camera.position, model); this.veil.set(id, { on, at: now - Math.random() * 60 }); return on }
+  private hides(id: string, { at: [x, y, z], model, own, low }: Tag) { const now = performance.now(), old = this.veil.get(id); if (old && now - old.at < 200) return old.on; const on = this.world!.covered(this.camera.position, model ?? { center: [x, z], top: y - 5 }, model || this.camera.position.y > low ? own : undefined /* 옥상 명소는 아래 길에서 보이지 않는다 */); this.veil.set(id, { on, at: now - Math.random() * 60 }); return on }
   private readonly veil = new Map<string, { on: boolean; at: number }>()
   private placePins() {
     const { clientWidth: w, clientHeight: h } = this.host, v = new THREE.Vector3()
