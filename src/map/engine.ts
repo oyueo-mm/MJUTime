@@ -312,7 +312,7 @@ export class Engine {
     const { x, z, eye, yaw, pitch } = this.walker, { camera, drop } = this; camera.position.set(x, eye, z); camera.rotation.set(pitch, yaw, 0, 'YXZ'); this.dirty = true
     if (drop) { const t = Math.min(1, drop.at / .95), e = 1 - (1 - t) ** 3; camera.position.lerpVectors(drop.from, camera.position.clone(), e); camera.quaternion.slerpQuaternions(drop.turn, camera.quaternion.clone(), e) }
     let best: string | null = null, distance = 32
-    for (const [id, model] of this.world!.models) if (model.group.visible) for (const ring of model.rings) { let d = edgeDistance(x, z, ring); if (d < 32 && [4, 8, 12, 16, 20, 24, 28].some(ahead => inRing(x - Math.sin(yaw) * ahead, z - Math.cos(yaw) * ahead, ring))) d *= .4 /* 마주 보는 건물을 먼저 친다 */; if (d < distance) { distance = d; best = id } }
+    for (const [id, model] of this.world!.models) if (model.group.visible) for (const ring of model.rings) { let d = edgeDistance(x, z, ring); if (d < 32 && [4, 8, 12, 16, 20, 24, 28].some(ahead => inRing(x - Math.sin(yaw) * ahead, z - Math.cos(yaw) * ahead, ring))) d *= .4 /* 마주 보는 건물을 먼저 친다 */; else d = Math.max(d, 8) /* 등진 건물은 바로 뒤에 있어도 20m 앞의 건물에 진다 */; if (d < distance) { distance = d; best = id } }
     const { flying, level } = this.walker
     for (const [id, { model, low, high }] of this.tags) if (!model && (flying || level > low - 7 && level < high + 7)) { const d = nearness(SITES[id], x, z, yaw); if (d !== null && d < distance) { distance = d; best = id } } // 옥상과 길처럼 위아래로 겹친 곳은 높이로 가른다
     this.setNear(best); this.events.onPose(x, z, yaw)

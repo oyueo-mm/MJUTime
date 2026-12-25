@@ -137,6 +137,7 @@ test('모아 본 가게는 이름표가 하나도 빠지지 않고, 누르면 �
   await open(page); const marks = page.locator('.map-label.is-mark')
   await page.getByRole('button', { name: '편의점' }).click(); await expect(marks).toHaveCount(5); await expect.poll(() => marks.evaluateAll(all => all.filter(el => getComputedStyle(el).visibility === 'visible').length)).toBe(5)
   await marks.filter({ hasText: '종합관' }).click(); const card = page.getByRole('complementary', { name: '종합관' }); await expect(card.getByRole('list', { name: '가게와 편의시설' })).toContainText('이마트24'); await expect(card.getByRole('heading', { name: 'TMI' })).toBeVisible()
+  await card.getByRole('button', { name: '여기서 걷기' }).click(); await expect.poll(async () => (await state(page)).near).toBe('h-main') // 바로 뒤의 MCC관이 아니라 보고 선 건물
 })
 test('모아 보기와 밤 화면', async ({ page }) => {
   await open(page, '#nature'); await page.getByRole('button', { name: '카페' }).click(); await expect(page.locator('.map-label.is-mark')).toHaveCount(6); await expect(page.locator('.map-label', { hasText: '파리바게뜨 4층' })).toBeVisible()
