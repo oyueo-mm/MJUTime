@@ -39,7 +39,7 @@ function paper(look: Look) {
     c.width = c.height = 512; const N = 512, K = 17, spots = Array.from({ length: K * K }, (_, i) => [(i % K + .1 + r() * .8) * N / K, (Math.floor(i / K) + .1 + r() * .8) * N / K, r(), r()]), shot = p.createImageData(N, N)
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let a = 1e9, e = 1e9, near = spots[0]; const I = Math.floor(x / N * K), J = Math.floor(y / N * K)
       for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const q = spots[(J + dj + K) % K * K + (I + di + K) % K], dx = x - q[0] - Math.floor((I + di) / K) * N, dy = (y - q[1] - Math.floor((J + dj) / K) * N) * 1.25, d = Math.hypot(dx, dy); if (d < a) { e = a; a = d; near = q } else if (d < e) e = d }
-      const gap = e - a, v = gap < 2.6 ? 40 : (72 + near[2] * 48) * (gap < 8 ? .8 : 1) * (.93 + r() * .14), moss = near[3] > .8 ? .95 : 1, i = (y * N + x) * 4; shot.data[i] = v * 1.02 * moss; shot.data[i + 1] = v; shot.data[i + 2] = v * .95 * moss; shot.data[i + 3] = 255 }
+      const gap = e - a, v = gap < 2.6 ? 62 : (96 + near[2] * 52) * (gap < 8 ? .8 : 1) * (.93 + r() * .14), moss = near[3] > .8 ? .95 : 1, i = (y * N + x) * 4; shot.data[i] = v * 1.02 * moss; shot.data[i + 1] = v; shot.data[i + 2] = v * .95 * moss; shot.data[i + 3] = 255 }
     p.putImageData(shot, 0, 0) }
   else if (look === 'redbrick') { box(0, 0, n, n, '#8f8378'); for (let j = 0; j < 16; j++) for (let i = -1; i < 8; i++) box(i * 32 + (j % 2) * 16 + 1, j * 16 + 1.5, 30, 13, `hsl(${11 + r() * 9} ${22 + r() * 15}% ${33 + r() * 13}%)`) } // 붉은 벽돌담
   else if (look === 'brick' || look === 'block') { // 흰 줄눈이 굵은 담: 납작한 검은 벽돌, 네모난 회색 돌
