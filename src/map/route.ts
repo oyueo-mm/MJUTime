@@ -19,7 +19,7 @@ export interface Space {
 /** 평지 1분에 75m, 10m 오를 때마다 1분 더. */
 const PACE = 75, CLIMB = 10
 /** 몸 반지름, 한 걸음에 오르내리는 턱, 찾다가 그만둘 칸 수 */
-const BODY = .61, LIFT = .46, LIMIT = 260_000, HASTE = 1.25
+const BODY = .61, LIFT = .46, LIMIT = 260_000, HASTE = 1.25, /** 판 끝에서 떨어질 거리 */ EDGE = .35
 const WAYS: [number, number, number][] = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]]
 interface Cell { x: number; z: number; y: number; open: boolean; roomy: boolean; cost: number }
 
@@ -42,12 +42,12 @@ export class Paths {
     const d = Math.hypot(x - a.x, z - a.z), rise = to.y - a.y, tilt = Math.abs(rise) / d, bare = to.cost > 1.4 || Math.abs(to.y - this.space.soil(x, z)) < .06
     return { to, cost: d * (a.cost + to.cost) / 2 / PACE + Math.max(0, rise) / CLIMB + (bare && tilt > .3 ? d * (tilt - .3) * 14 / PACE : 0) } // 맨 비탈은 되도록 피한다
   }
-  /** 곧장 걸어서 갈 때의 값 */
-  private straight(a: Cell, c: Cell) {
+  /** 곧장 걸어서 갈 때의 값. shy면 높은 판의 끝에 한 뼘 안으로 붙어 가는 길도 버린다(걷다 어깨가 밀리면 떨어진다) */
+  private straight(a: Cell, c: Cell, shy = false) {
     const d = Math.hypot(c.x - a.x, c.z - a.z), n = Math.max(1, Math.ceil(d / .8)); let at = a, sum = 0
     for (let i = 1; i <= n; i++) { const next = this.stride(at, i === n ? c.x : a.x + (c.x - a.x) * i / n, i === n ? c.z : a.z + (c.z - a.z) * i / n); if (!next) return Infinity; sum += next.cost; at = next.to }
     // 담 모서리처럼 한 뼘만 꺼진 곳도 밟지 않게 촘촘히 본다
-    for (let i = 1, k = Math.ceil(d / .1), y = a.y; i < k; i++) { const next = this.space.floor(a.x + (c.x - a.x) * i / k, a.z + (c.z - a.z) * i / k, y); if (Math.abs(next - y) > LIFT) return Infinity; y = next }
+    for (let i = 1, k = Math.ceil(d / .1), y = a.y; i < k; i++) { const next = this.space.floor(a.x + (c.x - a.x) * i / k, a.z + (c.z - a.z) * i / k, y); if (Math.abs(next - y) > LIFT) return Infinity; y = next; if (shy && i % 2) for (const e of [-EDGE, EDGE]) if (y - this.space.floor(a.x + (c.x - a.x) * i / k - (c.z - a.z) / d * e, a.z + (c.z - a.z) * i / k + (c.x - a.x) / d * e, y) > .6) return Infinity }
     return Math.abs(at.y - c.y) < .1 ? sum : Infinity
   }
   private start({ at: [x, z], low }: Target): Cell {
@@ -84,7 +84,7 @@ export class Paths {
   private pull(cells: Cell[]) {
     const sums = [0]; for (let i = 1; i < cells.length; i++) { const a = cells[i - 1], c = cells[i], go = this.stride(a, c.x, c.z)?.cost ?? this.straight(a, c); sums.push(sums[i - 1] + (go < Infinity ? go : Math.hypot(c.x - a.x, c.z - a.z) * 4 / PACE)) }
     const out = [cells[0]]
-    for (let i = 0; i < cells.length - 1;) { let next = i + 1; for (let j = i + 2, miss = 0; j < cells.length && j < i + 70 && miss < 4; j++) if (this.straight(cells[i], cells[j]) <= (sums[j] - sums[i]) * 1.07 + 1e-6) { next = j; miss = 0 } else miss++; out.push(cells[next]); i = next }
+    for (let i = 0; i < cells.length - 1;) { let next = i + 1; for (let j = i + 2, miss = 0; j < cells.length && j < i + 70 && miss < 4; j++) if (this.straight(cells[i], cells[j], true) <= (sums[j] - sums[i]) * 1.07 + 1e-6) { next = j; miss = 0 } else miss++; out.push(cells[next]); i = next }
     return out
   }
   private measure(cells: Cell[]): Path {
