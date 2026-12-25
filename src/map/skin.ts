@@ -97,7 +97,7 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   cement: { ...punch, wall: '#b3aea6', band: '#b3aea6', glass: sky, roof: '#c3c4bf', surface: 'plain', wide: 0 },
   cementdark: { ...punch, wall: '#918e88', band: '#918e88', glass: sky, roof: '#c3c4bf', surface: 'plain', wide: 0 },
   podium: { ...punch, wall: '#c9c9c5', band: '#c9c9c5', glass: sky, roof: '#d5d7d5', surface: 'panel', wide: 0 },
-  darkbrick: { ...punch, wall: '#744a45', band: '#744a45', glass: sky, roof: '#c9ccc9', surface: 'brick', wide: 0 },
+  darkbrick: { ...punch, wall: '#a5645a', band: '#a5645a', glass: sky, roof: '#c9ccc9', surface: 'brick', wide: 0 },
   dormcream: { ...punch, wall: '#ddd0b0', band: '#ddd0b0', glass: sky, roof: '#cfcabb', surface: 'plain', wide: 0 },
   dormpeach: { ...punch, wall: '#bd9a84', band: '#bd9a84', glass: sky, roof: '#c3b5a2', surface: 'plain', wide: 0 },
   orangebrick: { ...punch, wall: '#b98a70', band: '#b98a70', glass: sky, roof: '#c3b5a2', surface: 'brick', wide: 0 },
