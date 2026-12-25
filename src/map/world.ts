@@ -242,6 +242,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
     // 찻길은 비싸게, 횡단보도는 싸게 쳐서 보도로 다니다 건널 곳에서 건넌다
     c.fillStyle = '#000'; c.fillRect(0, 0, n, n); c.translate(-x0, -z0); const stroke = (p: Point[], w: number, tone: string) => { c.lineWidth = w; c.strokeStyle = tone; c.beginPath(); p.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.stroke() }
     for (const l of street.lanes) if (l.w >= 5.5) stroke(l.p, l.w - .6, l.campus ? '#00f' : '#f00'); for (const { x, z, u, w, depth } of street.crossings) stroke([[x + u[1] * (w / 2 + 1), z - u[0] * (w / 2 + 1)], [x - u[1] * (w / 2 + 1), z + u[0] * (w / 2 + 1)]], depth, '#0f0')
+    for (const { p: [a, b, more], w, tone } of YARDS[campus].lines ?? []) if (!more && tone && /^#(?!e2deca)[ef].[ef].[def]/.test(tone) && w > .4 && w < .6 && Math.hypot(b[0] - a[0], b[1] - a[1]) < 5.5) stroke([a, b], 1.6, '#0f0') // 손으로 그린 횡단보도
     const road = c.getImageData(0, 0, n, n).data; for (let i = 0; i < out.length; i++) { const [r, g, b] = road.subarray(i * 4); if (g > 120) out[i] = 1; else if (r > 120) out[i] = 3; else if (b > 120) out[i] = 1.7 }
     // 떨기가 우거진 화단은 막혀 있지 않아도 돌아간다
     for (const t of trees.list) if (low(t.kind)) { const r = t.s + .4; for (let z = Math.floor(t.z - r); z <= t.z + r; z++) for (let x = Math.floor(t.x - r); x <= t.x + r; x++) { const i = Math.floor(z - z0) * n + Math.floor(x - x0); if (Math.hypot(x + .5 - t.x, z + .5 - t.z) < r) { out[i] = 12; bed[i] = Math.max(bed[i], t.y) } } }
