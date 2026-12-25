@@ -62,7 +62,7 @@ const within = (x: number, z: number, b: number[], m = 0) => x > b[0] - m && x <
 /** 가장자리가 흐트러지는 바닥 */
 const SOFT = `\n#define SOFT(k) (${['grass', 'loose', 'ivy', 'litter'].map(name => `(k)==${GRAINS.indexOf(name as 'grass')}`).join('||')})\n`
 export function buildWorld(campus: CampusId, data: MapData, light: boolean): World {
-  grains(light)
+  const sheets = grains(light)
   const scene = new THREE.Group(), ground = new Ground(data), models = new Map<string, Model>(), named = new Set<string>(campus === 'nature' ? SPLIT : []), blocks: Block[] = [], decks: (Deck & { box: number[]; model?: Model })[] = [], outlines: Point[][] = [], street = readStreet(campus, data)
   const works = groundwork(campus, ground, street, data.buildings.map(q => q.p)) // 축대와 바깥 계단. 땅을 먼저 고른다
   for (const w of works.blocks) blocks.push({ ...w, box: boxOf(w.ring) })
@@ -232,7 +232,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
       }
     },
     dispose() {
-      painter.dispose(); dropGrains()
+      painter.dispose(); dropGrains(sheets)
       scene.traverse(object => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); (object.material as THREE.Material).dispose(); if (object instanceof THREE.InstancedMesh) object.dispose() } })
     },
   }

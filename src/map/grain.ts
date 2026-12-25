@@ -50,10 +50,10 @@ function cracked(N: number, n: number, seed: number) {
 const clamp = (v: number) => v < 0 ? 0 : v > 1 ? 1 : v
 /** 그래픽 장치에 올린 뒤에는 이쪽 사본을 버린다. 만들 때 쓴 배열을 붙들지 않게 따로 둔다 */
 function forget(map: THREE.DataArrayTexture, N: number) { map.onUpdate = () => { map.source.data = { width: N, height: N, depth: GRAINS.length }; map.onUpdate = null } }
-let sheets: { map: THREE.DataArrayTexture; small: boolean } | null = null
-/** 결 열여섯 장. 휴대폰은 반으로 줄인 것 */
+let sheets: THREE.DataArrayTexture | null = null
+/** 결 열여섯 장. 휴대폰은 반으로 줄인 것. 올린 뒤 사본을 버리니 지도를 지을 때마다 새로 만든다 */
 export function grains(small: boolean) {
-  if (sheets?.small === small) return sheets.map; sheets?.map.dispose()
+  sheets?.dispose()
   const N = small ? 256 : 512, data = new Uint8Array(N * N * 4 * GRAINS.length), px = SPAN / N, fine = clouds(N, N / 4, 2, 11), mid = clouds(N, 24, 3, 23), wide = clouds(N, 4, 4, 37), dust = roll(7), speck = Float32Array.from({ length: N * N }, () => dust() - .5)
   const rgb = new Float32Array(N * N * 3)
   GRAINS.forEach((name, layer) => {
@@ -88,9 +88,9 @@ export function grains(small: boolean) {
   })
   const map = new THREE.DataArrayTexture(data, N, N, GRAINS.length); map.format = THREE.RGBAFormat; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.minFilter = THREE.LinearMipmapLinearFilter; map.magFilter = THREE.LinearFilter; map.generateMipmaps = true; map.anisotropy = small ? 4 : 8; map.needsUpdate = true
   forget(map, N)
-  sheets = { map, small }; shared.value = map; return map
+  sheets = map; shared.value = map; return map
 }
-export function dropGrains() { sheets?.map.dispose(); sheets = null }
+export function dropGrains(map: THREE.Texture) { map.dispose(); if (sheets === map) sheets = shared.value = null }
 const clouds1 = (x: number, y: number) => { const h = (i: number, j: number) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v) }, i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, a = h(i, j), b = h(i, j + 1); return (a + (h(i + 1, j) - a) * f) * (1 - g) + (b + (h(i + 1, j + 1) - b) * f) * g }
 
 const shared: { value: THREE.Texture | null } = { value: null }
