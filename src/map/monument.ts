@@ -42,8 +42,8 @@ const LONG: number[] = []
 /** 강경대 열사 동상 자리: 마주 보는 화강암 의자 둘과 그 사이 바닥. 찻길 쪽 의자에 앉아 길을 따라 북동쪽을 본다.
  *  (x, z)는 동상이 앉은 의자의 가운데, 안에서 x는 동상의 앞, z는 동상의 오른쪽(찻길 쪽). 크기는 사진 속 사람과 벽돌로 어림 */
 export function kangSeat(k: Kit, x: number, z: number, y: number, yaw: number) {
-  const L = 1.75, H = .47, far = 3.2, at = (a: number, c: number): Point => [x + a * Math.cos(yaw) + c * Math.sin(yaw), z - a * Math.sin(yaw) + c * Math.cos(yaw)]
-  const [sx, sz] = at(.14, .3); cast(k, 'figure', new THREE.MeshStandardMaterial({ color: '#e0ab6c', vertexColors: true, roughness: .33, metalness: .78, envMapIntensity: 1.7 }), [sx, y + H + .004, sz], yaw, 34, 'figureFar'); k.solid(sx, sz, .7, .8, yaw, y + H + .95, y)
+  const L = 1.4, H = .47, far = 3.2, at = (a: number, c: number): Point => [x + a * Math.cos(yaw) + c * Math.sin(yaw), z - a * Math.sin(yaw) + c * Math.cos(yaw)]
+  const [sx, sz] = at(.14, .22); cast(k, 'figure', new THREE.MeshStandardMaterial({ color: '#d79c5c', vertexColors: true, roughness: .3, metalness: .82, envMapIntensity: 1.75 }), [sx, y + H + .004, sz], yaw, 34, 'figureFar'); k.solid(sx, sz, .7, .8, yaw, y + H + .95, y)
   for (const a of [0, far]) { const [px, pz] = at(a, 0); k.solid(px, pz, .66, L, yaw, y + H, y - .3) }
   if (typeof document === 'undefined') return
   const near = new THREE.Group(), stone = new THREE.MeshStandardMaterial({ map: granite(), roughness: .78 }), add = (g: THREE.BufferGeometry, m: THREE.Material, px = 0, py = 0, pz = 0) => { const mesh = new THREE.Mesh(g, m); mesh.position.set(px, py, pz); mesh.castShadow = mesh.receiveShadow = true; near.add(mesh); return mesh }
@@ -57,10 +57,10 @@ export function kangSeat(k: Kit, x: number, z: number, y: number, yaw: number) {
   const rim = new THREE.MeshStandardMaterial({ map: stone.map, color: '#c9c8c4', roughness: .85 }); for (const s of [-1, 1]) floor(-.42, far + .42, s > 0 ? L / 2 + .005 : -L / 2 - .2, s > 0 ? L / 2 + .2 : -L / 2 - .005, rim)
   // 놋쇠 글자 띠와 이어지는 가는 줄. 글은 동상을 바라보고 읽는다
   const map = brass(), metal = new THREE.MeshStandardMaterial({ map, roughness: .5, metalness: .25 }), line = new THREE.MeshStandardMaterial({ color: '#94733a', roughness: .5, metalness: .3 })
-  rows.forEach((a, i) => { const long = LONG[i] / BRASS * .08, s = i % 2 ? 1 : -1, g = new THREE.PlaneGeometry(long, .08).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), uv = g.getAttribute('uv'); for (let j = 0; j < 4; j++) uv.setXY(j, uv.getX(j) * LONG[i] / 1536, 1 - (i + 1 - uv.getY(j)) / 6)
+  rows.forEach((a, i) => { const long = LONG[i] / BRASS * .066, s = i % 2 ? 1 : -1, g = new THREE.PlaneGeometry(long, .066).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), uv = g.getAttribute('uv'); for (let j = 0; j < 4; j++) uv.setXY(j, uv.getX(j) * LONG[i] / 1536, 1 - (i + 1 - uv.getY(j)) / 6)
     add(g, metal, a, .0155, s * (L / 2 - long / 2)); add(new THREE.BoxGeometry(.012, .006, L - long), line, a, .0125, -s * long / 2) })
   // 의자 앞면의 이름. 동상의 왼쪽
-  const name = (color: string, out: number, slip: number) => { const m = plate('민주열사 강경대', .105, color); (m.material as THREE.MeshStandardMaterial).metalness = .3; m.position.set(.33 + out, H - .125 - slip, -.5 - slip); m.rotation.y = Math.PI / 2; near.add(m) }; name('#5d451a', .002, .003); name('#c79c46', .008, 0)
+  const name = (color: string, out: number, slip: number) => { const m = plate('민주열사 강경대', .084, color); (m.material as THREE.MeshStandardMaterial).metalness = .3; m.position.set(.33 + out, H - .125 - slip, -.37 - slip); m.rotation.y = Math.PI / 2; near.add(m) }; name('#5d451a', .002, .003); name('#c79c46', .008, 0)
   const lod = new THREE.LOD(); lod.addLevel(near, 0); lod.addLevel(new THREE.Object3D(), 150, .08); lod.position.set(x, y, z); lod.rotation.y = yaw; k.out.push(lod)
 }
 
