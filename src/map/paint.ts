@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { kept } from './pictures'
 import type { CampusId, Point } from './campus'
 import { inRing, middle, type MapData } from './geo'
 import { shift, type Street } from './street'
@@ -7,7 +8,9 @@ import { BANK, ENTRY } from './nature/stadium'
 import { LANES, LETTERS, TURF } from './nature/track'
 import { HILLS, WOODS } from './nature/woods'
 import { grate } from './avenue'
+import { within } from './lighten'
 import { grained, GRAINS, type Grain } from './grain'
+import { stones } from './stones'
 import { YARDS, type Floor } from './yards'
 
 const PALETTE = {
@@ -25,6 +28,13 @@ const PAVED: Record<CampusId, Point[][]> = {
   nature: [[[100, -34], [146, -36], [148, -14], [122, -8], [104, -22]], [[146, -158], [166, -170], [184, -160], [172, -142], [158, -130]], [[96, 34], [104, 48], [96, 66], [86, 58]], [[228, 26], [236, 32], [212, 52], [204, 48]]],
 }
 export const trace = (ring: Point[], c: CanvasRenderingContext2D, close = true) => { c.beginPath(); ring.forEach(([x, z], i) => i ? c.lineTo(x, z) : c.moveTo(x, z)); if (close) c.closePath() }
+const edges = new WeakMap<Point[], [number, number, number, number]>()
+/** 윤곽의 둘레 네모. 땅 조각을 그릴 때마다 같은 윤곽을 묻기에 적어 둔다. 바뀌지 않는 윤곽에만 쓴다 */
+function bounds(ring: Point[]) {
+  let box = edges.get(ring); if (box) return box
+  box = [1e9, 1e9, -1e9, -1e9]; for (const [x, z] of ring) { if (x < box[0]) box[0] = x; if (x > box[2]) box[2] = x; if (z < box[1]) box[1] = z; if (z > box[3]) box[3] = z } edges.set(ring, box); return box
+}
+const fake = within(FAKE)
 type Region = { x: number; z: number; size: number }
 
 /** 땅에 얹는 그림. 전체를 한 번 그려 두고, 보는 곳 둘레만 훨씬 촘촘하게 다시 그린다. */
@@ -56,6 +66,8 @@ export class Painter {
     for (const ring of buildings) { trace(ring, m); m.fillStyle = '#f7f4ec'; m.fill(); m.lineWidth = .9; m.strokeStyle = '#8e8a7d'; m.stroke() }
     this.plan = m.canvas
   }
+  /** 캠퍼스 밖 동네에 선 건물인지. 조각마다 다시 재지 않는다 */
+  private readonly outer = new Map<Point, boolean>()
   private known: { n: number; data: Uint8Array } | null = null
   /** 1m 칸마다 풀밭인지. 길찾기가 쓴다 */
   lawn(n: number) {
@@ -101,8 +113,11 @@ export class Painter {
     const c = (this.glow.image as HTMLCanvasElement).getContext('2d')!; this.glow.needsUpdate = true; c.globalCompositeOperation = 'lighten' // 가까이 선 등끼리 겹쳐도 타지 않게
     for (const [x, z] of lamps) { const g = c.createRadialGradient(x, z, 0, x, z, 13); g.addColorStop(0, '#a08a68'); g.addColorStop(.4, '#4a3f2e'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(x - 13, z - 13, 26, 26) }
   }
+  /** 마지막으로 물은 조각. 풀잎 만 포기가 잇달아 묻는다 */
+  private asked: { i: number; j: number; part: number; cells?: Uint8Array } | null = null
   /** 가까운 그림에서 풀밭인지 */
-  green(x: number, z: number) { if (this.campus === 'nature' && FAKE.some(ring => inRing(x, z, ring))) return false; const part = 1 / this.scale.value / (this.detail / TILE), i = Math.floor(x / part), j = Math.floor(z / part), cells = this.turf.get(`${Math.round(part * 100)},${i},${j}`), n = TILE / 4; return !!cells?.[Math.floor((z / part - j) * n) * n + Math.floor((x / part - i) * n)] }
+  green(x: number, z: number) { const part = 1 / this.scale.value / (this.detail / TILE), i = Math.floor(x / part), j = Math.floor(z / part), last = this.asked; if (!last || last.i !== i || last.j !== j || last.part !== part) this.asked = { i, j, part, cells: this.turf.get(`${Math.round(part * 100)},${i},${j}`) }
+    const { cells } = this.asked!, n = TILE / 4; return !!cells?.[Math.floor((z / part - j) * n) * n + Math.floor((x / part - i) * n)] && !(this.campus === 'nature' && fake(x, z)) }
   private aim(c: CanvasRenderingContext2D, at: Region) { const k = c.canvas.width / at.size; c.setTransform(k, 0, 0, k, -at.x * k, -at.z * k); c.lineJoin = c.lineCap = 'round' }
 
   /** 조각 하나를 그리고, 바닥 결 번호를 투명도 칸에 적는다 */
@@ -114,22 +129,22 @@ export class Painter {
     else for (let i = 3; i < out.length; i += 4) out[i] = 0
     if (fine && at.size < 30) { // 걸을 때만
       const n = TILE / 4, green = new Uint8Array(n * n), grass = GRAINS.indexOf('grass') * 15; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) green[j * n + i] = out[((j * 4 + 2) * TILE + i * 4 + 2) * 4 + 3] === grass ? 1 : 0
-      if (this.turf.size > 80) this.turf.clear(); this.turf.set(`${Math.round(at.size * 100)},${Math.round(at.x / at.size)},${Math.round(at.z / at.size)}`, green)
+      if (this.turf.size > 80) this.turf.clear(); this.turf.set(`${Math.round(at.size * 100)},${Math.round(at.x / at.size)},${Math.round(at.z / at.size)}`, green); this.asked = null
     }
     this.piece.needsUpdate = true
   }
   private draw(c: CanvasRenderingContext2D, at: Region, tags?: CanvasRenderingContext2D) {
     const { data, street, campus } = this, p = PALETTE[campus], cell = at.size / c.canvas.width, fine = cell < .11
     this.aim(c, at); c.globalAlpha = 1; c.fillStyle = p.land; c.fillRect(at.x, at.z, at.size, at.size)
-    const seen = (ring: Point[], m = 8) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of ring) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z } return x1 > at.x - m && x0 < at.x + at.size + m && z1 > at.z - m && z0 < at.z + at.size + m }
+    const seen = (ring: Point[], m = 8) => { const [x0, z0, x1, z1] = bounds(ring); return x1 > at.x - m && x0 < at.x + at.size + m && z1 > at.z - m && z0 < at.z + at.size + m }
     /** 덮는 색이 어떤 바닥인지. 비치는 색은 밑의 결을 그대로 둔다 */
     const tag = (color: string, kind?: Grain) => { if (!tags || color.length > 7 || c.globalAlpha < 1) return false; const v = GRAINS.indexOf(kind ?? KIND[color] ?? 'plain') * 15; tags.fillStyle = tags.strokeStyle = `rgb(${v},${v},${v})`; return true }
     const fill = (ring: Point[], color: string, kind?: Grain) => { if (!seen(ring)) return; trace(ring, c); c.fillStyle = color; c.fill(); if (tag(color, kind)) { trace(ring, tags!); tags!.fill() } }
     const line = (ring: Point[], width: number, color: string, close = false, kind?: Grain) => { trace(ring, c, close); c.lineWidth = width; c.strokeStyle = color; c.stroke(); if (tag(color, kind)) { const t = tags!; t.lineCap = c.lineCap; t.setLineDash(c.getLineDash()); trace(ring, t, close); t.lineWidth = width; t.stroke() } }
     const stone = FLAT.stone, brick = campus === 'nature' ? EARTH : FLAT.brick, pink = '#c9a79c'
     for (const a of data.areas) if (['wood', 'scrub'].includes(a.k)) fill(a.p, p.wood)
-    const town = (at: Point) => campus === 'human' && !inRing(at[0], at[1], data.site)
-    for (const ring of this.buildings) if (town(ring[0]) && seen(ring)) line(ring, 13, '#97978f', true) // 동네는 집 사이까지 시멘트 바닥
+    const town = (at: Point) => { let far = this.outer.get(at); if (far === undefined) this.outer.set(at, far = campus === 'human' && !inRing(at[0], at[1], data.site)); return far }
+    for (const ring of this.buildings) if (seen(ring) && town(ring[0])) line(ring, 13, '#97978f', true) // 동네는 집 사이까지 시멘트 바닥
     fill(data.site, campus === 'human' ? stone : p.site)
     if (campus === 'nature') { for (const ring of HILLS) fill(ring, '#62764a'); c.save(); c.lineJoin = 'round'; for (const w of WOODS) if (seen(w.ring)) { c.globalAlpha = .085; for (let wide = 9; wide > .3; wide -= .5) line(w.ring, wide, '#4a5533', true); c.globalAlpha = 1; fill(w.ring, '#4a5533') } c.restore() }
     for (const a of data.areas) if (['park', 'garden', 'grass', 'grassland', 'playground', 'farmland', 'allotments'].includes(a.k)) fill(a.p, p.grass)
@@ -207,17 +222,13 @@ const KIND: Record<string, Grain> = {
 }
 /** 땅 위에 따로 놓인 바닥판이 입는 재질. 땅과 같은 색과 결 */
 export const laid = (look: Exclude<Floor, 'asphalt' | 'lot'>, tone?: string) => grained(new THREE.MeshStandardMaterial({ color: tone ?? (look === 'grass' ? '#95b06f' : FLAT[look]), roughness: .95 }), LAID[look])
-const made = new Map<Paving, HTMLCanvasElement>()
+const made = kept<Paving, HTMLCanvasElement>()
 /** 4m짜리 보도블록 무늬 */
 /** 금이 간 돌무늬 한 장(이어 붙여도 티가 안 난다). n은 한 변의 칸 수 */
 export function crackle(tones: string[], joint: string, n: number, gap: number) {
   const S = 256, canvas = document.createElement('canvas'); canvas.width = canvas.height = S; const c = canvas.getContext('2d')!, image = c.createImageData(S, S), rgb = [...tones, joint].map(t => [1, 3, 5].map(i => parseInt(t.slice(i, i + 2), 16))), last = rgb.pop()!
   let seed = n * 97; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }, w = S / n, spots = Array.from({ length: n * n }, (_, i) => [(i % n + .1 + random() * .8) * w, (Math.floor(i / n) + .1 + random() * .8) * w, Math.floor(random() * rgb.length), .9 + random() * .2])
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    let a = 1e9, b = 1e9, own = spots[0]; const cx = Math.floor(x / w), cy = Math.floor(y / w)
-    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const gx = cx + i, gy = cy + j, s = spots[(gy + n) % n * n + (gx + n) % n], d = Math.hypot(s[0] + Math.floor(gx / n) * S - x, s[1] + Math.floor(gy / n) * S - y); if (d < a) { b = a; a = d; own = s } else if (d < b) b = d }
-    const line = Math.min(1, Math.max(0, (b - a) / gap)), grain = own[3] * (.93 + random() * .14), k = (y * S + x) * 4; for (let i = 0; i < 3; i++) image.data[k + i] = (last[i] + (rgb[own[2]][i] - last[i]) * line) * grain; image.data[k + 3] = 255
-  }
+  stones(S, n, spots, (at, a, b, own) => { const spot = spots[own], line = Math.min(1, Math.max(0, (b - a) / gap)), grain = spot[3] * (.93 + random() * .14), k = at * 4; for (let i = 0; i < 3; i++) image.data[k + i] = (last[i] + (rgb[spot[2]][i] - last[i]) * line) * grain; image.data[k + 3] = 255 })
   c.putImageData(image, 0, 0); return canvas
 }
 export function paving(name: Paving) {

@@ -1,0 +1,15 @@
+{
+  "name": "명지대학교 3D 캠퍼스",
+  "short_name": "명지대 3D",
+  "description": "명지대학교 인문·자연 캠퍼스를 웹에서 걸어 보는 비공식 3D 캠퍼스",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#dcebf3",
+  "theme_color": "#dcebf3",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -37,12 +37,12 @@ export function inRing(x: number, z: number, ring: Point[]) {
 }
 export function edgeDistance(x: number, z: number, ring: Point[]) {
   let best = Infinity
-  for (let i = 0; i < ring.length; i++) {
-    const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length], dx = bx - ax, dz = bz - az
-    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)))
-    best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t))
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, az] = ring[j], [bx, bz] = ring[i], dx = bx - ax, dz = bz - az
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), ox = x - ax - dx * t, oz = z - az - dz * t, d = ox * ox + oz * oz
+    if (d < best) best = d
   }
-  return best
+  return Math.sqrt(best)
 }
 export const middle = (ring: Point[]): Point => [ring.reduce((sum, p) => sum + p[0], 0) / ring.length, ring.reduce((sum, p) => sum + p[1], 0) / ring.length]
 /** 이름표를 세울 안쪽 자리. 한가운데가 벽에서 5m 넘게 안쪽이면 그대로, 아니면 벽에서 가장 먼 곳 */
@@ -66,7 +66,7 @@ export function clip(ring: Point[], axis: 0 | 1, bound: number, greater: boolean
   return out
 }
 
-export interface Pit { ring: Point[]; y: number }
+export interface Pit { ring: Point[]; y: number; /** 둘레 네모. 처음 잴 때 적는다 */ box?: number[] }
 /** 볼록한 자리 밖에 남는 조각들 */
 export function outside(part: Point[], ring: Point[]): Point[][] {
   const out: Point[][] = [], turn = Math.sign(area(ring)); let rest = part
@@ -95,7 +95,7 @@ export class Ground {
       h[k + 1] = (a + b) / 2; h[k + n] = (a + c) / 2; h[k + n + 1] = (b + c) / 2; h[k + n + 2] = (b + d) / 2; h[k + 2 * n + 1] = (c + d) / 2
     }
   }
-  at(x: number, z: number) { for (const pit of this.pits) if (inRing(x, z, pit.ring)) return pit.y; return this.over(x, z) }
+  at(x: number, z: number) { for (const pit of this.pits) { const box = pit.box ??= [Math.min(...pit.ring.map(p => p[0])), Math.min(...pit.ring.map(p => p[1])), Math.max(...pit.ring.map(p => p[0])), Math.max(...pit.ring.map(p => p[1]))]; if (x >= box[0] && x <= box[2] && z >= box[1] && z <= box[3] && inRing(x, z, pit.ring)) return pit.y } return this.over(x, z) }
   /** 꺼진 자리를 덮어 본 높이 */
   over(x: number, z: number) { return sample(this.heights, this.cols, (x - this.min[0]) / this.step, (z - this.min[1]) / this.step) }
   /** 점들에서 room 안에 들 수 있는 칸만 훑는다. 칸 전체를 돌면 여는 데 몇 초가 더 걸린다. */

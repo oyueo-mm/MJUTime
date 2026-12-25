@@ -5,6 +5,7 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
 import { byId, campuses, placesOf, spotsOf, type CampusId, type Place, type Point } from './campus'
 import { FAR, Rig, type View } from './controls'
 import { area, edgeDistance, heart, inRing, loadMap, type MapData } from './geo'
+import { brew } from './grain'
 import type { Path } from './route'
 import { nearness, SITES } from './spots'
 import { MOODS, Sky, type Time } from './sky'
@@ -21,6 +22,8 @@ type Pose = View & { lift: number }
 /** 이름표를 다는 것: 건물이거나 건물이 아닌 명소. own은 그 건물, 또는 명소가 올라앉은 건물 */
 interface Tag { place: Place; at: [number, number, number]; model?: Model; own?: Model; /** 그곳 바닥의 가장 낮은 곳과 높은 곳 */ low: number; high: number }
 const SWAY = 24, TOUR = 7.5, WALK = 4.6, RUN = 11, FLY = 30, DASH = 62, UP = 26, RAD = Math.PI / 180
+/** 화면이 숨 쉴 틈. setTimeout은 겹치면 4ms씩 늦어져 쓰지 않는다 */
+const breath = () => new Promise<void>(done => { const { port1, port2 } = new MessageChannel(); port1.onmessage = () => { port1.close(); done() }; port2.postMessage(0) }), STALE = new Error('stale')
 const turn = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -101,11 +104,13 @@ export class Engine {
   }
 
   async load(campus: CampusId) {
-    const ticket = ++this.ticket, data = await loadMap(campus)
+    const ticket = ++this.ticket; brew(this.light); const data = await loadMap(campus)
     if (ticket !== this.ticket) return false
-    this.clear(); this.campus = campus; this.data = data
-    const world = this.world = buildWorld(campus, data, this.light, reduced())
-    this.scene.add(world.scene)
+    this.clear(); this.data = data
+    const pause = async () => { await breath(); if (ticket !== this.ticket) throw STALE }
+    let world: World | null = null
+    try { world = await buildWorld(campus, data, this.light, pause, reduced()); await this.compile(world, pause) } catch (error) { if (world) { this.scene.remove(world.scene); world.dispose() } if (error === STALE) return false; throw error }
+    this.world = world; this.campus = campus // 다 지은 뒤에야 바뀐 캠퍼스다
     const [x0, z0, x1, z1] = data.box, x = (x0 + x1) / 2, z = (z0 + z1) / 2, y = world.ground.at(x, z)
     this.sun.target.position.set(x, y, z); this.patch = { x: 1e9, z: 0, size: 0, walking: false }; world.setSeason(this.season)
     this.rig.setSite({ box: data.box, at: world.floor, roof: world.roof })
@@ -119,6 +124,11 @@ export class Engine {
       label.addEventListener('click', () => this.events.onSelect(id)); this.layer.append(label); this.labels.set(id, label)
     }
     this.setTime(this.time); this.home(true); setTimeout(() => { if (this.world === world) world.settle(this.renderer) }, 1500); return true
+  }
+  /** 재질을 미리, 한꺼번에 옮긴다. 첫 화면을 그리며 하나씩 옮기면 그동안 굳는다 */
+  private async compile(world: World, pause: () => Promise<void>) {
+    this.scene.add(world.scene); this.setTime(this.time); this.renderer.compile(this.scene, this.camera)
+    for (const start = performance.now(); performance.now() - start < 20_000 && !this.renderer.info.programs!.every(program => (program as unknown as { isReady(): boolean }).isReady());) { await new Promise(done => setTimeout(done, 16)); await pause() }
   }
   private clear() {
     this.labels.forEach(label => label.remove()); this.labels.clear(); this.tags.clear(); this.trace(null); this.selected = null; this.marks = null; this.showRoute(null); this.setDoor(null)
@@ -156,13 +166,16 @@ export class Engine {
   route(from: string | Ground, to: string | Ground) { return this.world?.route(from, to) ?? null }
   /** 지금 걷는 자리 */
   here(): Ground { const { x, z, level } = this.walker; return { at: [x, z], low: level < this.world!.floor(x, z) - 1 ? Math.max(0, level - this.world!.ground.at(x, z)) : undefined } }
-  showRoute(path: Path | null, ends: [string, string] = ['', ''], frame = true) {
+  /** 길 줄. lone이면 건물에 가린 데까지 비쳐 보이지는 않는다(한 바퀴 전체를 겹쳐 그으면 어지럽다). 걸을 때는 눈앞을 가리지 않게 바닥에 가늘게 */
+  showRoute(path: Path | null, ends: [string, string] = ['', ''], frame = true, lone = false) {
+    const low = this.walking
     for (const child of [...this.line.children] as Line2[]) { child.geometry.dispose(); child.material.dispose(); this.line.remove(child) }
     this.pins.splice(0).forEach(pin => pin.el.remove()); this.dirty = true; if (!path || !this.world) return
     const { floor } = this.world, spots: number[] = []
-    let from = path.levels[0]; path.points.forEach((p, i) => { const q = path.points[i - 1] ?? p, count = Math.max(1, Math.ceil(Math.hypot(p[0] - q[0], p[1] - q[1]) / 2.5)); for (let k = i ? 1 : count; k <= count; k++) { const x = q[0] + (p[0] - q[0]) * k / count, z = q[1] + (p[1] - q[1]) * k / count; from = k === count ? path.levels[i] : floor(x, z, from + .6); spots.push(x, from + .5, z) } })
+    let from = path.levels[0]; path.points.forEach((p, i) => { const q = path.points[i - 1] ?? p, count = Math.max(1, Math.ceil(Math.hypot(p[0] - q[0], p[1] - q[1]) / 2.5)); for (let k = i ? 1 : count; k <= count; k++) { const x = q[0] + (p[0] - q[0]) * k / count, z = q[1] + (p[1] - q[1]) * k / count; from = k === count ? path.levels[i] : floor(x, z, from + .6); spots.push(x, from + (low ? .16 : .5), z) } })
     const geometry = () => new LineGeometry().setPositions(spots)
-    for (const [color, linewidth, opacity, depthTest, order] of [['#1d5fd1', 6, .35, false, 1], ['#ffffff', 9, 1, true, 2], ['#1d6bff', 6, 1, true, 3]] as const) {
+    for (const [color, linewidth, opacity, depthTest, order] of low ? [['#1d5fd1', 4, .22, false, 1], ['#1d6bff', 5, .75, true, 3]] as const : [['#1d5fd1', 6, .35, false, 1], ['#ffffff', 9, 1, true, 2], ['#1d6bff', 6, 1, true, 3]] as const) {
+      if (lone && !depthTest) continue
       const line = new Line2(geometry(), new LineMaterial({ color, linewidth, transparent: true, opacity, depthTest, depthWrite: false })); line.renderOrder = order; this.line.add(line)
     }
     const first = path.points[0], last = path.points.at(-1)!
@@ -506,7 +519,7 @@ export class Engine {
     for (const { id, label, tag, x, half, tall, y, distance, behind } of items) {
       const far = tag.model ? this.walking ? this.walker.flying ? 700 : 170 : 2600 : this.walking ? this.walker.flying ? 450 : 110 : this.marks ? 2600 : 900 // 명소는 가까워져야 뜬다
       const box = [x - half, y - tall, x + half, y + 4]
-      const show = !behind && !this.pins.some(pin => pin.el.textContent === tag.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && (!tag.model || tag.model.group.visible) && distance < far && x > half && x < w - half && y > tall + this.roofline && y < h && !used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1]) && !(this.walking && id !== this.near && this.hides(id, tag))
+      const show = !behind && !this.pins.some(pin => pin.el.textContent === tag.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && (!tag.model || tag.model.group.visible) && distance < far && x > half && x < w - half && y > tall + this.roofline && y < h && !used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1]) && !((this.walking ? id !== this.near : id !== this.selected && !label.classList.contains('is-selected') && !this.marks && (!tag.model || this.rig.now.tilt < .52)) && this.hides(id, tag)) // 지도에서도 건물 뒤의 명소와, 낮게 볼 때 가린 건물은 이름을 감춘다
       label.style.visibility = show ? 'visible' : 'hidden'; if (show) { used.push(box); label.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)` }
     }
   }

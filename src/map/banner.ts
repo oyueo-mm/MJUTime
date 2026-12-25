@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { fresh } from './pictures'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Kit } from './yards'
 
@@ -28,6 +29,7 @@ function drawing() {
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 16; return map
 }
 let look: THREE.MeshStandardMaterial | undefined
+fresh(() => { look = undefined })
 /** 배너 한 장의 두 얼굴. 바람을 조금 받아 배가 부르다 */
 export function cloth(x: number, y: number, z: number, yaw: number, bow = .03): THREE.BufferGeometry[] {
   return [0, 1].map(back => { const g = new THREE.PlaneGeometry(BANNER.w, BANNER.h, 1, 8), at = g.getAttribute('position'); for (let i = 0; i < at.count; i++) at.setZ(i, (back ? -1 : 1) * bow * Math.sin((at.getY(i) / BANNER.h + .5) * Math.PI) + .004); g.computeVertexNormals(); return g.rotateY(yaw + back * Math.PI).translate(x, y, z) })

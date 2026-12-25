@@ -1,41 +1,77 @@
-# 명지대 캠퍼스 탐방
+<div align="center">
 
-명지대 인문·자연 캠퍼스를 3D로 둘러보고 걸어 보는 온라인 탐방. 비공식 프로젝트.
+# 명지대학교 3D 캠퍼스
 
-- **지도** 건물 찾기, 층수와 안에 있는 시설
-- **모아 보기** 명소, 식당, 카페, 편의점, 도서관, 기숙사
-- **길찾기** 거리, 걷는 시간, 오르막. 눈높이로 걸어 보기, 링크 공유
-- **걷기** 사람 눈높이로 돌아다니기 (WASD, 마우스 시선 고정, 바닥이나 작은 지도 누르기, 휴대폰은 조이스틱). MCC관 큰 계단과 옥상 운동장도 걸어 올라감
-- **낮·노을·밤, 봄·여름·가을·겨울**, 사진 저장
-- **캠퍼스 한 바퀴** 캠퍼스별 추천 순서로 보거나 걸어서 돌기
+인문캠퍼스와 자연캠퍼스를 웹에서 둘러보고, 걸어 보고, 길을 찾는 3D 지도
 
-## 실행
+### [▶ 캠퍼스 열기](https://oyueo-mm.github.io/MJUTime/)
+
+설치 없음 · 컴퓨터와 휴대폰 · 학교와 관계없는 비공식 프로젝트
+
+<img src="docs/images/human.jpg" alt="위에서 내려다본 인문캠퍼스" width="100%">
+
+</div>
+
+| 인문 정문 | 해 질 녘 도서관 앞 |
+| --- | --- |
+| ![인문캠퍼스 정문 앞에서 걷기](docs/images/human-gate.jpg) | ![노을 진 방목학술정보관 앞 광장](docs/images/library-dusk.jpg) |
+| **밤의 인문캠퍼스** | **가을, 자연 정문 길** |
+| ![불 켜진 밤의 인문캠퍼스](docs/images/human-night.jpg) | ![단풍 든 자연캠퍼스 정문 길](docs/images/nature-autumn.jpg) |
+
+![위에서 내려다본 자연캠퍼스](docs/images/nature.jpg)
+
+## 할 수 있는 것
+
+| | |
+| --- | --- |
+| **지도** | 인문 8동, 자연 30동. 건물, 명소, 식당, 카페, 편의점 찾기 |
+| **길찾기** | 거리, 걷는 시간, 오르막. 눈높이로 미리 걸어 보기, 링크로 보내기 |
+| **걷기** | 걷기, 달리기, 점프, 날기. 휴대폰은 화면 속 스틱 |
+| **시간과 계절** | 낮·노을·밤, 봄·여름·가을·겨울. 사진 저장 |
+
+## 직접 켜 보기
+
+Node.js 24.
 
 ```sh
 npm ci
-npm run dev      # http://127.0.0.1:5173/MJUTime/
-npm run check    # 타입 + 단위 테스트 + 빌드. 화면까지는 -- --e2e, 전부는 -- --full
+npm run dev                # http://127.0.0.1:5173/MJUTime/
+npm run check              # 타입, 단위 테스트, 빌드
+npm run check -- --e2e     # 화면 테스트까지
 ```
 
-Chromium이 없고 Chrome이 있으면 `PLAYWRIGHT_CHANNEL=chrome`.
+`main`에 올리면 확인을 거쳐 GitHub Pages에 배포된다.
+
+## 만든 방식
+
+TypeScript, [Three.js](https://threejs.org/), React, Vite. 지도 서비스나 서버 없이 브라우저에서 모두 그린다. 건물, 계단, 나무는 코드로 짓고, 길찾기는 지은 땅 위에서 걸을 수 있는 자리를 직접 찾는다.
+
+| 자리 | 내용 |
+| --- | --- |
+| `src/App.tsx`, `src/ui/` | 화면 |
+| `src/map/` | 3D 지도. 건물, 땅, 나무, 걷기, 길찾기 |
+| `src/map/nature/` | 자연캠퍼스 장소 |
+| `src/map/data/` | 건물 윤곽, 길, 땅 높이 |
+| `scripts/map/` | 위 자료와 조각을 다시 만드는 도구 |
+| `tests/` | 화면 테스트 |
 
 ## 자료와 정확도
 
+실제와 다를 수 있다. 크기와 색은 대부분 어림이고, 나무, 차, 의자, 가게 간판은 꾸밈이다.
+
 | 무엇 | 어디서 | 참고 |
 | --- | --- | --- |
-| 건물 윤곽, 길, 운동장 | [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) | 제2공학관·방목기념관은 없어서 눈대중으로 넣음 |
-| 빠진 주변 건물 | [East Asian Buildings](https://doi.org/10.5281/zenodo.8174931), Shi 외 (CC BY 4.0) | Overture Maps를 거쳐 받음. 위치만 있고 높이는 어림 |
-| 그래도 빈 주택가 | 없음 | 골목 방향과 집 크기만 맞춰 채운 어림(`scripts/map/infill.py`). 진짜 윤곽이 아님 |
-| 땅 높이, 먼 산 | [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) (Mapzen, SRTM·GMTED2010 courtesy of the U.S. Geological Survey) + [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) | © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018, EU·ESA 제공. 원자료가 30m 간격이라 길과 터를 따라 다듬음. 옹벽은 정확하지 않음 |
-| 횡단보도, 신호등, 정류장 | 인문은 OpenStreetMap | 자연 횡단보도와 길 폭·차선은 항공사진과 거리뷰를 보고 어림 |
-| 인문 층수·준공 | 학교 시설 현황(2023) | |
-| 자연 건물 이름 | [학교 안내도](https://gsit.mju.ac.kr/bbs/mjukr/147/5556/download.do) | 안내도와 윤곽을 대조해 연결 |
-| 자연 층수·개관 | 공개 위키(나무위키 미러) | 공식 자료로 재확인 필요. 못 찾은 건물은 화면에 "모름" |
-| 자연 생활관 층수·시설 | [생활관 안내](https://dorm.mju.ac.kr/dorm/6640/subview.do) | |
-| 걷는 시간 | 계산값 | 평지 75m/분, 오르막 10m마다 1분. 입구 위치는 반영 못 함 |
-| 식당·가게 | [자연 복지시설](https://www.mju.ac.kr/mjukr/492/subview.do), OpenStreetMap | 바뀔 수 있음 |
+| 건물 윤곽, 길, 운동장 | [OpenStreetMap](https://www.openstreetmap.org/copyright) 기여자 (ODbL 1.0) | 없는 건물과 어긋난 길은 손으로 고침 |
+| 빠진 주변 건물 | [East Asian Buildings](https://doi.org/10.5281/zenodo.8174931), Shi 외 (CC BY 4.0) | Overture Maps를 거쳐 받음. 높이는 어림 |
+| 그래도 빈 주택가 | 없음 | 골목 방향과 집 크기만 맞춘 어림. 진짜 윤곽이 아님 |
+| 땅 높이, 먼 산 | [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) (Mapzen, SRTM·GMTED2010 courtesy of the U.S. Geological Survey), [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) | © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018, EU·ESA 제공. 실제와 몇 미터 다를 수 있음 |
+| 건물 이름, 층수, 시설 | 학교 누리집과 안내 책자, 공개 위키 | 바뀔 수 있음. 모르면 "모름" |
+| 겉모습 | 공개된 거리 사진과 영상을 보고 새로 그림 | 사진은 들어 있지 않음 |
+| 걷는 시간 | 계산값 | 평지 75m/분, 오르막 10m마다 1분 |
 
-건물 겉모습은 어림. 나무, 차, 가로등, 관중석, 의자, 가게 간판은 꾸밈. 학교 사진은 쓰지 않음.
+## 권리
 
-지도 데이터 다시 만들기: `npm run map:fetch` → `npm run map:build` (Python, Pillow, NumPy, OpenCV). 주변 건물은 `python scripts/map/fetch_buildings.py` (DuckDB).
-`src/map/data/*.json`은 OpenStreetMap에서 만든 파생 데이터라 ODbL을 따른다. 위 표의 다른 출처도 함께 표시한다.
+- `src/map/data/`의 지도 자료는 OpenStreetMap에서 만든 파생 데이터라 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)을 따른다. 위 표의 다른 출처도 함께 표시한다.
+- 코드에는 아직 이용 허락을 붙이지 않았다.
+- 학교 이름, 교표, 가게 이름과 상표는 각 주인의 것이고, 실제 장소를 나타내려고만 쓴다.
+- 틀린 곳이나 빼야 할 것은 [Issues](https://github.com/oyueo-mm/MJUTime/issues)로.

@@ -70,7 +70,7 @@ export default function App() {
       const created: Engine = new Engine(host.current!, layer.current!, {
         onSelect: id => { if (modeNow.current === 'route') { if (id) setTrip(value => ({ ...value, to: id })) } else if (modeNow.current !== 'walk') setSelected(id) },
         onNear: setNear, onHeading: degrees => { if (needle.current) needle.current.style.transform = `rotate(${-degrees}deg)` },
-        onPose: (x, z, yaw) => drawMini.current?.({ x, z, yaw }), onTour: left => { setTouring(left === null ? null : Math.ceil(left / 10) * 10); if (left === null) setStroll(value => value === 'go' ? 'free' : value) }, onArrive: () => { if (!strolling.current) { const to = leadNow.current; if (to) { setLead(null); setToast(`${to.name} 도착`); if (to.id) created.glance(to.id) } return } setStroll('here'); created.stand(campuses[campusNow.current].course.stops[atStop.current].place, true) }, onTouch: () => { setMore(false); if (touch) { setListing(false); field.current?.blur() } if (modeNow.current === 'walk') setWalked(true); else { if (modeNow.current === 'course') setPlaying(false); setGuide(false); save('mju-guide', '1') } }, onLock: setLocked, onRun: setRunning, onFly: setSoaring, onDrop: at => dropAt.current(at),
+        onPose: (x, z, yaw) => drawMini.current?.({ x, z, yaw }), onTour: left => { setTouring(left === null ? null : Math.ceil(left / 10) * 10); if (left === null) setStroll(value => value === 'go' ? 'free' : value) }, onArrive: () => { if (!strolling.current) { const to = leadNow.current; if (to) { setLead(null); setToast(`${to.name} 도착`); if (to.id) created.glance(to.id) } return } setStroll('here'); created.showRoute(null); created.stand(campuses[campusNow.current].course.stops[atStop.current].place, true) }, onTouch: () => { setMore(false); if (touch) { setListing(false); field.current?.blur() } if (modeNow.current === 'walk') setWalked(true); else { if (modeNow.current === 'course') setPlaying(false); setGuide(false); save('mju-guide', '1') } }, onLock: setLocked, onRun: setRunning, onFly: setSoaring, onDrop: at => dropAt.current(at),
         onLost: () => { // 끊기면 보던 자리를 기억해 두고 가볍게 다시 연다
           spotBack.current = { campus: campusNow.current, at: created.where() }; lite.current = true
           const now = Date.now(); losses.current = [...losses.current.filter(at => now - at < 60_000), now]
@@ -113,7 +113,7 @@ export default function App() {
   const loop = useCallback((current: Engine) => {
     const stops = info.course.stops.map(item => ({ at: VIEWS[item.place].stand })), legs = stops.slice(1).map((to, i) => current.route(stops[i], to)).filter((leg): leg is Path => Boolean(leg))
     const whole: Path = { points: legs.flatMap(leg => leg.points), levels: legs.flatMap(leg => leg.levels), meters: legs.reduce((sum, leg) => sum + leg.meters, 0), climb: 0, minutes: legs.reduce((sum, leg) => sum + leg.minutes, 0), profile: [] }
-    setTourPath(whole); current.showRoute(legs.length ? whole : null, ['', ''], false)
+    setTourPath(whole); current.showRoute(legs.length && modeNow.current === 'course' ? whole : null, ['', ''], false, true)
   }, [info])
   useEffect(() => {
     const current = engine.current; if (status !== 'ready' || !current || mode === 'walk') return
@@ -123,8 +123,8 @@ export default function App() {
   useEffect(() => {
     if (status !== 'ready') return
     engine.current?.walk(mode === 'walk', walkFrom.current); walkFrom.current = undefined
-    if (mode === 'walk' && walkPath.current) engine.current?.follow(walkPath.current)
-    if (mode === 'walk' && strolling.current) { engine.current?.stand(info.course.stops[atStop.current].place); setStroll('here') }
+    if (mode === 'walk' && walkPath.current) { engine.current?.follow(walkPath.current); engine.current?.showRoute(walkPath.current, ['', leadNow.current?.name ?? ''], false) }
+    if (mode === 'walk' && strolling.current) { engine.current?.showRoute(null); engine.current?.stand(info.course.stops[atStop.current].place); setStroll('here') }
     const spot = spotBack.current; spotBack.current = null; if (spot?.campus === campusNow.current) engine.current?.back(spot.at)
   }, [mode, status])
   useEffect(() => { if (status === 'ready' && mode === 'course') engine.current?.visit(info.course.stops[stop].place, true) }, [mode, stop, status, info]) // 걷기에서 돌아온 뒤에 옮긴다
@@ -161,12 +161,12 @@ export default function App() {
     if (strolling.current) { setStroll('free'); return }
     walkPath.current = walkPath.current && leg; current.follow(leg); current.showRoute(leg, ['', aim.name], false); setLead({ ...aim, path: leg })
   }
-  const leap = (aim: Aim) => { setBig(false); setLead(null); if (aim.id) engine.current?.goto(aim.id); else engine.current?.jump(...aim.at); if (!strolling.current) engine.current?.showRoute(null); else setStroll('free') }
+  const leap = (aim: Aim) => { setBig(false); setLead(null); if (aim.id) engine.current?.goto(aim.id); else engine.current?.jump(...aim.at); engine.current?.showRoute(null); if (strolling.current) setStroll('free') }
   /** 걸어서 도는 코스: i번째 장소로 걸어가거나, 바로 옮겨 선다 */
   const head = (i: number, walk = true) => {
     const current = engine.current, { place } = info.course.stops[i]; if (!current) return
     atStop.current = i; setStop(i); const leg = walk ? current.route(current.here(), { at: VIEWS[place].stand }) : null
-    if (leg && leg.meters > 3) { current.follow(leg); setStroll('go') } else { current.stand(place); setStroll('here') }
+    if (leg && leg.meters > 3) { current.follow(leg); current.showRoute(leg, ['', ''], false); setStroll('go') } else { current.showRoute(null); current.stand(place); setStroll('here') } // 걷는 동안에는 지금 가는 길만 그린다. 전체는 작은 지도에
   }
   /** 걷다가 큰 지도에서 한 바퀴를 시작한다. 가장 가까운 정류지부터 */
   const tourHere = () => {
@@ -202,7 +202,7 @@ export default function App() {
     <div className="labels" ref={layer} />
 
     <header className="top">
-      <h1>명지대 캠퍼스 탐방</h1>
+      <h1>명지대학교 3D 캠퍼스</h1>
       <div className="switch" role="group" aria-label="캠퍼스">{Object.values(campuses).map(item => <button key={item.id} aria-pressed={item.id === campus} onClick={() => switchTo(item.id)}>{item.name.slice(0, 2)}<span>{item.city}</span></button>)}</div>
       <div className="search">
         <Search size={17} aria-hidden />
