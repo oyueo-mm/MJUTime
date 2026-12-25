@@ -12,7 +12,7 @@ const LOOK = { stone: ['#8f8a80', '#a29c90'], block: ['#cbb893', '#d8c8a6'], pla
 interface Wall { span: [Point, Point]; up: Point; h: number; look: keyof typeof LOOK; rail?: boolean; /** x 자리마다 다른 높이. 서쪽부터 */ rise?: [number, number][] }
 /** 바깥 계단. from이 아래, to가 위 */
 /** rest: 중간 참. from에서 잰 거리 두 개와, 참의 높이를 재는 땅과 거기서 더 올라간 높이. 남쪽은 난간 없이 트인다(both면 양쪽 난간) */
-interface Stair { from: Point; to: Point; w: number; wood?: true | string; tone?: [string, string]; rest?: { span: [number, number]; at: Point; up: number; both?: true } }
+interface Stair { from: Point; to: Point; w: number; wood?: true | string; tone?: [string, string]; rest?: { span: [number, number]; at: Point; up: number; both?: true; /** 참의 남쪽 난간을 튼다 */ open?: true } }
 const WALLS: Record<CampusId, Wall[]> = {
   human: [
   ],
@@ -28,6 +28,8 @@ export type Pad = { ring: Point[]; at: [Point, Point]; drop?: number; sharp?: bo
 export type Survey = { ring: Point[]; from: Point; spots: [number, number, number][]; soft?: number; plane?: boolean }
 /** 학생회관 앞을 잴 때 0으로 놓은 자리 */
 export const PLAZA: Point = [-252.2, 293.8]
+/** 도서관 앞 계단 참에서 이어지는 쉼 자리. foot 땅에서 up만큼 위, 계단 참과 같은 높이 */
+export const TERRACE_SEAT: { ring: Point[]; foot: Point; up: number } = { foot: [-231, 262], up: 3.36, ring: [[-243.1, 264.3], [-240.3, 264.45], [-239.1, 266.2], [-238.7, 270], [-239.3, 273.6], [-240.7, 276.4], [-242.8, 276.2], [-243.35, 270]] }
 /** 학생회관 북쪽 담 안쪽의 꺼진 자리와 그 바닥 높이(1층 바닥 3.11). 2025년 거리뷰에서 벽과 관이 길보다 아래로 이어지고, 바닥은 안 보여 어림 */
 export const SUNKEN: { ring: Point[]; up: number } = { up: 3, ring: [[-255.1, 254.2], [-255.1, 251.6], [-255.9, 250.7], [-257.4, 250.5], [-281, 250.7], [-284.4, 251.4], [-286.8, 252.7], [-288.1, 254.7], [-288.6, 257.4], [-288.7, 259.3], [-285.2, 259.3], [-256.2, 254.8]] }
 /** 미래관 서쪽 찻길: 가운데 자리, 동북쪽으로 난 방향, 높이 */
@@ -99,7 +101,7 @@ const PADS: Record<CampusId, (Pad | Survey)[]> = {
   ],
   nature: pads,
 }
-const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-233.6, 262.4], to: [-246.6, 263.2], w: 3, tone: ['#b5a48a', '#c0b096'], rest: { span: [7.2, 8.7], at: [-231, 262], up: 3.36, both: true } }, { from: [-279.6, 298], to: [-293.8, 298.2], w: 4.8, rest: { span: [2.8, 5.1], at: [-360, 424], up: 9.13 } }], nature: [{ from: [4.9, 55.6], to: [3.1, 51.6], w: 1.8, wood: '#4f4032' }, { from: [353, -27.4], to: [341.6, -19.4], w: 5 }, { from: [-211.4, 184.6], to: [-217.6, 193.4], w: 1.8 }, { from: [-55, -26.2], to: [-50.8, -13.4], w: 1.7, wood: true }] }
+const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-233.6, 262.4], to: [-246.6, 263.2], w: 3, tone: ['#b5a48a', '#c0b096'], rest: { span: [7.2, 8.7], at: TERRACE_SEAT.foot, up: TERRACE_SEAT.up, both: true, open: true } }, { from: [-279.6, 298], to: [-293.8, 298.2], w: 4.8, rest: { span: [2.8, 5.1], at: [-360, 424], up: 9.13 } }], nature: [{ from: [4.9, 55.6], to: [3.1, 51.6], w: 1.8, wood: '#4f4032' }, { from: [353, -27.4], to: [341.6, -19.4], w: 5 }, { from: [-211.4, 184.6], to: [-217.6, 193.4], w: 1.8 }, { from: [-55, -26.2], to: [-50.8, -13.4], w: 1.7, wood: true }] }
 
 export interface Works { blocks: { ring: Point[]; top: number; bottom: number }[]; decks: { ring: Point[]; at: (x: number, z: number) => number }[]; build: () => ReturnType<Builder['finish']> }
 
@@ -179,7 +181,7 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
       else for (let i = 0; i < n; i++) { const y = ya + up * (i + 1) / n, p = spot(t0 + (i + .5) * run, 0); b.box(run + .02, 1.6, w, p[0], y - .8, p[1], wood ? (i % 2 ? '#7d6a58' : '#87735f') : tone[i % 2 ? 0 : 1], turn); const e = spot(t0 + i * run + .05, 0); b.box(.06, .02, w, e[0], y + .005, e[1], '#8d897f', turn) }
       if (rest && !rest.both && k === 2) { const p = spot(t0, open + .46), q = spot(t1, open + .46), low = ya - 1; b.add(slab(p, q, .92, [low, low], [ya + .1, yc + .1]), '#aaa69b') } // 풀 단이 그대로 와 닿는 남쪽 턱
       for (const s of [-half - .2, half + .2]) { // 양옆 낮은 벽과 난간
-        const south = rest && !rest.both && s < 0, from = south ? t0 + d * .42 : t0; if (south && k < 2) continue
+        const south = rest && !rest.both && s < 0, from = south ? t0 + d * .42 : t0; if (south && k < 2 || rest?.open && s < 0 && k === 1) continue
         const f = (from - t0) / d, p = spot(from, s), q = spot(t1, s), low = Math.min(ya, yc) - 1, yb = ya + up * f, thin = south ? .035 : .06; if (!south) b.add(slab(p, q, .35, [low, low], [ya + .35, yc + .35]), typeof wood === 'string' ? '#5d4c3c' : wood ? '#7b7a73' : '#d9d7d0')
         for (const h of [.75, 1.2]) b.add(slab(p, q, thin, [yb + h, yc + h], [yb + h + thin, yc + h + thin]), typeof wood === 'string' ? wood : wood ? '#a4532f' : '#9aa3a4')
         for (let i = 0; i < t1 - from; i += 1.5) {
@@ -189,6 +191,6 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
       }
     }
   }
-  if (campus === 'human') ground.pits.push({ ring: SUNKEN.ring, y: ground.at(...PLAZA) - .1 + SUNKEN.up })
+  if (campus === 'human') ground.pits.push({ ring: SUNKEN.ring, y: ground.at(...PLAZA) - .1 + SUNKEN.up }, { ring: TERRACE_SEAT.ring, y: ground.at(...TERRACE_SEAT.foot) + TERRACE_SEAT.up - .04 })
   return { blocks, decks, build: () => { const meshes = b.finish((x, z) => ground.at(x, z)); if (fronts.length) meshes.push(formwork(fronts)); meshes.forEach(m => { m.castShadow = m.receiveShadow = true }); return meshes } }
 }

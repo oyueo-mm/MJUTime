@@ -95,7 +95,5 @@ export function humanIntl(k: Kit) {
   // 계단 북쪽은 짙은 회색 낮은 돌담이고 그 위에 긴 돌판을 얹어 걸터앉는다. 2025년 탐방 영상, 길이와 높이는 어림
   for (const [p, q, up] of foothill) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(2, Math.round(d / .64)), rows = Math.round(up / .17), nx = (q[1] - p[1]) / d * .2, nz = (p[0] - q[0]) / d * .2, yaw = -Math.atan2(q[1] - p[1], q[0] - p[0])
     for (let j = 0; j < rows; j++) for (let i = 0; i < n - j % 2; i++) { const t = (i + .5 + j % 2 * .5) / n; b.box(d / n - .04, .155, .06, p[0] + (q[0] - p[0]) * t + nx, L + .1 + j * .17, p[1] + (q[1] - p[1]) * t + nz, ['#5d5e5d', '#6a6b69', '#535554', '#626260'][(i * 3 + j * 5) % 4], yaw) } }
-  // 계단 옆 긴 걸상 둘: 사용자 기억. 2023년까지의 영상에는 없어 자리와 모양은 어림
-  k.bench(-231.9, 266, Math.PI / 2, '#8a5f3f'); k.bench(-232.1, 268.4, Math.PI / 2, '#8a5f3f')
   k.lean([-233.12, 255.3], [-232.8, 259.3], .78, L + .72, L + .72, '#b3b0a7', undefined, { from: L + .5 })
 }
