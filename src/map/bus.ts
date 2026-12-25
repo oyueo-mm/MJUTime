@@ -1,10 +1,10 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { ARMS, BASE, FLEET, flows, LONG, NOSE, spot, THIN, Traffic, WIDE, type Bus, type Light, type Look, type Person, type Track } from './busline'
+import { ARMS, BASE, FLEET, flows, LONG, NOSE, spot, THIN, Traffic, WIDE, type Bus, type Look, type Person, type Track } from './busline'
 import type { CampusId, Point } from './campus'
 import type { Ground, MapData } from './geo'
 import { glassy } from './glass'
-import { signalHeads } from './props'
+import { lampsOf, SignalLamps } from './signals'
 import { lamp } from './skin'
 import type { Street } from './street'
 
@@ -174,8 +174,8 @@ interface Car { bus: Bus; /** 지금 입고 있는 노선 */ worn: Track | null;
 interface Shape { body: THREE.BufferGeometry; glass: THREE.BufferGeometry; far: THREE.BufferGeometry; eyes: THREE.BufferGeometry; board: THREE.BufferGeometry; doors: THREE.BufferGeometry }
 export class Buses {
   readonly group = new THREE.Group(); readonly traffic: Traffic
-  private readonly cars: Car[] = []; private readonly heights = new Map<Point[], Float32Array>(); private readonly shapes = new Map<Look, Shape>(); private readonly heads: THREE.InstancedMesh; private readonly own: { dispose(): void }[] = []
-  private readonly tones: { x: number; z: number; mine: Light | 'walk' | 'stop' }[] = []; private readonly arms: THREE.Mesh[] = []; private shown: Light | null = null; private late = 0; private night = 0
+  private readonly cars: Car[] = []; private readonly heights = new Map<Point[], Float32Array>(); private readonly shapes = new Map<Look, Shape>(); private readonly lamps: SignalLamps; private readonly own: { dispose(): void }[] = []
+  private readonly arms: THREE.Mesh[] = []; private late = 0; private night = 0
   private readonly paint = { brake: new THREE.MeshBasicMaterial({ color: '#ff3b26', toneMapped: false }), idle: new THREE.MeshStandardMaterial({ color: '#8f1812', roughness: .3 }), head: new THREE.MeshStandardMaterial({ color: '#e9eeee', roughness: .2, emissive: '#fff3d6', emissiveIntensity: .15 }), beam: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }) }
 
   constructor(campus: CampusId, data: MapData, street: Street, private readonly ground: Ground, light: boolean, private readonly still: boolean) {
@@ -195,15 +195,14 @@ export class Buses {
       car.shade.renderOrder = 1; car.beam.renderOrder = 2; group.add(close); group.visible = false; group.rotation.order = 'YXZ'; this.group.add(group); this.cars.push(car)
     }
     // 신호등에 불을 넣는다: 정문 앞과 삼거리
-    const heads = street.crossings.filter(c => c.signal).flatMap(c => signalHeads(c, (x, z) => ground.at(x, z))); this.heads = new THREE.InstancedMesh(keep(new THREE.CircleGeometry(.142, 16)), keep(new THREE.MeshBasicMaterial({ toneMapped: false })), heads.length * 3); this.heads.frustumCulled = false; const m = new THREE.Matrix4(); let n = 0
-    for (const { x, y, z, yaw, walk } of heads) (walk ? ['stop', 'walk'] as const : ['red', 'amber', 'green'] as const).forEach((mine, i, all) => { const o = (i - (all.length - 1) / 2) * .38, c = Math.cos(yaw), s = Math.sin(yaw), px = x + (walk ? 0 : o * c) + s * .205, pz = z - (walk ? 0 : o * s) + c * .205; m.makeRotationY(yaw).setPosition(px, y - (walk ? o : 0), pz); this.heads.setMatrixAt(n++, m); this.tones.push({ x: px, z: pz, mine }) })
-    this.heads.count = n; this.group.add(this.heads); this.signal()
+    this.lamps = new SignalLamps(lampsOf(street, (x, z) => ground.at(x, z)), keep); this.group.add(this.lamps.mesh)
     if (campus === 'nature') { // 정문 차단기 막대
       const s = new Shell(); for (let i = 0; i < 5; i++) s.box(.56, .09, .05, .4 + i * .56, 0, 0, i % 2 ? '#c8382e' : '#f0efea'); const g = keep(s.geometry); for (const [x, z] of ARMS) { const arm = new THREE.Mesh(g, body); arm.position.set(x, ground.at(x, z) + .9, z); arm.rotation.set(0, -.1, 0, 'YXZ'); this.group.add(arm); this.arms.push(arm) }
     }
     if (still) { // 움직임을 줄인 화면: 정류장 두 곳에 한 대씩 서 있기만 한다
       const every = this.traffic.flows.flatMap(f => f.list); for (const [line, out] of [['7612', true], ['7734', false], ['5700A', true], ['5000', false]] as const) { const track = every.find(t => t.route.line === line && t.out === out), stop = [...track?.stops ?? []].reverse().find(s => s.name.startsWith('명지대') && !s.name.startsWith('명지대사거리') && !s.name.startsWith('명지대삼거리') && !s.name.startsWith('명지대입구')); if (track && stop && this.traffic.enter(track, stop.s)) { const bus = this.traffic.buses.find(b => b.track === track)!; bus.v = 0; bus.next = track.stops.indexOf(stop); bus.rest = 9 } }
     } else this.traffic.warm(240)
+    this.lamps.show(this.traffic.phase)
   }
   private readonly keep = <T extends { dispose(): void }>(one: T) => { this.own.push(one); return one }
   private readonly none = this.keep(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([], 3))); private readonly blank = this.keep(new THREE.MeshBasicMaterial({ color: '#0a0b0b' }))
@@ -230,10 +229,6 @@ export class Buses {
     let moved = false; for (const arm of this.arms) { const near = this.cars.some(({ bus }) => !bus.away && [0, 6, 12].some(d => { const p = spot(bus.track, bus.s + d - 6); return Math.hypot(p[0] - arm.position.x - 1.6, p[1] - arm.position.z) < 9 })), to = near ? 1.45 : 0, now = arm.rotation.z; if (now !== to) { arm.rotation.z = now + Math.sign(to - now) * Math.min(dt * 1.3, Math.abs(to - now)); moved ||= arm.position.distanceTo(eye) < 120 } }
     return moved
   }
-  private signal() {
-    const { light } = this.traffic; if (light === this.shown) return false; this.shown = light; const color = new THREE.Color(), on = { red: '#ff4a34', amber: '#ffbf3a', green: '#35e07c', stop: '#ff4a34', walk: '#35e07c' }
-    this.tones.forEach(({ mine }, i) => this.heads.setColorAt(i, color.set(mine === light || mine === (light === 'red' ? 'walk' : 'stop') ? on[mine] : '#241f1d'))); if (this.heads.instanceColor) this.heads.instanceColor.needsUpdate = true; return true
-  }
   setLights(level: number) { this.night = level; this.traffic.night = level > .5; this.paint.head.emissiveIntensity = .15 + level * 2.4; this.paint.beam.opacity = level * .5; this.paint.idle.emissive.set('#8f1812'); this.paint.idle.emissiveIntensity = level * .8 }
   /** 한 걸음 움직인다. 보이는 데서 달라진 것이 있으면 true */
   advance(dt: number, eye: THREE.Vector3, view: THREE.Frustum, sun: THREE.Vector3, person: (Person & { level: number }) | null) {
@@ -242,7 +237,7 @@ export class Buses {
       this.late += dt; if (!this.cars.some(c => c.seen) && !near && this.late < .25) return false // 안 보일 때는 드문드문 셈만 한다
       for (; this.late > 0; this.late -= .05) traffic.step(Math.min(.05, this.late), who); this.late = 0
     }
-    let changed = this.signal() && this.tones.some(t => Math.hypot(t.x - eye.x, t.z - eye.z) < 130)
+    const lit = this.lamps.show(this.traffic.phase); let changed = lit > 0 && this.lamps.lamps.some(l => Math.hypot(l.x - eye.x, l.z - eye.z) < (lit > 1 ? 130 : 45)) // 숫자와 깜빡임은 가까울 때만 다시 그린다
     if (!this.still && this.arms.length && this.lift(dt, eye)) changed = true
     for (const car of this.cars) if (this.place(car, eye, view, sun, dt)) changed = true
     return changed
@@ -287,6 +282,6 @@ export class Buses {
     }
     return null
   }
-  dispose() { this.own.forEach(one => one.dispose()); this.heads.dispose() }
+  dispose() { this.own.forEach(one => one.dispose()); this.lamps.mesh.dispose() }
 }
 const ball = new THREE.Sphere(), slope = new THREE.Vector3(), back = new THREE.Matrix4()
