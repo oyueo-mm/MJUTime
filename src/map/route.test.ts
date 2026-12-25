@@ -33,11 +33,11 @@ describe('길찾기', () => {
 describe('모아 보기', () => {
   it('종류마다 어딘가에는 있고, 고른 글이 그 종류와 맞다', () => {
     for (const kind of kinds) { const all = ids.flatMap(id => [...collect(kind.id, id)]); expect(all.length, kind.name).toBeGreaterThan(0) }
-    expect(collect('cafe', 'nature').get('n-create')).toBe('파리바게뜨 4층'); expect(collect('cafe', 'human').get('h-student')).toBe('카페 3층')
-    expect(collect('store', 'nature').get('n-dorm2')).toBe('편의점 1층')
+    expect(collect('cafe', 'nature').get('n-create')).toBe('파리바게뜨 4층'); expect(collect('cafe', 'human').get('h-student')).toBe('리에또 카페 3층')
+    expect(collect('store', 'nature').get('n-dorm2')).toBe('세븐일레븐 1층'); expect(collect('cafe', 'human').get('h-mcc')).toBe('스타벅스 1층 외 2곳')
   })
   it('시설을 층으로 묶어 높은 층부터', () => {
-    expect(byFloor(byId.get('n-myeongjin')!)).toEqual([{ floor: '6층', items: ['박물관'] }, { floor: '4층', items: ['복사실'] }, { floor: '1층', items: ['ATM'] }, { floor: '지하', items: ['학생식당', '세븐일레븐'] }])
-    expect(byFloor(byId.get('h-library')!)[0]).toEqual({ floor: '3·4층', items: ['자료실'] })
+    expect(byFloor(byId.get('n-myeongjin')!)).toEqual([{ floor: '4·5층', items: ['열람실'] }, { floor: '4층', items: ['그룹스터디룸'] }, { floor: '1층', items: ['노트북열람실'] }])
+    expect(byFloor(byId.get('h-library')!).at(-1)).toEqual({ floor: '지하', items: ['주차장'] })
   })
 })

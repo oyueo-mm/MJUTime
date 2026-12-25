@@ -150,6 +150,11 @@ test('걷다가 큰 지도에서 한 바퀴를 시작한다', async ({ page }) =
   await page.getByRole('button', { name: '큰 지도 펼치기' }).click(); await page.getByRole('button', { name: '한 바퀴' }).click(); await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('region', { name: '걸어서 도는 코스' })).toBeVisible(); expect((await state(page)).route).toBe(true)
 })
+test('모아 본 가게는 이름표가 하나도 빠지지 않고, 누르면 가게와 시간이 나온다', async ({ page }) => {
+  await open(page); const marks = page.locator('.map-label.is-mark')
+  await page.getByRole('button', { name: '편의점' }).click(); await expect(marks).toHaveCount(5); await expect.poll(() => marks.evaluateAll(all => all.filter(el => getComputedStyle(el).visibility === 'visible').length)).toBe(5)
+  await marks.filter({ hasText: '종합관' }).click(); const card = page.getByRole('complementary', { name: '종합관' }); await expect(card.getByRole('list', { name: '가게와 편의시설' })).toContainText('이마트24'); await expect(card.getByRole('heading', { name: 'TMI' })).toBeVisible()
+})
 test('모아 보기와 밤 화면', async ({ page }) => {
   await open(page, '#nature'); await page.getByRole('button', { name: '카페' }).click(); await expect(page.locator('.map-label.is-mark')).toHaveCount(6); await expect(page.locator('.map-label', { hasText: '파리바게뜨 4층' })).toBeVisible()
   for (const name of [/^낮/, /^노을/]) await tool(page, name); expect((await state(page)).time).toBe('night')
@@ -176,7 +181,7 @@ test('고른 건물이 길찾기로 이어지고, 캠퍼스를 바꿔도 보던 
 })
 test('찾는 것이 없으면 모아 보기를 권한다', async ({ page }) => {
   await open(page); await page.getByLabel('건물 찾기').fill('없는곳'); await page.getByRole('navigation', { name: '건물 목록' }).getByRole('button', { name: '카페' }).click()
-  await expect(page.locator('.map-label.is-mark')).toHaveCount(1); await expect(page.locator('.map-label.is-mark')).toContainText('학생회관')
+  await expect(page.locator('.map-label.is-mark')).toHaveCount(2); await expect(page.locator('.map-label.is-mark', { hasText: '학생회관' })).toBeVisible(); await expect(page.locator('.map-label.is-mark', { hasText: 'MCC관' })).toBeVisible()
 })
 // 휴대폰: 세로와 눕힌 화면에서 단추가 화면 밖으로 나가거나 다른 것에 가리지 않는다
 for (const [name, width, height] of [['세로', 360, 640], ['눕힘', 740, 340], ['작게 눕힘', 568, 300]] as const) test(`휴대폰 ${name}: 단추가 모두 눌린다`, async ({ page }, info) => {

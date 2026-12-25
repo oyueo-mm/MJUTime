@@ -490,13 +490,16 @@ export class Engine {
       const tag = this.tags.get(id)!; v.fromArray(tag.at); const distance = v.distanceTo(this.camera.position); v.project(this.camera)
       const at = (v.x + 1) / 2 * w, own = label.firstElementChild?.textContent?.length ?? 0, half = Math.max(own, (label.textContent?.length ?? 0) - own) * 6.5 + 14, tall = own ? 45 : 30, high = (1 - v.y) / 2 * h, y = this.walking && !tag.model && id === this.near && v.z < 1 && high < 110 && high > -h ? 110 : high // 바로 앞의 높은 조각은 이름표가 화면 위로 나가지 않게
       // 오른쪽 단추 줄에 가리면 그 옆으로 비킨다. 자리에서 너무 멀어지면 그대로 두어 숨긴다
-      const wall = y > shade[1] && y - 30 < shade[3] ? shade[0] - 4 : w, x = at + half > wall && at < wall ? wall - half : at
-      return { id, label, tag, x, half, tall, y, distance, behind: v.z > 1 || at + half > wall && at >= wall }
+      const wall = y > shade[1] && y - 30 < shade[3] ? shade[0] - 4 : w, marked = Boolean(this.marks?.has(id)) && v.z < 1 && at > -60 && at < w + 60, x = at + half > wall && (at < wall || marked) ? wall - half : at
+      return { id, label, tag, x, half, tall, y, distance, marked, behind: v.z > 1 || !marked && at + half > wall && at >= wall }
     }).sort((a, b) => Number(b.id === this.selected) - Number(a.id === this.selected) || (this.walking ? Number(b.id === this.near) - Number(a.id === this.near) : 0) || Number(!a.tag.model) - Number(!b.tag.model) || (a.tag.place.opened ? 0 : 1) - (b.tag.place.opened ? 0 : 1) || a.distance - b.distance)
-    for (const { id, label, tag, x, half, tall, y, distance, behind } of items) {
+    for (const { id, label, tag, x: aim, half, tall, y: spot, distance, behind, marked } of items) {
+      const top = tall + this.roofline + 1, stand = marked && spot > top - 90 ? Math.max(spot, top) : spot // 모아 볼 때는 하나도 빠지지 않게, 화면 가장자리와 먼저 놓인 이름표를 비켜 놓는다
+      const x = marked ? Math.min(Math.max(aim, half + 1), w - half - 1) : aim, clash = (y: number) => used.some(u => x - half < u[2] && x + half > u[0] && y - tall < u[3] && y + 4 > u[1])
+      const y = marked && clash(stand) ? [1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, -7, -8].map(step => stand - step * 26).find(y => y > tall + this.roofline && y < h && !clash(y)) ?? stand : stand
       const far = tag.model ? this.walking ? this.walker.flying ? 700 : 170 : 2600 : this.walking ? this.walker.flying ? 450 : 110 : this.marks ? 2600 : 900 // 명소는 가까워져야 뜬다
       const box = [x - half, y - tall, x + half, y + 4]
-      const show = !behind && !this.pins.some(pin => pin.el.textContent === tag.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && (!tag.model || tag.model.group.visible) && distance < far && x > half && x < w - half && y > tall + this.roofline && y < h && !used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1]) && !((this.walking ? id !== this.near : id !== this.selected && !label.classList.contains('is-selected') && !this.marks && (!tag.model || this.rig.now.tilt < .52)) && this.hides(id, tag)) // 지도에서도 건물 뒤의 명소와, 낮게 볼 때 가린 건물은 이름을 감춘다
+      const show = !behind && !this.pins.some(pin => pin.el.textContent === tag.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && (!tag.model || tag.model.group.visible) && distance < far && x > half && x < w - half && y > tall + this.roofline && y < h && !clash(y) && !((this.walking ? id !== this.near : id !== this.selected && !label.classList.contains('is-selected') && !this.marks && (!tag.model || this.rig.now.tilt < .52)) && this.hides(id, tag)) // 지도에서도 건물 뒤의 명소와, 낮게 볼 때 가린 건물은 이름을 감춘다
       label.style.visibility = show ? 'visible' : 'hidden'; if (show) { used.push(box); label.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)` }
     }
   }
