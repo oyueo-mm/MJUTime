@@ -1,3 +1,4 @@
+import { SOFT } from './ink'
 import * as THREE from 'three'
 import type { Builder } from './builder'
 import type { Deck, Solid } from './buildings'
@@ -55,7 +56,7 @@ const dice = (seed: number) => () => { seed = (seed * 16807) % 2147483647; retur
 
 /** 풀밭 바닥 한 장: 푸른 풀과 마른 풀이 얼룩덜룩하고, 길가와 의자 밑은 자갈과 흙 */
 function soil() {
-  const k = 10, canvas = document.createElement('canvas'), c = canvas.getContext('2d')!, random = dice(41); canvas.width = WIDE * k; canvas.height = DEEP * k
+  const k = 10, canvas = document.createElement('canvas'), c = canvas.getContext('2d', SOFT)!, random = dice(41); canvas.width = WIDE * k; canvas.height = DEEP * k
   c.setTransform(k, 0, 0, k, -X0 * k, -Z0 * k); c.fillStyle = '#868d4c'; c.fillRect(X0, Z0, WIDE, DEEP)
   const daub = (x: number, z: number, r: number, tone: string, alpha: number) => { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, tone); g.addColorStop(.55, tone); g.addColorStop(1, `${tone}00`); c.save(); c.translate(x, z); c.rotate(random() * 3); c.scale(r * (1 + random() * .8), r * .7); c.globalAlpha = alpha; c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore() }
   for (const [count, r, tones, alpha] of [[260, 3.2, ['#75833f', '#9a9557', '#6d7b3a', '#a39a60'], .5], [1500, .9, ['#6b7a38', '#a89a5f', '#7f8e45', '#b0a26a', '#8f7f55'], .42], [5200, .26, ['#5f6e33', '#b3a86c', '#8a9a4c', '#9c8960'], .5]] as [number, number, string[], number][])
@@ -73,7 +74,7 @@ function soil() {
 }
 /** 키 큰 풀 한 포기. 왼쪽 칸은 이삭 달린 풀, 오른쪽 칸은 노란 들꽃 */
 function blades() {
-  const canvas = document.createElement('canvas'), c = canvas.getContext('2d')!, random = dice(97), S = 128; canvas.width = S * 2; canvas.height = S
+  const canvas = document.createElement('canvas'), c = canvas.getContext('2d', SOFT)!, random = dice(97), S = 128; canvas.width = S * 2; canvas.height = S
   c.fillStyle = 'rgba(150,152,88,0)'; c.fillRect(0, 0, S * 2, S)
   for (const cell of [0, 1]) for (let i = 0; i < 46; i++) {
     const x = cell * S + S / 2 + (random() + random() - 1) * (S / 2 - 10), tall = S * (.35 + random() * .58) * (1 - Math.abs(x - cell * S - S / 2) / S * 1.3), tip = Math.max(cell * S + 4, Math.min(cell * S + S - 4, x + (random() - .5) * 46)), shade = c.createLinearGradient(0, S, 0, S - tall)

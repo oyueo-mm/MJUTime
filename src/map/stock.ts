@@ -1,0 +1,47 @@
+import { dot, fill, lines, poster, spread, write, type Brush, type Paint } from './fronts'
+
+/** 가게 안 그림. 뒷벽(back), 가운데(middle), 창가(front) 세 겹을 `inside.ts`가 깊이대로 놓는다. 물건 자리와 빛깔은 어림 */
+type Tones = string[]
+const pick = (r: () => number, tones: Tones) => tones[Math.floor(r() * tones.length)]
+/** 물건이 가득한 선반 한 벌. 칸마다 같은 물건이 몇 개씩 줄지어 있다 */
+function shelves(c: Brush, r: () => number, x0: number, y0: number, w: number, h: number, rows: number, tones: Tones, o: { back?: string; board?: string; tag?: string; size?: number; fullness?: number } = {}) {
+  fill(c, x0, y0, w, h, o.back ?? '#c9ccc6'); const each = h / rows, size = o.size ?? .07, full = o.fullness ?? .8
+  for (let i = 0; i < rows; i++) {
+    const low = y0 + (i + 1) * each - .035; fill(c, x0, y0 + i * each, w, .03, 'rgba(255,255,255,.55)')
+    for (let x = x0 + .03; x < x0 + w - size;) { const tone = pick(r, tones), n = 2 + Math.floor(r() * 5), wide = size * (.7 + r() * .7), tall = Math.min(each - .07, each * full * (.6 + r() * .4)), cap = r() > .5; for (let k = 0; k < n && x + wide < x0 + w; k++, x += wide + .008) { fill(c, x, low - tall, wide, tall, tone); fill(c, x + wide * .2, low - tall * .62, wide * .6, tall * .3, 'rgba(255,255,255,.55)'); if (cap) fill(c, x + wide * .25, low - tall, wide * .5, tall * .16, 'rgba(30,34,36,.55)') } x += .02 }
+    fill(c, x0, low, w, .035, o.board ?? '#eef0ec'); if (o.tag) for (let x = x0 + .06; x < x0 + w - .1; x += .22) fill(c, x, low + .004, .09, .026, o.tag)
+  }
+  for (let x = x0; x <= x0 + w + .01; x += Math.max(.9, w / Math.max(1, Math.round(w / 1.1)))) fill(c, x - .012, y0, .024, h, o.board ?? '#eef0ec')
+}
+/** 가운데 진열대: 통로를 비우고 띄엄띄엄 선다 */
+const aisles = (w: number, long: number, gap: number, draw: (x: number, i: number) => void) => { for (let x = gap * .4, i = 0; x < w - .4; x += long + gap, i++) draw(x, i) }
+const BEAUTY = ['#f0c9cf', '#e8e4da', '#9cc7b2', '#d98d8f', '#c7d6e8', '#f2e3b0', '#7fae72', '#b9a0cf', '#f5f3ee', '#e3a26c'], STUFF = ['#d8453c', '#f1efe8', '#3f8fc0', '#f0c23e', '#6eb27a', '#ea8fae', '#8b95a0', '#e88a3d', '#cfd8dc'], FOOD = ['#d6402f', '#e9b52d', '#3f7f4a', '#e9e3d2', '#2f67a6', '#c97a35', '#f0ece0', '#8e2f2b', '#7fae3e']
+
+/** 화장품 가게: 불 켜진 흰 선반과 연둣빛 머리판 */
+export const beauty = { floor: '#c9c7bf',
+  back: ((c, w, h) => { const r = spread(11); fill(c, 0, 0, w, h, '#e9ebe4'); fill(c, 0, h - 2.65, w, .3, '#93c13d'); for (let x = .7; x < w; x += 1.5) write(c, ['SKIN', 'MAKEUP', 'HAIR', 'BODY', 'HEALTH'][Math.floor(x / 1.5) % 5], x, h - 2.5, .14, '#ffffff'); fill(c, 0, h - 2.34, w, .05, '#fffdf0'); shelves(c, r, 0, h - 2.28, w, 2.1, 6, BEAUTY, { back: '#f6f4ea', board: '#ffffff', tag: '#e2574c' }) }) as Paint,
+  middle: ((c, w, h) => { const r = spread(23); aisles(w, 1.5, .85, (x, i) => { shelves(c, r, x, h - 1.42, 1.5, 1.36, 4, BEAUTY, { back: '#f3f1e8', board: '#ffffff', tag: '#8fc04a' }); fill(c, x, h - 1.62, 1.5, .2, i % 2 ? '#2e3133' : '#93c13d'); lines(c, x + .2, h - 1.57, 1.1, .1, '#ffffff', 1) }) }) as Paint,
+  front: ((c, w, h) => { const r = spread(31); for (let x = .5; x < w - .8; x += 1.9) { shelves(c, r, x, h - .92, .8, .86, 3, BEAUTY, { back: '#dfe3d8', board: '#f7f8f3', tag: '#e2574c' }) } }) as Paint }
+/** 생활용품 가게: 빨간 머리판, 촘촘한 흰 선반 */
+export const daily = { floor: '#bfc0ba',
+  back: ((c, w, h) => { const r = spread(41); fill(c, 0, 0, w, h, '#dcdeda'); fill(c, 0, h - 2.6, w, .26, '#d8332b'); for (let x = .8; x < w; x += 2.1) write(c, ['주방', '청소', '문구', '수납', '욕실', '미용', '식품'][Math.floor(x / 2.1) % 7], x, h - 2.47, .16, '#ffffff'); shelves(c, r, 0, h - 2.3, w, 2.14, 6, STUFF, { back: '#e6e7e2', board: '#f7f7f3', tag: '#f3d33c', size: .1 }) }) as Paint,
+  middle: ((c, w, h) => { const r = spread(43); aisles(w, 1.9, .95, (x, i) => { shelves(c, r, x, h - 1.58, 1.9, 1.52, 4, STUFF, { back: '#dfe0da', board: '#f5f5f0', tag: '#f3d33c', size: .1 }); fill(c, x + .5, h - 1.86, .9, .24, '#d8332b'); write(c, `${1000 * (1 + i % 5)}`, x + .95, h - 1.74, .17, '#ffffff') }) }) as Paint,
+  front: ((c, w, h) => { const r = spread(47); for (let x = .4; x < w - 1; x += 2.3) { fill(c, x, h - .78, .95, .72, '#c7cac6'); for (let a = x; a < x + .95; a += .09) fill(c, a, h - .78, .012, .72, '#8f9592'); for (let k = 0; k < 12; k++) dot(c, x + .08 + r() * .79, h - .78 - r() * .08, .07, pick(r, STUFF)) } }) as Paint }
+/** 장보는 가게: 뒷벽은 불 켜진 냉장고, 가운데는 쌓은 상자와 높은 선반 */
+export const mart = { floor: '#a9aaa4',
+  back: ((c, w, h) => { const r = spread(53); fill(c, 0, 0, w, h, '#5d605c'); fill(c, 0, h - 2.72, w, .34, '#f0b42c'); for (let x = 1; x < w; x += 3) write(c, ['정육', '과일·채소', '유제품', '수산', '간편식'][Math.floor(x / 3) % 5], x + .3, h - 2.55, .19, '#33302a'); shelves(c, r, 0, h - 2.32, w, 2.14, 5, FOOD, { back: '#eef3f2', board: '#fbfdfc', tag: '#f0c23e', size: .11 }); for (let x = 0; x < w; x += .95) { fill(c, x, h - 2.34, .05, 2.2, '#3c4143'); fill(c, x + .82, h - 1.5, .03, .6, '#c9cecd') } }) as Paint,
+  middle: ((c, w, h) => { const r = spread(59); aisles(w, 1.7, .9, (x, i) => { if (i % 3 === 1) { for (let y = 0; y < 5; y++) for (let k = 0; k < 4; k++) { const tone = pick(r, ['#c9a06a', '#b98f5a', '#d3b07c', '#e4ddce']); fill(c, x + k * .4, h - .36 - y * .3, .385, .285, tone); fill(c, x + k * .4 + .07, h - .28 - y * .3, .24, .1, pick(r, FOOD)) } } else { shelves(c, r, x, h - 1.82, 1.7, 1.76, 5, FOOD, { back: '#8f938d', board: '#dfe1dc', tag: '#f0c23e', size: .1 }); fill(c, x + .2, h - 2.06, 1.3, .24, '#f0b42c'); lines(c, x + .35, h - 2, 1, .12, '#3a352b', 1) } }) }) as Paint,
+  front: ((c, w, h) => { const r = spread(61); for (let x = .3; x < w - 1; x += 2.5) { const kind = Math.floor(x / 2.5) % 2; if (kind) { for (let y = 0; y < 3; y++) for (let k = 0; k < 3; k++) { fill(c, x + k * .36, h - .3 - y * .26, .35, .25, pick(r, ['#c9a06a', '#b98f5a', '#d3b07c', '#dcd6cc'])); fill(c, x + k * .36 + .07, h - .24 - y * .26, .21, .09, pick(r, FOOD)) } } else { fill(c, x, h - .72, 1.2, .1, '#4a4e4b'); for (let k = 0; k < 16; k++) dot(c, x + .07 + r() * 1.06, h - .76 - r() * .07, .055, pick(r, ['#d6402f', '#e88a3d', '#7fae3e', '#e9c23a'])); fill(c, x + .05, h - .62, 1.1, .56, '#3f7a52') } } }) as Paint }
+/** 커피집: 나무 벽, 계산대와 기계, 낮게 달린 등, 창가 자리 */
+const lamps = (c: Brush, w: number, y: number, step: number) => { for (let x = step * .5; x < w; x += step) { fill(c, x - .008, 0, .016, y, '#1c1917'); fill(c, x - .11, y - .02, .22, .1, '#26231f'); fill(c, x - .08, y + .08, .16, .05, '#fff0c4') } }
+export const roast = { floor: '#8a7a68',
+  back: ((c, w, h) => { fill(c, 0, 0, w, h, '#6b5442'); for (let x = 0; x < w; x += .16) fill(c, x, 0, .012, h, 'rgba(30,20,14,.35)'); for (let x = .4; x < w; x += 2.6) { fill(c, x, h - 2.35, 1.9, .62, '#23211f'); lines(c, x + .1, h - 2.27, .75, .46, '#e9e2d0', 5); lines(c, x + 1.02, h - 2.27, .75, .46, '#c9b48c', 5) } fill(c, 0, h - 1.62, w, .05, '#c49a66'); const r = spread(67); for (let x = .1; x < w - .1; x += .13) if (r() > .25) fill(c, x, h - 1.62 - .1 - r() * .1, .08, .2, pick(r, ['#f3efe6', '#1f6b4d', '#d9d2c4', '#8a5a3c'])); fill(c, 0, h - 1.02, w, 1.02, '#3d2f26'); fill(c, 0, h - 1.05, w, .06, '#d9c3a0') }) as Paint,
+  middle: ((c, w, h) => { lamps(c, w, h - 2.2, 1.05); for (let x = .5; x < w - 1; x += 2.1) { fill(c, x, h - .78, .8, .05, '#c49a66'); fill(c, x + .37, h - .74, .06, .7, '#2a2420'); for (const e of [-.34, .82]) { fill(c, x + e, h - .92, .3, .42, '#5a3d2b'); fill(c, x + e, h - .5, .3, .08, '#3a281d'); for (const f of [.02, .25]) fill(c, x + e + f, h - .44, .03, .42, '#1f1916') } fill(c, x + .3, h - .92, .08, .14, '#f5f2ea'); fill(c, x + .3, h - .87, .08, .05, '#1f6b4d') } }) as Paint,
+  front: ((c, w, h) => { fill(c, 0, h - 1.04, w, .06, '#b98d5c'); for (let x = .3; x < w - .3; x += .75) { fill(c, x, h - .72, .34, .06, '#2a2420'); fill(c, x + .15, h - .68, .035, .66, '#8d9291') } }) as Paint }
+/** 손에 들고 가는 커피: 차림판과 기계 한 줄 */
+export const takeout = { floor: '#8f8c85',
+  back: ((c, w, h) => { fill(c, 0, 0, w, h, '#d9d3c6'); fill(c, 0, h - 2.6, w, .85, '#26241f'); for (let x = .1, i = 0; x < w - .4; x += .56, i++) { fill(c, x, h - 2.52, .5, .69, ['#f0e3c4', '#3a352d', '#e8b23e'][i % 3]); if (i % 3 === 1) lines(c, x + .05, h - 2.46, .4, .58, '#efe6cf', 6); else { fill(c, x + .16, h - 2.4, .18, .3, '#6b4128'); fill(c, x + .16, h - 2.42, .18, .07, '#f7f3ea'); lines(c, x + .06, h - 2, .38, .1, '#3a2c20', 1) } } fill(c, 0, h - 1.4, w, .04, '#8a6a48'); for (let x = .1; x < w; x += .16) { fill(c, x, h - 1.62, .11, .22, x % .5 > .2 ? '#f5f2ea' : '#b98a5a') } fill(c, 0, h - 1, w, 1, '#4a4038') }) as Paint,
+  middle: ((c, w, h) => { fill(c, 0, h - 1.02, w, .06, '#e9e3d6'); fill(c, 0, h - .96, w, .92, '#8a6748'); for (let x = 0; x < w; x += .2) fill(c, x, h - .96, .012, .92, 'rgba(40,24,14,.4)'); fill(c, w * .12, h - 1.5, .72, .48, '#b9bebd'); fill(c, w * .12, h - 1.5, .72, .1, '#7b8281'); for (const e of [.12, .42]) fill(c, w * .12 + e, h - 1.24, .16, .06, '#25282a'); fill(c, w * .62, h - 1.42, .34, .4, '#2a2d2f'); fill(c, w * .62 + .03, h - 1.39, .28, .3, '#8fc7e0'); lamps(c, w, h - 2.25, .9) }) as Paint }
+/** 가운데 들머리 안쪽 복도: 잿빛 돌벽과 게시판 */
+export const hall = { floor: '#6d6b66',
+  back: ((c, w, h) => { fill(c, 0, 0, w, h, '#6a6862'); for (let y = 0; y < h; y += .6) fill(c, 0, y, w, .012, 'rgba(30,30,28,.45)'); for (let x = 0; x < w; x += .9) fill(c, x, 0, .012, h, 'rgba(30,30,28,.45)'); fill(c, w * .36, h - 2.3, 1.5, 2.3, '#3a3a38'); fill(c, w * .36 + .06, h - 2.24, 1.38, 2.24, '#1d1f1f'); poster(c, w * .08, h - 1.95, .95, .75, '#a9a598'); poster(c, w * .76, h - 1.9, .5, .7, '#b5b2a8', '#2f62a0') }) as Paint }
