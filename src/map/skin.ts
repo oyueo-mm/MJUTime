@@ -28,7 +28,7 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   mainend: { ...punch, wall: '#cdc8bc', band: '#d6d1c6', glass: sky, roof: '#d9dad8', surface: 'panel', wide: 0 },
   mainwhite: { ...strip, wall: '#e9e7e2', band: '#e9e7e2', glass: '#9aa8a4', roof: '#b9b8b0', surface: 'plain', bay: 5.33, wide: .67, sill: 1, tall: 1.76, deep: .25, split: [4, 2], floor: 3.3 },
   mccbrick: { ...strip, wall: '#2f3438', band: '#666d72', glass: '#6d8f9c', roof: '#c9c6bb', surface: 'lace', bay: 2.9, wide: .46, sill: .12, tall: 3.4, deep: .22, pier: .16, split: [1, 3], frame: '#5b6368', floor: 4.05 },
-  mccslit: { ...strip, wall: '#73767a', band: '#d9d6cb', glass: '#5a7f84', roof: '#c9c6bb', surface: 'brick', bay: 1.9, wide: .34, sill: .3, tall: 2.6, deep: .3, split: [1, 1] },
+  mccslit: { ...strip, wall: '#383d41', band: '#d9d6cb', glass: '#5a7f84', roof: '#c9c6bb', surface: 'lace', bay: 1.9, wide: .4, sill: .3, tall: 2.6, deep: .3, split: [1, 1] },
   mccdeck: { ...strip, wall: '#6f7477', band: '#c9c5ba', glass: '#5d8087', roof: '#c9c6bb', surface: 'plain', bay: 2.6, wide: .8, sill: .35, tall: 2.35, deep: .3, split: [2, 1], frame: '#aab3b4', floor: 4.55 },
   mccshop: { ...strip, wall: '#2f3438', band: '#666d72', glass: '#4f6a72', roof: '#c9c6bb', surface: 'lace', bay: 3.6, wide: .66, sill: .1, tall: 2.5, deep: .25, pier: .16, split: [3, 1], frame: '#8f9799' },
   mccfront: { ...strip, wall: '#34393d', band: '#666d72', glass: '#4f6a72', roof: '#c9c6bb', surface: 'lace', bay: 2.7, wide: .74, sill: .06, tall: 2.3, deep: .3, pier: .1, split: [2, 1], frame: '#5b6368', floor: 2.6 },
@@ -165,7 +165,7 @@ vec3 kFace(vec3 c,vec2 p,float e){
   else if(kKind==7){vec2 b=p/vec2(.21,.4),f=fract(b);float m=min(min(f.x,1.-f.x)*.21,min(f.y,1.-f.y)*.4),n=1.-smoothstep(.03,.12,e);c*=1.+(kh(floor(b))-.5)*.08*n;c*=1.-(1.-smoothstep(.008,.022,m))*n*.42-.08*(1.-n);}
   else if(kKind==8){float n=1.-smoothstep(.05,.16,e);c*=1.-(1.-smoothstep(.02,.05,fract(p.y/.32)*.32))*n*.22;}
   else if(kKind==9){float n=1.-smoothstep(.05,.2,e);c*=1.-(1.-smoothstep(.02,.05,fract(p.y/.75)*.75))*n*.14;}
-  else if(kKind==10){vec2 b=p/vec2(.3,.115);b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);float m=min(min(f.x,1.-f.x)*.3,min(f.y,1.-f.y)*.115),n=1.-smoothstep(.014,.05,e);c*=1.+(kh(floor(b))-.5)*.3*n;c=mix(c,vec3(.6,.61,.6),mix(.3,1.-smoothstep(.012,.02,m),n));}
+  else if(kKind==10){vec2 wd=fwidth(p),b=p/vec2(.24,.085);b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);vec2 g=min(f,1.-f)*vec2(.24,.085),q=1.-smoothstep(vec2(.05,.018),vec2(.14,.055),wd),j=(1.-smoothstep(vec2(.006),vec2(.013)+wd*.6,g))*q;float m=max(j.x,j.y),n=min(q.x,q.y),far=1.-max(q.x*.35,q.y);c*=1.+(kh(floor(p/vec2(.72,.255)))-.5)*.22*(1.-n)*(1.-smoothstep(.08,.25,e));c*=1.+(kh(floor(b))-.5)*.3*n;c=mix(c,vec3(.6,.61,.6),max(m*.72,far*.24));}
   return c*(1.+(kn(p*17.)-.5)*.07*near);
 }`
 const BODY = `

@@ -37,10 +37,11 @@ function mccEast(b: Builder, field: number, porch: number, bars: (line: [number,
 /** 서쪽 건물의 남쪽 반: 내민 판 두 장, 뒤로 물러난 벽돌벽과 창, 둥근 기둥. 거리뷰 아홉 자리와 항공사진을 맞춰 잰 자리 */
 function mccFront(b: Builder, h: { l1: number; field: number; roof: number }, wall: (part: Point[], from: number, to: number, name: SkinId, only?: (i: number) => boolean) => void, bars: (line: [number, number, number][], up?: number) => void, decks: Deck[], solids: Solid[]) {
   const slabs: Point[] = [[-408.7, 362], [-406.3, 398], [-388.4, 416.2], [-370.1, 414.6], [-370.3, 362]]
-  const up: Point[] = [[-407.9, 362], [-406.3, 386], [-405.5, 398.4], [-397.3, 407], [-393.3, 406.6], [-386.9, 412.7], [-372.9, 412.3], [-372.9, 362]], low: Point[] = [[-407.9, 362], [-406.3, 386], [-405.5, 398.4], [-397.3, 407], [-395.9, 405.3], [-371.9, 402.8], [-371.9, 362]]
+  const up: Point[] = [[-407.9, 362], [-406.1, 389.4], [-405.5, 398.4], [-397.3, 407], [-393.3, 406.6], [-386.9, 412.7], [-372.9, 412.3], [-372.9, 362]], low: Point[] = [[-407.9, 362], [-406.1, 389.4], [-405.5, 398.4], [-397.3, 407], [-395.9, 405.3], [-371.9, 402.8], [-371.9, 362]]
   for (const [y, t] of [[h.field, 1.35], [h.roof + .12, 1.4]]) b.volume(slabs, y - t, y, '#d3cec2'); decks.push({ ring: slabs, at: () => h.field })
   const ceil = h.roof - 1.2, under = h.field - 1.3; wall(up, h.field, ceil, 'mccslit', i => i === 0 || i === 4 || i === 5); wall(up, h.field, ceil, 'mccwall', i => i > 0 && i < 4); wall(up, h.field, ceil, 'mccdeck', i => i === 6)
   wall(low, h.l1, under, 'mccslit', i => i === 0); wall(low, h.l1 - .4, under, 'mccwall', i => i > 0 && i < 4); wall(low, h.l1, under, 'mccshop', i => i === 4); wall(low, h.l1 - 4.05, under, 'mccdeck', i => i === 5)
+  for (let i = 0; i < 6; i++) { const z = 390 + i * .8, x = -406.1 + (z - 389.4) * .0667 - .08; b.box(.1, ceil - h.field, .07, x, (ceil + h.field) / 2, z, '#8d9396'); if (i % 2) b.box(.06, ceil - h.field - .3, .5, x + .03, (ceil + h.field) / 2, z - .4, '#3d6167') }
   solids.push({ ring: up, top: ceil, bottom: h.field }, { ring: low, top: under })
   const post = (x: number, z: number, y0: number, y1: number) => { b.add(new THREE.CylinderGeometry(.5, .5, y1 - y0, 24).translate(x, (y0 + y1) / 2, z), '#cbc6ba'); solids.push({ ring: rect(x - .45, z - .45, x + .45, z + .45), top: y1, bottom: y0 }) }
   for (const [x, z] of [[-390.6, 413.5], [-383.9, 412.9], [-373.8, 412]]) post(x, z, h.l1 - .8, under); post(-390.6, 413.5, h.field, ceil)
