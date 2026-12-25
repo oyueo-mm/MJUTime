@@ -10,9 +10,9 @@ import { local, OAK_SPAN } from './avenue'
 import { CHERRY, WOODS } from './nature/woods'
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
-/** 나무 종류: 잎나무, 벚나무, 은행나무, 소나무, 낮은 덤불, 향나무, 옆으로 퍼진 소나무, 메타세쿼이아, 성긴 길가 나무, 좁고 높은 은행나무, 버즘나무, 붉은 단풍나무, 층층이 뾰족한 대왕참나무 */
-export type Kind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
-const KINDS: Kind[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+/** 나무 종류: 잎나무, 벚나무, 은행나무, 소나무, 낮은 덤불, 향나무, 옆으로 퍼진 소나무, 메타세쿼이아, 성긴 길가 나무, 좁고 높은 은행나무, 버즘나무, 붉은 단풍나무, 층층이 뾰족한 대왕참나무, 좁고 뾰족한 푸른 향나무 */
+export type Kind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13
+const KINDS: Kind[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
 interface Tree { x: number; y: number; z: number; s: number; h: number; turn: number; kind: Kind; hue: number; deep?: boolean }
 const inOaks = (p: Point) => { const [s] = local(p); return s > OAK_SPAN[0] && s < OAK_SPAN[1] }
 const REACH = 115, FULL = 360, CELL = 200, PATCH = 18 / 256
@@ -41,7 +41,7 @@ export class Trees {
   private put(mesh: THREE.InstancedMesh, i: number, at: number, on: number) { const t = this.list[i]; mesh.setMatrixAt(at, this.matrix.compose(new THREE.Vector3(t.x, t.y - .15, t.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(lean(t), t.turn, 0, 'XYZ')), new THREE.Vector3(t.s * on * (.86 + t.hue * .3), t.s * t.h * on, t.s * on * (1.14 - t.hue * .28)))) }
   private paint(mesh: THREE.InstancedMesh, i: number, at: number) {
     const t = this.list[i], c = new THREE.Color(), h = t.hue, season = this.season
-    if (t.kind === 4) c.setHSL(.25 + h * .05, .4, .25 + h * .09); else if (t.kind === 5) c.setHSL(.33 + h * .05, .3, .2 + h * .06); else if (t.kind === 3 || t.kind === 6) c.setHSL(.285 + h * .06, .3, .185 + h * .075); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
+    if (t.kind === 4) c.setHSL(.25 + h * .05, .4, .25 + h * .09); else if (t.kind === 13) c.setHSL(.39 + h * .05, .15, .27 + h * .06); else if (t.kind === 5) c.setHSL(.33 + h * .05, .3, .2 + h * .06); else if (t.kind === 3 || t.kind === 6) c.setHSL(.285 + h * .06, .3, .185 + h * .075); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
     else if (t.kind === 11) c.setHSL((season === 'autumn' ? .985 : .02) + h * .055, season === 'autumn' ? .66 : .4, (season === 'autumn' ? .36 : .23) + h * .07)
     else if (season === 'spring') { if (t.kind === 1) c.setHSL(.95 + h * .02, .62, .84 + h * .06); else c.setHSL(.23 + h * .04, .42, .4 + h * .08) }
     else if (season === 'autumn') { if (t.kind === 2 || t.kind === 9) c.setHSL(.125 + h * .02, .8, .47 + h * .06); else if (t.kind === 1) c.setHSL(.02 + h * .05, .6, .36 + h * .08); else c.setHSL(.04 + h * .13, .52, .34 + h * .08) }
@@ -104,7 +104,7 @@ export class Trees {
   }
 }
 /** 저마다 조금씩 기운 줄기. 소나무가 더 기운다 */
-const lean = (t: Tree) => (t.kind === 4 || t.kind === 5 || t.kind === 7 ? .02 : t.kind === 3 ? .16 : .09) * Math.sin(t.hue * 97 + t.turn * 13)
+const lean = (t: Tree) => (t.kind === 4 || t.kind === 5 || t.kind === 7 || t.kind === 13 ? .02 : t.kind === 3 ? .16 : .09) * Math.sin(t.hue * 97 + t.turn * 13)
 function near(line: Point[], p: Point) { let best = 1e9; for (let i = 1; i < line.length; i++) { const [ax, az] = line[i - 1], [bx, bz] = line[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - az) * dz) / (dx * dx + dz * dz || 1))); best = Math.min(best, Math.hypot(p[0] - ax - dx * t, p[1] - az - dz * t)) } return best }
 
 /** 잎은 흰색으로 두고 나무마다 색을 곱한다. 줄기는 leaf 값 0으로 구분. */
@@ -119,7 +119,7 @@ function shape(name: Kind, detail: boolean, rough = false): THREE.BufferGeometry
     if (!detail) { const q = made.getAttribute('position'), m = made.getAttribute('normal'), v = new THREE.Vector3(), o = new THREE.Vector3(); for (let i = 0; i < q.count; i++) { o.set(q.getX(i) - x, (q.getY(i) - y) / flat + r * .25, q.getZ(i) - z).normalize(); v.fromBufferAttribute(m, i).lerp(o, .8).normalize(); m.setXYZ(i, v.x, v.y, v.z) } } // 멀리서도 각져 보이지 않게
     return made
   }
-  const size = [1.15, 1.1, .95, .95, .62, .6, .9, .95, .8, .78, 1, 1, .66][kind], sprays = () => {
+  const size = [1.15, 1.1, .95, .95, .62, .6, .9, .95, .8, .78, 1, 1, .66, .27][kind], sprays = () => {
     if (!detail) return []; const position: number[] = [], normal: number[] = [], uv: number[] = [], leaf: number[] = [], low = Math.min(...lumps.map(l => l[2] - l[0] * l[5])), high = Math.max(...lumps.map(l => l[2] + l[0] * l[5])), mid = lumps.reduce((m, l) => m + l[2] / lumps.length, 0)
     for (const [r, x, y, z, tone, flat] of lumps) for (let i = 0, count = Math.round((kind >= 8 ? 13 : 21) * r * r * (.4 + .6 * flat) / size / size); i < count; i++) {
       const up = 1 - 2 * (i + .5) / count, a = i * 2.39996 + random(), d = Math.sqrt(1 - up * up), out = new THREE.Vector3(Math.cos(a) * d, up, Math.sin(a) * d), k = r * (kind < 3 ? .5 + random() * .68 : .7 + random() * .36), c = new THREE.Vector3(x + out.x * k, y + out.y * k * flat, z + out.z * k)
@@ -137,6 +137,7 @@ function shape(name: Kind, detail: boolean, rough = false): THREE.BufferGeometry
   const twigs = detail ? [0, 1, 2, 3, 4].map(i => limb(0, 2.5 + i * .3, 0, 1.7, .6, i * 1.26)) : []
   if (rough) return kind === 3 ? mergeGeometries([blob(2.1, .1, 6.6, 0, .95, 1)]) : mergeGeometries([blob(2.7, .3, 4.6, 0, .95, 1.05)])
   if (kind === 4) return join(detail ? [blob(.95, 0, .75, 0, 1, .95), blob(.6, .5, .6, .4, .92), blob(.6, -.5, .55, -.35, .9)] : [blob(1, 0, .75, 0, 1)])
+  if (kind === 13) return join([trunk(.07, .5), blob(.48, 0, .85, 0, .88, 1.4), blob(.44, 0, 1.6, 0, .96, 1.5), blob(.32, 0, 2.35, 0, 1.03, 1.7), blob(.16, 0, 3.05, 0, 1.1, 2.2)])
   if (kind === 5) return join([trunk(.12, .8), blob(.95, 0, 1.3, 0, .9, 1.1), blob(.8, 0, 2.4, 0, .97, 1.2), blob(.55, 0, 3.5, 0, 1.03, 1.35), blob(.28, 0, 4.4, 0, 1.08, 1.6)])
   if (kind === 7) return join(detail // 메타세쿼이아: 곧은 줄기에 아래가 넓은 뾰족한 원뿔
     ? [bent(.17, 12, .03), ...[3.4, 4.2, 5.1, 6, 7, 8].flatMap((h, i) => [limb(0, h, 0, 1.9 - i * .22, 1.2, i * 2.4), limb(0, h + .3, 0, 1.8 - i * .22, 1.15, i * 2.4 + 2.7)]), ...[0, 1, 2].map(i => blob(1.02, Math.cos(i * 2.1) * 1.05, 4 + i * .25, Math.sin(i * 2.1) * 1.05, .84, .85)), ...[0, 1, 2].map(i => blob(.98, Math.cos(i * 2.1 + 1) * .82, 5.6 + i * .25, Math.sin(i * 2.1 + 1) * .82, .9, 1)), ...[0, 1].map(i => blob(.95, Math.cos(i * 3.1) * .5, 7.2 + i * .4, Math.sin(i * 3.1) * .5, .96, 1.05)), blob(1, 0, 8.7, 0, 1, 1.15), blob(.76, 0, 9.9, 0, 1.03, 1.3), blob(.52, 0, 11, 0, 1.07, 1.5), blob(.28, 0, 12, 0, 1.1, 1.8)]
