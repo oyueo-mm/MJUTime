@@ -54,4 +54,6 @@ export function humanLetters(k: Kit) {
     tri(.52, 0, '#cf2f2c'); tri(.36, .02, '#f0b93a'); box(.07, .3, 0, 3, '#25282b', .23)
     const [bx, bz] = avenue(28, -9.5), by = k.y(bx, bz); k.b.add(new THREE.CylinderGeometry(.035, .035, 2.7, 8).translate(bx, by + 1.35, bz), grey); k.b.add(new THREE.CylinderGeometry(.3, .3, .03, 24).rotateX(Math.PI / 2).rotateY(yaw).translate(bx + front[0] * .05, by + 2.5, bz + front[1] * .05), '#1f66b8'); k.solid(bx, bz, .15, .15, 0, by + 2.7, by - 1)
   }
+  // 큰길 학교 쪽 턱을 따라 휘장 단 가로등. 2026년 거리뷰에는 없고 사용자 요청으로 세움. 대왕참나무 사이 한가운데마다, 천은 길을 오가는 사람을 마주 본다
+  for (const s of [35, 47.7, 60.9, 74, 87, 100, 113.2, 126.4, 139.5]) k.twin(...avenue(s, -7.6), Math.atan2(-.76006, .64985), 3)
 }
