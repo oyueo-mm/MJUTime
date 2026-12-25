@@ -83,6 +83,8 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   cream2: { ...punch, wall: '#cdc3aa', band: '#d6cbb0', glass: sky, roof: '#b9b5aa', surface: 'plain', wide: 0 },
   palepanel: { ...punch, wall: '#c2c6c6', band: '#cdd1d1', glass: sky, roof: '#cfd1cd', surface: 'panel', wide: 0 },
   greybrick: { ...punch, wall: '#6b6e6d', band: '#777a79', glass: sky, roof: '#c9c6bb', surface: 'brick', wide: 0 },
+  chapelstone: { ...punch, wall: '#f3e8dd', band: '#f3e8dd', glass: sky, roof: '#cfd1cd', surface: 'panel', wide: 0 },
+  chapelbrick: { ...punch, wall: '#85837a', band: '#85837a', glass: sky, roof: '#c9c6bb', surface: 'brick', wide: 0 },
   chapelrock: { ...punch, wall: '#c6c0b0', band: '#d2ccbc', glass: sky, roof: '#c9ccc4', surface: 'rubble', wide: 0 },
   welfare: { ...punch, wall: '#d3d0c8', band: '#dedbd4', glass: sky, roof: '#c9ccc4', surface: 'panel', wide: 0 },
   greyslit: { ...punch, wall: '#a3a6a6', band: '#b3b6b5', glass: '#4a5a64', roof: '#cfd1cd', surface: 'panel', wide: 0, floor: 3.25 },
