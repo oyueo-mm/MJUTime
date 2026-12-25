@@ -177,10 +177,11 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
   trees.group.name = 'trees'; scene.add(trees.group, bulbs, poles, ...furnish(campus, data, street, ground, (x, z) => built(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))))
 
   release(scene, new Set([painter.map, painter.glow])); await pause()
+  const pools = yard.objects.flatMap(o => o.userData.pool ? [o.userData.pool as Pool] : []) // lighten 뒤에는 목록이 비워진다
   const skim = lighten(scene, new Set([land, ...[...models.values()].map(m => m.group)]))
   yard.objects.length = around.length = 0 // 나누기 전의 큰 덩어리(30MB쯤)를 붙들지 않게
   const buses = campus === 'human' ? new Buses(data, street, ground, light, calm) : null; if (buses) scene.add(buses.group) // 움직이므로 합치기(lighten) 뒤에 넣는다
-  const pools = yard.objects.flatMap(o => o.userData.pool ? [o.userData.pool as Pool] : []), koi = pools.length ? new Koi(pools) : null; if (koi) scene.add(koi.group)
+  const koi = pools.length ? new Koi(pools) : null; if (koi) scene.add(koi.group)
   let close = false, afoot = false, regrow = false
 
   const alive = (model?: Model) => !model || model.group.visible
