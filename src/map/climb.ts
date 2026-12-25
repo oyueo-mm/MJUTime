@@ -13,7 +13,7 @@ const CELL = .1, TILE = 44, PAD = 7, GRID = 1, LAYERS = 3, NONE = -1e5
 const GAITS: [string, number, number][] = [['빠른 화면 걷기', 4.6, 1 / 240], ['걷기', 4.6, 1 / 60], ['달리기', 11, 1 / 60], ['느린 화면 걷기', 4.6, 1 / 20], ['느린 화면 달리기', 11, 1 / 20], ['뛰면서 걷기', 4.6, 1 / 60], ['뛰면서 달리기', 11, 1 / 60]]
 
 /** 정문에서 걸어서 갈 수 있는 자리. 1m 칸으로 번져 나간다 */
-function wander(world: World, start: Point, site: Point[]) {
+export function wander(world: World, start: Point, site: Point[]) {
   const seen = new Map<string, number>(), key = (x: number, z: number, y: number) => `${Math.round(x)},${Math.round(z)},${Math.round(y / 1.5)}`, first: [number, number, number] = [Math.round(start[0]), Math.round(start[1]), world.floor(...start)], line = [first]; seen.set(key(...first), first[2])
   for (let i = 0; i < line.length; i++) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     let [x, z, y] = line[i], open = true; for (let k = 0; k < 4 && open; k++) { x += dx / 4; z += dz / 4; const next = world.floor(x, z, y); if (next - y > 1.1 || y - next > 1.5 || world.blocked(x, z, next)) open = false; y = next }

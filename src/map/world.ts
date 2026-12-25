@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { lighten } from './lighten'
 import { thin } from './thin'
+import type { Stand, Way } from './ways'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { campuses, placesOf, stateAt, type CampusId, type Point } from './campus'
 import { Builder, toShape } from './builder'
@@ -26,6 +27,10 @@ export type { Model }
 /** 땅 위 한 점. low면 다리나 처마 아래 */
 export interface Spot { at: Point; low?: boolean }
 export interface World {
+  /** 심은 나무와 떨기 모두 */
+  plants: readonly Stand[]
+  /** 나무와 떨기를 비워 둔 다리, 계단, 문 앞 */
+  ways: readonly Way[]
   scene: THREE.Group; blocks: Block[]; decks: (Deck & { box: number[]; model?: Model })[]; ground: Ground; land: THREE.Group; models: Map<string, Model>; box: number[]
   /** 작은 지도에 쓰는 그림 */
   plan: HTMLCanvasElement
@@ -35,6 +40,8 @@ export interface World {
   push: (x: number, z: number, r: number, level: number) => Point
   blocked: (x: number, z: number, level?: number) => boolean
   roof: (x: number, z: number) => number | null
+  /** 날다 내려앉을 자리. 건물·담·나무·떨기에 겹치지 않는 가장 가까운 곳. path는 거기까지 가는 동안의 자리와 높이 */
+  perch: (at: Point, level: number, path: (to: Point, y: number) => [number, number, number][]) => { at: Point; level: number } | null
   /** 걷는 중 이름표가 다른 건물 뒤에 가리는지 */
   covered: (eye: THREE.Vector3, model: Model) => boolean
   /** 보는 곳을 자세히 그린다 */
@@ -154,7 +161,9 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(paint, 2)); g.computeVertexNormals(); const lid = new THREE.Mesh(g, landMaterial); lid.receiveShadow = true; lid.userData.ground = true; scene.add(lid)
   }
   lay(ground.heights)
-  const trees = new Trees(campus, data, street, ground, outlines, built, light, level, yard.plants), { bulbs, poles } = lampMeshes(lamps, ground)
+  // 문 앞 한 걸음 폭도 비운다
+  const doorways: Way[] = placesOf(campus).flatMap(({ id }) => { const e = entryOf(id); if (!e) return []; const dx = e.front[0] - e.door[0], dz = e.front[1] - e.door[1], d = Math.hypot(dx, dz) || 1, u: Point = [dx / d, dz / d], long = d + e.back, at = (s: number, o: number): Point => [e.door[0] + u[0] * s - u[1] * o, e.door[1] + u[1] * s + u[0] * o]; return [{ ring: [at(0, -.7), at(long, -.7), at(long, .7), at(0, .7)], at: e.low ? (x: number, z: number) => ground.at(x, z) : level }] })
+  const ways = [...yard.ways, ...works.decks, ...doorways], trees = new Trees(campus, data, street, ground, outlines, built, light, level, yard.plants, ways), { bulbs, poles } = lampMeshes(lamps, ground)
   const cars = parkCars(campus, data, ground, built, (x, z) => campus === 'nature' && YARDS.nature.clear.some(ring => inRing(x, z, ring))); if (cars) scene.add(cars.group)
   trees.group.name = 'trees'; scene.add(trees.group, bulbs, poles, ...furnish(campus, data, street, ground, (x, z) => built(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))))
 
@@ -191,6 +200,21 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
   const clear = (x: number, z: number, r: number, level: number) => x > bx0 && x < bx1 && z > bz0 && z < bz1 && !blocksAt(x, z).some(b => within(x, z, b.box, r) && hits(b, level) && (inRing(x, z, b.ring) || edgeDistance(x, z, b.ring) < r)) && !(level < ground.at(x, z) + 9 && trees.stands(x, z, r * .6))
   const blocked = (x: number, z: number, level = floor(x, z)) => x < bx0 || x > bx1 || z < bz0 || z > bz1 || blocksAt(x, z).some(b => within(x, z, b.box) && hits(b, level) && inRing(x, z, b.ring))
   const roof = (x: number, z: number) => { let best: number | null = null; for (const b of blocksAt(x, z)) if (within(x, z, b.box, 1) && alive(b.model) && (best === null || b.top > best) && inRing(x, z, b.ring)) best = b.top; return best }
+  const down = new THREE.Raycaster(), below = new THREE.Vector3(0, -1, 0)
+  const perch = (from: Point, level: number, path: (to: Point, y: number) => [number, number, number][]) => {
+    let spare: { at: Point; level: number } | null = null
+    for (let r = 0; r <= 24; r += r < 4 ? 1 : 2) for (let i = 0, n = r ? Math.max(6, Math.round(r * 2.5)) : 1; i < n; i++) {
+      const a = i / n * Math.PI * 2 + r, x = from[0] + Math.cos(a) * r, z = from[1] + Math.sin(a) * r, y = floor(x, z, level)
+      if (!clear(x, z, .6, y) || trees.stands(x, z, .6)) continue
+      if (path([x, z], y).some(([px, pz, py]) => blocked(px, pz, py))) continue // 가는 길에 건물이 걸린다
+      spare ??= { at: [x, z], level: y }
+      if (trees.bushy(x, z, y) || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => Math.abs(floor(x + dx * .6, z + dz * .6, y) - y) > .75)) continue
+      const roofs = [...models.values()].filter(m => alive(m) && m.rings.some(ring => inRing(x, z, ring))).map(m => m.group)
+      if (roofs.length) { down.set(new THREE.Vector3(x, y + 60, z), below); down.far = 59.6; if (down.intersectObjects(roofs, true).some(h => h.point.y < y + 2.2)) continue } // 지붕 위 물건 속
+      return { at: [x, z] as Point, level: y }
+    }
+    return spare
+  }
   const shades = [...models.values()].flatMap(model => model.rings.map(ring => ({ model, ring, box: boxOf(ring) })))
   const covered = (eye: THREE.Vector3, target: Model) => {
     const dx = target.center[0] - eye.x, dz = target.center[1] - eye.z, dy = target.top + 5 - eye.y, steps = Math.ceil(Math.hypot(dx, dz) / 4)
@@ -212,7 +236,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
     return (x: number, z: number) => out[Math.floor(z - z0) * n + Math.floor(x - x0)] ?? 4
   }
   return {
-    scene, ground, land, models, blocks, decks, floor, push, blocked, roof, covered, box: data.box, plan: painter.plan,
+    plants: trees.list, ways, scene, ground, land, models, blocks, decks, floor, push, blocked, roof, perch, covered, box: data.box, plan: painter.plan,
     settle: renderer => painter.release(renderer, Math.ceil(data.box[2] - data.box[0])),
     busy: () => painter.busy, advance(renderer, count) { const done = painter.advance(renderer, count); if (done) regrow = true; return done },
     thin(eye, view, sun) { if (view && tufts) { tufts.move(eye.x, eye.z, eye.y, afoot && eye.y - floor(eye.x, eye.z) < 4, regrow); regrow = false } skim(view ? eye : null); trees.thin(eye); trees.cull(view ?? null, sun ?? null); cars?.cull(eye, close, view ?? null, sun ?? null) },
@@ -259,6 +283,7 @@ function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string
     if (taken(building.p)) return
     if (named.has(building.id) || campus === 'nature' && Math.hypot(building.p[0][0] - 55, building.p[0][1] + 358) < 9) return // 정문 안내소는 yards.ts
     const levels = building.p.map(foot), base = levels.reduce((s, v) => s + v, 0) / levels.length, size = Math.abs(area(building.p)), close = inRing(...building.p[0], data.site) || edgeDistance(...building.p[0], data.site) < 150, low = campus === 'nature' ? LOW.find(([x, z]) => inRing(x, z, building.p)) : undefined, height = low?.[2] ?? building.h ?? (size < 40 ? 3.8 : 7.6 + i * 7 % 3 * 3.4), top = base + height, tall = height > 26
+    if (building.own) { each(building.p, top); return }
     const wall = building.wall ?? (low ? low[3] : tall ? (campus === 'human' ? ['#e9dfcc', '#d9a273', '#e6e1d6', '#b98d74'] : ['#e8e6df', '#e3e4e2', '#e9e2d4', '#e8e6df'])[i % 4] : campus === 'human' ? ['#8f675b', '#cfc9bd', '#a07a6b', '#d9d5cb', '#b9a48f', '#bdbbb6', '#7f5c53', '#c9c5bd', '#d6cbb4', '#a8a6a3', '#94705f'][i * 5 % 11] : ['#d9d3c5', '#c8c7c1', '#c9b194', '#d5d6d3'][i % 4]), roof = building.roof ?? (tall ? '#b9bab4' : campus === 'human' ? ['#5b8a68', '#74453f', '#a3a39d', '#5a5d5f', '#4f7c5c', '#b4b0a6', '#7d4f47', '#8b8c88', '#69917a', '#4a4d50', '#a9a69c', '#9a9d9a', '#4c86b0'][i * 5 % 13] : ['#a9aaa3', '#7f9f8b', '#b8b2a6'][i % 3])
     const park = tall && campus === 'human' && building.p[0][0] < -380 // 길 건너 아파트 단지
     if (park) gables(b, building.p, base, top)

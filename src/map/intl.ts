@@ -57,7 +57,7 @@ function northEnd(k: Kit) {
   for (let i = 0; i < 24; i++) { const x = -227.8 + i * .15; b.box(.03, 1, .03, x, y + 3.3, 177.2, '#a5593a'); if (i % 8 === 0) b.box(.09, 1.1, .09, x, y + 3.35, 177.2, '#8d4a30') } for (const u of [2.86, 3.3, 3.8]) b.box(3.6, .06, .05, -226.1, y + u, 177.2, '#a5593a')
   // 돌계단: 열 단, 쇠 난간, 양옆 큰 돌
   const x0 = -213.4, foot = 178.6, n = 11, h = (up - k.y(x0, foot)) / n; for (let i = 0; i < n; i++) b.box(2.1, .5 + i * h, .34, x0, k.y(x0, foot) + (i + 1) * h - (.5 + i * h) / 2, foot - .16 - i * .32, i % 2 ? '#a9a59b' : '#b3afa5')
-  const low = k.y(x0, foot), top = foot - n * .32; k.deck([[x0 - 1.05, top], [x0 + 1.05, top], [x0 + 1.05, foot], [x0 - 1.05, foot]], (_, z) => low + (up - low) * Math.max(0, Math.min(1, (foot - z) / (foot - top)))); k.platform([[-214.7, back], [-212.2, back], [-212.2, top], [-214.7, top]], up, 'stone', '#a9a59b', 3)
+  const low = k.y(x0, foot), top = foot - n * .32; k.way([[x0 - 1.05, top], [x0 + 1.05, top], [x0 + 1.05, foot], [x0 - 1.05, foot]], (_, z) => low + (up - low) * Math.max(0, Math.min(1, (foot - z) / (foot - top)))); k.platform([[-214.7, back], [-212.2, back], [-212.2, top], [-214.7, top]], up, 'stone', '#a9a59b', 3); k.ways.push({ ring: [[-214.7, back], [-212.2, back], [-212.2, top], [-214.7, top]], at: () => up })
   for (const e of [-1.1, 1.1]) { b.add(slab([x0 + e, foot], [x0 + e, top], .06, [low + .95, up + .95], [low + 1.02, up + 1.02]), RAIL); b.add(slab([x0 + e, foot], [x0 + e, top], .04, [low + .5, up + .5], [low + .55, up + .55]), RAIL); for (let i = 0; i <= 3; i++) { const f = i / 3; b.box(.06, 1, .06, x0 + e, low + (up - low) * f + .5, foot + (top - foot) * f, RAIL) } k.solid(x0 + e, (foot + top) / 2, .1, foot - top, 0, up + 1, low - 1) }
   for (const [x, z, w, u, d] of [[-211.6, 178.2, 1.2, .55, .9], [-211.4, 177.2, 1.1, 1.05, 1], [-211.5, 176, 1.2, 1.6, 1.2], [-215, 178, .9, .5, .8], [-211.4, 174.6, 1.2, 1.95, 1.6]]) k.box(x, z, w, u, d, '#77756e', .2, 0, true); k.wall([[-214.7, 172.3], [-210.8, 172.3]], 1, '#8a6a50', { thick: .2 })
   k.out.push(...s.finish())
@@ -95,7 +95,5 @@ export function humanIntl(k: Kit) {
   // 계단 북쪽은 짙은 회색 낮은 돌담이고 그 위에 긴 돌판을 얹어 걸터앉는다. 2025년 탐방 영상, 길이와 높이는 어림
   for (const [p, q, up] of foothill) { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(2, Math.round(d / .64)), rows = Math.round(up / .17), nx = (q[1] - p[1]) / d * .2, nz = (p[0] - q[0]) / d * .2, yaw = -Math.atan2(q[1] - p[1], q[0] - p[0])
     for (let j = 0; j < rows; j++) for (let i = 0; i < n - j % 2; i++) { const t = (i + .5 + j % 2 * .5) / n; b.box(d / n - .04, .155, .06, p[0] + (q[0] - p[0]) * t + nx, L + .1 + j * .17, p[1] + (q[1] - p[1]) * t + nz, ['#5d5e5d', '#6a6b69', '#535554', '#626260'][(i * 3 + j * 5) % 4], yaw) } }
-  // 계단 옆 긴 걸상 둘: 사용자 기억. 2023년까지의 영상에는 없어 자리와 모양은 어림
-  k.bench(-231.9, 266, Math.PI / 2, '#8a5f3f'); k.bench(-232.1, 268.4, Math.PI / 2, '#8a5f3f')
   k.lean([-233.12, 255.3], [-232.8, 259.3], .78, L + .72, L + .72, '#b3b0a7', undefined, { from: L + .5 })
 }
