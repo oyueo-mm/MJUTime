@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { Builder } from '../builder'
 import type { Point } from '../campus'
 import { crackle, laid } from '../paint'
+import { plate } from '../plate'
 import { slab } from '../works'
 import type { Kit } from '../yards'
 import { nearby } from './near'
@@ -19,6 +20,8 @@ const P0 = N * 6, P1 = N * 14, OPEN = N * 2, BACK = 2.4, DEEP = 3.6, LOW = 2.9, 
 export const DOOR = west.long - W * 5, GATE = west.at(DOOR, -3.83)
 const CORE: Point[] = [north.at(0, .3), north.at(OPEN, .3), north.at(OPEN, BACK), north.at(P0, BACK), north.at(P0, DEEP), north.at(P1, DEEP), north.at(P1, BACK), west.at(BACK, BACK), west.at(W * 2, BACK), west.at(W * 2, .3)]
 const LOGGIA: Point[] = [north.at(OPEN), north.at(OPEN, BACK), north.at(P0, BACK), north.at(P0, DEEP), north.at(P1, DEEP), north.at(P1, BACK), west.at(BACK, BACK), west.at(W * 2, BACK), west.at(W * 2), NW]
+/** 모퉁이에서 문 앞까지 이어지는 돌바닥이 벽을 따라간 거리 */
+const WALK = [3.4, 17.4]
 const TOWER = [west.long - 34.7, west.long - 20.3]
 
 /** 검은 곡선 다리에 나무 살을 얹은 긴 의자 */
@@ -47,7 +50,13 @@ export function myeongjinFront(o: { b: Builder; fine: Builder; group: THREE.Grou
   /** 검은 틀 통유리. 문은 두 짝에 하나 */
   const glazing = (s: Side, m0: number, m1: number, k: number, door = false) => { const c = Math.max(1, Math.round((m1 - m0) / 1.05)); s.window(b, (m0 + m1) / 2, .08, m1 - m0 - .16, LOW - .2, { k, frame: BLACK, glass: '#34454a', split: Array.from({ length: c - 1 }, (_, i) => (i + 1) / c), rows: [.8] }); if (door) for (const e of [-.12, .12]) s.box(fine, (m0 + m1) / 2 + e - .02, (m0 + m1) / 2 + e + .02, .8, 1.5, k - .17, k - .13, '#d5d9d9') }
   for (const [a, c] of [[OPEN, P0], [P1, n.long - BACK]] as const) { const t = Math.max(1, Math.round((c - a) / (N * 2))); for (let i = 0; i < t; i++) glazing(n, a + (c - a) * i / t, a + (c - a) * (i + 1) / t, BACK - .06) } glazing(w, BACK, W * 2, BACK - .06)
-  for (let i = 1; i < 4; i++) glazing(w, i * W * 2 + .45, (i + 1) * W * 2 - .45, .24)
+  // 둘째 칸은 박물관 현수막, 셋째 칸은 한 짝이 열린 유리문
+  for (const i of [1, 3]) glazing(w, i * W * 2 + .45, (i + 1) * W * 2 - .45, .24)
+  { const m = W * 3, wide = W * 2 - 1.3; w.box(b, m - wide / 2, m + wide / 2, .42, 2.12, .12, .15, '#2f4688'); w.box(b, m - wide / 2, m + wide / 2, .42, .7, .11, .15, '#eceef0'); for (const [h, size, text] of [[1.55, .38, '명지대학교 박물관'], [1.12, .2, '자연캠퍼스 명진당']] as const) { const p = plate(text, size, '#f2f3f0'), [x, z] = w.at(m, .1); p.position.set(x, low + h, z); p.rotation.y = Math.atan2(-w.n[0], -w.n[1]); group.add(p) } }
+  { const a = W * 4 + .45, c = W * 6 - .45, d = a + 1.15, e = d + 1.1, sash = '#b9bfc0', k = .24; w.box(b, a, c, .05, LOW - .02, k, k + .06, '#1d2326'); const pane = (m0: number, m1: number, h0: number, h1: number, tone = '#5d7278') => w.window(b, (m0 + m1) / 2, h0, m1 - m0 - .1, h1 - h0, { k, frame: sash, glass: tone, edge: .05 })
+    pane(a, d, .12, 2.12); pane(e, c, .12, 2.12); pane(a, d, 2.22, LOW - .08); pane(d, e, 2.22, LOW - .08); pane(e, c, 2.22, LOW - .08); w.box(b, d, e, .02, .07, k - .1, k + .1, '#9fa3a2')
+    // 밖으로 연 문짝, 손잡이, 붙임종이
+    w.box(b, e - .05, e - .01, .1, 2.12, k - 1.05, k, 'glass#8fa3a6'); for (const [h0, h1, k0, k1] of [[.08, .18, k - 1.08, k], [2.06, 2.14, k - 1.08, k], [.08, 2.14, k - 1.1, k - 1.04], [.08, 2.14, k - .06, k]] as const) w.box(b, e - .06, e, h0, h1, k0, k1, sash); w.box(fine, e - .1, e + .04, .85, 1.4, k - .96, k - .92, '#e3e6e6'); for (const [m, h, tone] of [[a + .4, 1.4, '#eef0ee'], [a + .8, 1.45, '#cf4336'], [e + .45, 1.4, '#e8e4d8']] as const) w.box(fine, m - .13, m + .13, h, h + .3, k - .1, k - .075, tone) }
   // 가운데 현관: 어두운 유리문 네 칸, 위는 잿빛 완자무늬 살
   for (let i = 0; i < 4; i++) glazing(n, P0 + i * N * 2, P0 + (i + 1) * N * 2, DEEP - .06, i === 1 || i === 2)
   n.box(b, P0, P1, LOW, HIGH, DEEP - .1, DEEP, '#5b6062'); for (const m of [P0, P1]) n.box(b, m - .06, m + .06, 0, HIGH, .3, DEEP, '#6d7173')
@@ -110,10 +119,11 @@ export function myeongjinYard(k: Kit, low: number) {
   barkBin(k, fine, 96.6, -67.6); barkBin(k, fine, 121.4, -20); { const y = k.y(97.6, -68.2); k.b.box(.55, .85, .5, 97.6, y + .47, -68.2, '#2b62ad', .55); k.b.box(.6, .08, .55, 97.6, y + .93, -68.2, '#1f4a86', .55); k.solid(97.6, -68.2, .55, .5, .55, y + .95, y - .5) }
   // 테라스 계단 옆 잔디의 넓적한 돌
   for (const [x, z, r] of [[109, -101.6, .8], [107.7, -100.9, .6], [110.2, -102.6, .5]] as const) k.rock(x, z, r, '#8e918f')
-  // 서쪽 벽 앞: 판을 댄 낮은 콘크리트 담 두 줄, 사이에 파랗고 흰 안내판
-  const w = side(NW, SW, IN, 0), parapet = (m0: number, m1: number, out: number, up: number) => { const n = Math.max(1, Math.round((m1 - m0) / 1.7)); for (let i = 0; i < n; i++) { const a = m0 + (m1 - m0) * i / n, c = m0 + (m1 - m0) * (i + 1) / n, p = w.at(a, -out), q = w.at(c, -out), top = k.y(...w.at((m0 + m1) / 2, -out)) + up; k.lean(p, q, .28, top, top, PANEL, undefined, { cap: PALE }); w.box(k.b, a + .16, c - .16, top - up + .14, top - .12, -out - .165, -out - .1, '#a9a8a1') } }
-  parapet(.9, 6.1, 1.9, .85); parapet(10.6, 17.4, 1.9, .7)
-  { const [x, z] = w.at(8.3, -2.3), y = k.y(x, z), t = Math.PI / 2 + w.yaw; k.b.box(.62, 2.3, .2, x, y + 1.15, z, '#eceff0', t); k.b.box(.5, 1.5, .24, x, y + .95, z, '#3f8cc9', t); for (let i = 0; i < 5; i++) fine.box(.34 - i % 3 * .05, .05, .26, x, y + (i < 2 ? 2.08 - i * .15 : 1.45 - (i - 2) * .2), z, i < 2 ? '#2c5f97' : '#e6eef4', t); k.solid(x, z, .62, .24, t, y + 2.2, y - 1) }
+  // 북서쪽 모퉁이: 처마 밑에서 벽을 따라 문 앞까지 돌바닥이 이어지고, 판을 댄 낮은 담 두 줄이 그 바깥에서 뾰족하게 만난다
+  const w = side(NW, SW, IN, 0), top = low + .95, [p0, p1] = WALK, screen = (a: Point, c: Point) => { k.lean(a, c, .28, top, top, PANEL, undefined, { cap: PALE, from: low - 1 }); const d = Math.hypot(c[0] - a[0], c[1] - a[1]), t = -Math.atan2(c[1] - a[1], c[0] - a[0]); for (let m = .45; m < d - .1; m += .45) fine.box(.025, .86, .3, a[0] + (c[0] - a[0]) * m / d, top - .5, a[1] + (c[1] - a[1]) * m / d, '#8f8e88', t) }
+  screen(w.at(p0, -1.9), w.at(4.1, -3.9)); for (let i = 0; i < 4; i++) screen(w.at(p0 + (p1 - p0) * i / 4, -1.9), w.at(p0 + (p1 - p0) * (i + 1) / 4, -1.9)); screen(w.at(p1, -2.04), w.at(p1, .1))
+  k.platform([w.at(p0 + .9, .4), w.at(p0 + .1, -1.8), w.at(p1, -1.8), w.at(p1, .4)], low + .05, 'granite', PALE, 1)
+  { const [x, z] = w.at(6.3, -3.5), y = k.y(x, z), t = Math.PI / 2 + w.yaw + .5; k.b.box(.62, 2.3, .2, x, y + 1.15, z, '#eceff0', t); k.b.box(.5, 1.5, .24, x, y + .95, z, '#3f8cc9', t); for (let i = 0; i < 5; i++) fine.box(.34 - i % 3 * .05, .05, .26, x, y + (i < 2 ? 2.08 - i * .15 : 1.45 - (i - 2) * .2), z, i < 2 ? '#2c5f97' : '#e6eef4', t); k.solid(x, z, .62, .24, t, y + 2.2, y - 1) }
   // 서쪽 문 옆: 왼쪽 둥근 떨기, 오른쪽 긴 돌 그릇과 오토바이
   for (const [m, o, s] of [[39.6, 1.7, .62], [38.2, 1.5, .55], [36.9, 1.8, .6]] as const) { const p = w.at(m, -o); k.grow(p[0], k.y(...p), p[1], 4, s) }
   { const p = w.at(46.2, -1.7), y = k.y(...p); k.b.box(1.5, .5, .62, p[0], y + .25, p[1], '#a29e92', w.yaw); k.b.box(1.26, .02, .4, p[0], y + .505, p[1], '#5d5b52', w.yaw); k.solid(...p, 1.5, .62, w.yaw, y + .5, y - .5) }
@@ -122,7 +132,7 @@ export function myeongjinYard(k: Kit, low: number) {
   // 찻길 북쪽 오토바이 칸
   for (const [i, tone] of [[0, 1], [1, 0], [3, 2], [4, 5], [6, 3], [7, 4]] as const) { park([86.9 + i * .86, -99.9 + i * 1.3], .98, tone) }
   // 북서쪽 돌바닥: 찻길 쪽에 주황·검정 띠를 두른 쇠 말뚝 넷과 바닥의 주차 금지 딱지
-  for (let i = 0; i < 4; i++) { const x = 96.6 + i * .98, z = -85.4 + i * 1.44, y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.055, .055, .8, 8).translate(x, y + .4, z), '#aeb4b6'); for (const [h, c] of [[.62, '#e77a27'], [.5, '#26282a'], [.38, '#e77a27']] as const) k.b.add(new THREE.CylinderGeometry(.06, .06, .1, 8).translate(x, y + h, z), c); k.solid(x, z, .2, .2, 0, y + .8, y - .5) }
+  for (let i = 0; i < 4; i++) { const x = 98 + i * .98, z = -82.9 + i * 1.44, y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.055, .055, .8, 8).translate(x, y + .4, z), '#aeb4b6'); for (const [h, c] of [[.62, '#e77a27'], [.5, '#26282a'], [.38, '#e77a27']] as const) k.b.add(new THREE.CylinderGeometry(.06, .06, .1, 8).translate(x, y + h, z), c); k.solid(x, z, .2, .2, 0, y + .8, y - .5) }
   // 쇠 말뚝 안쪽 바닥의 주차 금지 딱지
   for (const [x, z] of [[97.6, -86.6], [99.6, -84.8], [101, -82.6]] as const) { const at = (a: number, d: number, up: number): [number, number, number] => { const p: Point = [x + a * .56 - d * .83, z + a * .83 + d * .56]; return [p[0], k.y(...p) + up, p[1]] }; for (const [a, d, up, tone] of [[.36, .24, .012, '#eceae4'], [.2, .05, .018, '#d9652f']] as const) k.face([at(-a, -d, up), at(-a, d, up), at(a, d, up), at(a, -d, up)], tone) }
   // 서쪽 문으로 가는 길: 모양이 제각각인 판돌
