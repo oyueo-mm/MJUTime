@@ -24,6 +24,7 @@ describe('버스', () => {
     for (const line of ['5700A', '5600', '5700B']) expect(calls('nature', line, true), line).toMatch(/명지대앞.*명지대 명지대.*명지대앞/)
     expect(calls('nature', '5001-1A', true)).toMatch(/명지대 명지대/); for (const line of ['5000', '5003A', '5003B', '21']) for (const out of [true, false]) expect(calls('nature', line, out), line).toContain('명지대앞')
     for (const out of [true, false]) expect(calls('nature', '13', out)).toMatch(/명지대정문/)
+    expect(calls('nature', '셔틀버스', true)).toBe('정문 명진당 제3공학관 함박관 창조예술관 채플관')
   })
   it.each(['human', 'nature'] as const)('건물에 닿지 않고 길이 끊기거나 꺾이지 않는다: %s', id => {
     const wrong: string[] = [], { data, list } = all[id]

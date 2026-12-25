@@ -17,7 +17,7 @@ const BLACK = '#121416', PANE = '#1d2427', WHITE = '#eef0ec', TRIM = '#26292b'
 const NEAR = 95, FAR = 1500
 type Vec = [number, number, number]
 /** 칠: 몸, 그늘진 아래, 뒤쪽 지붕 */
-const PAINT: Record<Look, { main: string; shade: string; roof: string }> = { gas: { main: '#5ccb42', shade: '#49a934', roof: '#5ccb42' }, electric: { main: '#5ccb42', shade: '#49a934', roof: '#5ccb42' }, trunk: { main: '#2c62c9', shade: '#234fa5', roof: '#2c62c9' }, coach: { main: '#d8232f', shade: '#e9e9e6', roof: '#f0f0ec' }, city: { main: '#3f9f56', shade: '#34874a', roof: '#eceee9' } }
+const PAINT: Record<Look, { main: string; shade: string; roof: string }> = { gas: { main: '#5ccb42', shade: '#49a934', roof: '#5ccb42' }, electric: { main: '#5ccb42', shade: '#49a934', roof: '#5ccb42' }, trunk: { main: '#2c62c9', shade: '#234fa5', roof: '#2c62c9' }, coach: { main: '#d8232f', shade: '#e9e9e6', roof: '#f0f0ec' }, city: { main: '#3f9f56', shade: '#34874a', roof: '#eceee9' }, shuttle: { main: '#f1f2ef', shade: '#2a5ca8', roof: '#f1f2ef' } }
 
 /** 세모를 모아 한 덩어리로. 앞은 +z, 문이 있는 오른쪽은 -x, 바닥은 0 */
 class Shell {
@@ -42,7 +42,7 @@ const EDGE: Point[] = [[0, FRONT], [.62, FRONT - .015], [.95, FRONT - .07], [1.1
   ...[GATES[0][1], GATES[0][0], AXLE + HOLE, AXLE - HOLE, GATES[1][1], GATES[1][0], -AXLE + HOLE, -AXLE - HOLE, -4.92, REAR + .3].map((z): Point => [HALF, z]), [HALF - .05, REAR + .1], [HALF - .16, REAR + .02], [.93, REAR + .008], [0, REAR]]
 
 function shell(look: Look) {
-  const { main: GREEN, shade: SHADE, roof } = PAINT[look], two = look === 'coach' || look === 'city', DOORS = look === 'coach' ? GATES.slice(0, 1) : GATES
+  const { main: GREEN, shade: SHADE, roof } = PAINT[look], two = look === 'coach' || look === 'city' || look === 'shuttle', DOORS = look === 'coach' || look === 'shuttle' ? GATES.slice(0, 1) : GATES
   const body = new Shell(), glass = new Shell(), electric = look === 'electric' || look === 'trunk', top = electric ? 2.98 : 3.02
   const levels = LEVELS.map((y, i) => i === 7 ? top : y), shape = (k: number): Point[] => EDGE.map(([x, z], i) => { // 앞 유리는 위로 갈수록 눕고, 지붕 모서리는 안으로 굽는다
     const y = levels[k], lean = i < 6 ? Math.max(0, y - 1) * .075 : i > 15 ? Math.max(0, y - 1.3) * .035 : 0, roll = k === 7 ? .13 : 0
@@ -80,6 +80,7 @@ function shell(look: Look) {
     if (side > 0 && look !== 'coach') body.box(.01, .5, .9, x + .002, .74, .1, SHADE) // 배터리와 점검구 뚜껑
     for (const z of [-4.2, 1.2]) if (look !== 'coach') body.box(.01, .34, .42, x + side * .002, .72, z - (side < 0 ? .35 : 0), SHADE)
     body.box(.012, .07, .1, x + side * .002, .95, 4.55 - (side < 0 ? 1.12 : 0), '#e8902c'); body.box(.012, .06, .1, x + side * .002, .62, -1.4, '#e8902c')
+    if (look === 'shuttle') for (const [y, h, c] of [[1, .2, '#2a5ca8'], [.82, .05, '#6fb1e0']] as const) for (const [a, b] of [[-4.9, -AXLE - HOLE], [-AXLE + HOLE, AXLE - HOLE]]) body.box(.01, h, b - a, x + side * .001, y, (a + b) / 2, c) // 흰 몸에 푸른 띠
     if (look === 'coach') { for (const [y, h] of [[.62, .1], [.98, .07]]) for (const [a, b] of [[-4.9, -AXLE - HOLE], [-AXLE + HOLE, AXLE - HOLE]]) body.box(.01, h, b - a, x + side * .001, y, (a + b) / 2, WHITE) }
     // 거울
     body.box(.24, .05, .3, side * 1.27, 2.5, FRONT - .14, BLACK); body.box(.2, .4, .09, side * 1.36, 2.26, FRONT + .02, BLACK)
@@ -113,7 +114,7 @@ function leaves(DOORS: [number, number][]) {
 }
 /** 멀리서 쓰는 단순한 모양 */
 function plain(look: Look) {
-  const { main: GREEN, roof } = PAINT[look], electric = look === 'electric' || look === 'trunk', two = look === 'coach' || look === 'city', s = new Shell(), z = (FRONT + REAR) / 2
+  const { main: GREEN, roof } = PAINT[look], electric = look === 'electric' || look === 'trunk', two = look === 'coach' || look === 'city' || look === 'shuttle', s = new Shell(), z = (FRONT + REAR) / 2
   s.box(WIDE, .92, LONG, 0, .82, z, GREEN); s.box(WIDE, 1.1, LONG - .04, 0, 1.82, z, PANE); s.box(WIDE, .62, LONG - .12, 0, 2.67, z, roof); s.box(1.9, .1, 4.4, 0, 3.02, -3, WHITE)
   s.box(2, electric ? .3 : two ? .16 : .42, electric ? 5.4 : 3.6, 0, 3.12, electric ? 1.8 : two ? 1.5 : 2.5, two ? '#e8e4d8' : GREEN); s.box(1.9, .9, .02, 0, 1.1, REAR - .01, GREEN); for (const a of [AXLE, -AXLE]) s.box(WIDE + .02, .8, .96, 0, .42, a, BLACK)
   if (electric) s.box(WIDE + .02, .12, LONG - 1, 0, 2.7, z, WHITE)
@@ -210,7 +211,7 @@ export class Buses {
   /** 노선에 맞는 차체로 갈아입힌다. 모양은 처음 나올 때 한 번만 짓는다 */
   private wear(car: Car, track: Track) {
     car.worn = track; const { look, size } = track.route; let shape = this.shapes.get(look)
-    if (!shape) { const s = shell(look), keep = this.keep; this.shapes.set(look, shape = { body: keep(s.body), glass: keep(s.glass), far: keep(plain(look)), eyes: keep(eyes(look)), board: keep(panels(look)), doors: keep(leaves(look === 'coach' ? GATES.slice(0, 1) : GATES)) }) }
+    if (!shape) { const s = shell(look), keep = this.keep; this.shapes.set(look, shape = { body: keep(s.body), glass: keep(s.glass), far: keep(plain(look)), eyes: keep(eyes(look)), board: keep(panels(look)), doors: keep(leaves(look === 'coach' || look === 'shuttle' ? GATES.slice(0, 1) : GATES)) }) }
     car.body.geometry = shape.body; car.glass.geometry = shape.glass; car.far.geometry = shape.far; car.eyes.geometry = shape.eyes; car.board.geometry = shape.board; car.doors.geometry = shape.doors; car.group.scale.set(size, size * (look === 'coach' ? 1.07 : 1), size)
   }
   /** 번호는 가까이 온 차에만 쓴다 */
