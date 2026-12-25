@@ -15,8 +15,7 @@ const WALLS: Record<CampusId, Wall[]> = {
   human: [
   ],
   nature: [
-    { span: [[-300, -163], [-121, -117]], up: [-190, -120], h: 2.9, look: 'plain' }, // 생활관 가는 길. 끊기지 않는 콘크리트 옹벽
-    { span: [[-121, -116], [-62, -110]], up: [-90, -60], h: 2.1, look: 'plain' },
+    { span: [[-300, -163], [-62, -110]], up: [-170, -120], h: 2.7, look: 'plain' }, // 생활관 가는 길. 끊기지 않는 콘크리트 옹벽
   ],
 }
 /** 거리뷰에서 평평해 보이는 마당과 길. 두 점의 높이를 잇는 면으로 고른다 */
@@ -82,7 +81,7 @@ const PADS: Record<CampusId, (Pad | Survey)[]> = {
   ],
   nature: pads,
 }
-const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-233.6, 262.4], to: [-246.6, 263.2], w: 2.4 }, { from: [-279.6, 298], to: [-293.8, 298.2], w: 4.8 }], nature: [{ from: [353, -27.4], to: [341.6, -19.4], w: 5 }] }
+const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-233.6, 262.4], to: [-246.6, 263.2], w: 2.4 }, { from: [-279.6, 298], to: [-293.8, 298.2], w: 4.8 }], nature: [{ from: [353, -27.4], to: [341.6, -19.4], w: 5 }, { from: [-206.4, 186.4], to: [-213.6, 196.6], w: 1.8 }] }
 
 export interface Works { blocks: { ring: Point[]; top: number; bottom: number }[]; decks: { ring: Point[]; at: (x: number, z: number) => number }[]; build: () => ReturnType<Builder['finish']> }
 
