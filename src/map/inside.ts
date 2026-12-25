@@ -27,16 +27,15 @@ uniform vec2 kMetre;varying vec2 vSpot;varying vec4 vDen;varying vec3 vDeep;vary
 ${MIRROR}
 vec4 kLayer(float i,vec2 q,vec2 gx,vec2 gy){vec2 uv=vec2(vDen.x+q.x*kMetre.x,vDen.y-(i*vDen.w+vDen.w-q.y)*kMetre.y);return textureGrad(map,uv,gx,gy);}
 bool kIn(vec2 q){return q.x>0.&&q.x<vDen.z&&q.y>.02&&q.y<vDen.w-.02;}
-vec3 kInside(){
- float far=max(vRay.z,.05);vec2 m=vRay.xy/far,p=vSpot,gx=dFdx(p)*kMetre,gy=dFdy(p)*kMetre,q=vec2(0.);vec4 c=vec4(0.);
- q=p+m*vDeep.z;if(kIn(q)){float g=1.+vDeep.z/far;c=kLayer(2.,q,gx*g,gy*g);if(c.a>.5)return c.rgb*.95;}
- q=p+m*vDeep.y;if(kIn(q)){float g=1.+vDeep.y/far;c=kLayer(1.,q,gx*g,gy*g);if(c.a>.5)return c.rgb*.86;}
- float tx=m.x>0.?(vDen.z-p.x)/m.x:p.x/max(-m.x,1e-4),ty=m.y>0.?(vDen.w-p.y)/m.y:p.y/max(-m.y,1e-4),t=min(vDeep.x,min(tx,ty)),dim=mix(1.,.72,t/vDeep.x),g=1.+t/far;q=p+m*t;
- if(t==vDeep.x)return kLayer(0.,clamp(q,vec2(.02),vDen.zw-.02),gx*g,gy*g).rgb*dim;
- if(t==tx)return kLayer(0.,vec2(clamp(mod(m.x>0.?-t:t,vDen.z),.02,vDen.z-.02),clamp(q.y,.02,vDen.w-.02)),gx*g*2.,gy*g*2.).rgb*dim*.8;
- vec2 tile=fract(vec2(q.x,t)/.6);
- if(m.y<0.)return vFloor*dim*.72*(.9+.1*step(.02,min(tile.x,tile.y)))*(1.+.35*smoothstep(.5,.2,abs(fract(q.x/1.6)-.5)));
- vec2 lamp=vec2(fract(q.x/1.6),fract(t/1.5));return lamp.x>.12&&lamp.x<.88&&lamp.y>.4&&lamp.y<.56?vec3(1.25,1.24,1.18):vec3(.5,.51,.5)*dim;
+/* 돌아 나오는 곳은 하나로. 여럿이면 어떤 그래픽카드가 빈 값으로 본다 */vec3 kInside(){
+ float far=max(vRay.z,.05);vec2 m=vRay.xy/far,p=vSpot,gx=dFdx(p)*kMetre,gy=dFdy(p)*kMetre,q=vec2(0.);vec4 c=vec4(0.);vec3 r=vec3(0.);bool got=false;
+ q=p+m*vDeep.z;if(kIn(q)){float g=1.+vDeep.z/far;c=kLayer(2.,q,gx*g,gy*g);if(c.a>.5){r=c.rgb*.95;got=true;}}
+ if(!got){q=p+m*vDeep.y;if(kIn(q)){float g=1.+vDeep.y/far;c=kLayer(1.,q,gx*g,gy*g);if(c.a>.5){r=c.rgb*.86;got=true;}}}
+ if(!got){float tx=m.x>0.?(vDen.z-p.x)/m.x:p.x/max(-m.x,1e-4),ty=m.y>0.?(vDen.w-p.y)/m.y:p.y/max(-m.y,1e-4),t=min(vDeep.x,min(tx,ty)),dim=mix(1.,.72,t/vDeep.x),g=1.+t/far;q=p+m*t;
+ vec2 tile=fract(vec2(q.x,t)/.6),lamp=vec2(fract(q.x/1.6),fract(t/1.5));if(t==vDeep.x)r=kLayer(0.,clamp(q,vec2(.02),vDen.zw-.02),gx*g,gy*g).rgb*dim;
+ else if(t==tx)r=kLayer(0.,vec2(clamp(mod(m.x>0.?-t:t,vDen.z),.02,vDen.z-.02),clamp(q.y,.02,vDen.w-.02)),gx*g*2.,gy*g*2.).rgb*dim*.8;
+ else if(m.y<0.)r=vFloor*dim*.72*(.9+.1*step(.02,min(tile.x,tile.y)))*(1.+.35*smoothstep(.5,.2,abs(fract(q.x/1.6)-.5)));
+ else r=lamp.x>.12&&lamp.x<.88&&lamp.y>.4&&lamp.y<.56?vec3(1.25,1.24,1.18):vec3(.5,.51,.5)*dim;}return r;
 }`).replace('#include <map_fragment>', `vec4 kPaper=texture2D(map,vMapUv);vec3 kRoom=kInside()*vec3(.5,.57,.555);
 diffuseColor.rgb=mix(kRoom,kPaper.rgb,kPaper.a);`).replace('#include <emissivemap_fragment>', `{float lamp=min(1.,totalEmissiveRadiance.r/.3),open=1.-kPaper.a;vec3 n=normalize(vOut),v=normalize(vRay.x*normalize(cross(vec3(0.,1.,0.),n))+vec3(0.,vRay.y,0.)-vRay.z*n);
 totalEmissiveRadiance*=diffuseColor.rgb*(1.+1.5*open);totalEmissiveRadiance+=open*(kRoom*.3+kMirror(v,n)*(1.-lamp*.92));}`)
