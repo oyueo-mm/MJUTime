@@ -83,7 +83,7 @@ export function buildWorld(campus: CampusId, data: MapData, light: boolean): Wor
 vec4 kc=texture2D(kNear,vSpot*kScale);vec2 ke=min(vSpot-kSpot.xy,kSpot.zw-vSpot)*kScale;diffuseColor.rgb=mix(diffuseColor.rgb,kc.rgb,smoothstep(0.,.06,min(ke.x,ke.y)));
 float green=smoothstep(.0,.12,diffuseColor.g-max(diffuseColor.r,diffuseColor.b)),near=smoothstep(60.,4.,vFogDepth);diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),kGrass.w)*kGrass.rgb,green);
 diffuseColor.rgb*=1.+(ns(vSpot*.07)-.5)*.2*green+(ns(vSpot*.9)-.5)*(.05+.14*green)+((ns(vSpot*5.)-.5)*(.05+.18*green)+(ns(vSpot*vec2(23.,17.))-.5)*(.06+.2*green))*near;
-float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.4,.36)*(.8+.4*ns(vSpot*1.7)),steep*.85);`)
+float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campus === 'nature' ? 'vec3(.17,.23,.1)*(.6+.9*ns(vSpot*1.7))' : 'vec3(.27,.31,.17)*(.65+.75*ns(vSpot*1.7))'},steep*.85);`) // 비탈은 덩굴이 덮었다
   }
   const land = new THREE.Mesh(landGeometry, landMaterial); land.receiveShadow = true; land.userData.ground = true; scene.add(land, rim(data, ground, position, painter.land, campus))
   for (const a of data.areas) if (a.k === 'water') {

@@ -6,7 +6,7 @@ import { relevel } from './nature/heights'
 import { pads } from './nature/pads'
 import { shift, type Street } from './street'
 
-const LOOK = { stone: ['#8f8a80', '#a29c90'], block: ['#cbb893', '#d8c8a6'], plain: ['#b9b6ac', '#c9c6bc'], brick: ['#85584a', '#8a8a86'], rock: ['#666a6c', '#7f9a58'] } as const
+const LOOK = { stone: ['#8f8a80', '#a29c90'], block: ['#cbb893', '#d8c8a6'], plain: ['#b9b3a2', '#c4bfb0'], brick: ['#85584a', '#8a8a86'], rock: ['#666a6c', '#7f9a58'] } as const
 /** 길 옆 축대. 길 위 두 점 사이에서 up이 있는 쪽이 높다. 거리뷰를 보고 놓았고 높이는 어림. */
 interface Wall { span: [Point, Point]; up: Point; h: number; look: keyof typeof LOOK; rail?: boolean }
 /** 바깥 계단. from이 아래, to가 위 */
@@ -15,9 +15,7 @@ const WALLS: Record<CampusId, Wall[]> = {
   human: [
   ],
   nature: [
-    { span: [[-300, -163], [-190, -170]], up: [-250, -120], h: 2.9, look: 'plain' }, // 생활관 뒷길
-    { span: [[-164, -152], [-127, -120]], up: [-190, -90], h: 2.6, look: 'plain' }, // 창업보육센터 가는 길
-    { span: [[-116, -114], [-72, -111]], up: [-90, -60], h: 1.7, look: 'stone' },
+    { span: [[-300, -163], [-72, -111]], up: [-170, -120], h: 2.7, look: 'plain' }, // 생활관 가는 길. 끊기지 않는 콘크리트 옹벽
   ],
 }
 /** 거리뷰에서 평평해 보이는 마당과 길. 두 점의 높이를 잇는 면으로 고른다 */
@@ -27,6 +25,11 @@ export type Pad = { ring: Point[]; at: [Point, Point]; drop?: number; sharp?: bo
 export type Survey = { ring: Point[]; from: Point; spots: [number, number, number][]; soft?: number; plane?: boolean }
 /** 학생회관 앞을 잴 때 0으로 놓은 자리 */
 export const PLAZA: Point = [-252.2, 293.8]
+/** 미래관 서쪽 찻길: 가운데 자리, 동북쪽으로 난 방향, 높이 */
+export const MIRAE_LINE: [number, number, number, number, number][] = [[-472, 297, .744, -.667, 0], [-484.4, 283.2, .744, -.667, 1.75], [-495.2, 271.1, .726, -.687, 3.6], [-507.1, 259.2, .85, -.53, 6.4]]
+/** 축대 위와 언덕을 덮은 덩굴 */
+export const MIRAE_IVY = [[1, 8.7, 1], [1, 11.6, 1.2], [1, 13, 1.3], [2, 8.7, 1], [2, 11.6, 1.2], [2, 13, 1.3]].map(([i, d, size]) => ({ line: [i, i + 1].map((j): Point => [MIRAE_LINE[j][0] + MIRAE_LINE[j][2] * d, MIRAE_LINE[j][1] + MIRAE_LINE[j][3] * d]), size })).concat([{ line: [[-500.4, 254.6], [-494.4, 251.6]], size: 1.4 }, { line: [[-499, 252.4], [-493.4, 249.6]], size: 1.4 }, { line: [[-477, 278], [-468, 276], [-459, 277.4]], size: 1.2 }, { line: [[-475, 275], [-467, 273], [-459, 274.6]], size: 1.3 }, { line: [[-476, 271], [-466, 270], [-457, 271.6]], size: 1.3 }, { line: [[-470, 279.4], [-464, 279.6], [-458.8, 279.4]], size: 1 }])
+export const MIRAE_ROAD = (near: number, far: number, from = 0): Point[] => { const row = (d: number) => MIRAE_LINE.slice(from).map(([x, z, nx, nz]): Point => [x + nx * d, z + nz * d]); return [...row(near), ...row(far).reverse()] }
 const PADS: Record<CampusId, (Pad | Survey)[]> = {
   human: [
     { ring: [[-287.8, 280], [-287.8, 297.6], [-279, 300.8], [-272, 301.4], [-258, 301], [-251.5, 299.5], [-250.6, 285], [-252, 277], [-262, 278], [-276, 279]], from: PLAZA, soft: 3, spots: [[-252.2, 293.8, 0], [-260.7, 298.1, .2], [-251.5, 299.5, -.75], [-263, 284, .9], [-254, 282, .9], [-251, 280, 1.2], [-274, 283.3, 1.15], [-274.2, 292.8, .9], [-285.9, 293.5, 1.75], [-287.5, 285, 1.95], [-284, 285.2, 1.95], [-276, 283.6, 1.5], [-282.3, 285.5, 1.77], [-280.1, 295.5, 1.24], [-278.3, 299.8, .95], [-287.5, 297, 1.6], [-263.7, 286.7, .7], [-268.4, 287, .84], [-262.8, 290.3, .46], [-263.6, 295.3, .3], [-272, 301, .5]] },
@@ -57,6 +60,11 @@ const PADS: Record<CampusId, (Pad | Survey)[]> = {
     { ring: [[-231.6, 319], [-234.4, 312.9], [-237.1, 306.4], [-238.6, 294.4], [-239.8, 284], [-231, 284], [-231, 304.2], [-222.2, 305.4], [-220.4, 309.6], [-207, 311], [-207, 321.6], [-222, 325.4]], from: PLAZA, plane: true, soft: 1.5, spots: [[-231.8, 318.9, -4.54], [-234.2, 312.9, -4.5], [-236.9, 306.6, -4.7], [-238.4, 294.4, -4.6], [-239.6, 284.4, -4.4], [-231, 284.4, -4.4], [-231, 295, -4.6], [-228.6, 304.4, -4.52], [-228.6, 312, -4.56], [-220.1, 315.4, -4.24], [-221, 309.6, -4.3], [-207, 311, -4.3], [-207, 321, -5.1], [-224, 324, -5], [-228.5, 319, -4.7]] },
     { ring: [[-232.6, 318.6], [-235.3, 312.8], [-238, 306.2], [-239.6, 294.4], [-240.8, 284], [-247, 284], [-246, 291], [-245.4, 296], [-247.8, 297.6], [-237.2, 312.6]], from: PLAZA, soft: 0, spots: [[-232.6, 318.4, -4.2], [-234.6, 313.6, -3.75], [-237.6, 306.2, -3.5], [-238.6, 299, -2.9], [-239.4, 294.4, -2.5], [-240.8, 284.4, -1.95], [-237.2, 312.6, -3.5], [-242, 306, -2.15], [-245.6, 300.8, -1.3], [-247.4, 297.8, -.8], [-245.6, 295.6, -.4], [-246.4, 290, .3], [-247, 284.4, .8]] },
     { ring: [[-252, 249], [-247.4, 249], [-247.4, 262], [-252, 262]], at: [[-250, 254], [-249.5, 254.5]], sharp: true },
+    // 미래관 서쪽 오르막 찻길과 보도, 그 옆 돌축대 두 단, 놀이터 마당. 등고선은 언덕이 보도를 덮는다
+    { ring: MIRAE_ROAD(-7.4, 10.2), from: [-472, 297], soft: 2.5, spots: MIRAE_LINE.flatMap(([x, z, nx, nz, y]) => [-6, 0, 9].map((d): [number, number, number] => [x + nx * d, z + nz * d, y])) },
+    { ring: MIRAE_ROAD(10.2, 12.7, 1), from: [-472, 297], soft: 0, spots: MIRAE_LINE.slice(1).map(([x, z, nx, nz, y]): [number, number, number] => [x + nx * 11, z + nz * 11, y + 2.9]) },
+    { ring: MIRAE_ROAD(12.7, 15.6, 1), from: [-472, 297], soft: 0, spots: MIRAE_LINE.slice(1).map(([x, z, nx, nz, y]): [number, number, number] => [x + nx * 14, z + nz * 14, y + 5.8]) },
+    { ring: [[-478.8, 279.4], [-466.4, 292.6], [-457, 305.4], [-455, 304.6], [-457.6, 280.6], [-468, 278]], from: [-472, 297], soft: 1, spots: [[-476, 282.6, 1], [-467.4, 292.6, .1], [-468, 280, .4], [-458.6, 283, -.7], [-457.4, 303, -1.1], [-462, 299, -.5]] },
     // 미래관 앞 찻길과 주차장, 지하로 내려가는 길
     { ring: [[-441.6, 314], [-441.6, 334.6], [-411.4, 335.4], [-411, 312.8], [-400, 309], [-384, 302], [-384, 293.5], [-396, 291], [-401.4, 279], [-404.8, 279], [-403.6, 299], [-425, 300.6], [-446, 302.6]], from: [-405.6, 304.5], soft: 1.2, spots: [[-405.6, 304.5, 0], [-421, 309, .15], [-413, 305.5, -.08], [-422.7, 306.2, .09], [-400.3, 302.8, -.39], [-396, 294.3, -.37], [-403.7, 298.8, -.36], [-387, 299.1, .05], [-384, 297, .1], [-399, 282, -.2], [-446, 306, .25], [-436, 308, .15], [-440, 316, .1], [-440, 333, -.05], [-426, 325, 0], [-413, 333, -.1], [-413, 314, -.05], [-398, 308, -.3]] },
     { ring: [[-430.6, 335], [-411.8, 335], [-411.8, 349], [-420.4, 349], [-420.4, 353.4], [-430.6, 353.4]], from: [-405.6, 304.5], soft: 0, spots: [[-426, 336, -4.4], [-416, 340, -4.4], [-426, 345, -4], [-426, 353, -3.5]] },
@@ -83,7 +91,7 @@ const PADS: Record<CampusId, (Pad | Survey)[]> = {
   ],
   nature: pads,
 }
-const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-233.6, 262.4], to: [-246.6, 263.2], w: 2.4 }, { from: [-279.6, 298], to: [-293.8, 298.2], w: 4.8 }], nature: [{ from: [353, -27.4], to: [341.6, -19.4], w: 5 }] }
+const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-233.6, 262.4], to: [-246.6, 263.2], w: 2.4 }, { from: [-279.6, 298], to: [-293.8, 298.2], w: 4.8 }], nature: [{ from: [353, -27.4], to: [341.6, -19.4], w: 5 }, { from: [-206.4, 186.4], to: [-213.6, 196.6], w: 1.8 }] }
 
 export interface Works { blocks: { ring: Point[]; top: number; bottom: number }[]; decks: { ring: Point[]; at: (x: number, z: number) => number }[]; build: () => ReturnType<Builder['finish']> }
 
@@ -143,6 +151,7 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
     b.add(slab(a, c, .5, [low, low], [ya, yc]), body); b.add(slab(a, c, .62, [ya, yc], [ya + .14, yc + .14]), cap)
     if (wall.look === 'rock') for (let k = 0; k < 6; k++) { const row = k % 3, f = ((k >> 1) * .5 + (row === 1 ? .25 : 0) + .15) % 1, r = 1.12 + Math.abs(Math.sin(i * 7.1 + k * 3.3)) * .3, y = ga + (gc - ga) * f + .35 + row * 1.15; if (y > ya + (yc - ya) * f + .4) continue; const n = [e0(a, c, 0), e0(a, c, 1)]; b.add(new THREE.DodecahedronGeometry(r, 0).scale(1.05, .72, .6).rotateY(turn + Math.sin(i * 3 + k) * .4).translate(a[0] + (c[0] - a[0]) * f - n[0] * side * .15, y, a[1] + (c[1] - a[1]) * f - n[1] * side * .15), ['#6f7376', '#7d8183', '#8a8c8a'][(i + k) % 3]) }
     else if (wall.look !== 'plain') for (let h = .45; h < Math.max(ya - ga, yc - gc) - .1; h += .45) { const y0 = Math.min(ga + h, ya - .06), y1 = Math.min(gc + h, yc - .06); b.add(slab(a, c, .53, [y0, y1], [y0 + .04, y1 + .04]), '#7a766d') } // 돌 줄눈
+    else { const x = a[0] + (c[0] - a[0]) * .02, z = a[1] + (c[1] - a[1]) * .02; b.box(.07, ya - low, .54, x, (ya + low) / 2, z, '#989384', turn); b.add(slab(a, c, .53, [(ya + ga) / 2, (yc + gc) / 2], [(ya + ga) / 2 + .04, (yc + gc) / 2 + .04]), '#a39e90') } // 콘크리트 판 이음
     if (wall.rail) { b.box(d, .06, .06, mid[0], top + 1.05, mid[1], '#5b6264', turn); b.box(.06, 1, .06, a[0], top + .55, a[1], '#5b6264') }
     const ring: Point[] = [a, c, back[i], back[i - 1]]; const e = back[i - 1], f = back[i], lift = (p: Point, y: number) => [p[0], y, p[1]], bed = new THREE.BufferGeometry(), quad = side > 0 ? [lift(a, ya), lift(e, ya), lift(c, yc), lift(c, yc), lift(e, ya), lift(f, yc)] : [lift(a, ya), lift(c, yc), lift(e, ya), lift(c, yc), lift(f, yc), lift(e, ya)]; bed.setAttribute('position', new THREE.Float32BufferAttribute(quad.flat(), 3)); bed.computeVertexNormals(); b.add(bed, '#86a35c')
      blocks.push({ ring, top, bottom: low })
