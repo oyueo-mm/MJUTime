@@ -20,7 +20,7 @@ const DOORS: Record<string, Door> = {
   'n-eng5': { at: [67.7, -51.8, 71.1, -53.9] },
   'n-culture': { at: [341.8, -72.3, 346.6, -75.3], low: true },
   'n-gym': { at: [264.7, -62.7, 262, -66.9] },
-  'n-eng2': { at: [7.2, 7, 23, -4.9], low: true },
+  'n-eng2': { at: [7.2, 7, 11.9, 3.4], low: true },
   'n-hambak': { at: [144.1, 20.5, 141.8, 17.2], low: true },
   'n-athlete': { at: [411.5, -10.1, 408.9, -14.4], low: true },
   'n-rotc': { at: [393.6, -88.7, 390.2, -86.7] },
