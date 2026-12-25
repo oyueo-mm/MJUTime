@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { ABOUT, WORDS } from './about'
-import { campuses, placesOf, places, search, spots, collect, byId, type CampusId } from './campus'
+import { SHOPS, TMI } from './info'
+import { campuses, placesOf, places, search, spots, collect, byId, offers, type CampusId } from './campus'
 import { codeOf, findRooms, floorName, roomAt } from './rooms'
 import { nearness, SITES } from './spots'
 import { VIEWS } from './tour'
 import { area, Ground, inRing, loadMap, middle } from './geo'
+import { settle } from './heights'
 
 const ids: CampusId[] = ['human', 'nature']
 describe('건물 목록', () => {
   it('id가 겹치지 않고 명소마다 자리가 있다', () => {
-    expect(byId.size).toBe(places.length + spots.length); for (const id of [...Object.keys(ABOUT), ...Object.keys(WORDS), ...Object.keys(VIEWS)]) expect(byId.has(id), id).toBe(true)
+    expect(byId.size).toBe(places.length + spots.length); for (const id of [...Object.keys(ABOUT), ...Object.keys(WORDS), ...Object.keys(VIEWS), ...Object.keys(SHOPS), ...Object.keys(TMI)]) expect(byId.has(id), id).toBe(true)
     for (const spot of spots) { expect(VIEWS[spot.id], spot.id).toBeDefined(); expect(SITES[spot.id], spot.id).toBeDefined() }
   })
   it.each(ids)('%s: 모든 건물에 윤곽이 있고 캠퍼스 지도 안에 있다', async id => {
@@ -32,7 +34,7 @@ describe('찾기', () => {
   it.each([['명진당', 'nature', 'n-myeongjin'], ['3공학관', 'nature', 'n-eng3'], ['본관', 'human', 'h-main'], ['파리바게뜨', 'nature', 'n-create'], ['도서관', 'human', 'h-library'], ['60주년 채플관', 'human', 'n-chapel'],
     ['학관', 'human', 'h-student'], ['학관', 'nature', 'n-student'], ['학식', 'human', 'h-student'], ['복지관', 'nature', 'n-welfare'], ['차과관', 'nature', 'n-science'], ['5공', 'nature', 'n-eng5'], ['3공', 'human', 'n-eng3'], ['19', 'nature', 'n-eng3'],
     ['중도', 'nature', 'n-myeongjin'], ['도서관', 'nature', 'n-myeongjin'], ['기숙사', 'human', 'h-dorm'], ['긱사', 'human', 'h-dorm'], ['셔틀', 'nature', 'n-shuttle'], ['백마상', 'human', 'n-horse'], ['명원', 'nature', 'n-garden'], ['운동장', 'human', 'h-field'], ['강경대', 'human', 'h-minju'], ['농구장', 'nature', 'n-hoops'], ['종합운동장', 'nature', 'n-stadium'], ['연못', 'human', 'h-pond'], ['한옥', 'human', 'n-hanok'], ['운동장', 'nature', 'n-stadium'], ['정문', 'nature', 'n-gate'],
-    ['함박관 편의점', 'nature', 'n-hambak'], ['명지대 종합관', 'human', 'h-main'], ['자연캠 도서관', 'human', 'n-myeongjin'], ['경영대', 'human', 'h-mcc'], ['토목', 'nature', 'n-eng4'], ['건축대학', 'nature', 'n-design'], ['헬스장', 'human', 'h-mcc'], ['박물관', 'human', 'n-myeongjin']] as const)('%s', (query, campus, expected) => {
+    ['함박관 편의점', 'nature', 'n-hambak'], ['명지대 종합관', 'human', 'h-main'], ['자연캠 도서관', 'human', 'n-myeongjin'], ['경영대', 'human', 'h-mcc'], ['토목', 'nature', 'n-eng4'], ['건축대학', 'nature', 'n-design'], ['헬스장', 'human', 'h-mcc'], ['박물관', 'human', 'n-myeongjin'], ['방목', 'nature', 'n-bangmok'], ['교직원식당', 'nature', 'n-bangmok'], ['종합관 편의점', 'human', 'h-main'], ['스타벅스', 'human', 'h-mcc'], ['다이소', 'nature', 'h-mcc'], ['보건소', 'human', 'h-intl']] as const)('%s', (query, campus, expected) => {
     expect(search(query, campus)[0].id).toBe(expected)
   })
   it('빈 검색은 지금 캠퍼스 전체, 없는 말은 빈 목록', () => { expect(search(' ', 'human')).toHaveLength(8); expect(search('없는건물', 'human')).toHaveLength(0) })
@@ -65,10 +67,21 @@ describe('모아 보기', () => {
     expect([...collect('spot', id).keys()]).toEqual(names); expect(search('명소', id).slice(0, names.length).map(place => place.id).sort()).toEqual([...names].sort())
   })
 })
+describe('가게', () => {
+  it.each([['human', 'store', ['h-main', 'h-student', 'h-admin', 'h-mcc', 'h-dorm']], ['human', 'cafe', ['h-student', 'h-mcc']], ['human', 'food', ['h-student', 'h-mcc']],
+    ['nature', 'store', ['n-student', 'n-myeongjin', 'n-hambak', 'n-eng3', 'n-dorm2', 'n-dormb']], ['nature', 'cafe', ['n-student', 'n-create', 'n-hambak', 'n-design', 'n-eng3', 'n-welfare']], ['nature', 'food', ['n-student', 'n-myeongjin', 'n-hambak', 'n-bangmok', 'n-welfare', 'n-dormb']]] as const)('%s %s: 있는 건물이 다 나온다', (campus, kind, ids) => { expect([...collect(kind, campus).keys()].sort()).toEqual([...ids].sort()) })
+  it('가게는 건물 안내와 찾기에도 들어 있다', () => { expect(byId.get('h-main')!.inside).toContain('이마트24 4층'); expect(offers(byId.get('h-mcc')!, 'cafe')).toHaveLength(3) })
+  it('화면 글에 근거나 어림이라는 말이 없다', () => { for (const text of [...Object.values(ABOUT), ...Object.values(TMI).flat(), ...Object.values(SHOPS).flat().flatMap(item => [item.when ?? '', item.note ?? ''])]) expect(text).not.toMatch(/어림|추정|출처|거리뷰|항공사진|측정|확인|실제 건물/) })
+})
 describe('지형', () => {
   it.each(ids)('%s: 격자점 높이가 보간값과 같고 걷기 시작점이 건물 밖이다', async id => {
     const data = await loadMap(id), ground = new Ground(data), [x, z] = ground.point(40, 70)
     expect(ground.at(x, z)).toBeCloseTo(ground.heights[70 * ground.cols + 40], 3)
     expect(data.buildings.some(b => inRing(...campuses[id].gate.at, b.p))).toBe(false)
+  })
+  it('인문 공개판 땅은 재어 이은 높이로 맞추고, 다른 땅은 건드리지 않는다', async () => {
+    const data = await loadMap('human'), ground = new Ground(data), up = (x: number, z: number) => ground.at(x, z) - ground.at(-252.2, 293.8)
+    expect(settle(ground)).toBe(true); for (const [x, z, y] of [[-360, 424, -6.55], [-250, 254, 2.37], [-326, 201.6, 21.2], [-137.45, 224.8, -6.9]]) expect(Math.abs(up(x, z) - y), `${x},${z}`).toBeLessThan(.2)
+    const other = new Ground(data); other.heights[0] += 1; const before = other.heights.slice(); expect(settle(other)).toBe(false); expect(other.heights).toEqual(before)
   })
 })

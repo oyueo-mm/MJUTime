@@ -102,9 +102,9 @@ for (const campus of ['human', 'nature']) test(`다리·계단·길·문 앞에 
   test.skip(info.project.name === 'mobile', '화면 크기와 상관없다'); test.setTimeout(180_000); await open(page, `#${campus}`)
   const found = await page.evaluate(() => window.__TANGLE__!()); expect(found.filter(t => !BEDS[campus].some(([x0, z0, x1, z1]) => t.at[0] > x0 && t.at[0] < x1 && t.at[1] > z0 && t.at[1] < z1))).toEqual([])
 })
-test('지도에서 땅을 누르면 그 자리에서 걷는다', async ({ page }) => {
+test('지도에서 땅을 누르면 그 자리에서 걷는다', async ({ page }, info) => {
   await open(page); const box = (await page.locator('.stage canvas').boundingBox())!, door = page.getByRole('button', { name: '여기서 걷기' })
-  const { view } = await state(page); await page.mouse.click(box.width / 2, box.height * .57) // 건물을 누르면 시점이 옮겨 가므로 누르기 전 자리와 견준다
+  const { view } = await state(page); await page.mouse.click(box.width * (info.project.name === 'mobile' ? .5 : .559), box.height * .572) // 운동장은 MCC관 지붕이라 그 동쪽 길을 누른다
   await expect(door).toBeVisible(); await door.click(); await expect.poll(async () => (await state(page)).walking).toBe(true)
   const now = await state(page); expect(now.blocked).toBe(false); expect(Math.hypot(now.camera[0] - view.x, now.camera[2] - view.z)).toBeLessThan(view.distance * .13)
 })
@@ -132,6 +132,12 @@ test('명소를 모아 본다', async ({ page }) => {
   await open(page); await page.getByRole('button', { name: '명소' }).click(); await expect(page.locator('.map-label.is-mark')).toHaveCount(8); await expect(page.locator('.map-label.is-mark', { hasText: '명지호수' })).toBeVisible()
   await expect(page.locator('.map-label:not(.is-mark):visible')).toHaveCount(0)
 })
+test('모아 본 가게는 이름표가 하나도 빠지지 않고, 누르면 가게와 시간이 나온다', async ({ page }) => {
+  await open(page); const marks = page.locator('.map-label.is-mark')
+  await page.getByRole('button', { name: '편의점' }).click(); await expect(marks).toHaveCount(5); await expect.poll(() => marks.evaluateAll(all => all.filter(el => getComputedStyle(el).visibility === 'visible').length)).toBe(5)
+  await marks.filter({ hasText: '종합관' }).click(); const card = page.getByRole('complementary', { name: '종합관' }); await expect(card.getByRole('list', { name: '가게와 편의시설' })).toContainText('이마트24'); await expect(card.getByRole('heading', { name: 'TMI' })).toBeVisible()
+  await card.getByRole('button', { name: '여기서 걷기' }).click(); await expect.poll(async () => (await state(page)).near).toBe('h-main') // 바로 뒤의 MCC관이 아니라 보고 선 건물
+})
 test('모아 보기와 밤 화면', async ({ page }) => {
   await open(page, '#nature'); await page.getByRole('button', { name: '카페' }).click(); await expect(page.locator('.map-label.is-mark')).toHaveCount(6); await expect(page.locator('.map-label', { hasText: '파리바게뜨 4층' })).toBeVisible()
   for (const name of [/^낮/, /^노을/]) await tool(page, name); expect((await state(page)).time).toBe('night')
@@ -158,7 +164,7 @@ test('고른 건물이 길찾기로 이어지고, 캠퍼스를 바꿔도 보던 
 })
 test('찾는 것이 없으면 모아 보기를 권한다', async ({ page }) => {
   await open(page); await page.getByLabel('건물 찾기').fill('없는곳'); await page.getByRole('navigation', { name: '건물 목록' }).getByRole('button', { name: '카페' }).click()
-  await expect(page.locator('.map-label.is-mark')).toHaveCount(1); await expect(page.locator('.map-label.is-mark')).toContainText('학생회관')
+  await expect(page.locator('.map-label.is-mark')).toHaveCount(2); await expect(page.locator('.map-label.is-mark', { hasText: '학생회관' })).toBeVisible(); await expect(page.locator('.map-label.is-mark', { hasText: 'MCC관' })).toBeVisible()
 })
 // 휴대폰: 세로와 눕힌 화면에서 단추가 화면 밖으로 나가거나 다른 것에 가리지 않는다
 for (const [name, width, height] of [['세로', 360, 640], ['눕힘', 740, 340], ['작게 눕힘', 568, 300]] as const) test(`휴대폰 ${name}: 단추가 모두 눌린다`, async ({ page }, info) => {

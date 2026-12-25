@@ -80,18 +80,22 @@ export function humanDormside(k: Kit) {
   const s = new Sheets(), { stone, soil } = masonry(k, s), walk = k.y, b = k.b
   // 블록 옹벽: 동쪽 끝은 낮고 서쪽으로 갈수록 높다
   const top = (p: Point) => k.soil(...p) + (p[0] > -285 ? 1.1 : 1.35 + Math.min(1, (-285 - p[0]) / 18) * .85)
-  stone(BLOCK, top, p => walk(...p) - 1, .6, 'split'); laneHouses(k, s); alleyHouses(k, s); soil(BLOCK, BACK, p => top(p) - .03, p => k.soil(...p) + .5, 16, '#3f4a2e')
+  stone(BLOCK, top, p => walk(...p) - 1, .6, 'split'); laneHouses(k, s); alleyHouses(k, s); soil(BLOCK, BACK, p => top(p) - .03, p => k.soil(...p) + .03, 16, '#3f4a2e')
+  { const [a, c] = [BLOCK[9], BACK[6]], y = top(a) - .03, foot = k.soil(...c); for (const [p, q] of [[a, c], [c, a]]) k.face([[p[0], p === a ? y : foot, p[1]], [p[0], foot - 1.5, p[1]], [q[0], foot - 1.5, q[1]], [q[0], q === a ? y : foot, q[1]]], '#3f4a2e') } // 서쪽 끝 옆면
 
   // 후문: 돌기둥, 쇠문, 벽돌담
   const y = walk(...mix(...GATE, .5)), IRON = '#a08a70'
   for (const z of [GATE[0][1] - .5, GATE[1][1] + .5]) { k.box(-325.4, z, .76, 1.95, .76, '#8f8c82', 0, 0, true); k.box(-325.4, z, .88, .1, .88, '#a9a79e', 0, 1.95); const r = .395; s.band([[-325.4 - r, z - r], [-325.4 + r, z - r], [-325.4 + r, z + r], [-325.4 - r, z + r], [-325.4 - r, z - r]], y - 1, y + 1.95, 'cement') }
   // 문살에 붙은 안내판, 문 앞 노란 점자 띠
-  for (const [z, w, h, up] of [[199.7, .9, .55, 1], [202, .5, .36, .9], [203.1, .5, .36, .75]]) b.box(.03, h, w, -325.47, y + up, z, '#f1f1ec'); for (let z = 199.4; z < 204; z += 1.5) b.box(.14, .02, 1, -326.5, walk(-326.5, z) + .02, z + .3, '#cfa94c')
+  { const x = -324.95; b.box(.9, .55, .03, x + .2, y + 1, 198.97, '#f1f1ec') } for (const [z, w, h, up] of [[202.3, .5, .36, .9], [203.1, .5, .36, .75]]) b.box(.03, h, w, -325.47, y + up, z, '#f1f1ec'); for (let z = 199.4; z < 204; z += 1.5) b.box(.14, .02, 1, -326.5, walk(-326.5, z) + .02, z + .3, '#cfa94c')
   // 담 바깥에 건 금연 현수막 둘과 소나무 사이 한 장. 2026년 거리뷰에서 읽히는 큰 글씨만
   for (const [z, up, w, x] of [[207.3, .85, 3.2, -325.72], [211.6, .85, 3, -325.8], [208.4, 2.1, 3.6, -324.3]] as const) { const g = walk(-326.4, z) + up; b.box(.03, .72, w, x, g, z, '#ecd94a'); b.box(.035, .72, w * .26, x - .003, g, z - w * .37, '#5b93c9'); k.sign('금연구역', x - .03, z + w * .1, 0, .42, -Math.PI / 2, '#c93b34', undefined, g) }
   // 벽돌담 기둥
   for (const line of [[[-325.4, 205.2], [-325.6, 209.6], [-325.6, 214], [-326, 216.4]], [[-325.4, 198.2], [-323.4, 195.6], [-320.3, 194.7], [-317.2, 193.8]]] as Point[][]) for (const p of line.slice(1)) { k.box(...p, .5, 1.6, .5, '#6f4f3f', 0, 0, true); k.box(...p, .58, .1, .58, '#aaa598', 0, 1.6) }
-  for (const u of [.18, 1.3]) b.box(.06, .07, 5.3, -325.4, y + u, 201.65, IRON); for (let z = 199.1; z < 204.3; z += .16) b.box(.03, 1.12, .03, -325.4, y + .76, z, IRON); for (const z of [199.05, 201.65, 204.25]) b.box(.09, 1.4, .09, -325.4, y + .7, z, IRON); k.solid(-325.4, 201.65, .2, 5.3, 0, y + 1.5, y - 1)
+  // 두 짝 가운데 북쪽 짝은 마당 안쪽으로 열어 둔다. 2026년 거리뷰에서는 닫혀 있으나 걸어 들어갈 수 있게
+  { const half = 2.6, z1 = 201.65, zh = 199.05; for (const u of [.18, 1.3]) { b.box(.06, .07, half, -325.4, y + u, z1 + half / 2, IRON); b.box(half, .07, .06, -325.4 + half / 2, y + u, zh, IRON) }
+    for (let d = .1; d < half; d += .16) { b.box(.03, 1.12, .03, -325.4, y + .76, z1 + d, IRON); b.box(.03, 1.12, .03, -325.4 + d, y + .76, zh, IRON) } for (const [x, z] of [[-325.4, zh], [-325.4 + half, zh], [-325.4, z1], [-325.4, z1 + half]]) b.box(.09, 1.4, .09, x, y + .7, z, IRON)
+    k.solid(-325.4, z1 + half / 2, .2, half, 0, y + 1.5, y - 1); k.solid(-325.4 + half / 2, zh, half, .2, 0, y + 1.5, y - 1) }
   brickWall(k, s, [[-325.4, 205.2], [-325.6, 214], [-326, 216.4]], 1.4, .3, '#7a5a48', 'brownbrick'); brickWall(k, s, [[-325.4, 198.2], [-323.4, 195.6], [-317.2, 193.8], [-317.2, 191.4]], 1.4, .3, '#7a5a48', 'brownbrick')
 
   // 앞마당과 뒤뜰. 뒤쪽 현관은 4층: 두꺼운 은회색 차양, 둥근 돌기둥 둘, 낮은 단, 유리문

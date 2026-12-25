@@ -9,9 +9,11 @@
 | --- | --- |
 | 건물 이름·층수·시설 | `src/map/campus.ts` |
 | 강의실 번호 읽기 | `src/map/rooms.ts` |
+| 가게·시간·TMI | `src/map/info.ts` (근거 `docs/PLACE-SOURCES.md`) |
 | 명소(건물 아닌 곳) 이름·자리 | `src/map/spots.ts`, `campus.ts`의 `spots` |
 | 건물 모양 | `src/map/buildings.ts`, 도서관·MCC는 `landmarks.ts`(MCC 겉벽 `mcc.ts`), 벽과 창은 `skin.ts` |
 | 땅 그림·하늘·나무 | `src/map/paint.ts`, `sky.ts`, `trees.ts` |
+| 상가 가게 앞면·간판 | `src/map/shops.ts`(큰길 건너), `arcade.ts`(MCC관 1층), `nature/gatefront.ts`(자연캠 정문 밖), 그리는 틀 `fronts.ts` |
 | 길 폭·횡단보도·신호등 자리 | `src/map/street.ts`, 길가 물건은 `props.ts` |
 | 인문 광장·길가 | `src/map/yards.ts`, 장소별 `gate`·`avenue`·`main`·`bookside`·`dormside`·`library`·`mirae`·`admin`·`pond`·`woods`·`side`·`park.ts` |
 | 자연 장소 | `src/map/nature/` |
@@ -40,7 +42,7 @@
 
 ## 지킬 것
 - 화면 글: 짧은 말. 문장보다 단어. 설명조·홍보조 금지.
-- 모르는 값은 지어내지 않는다. 추정은 `guess`에 적으면 화면에 보인다.
+- 모르는 값은 지어내지 않는다. 추정은 `guess`에 메모만 하고 화면에는 안 적는다. 어디서 찾았는지, 잰 값인지도 화면에 적지 않는다(사용자, 2026-12-26).
 - 학교 홈페이지 사진·안내도 이미지, `.preview/`의 원본은 커밋 금지. 재사용 허락 없음.
 - OpenStreetMap 출처 표시를 지우지 않는다.
 - `main`에 올리면 바로 공개 배포된다. 사용자 승인 뒤에만.

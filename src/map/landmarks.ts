@@ -11,7 +11,7 @@ import { SKINS, skin } from './skin'
 import { slab } from './works'
 import { buildExit } from './exit'
 import { buildTerrace } from './terrace'
-import { ARCADE_TOP, ARCADE_WALL, buildArcade, ROOF_LAWNS } from './arcade'
+import { ARCADE_TOP, ARCADE_WALL, buildArcade, CORNER_CELLS, ROOF_LAWNS, STORE_CELLS } from './arcade'
 import { walls } from './buildings'
 import { around, buildEastFace, buildNook, fins, NOOK } from './mcc'
 
@@ -65,7 +65,7 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   const east: Point[] = [[X1, 304.6], [-284.6, 303.6], [-282, 313.6], [-271.4, 313.6], [-271.4, 301.8], [-269.4, 301.7], [-267.2, 304.6], [-267.8, 305], [-263, 313.2], [-260.8, 339.8], [-260.8, 365], [-264, 368.6], [-301, 403.8], ...NOOK, [GAP, 380], [X1, 380]], rim: Point[] = east.flatMap(p => p === NOOK[0] ? [[GAP, 404.5] as Point] : NOOK.includes(p) ? [] : [p])
   /** 거리 쪽 테라스 바닥. 동쪽 앞마당과 같은 높이 */
   const L1 = street + 4.05, CON = '#dcd6ca'
-  const shops: Point[] = [[-343.6, 404.5], [-301, 403.8], [-300.4, 404.6], [-310.4, 412.7], [-315, 417.5], [-343.6, 419.3]], under: Point[] = [[-342.6, 404.5], [-303, 404], [-311.6, 411.2], [-315.7, 415.6], [-342.6, 417.4]]
+  const shops: Point[] = [[-343.6, 404.5], [-301, 403.8], [-299.8, 404.1], [-310.4, 412.7], [-315, 417.5], [-343.6, 419.3]], under: Point[] = [[-342.6, 404.5], [-303, 404], [-311.6, 411.2], [-315.7, 415.6], [-342.6, 417.4]]
   const corner: Point[] = [[-391.8, 415], [-391.2, 411.2], [-395.9, 405.3], [X0, 402.8], [X0, 393.4], [X1, 393.4], [X1, 405.4], [-362.6, 405.4], [-362.6, 420], [-383, 421]], base: Point[] = [[-387, 414.6], [X0, 414.4], [X0, 405.4], [-363.6, 405.4], [-363.6, 418], [-382, 419]]
   const wall = (part: Point[], from: number, to: number, name: SkinId, only?: (i: number) => boolean, /** 떠 있는 위층 벽은 땅까지 내리지 않는다 */ down = true) => meshes.push(new THREE.Mesh(walls([part], { base: from, top: to, bay: SKINS[name].bay, only, foot: p => down ? Math.min(from, ground.at(...p)) : from, down, id: 10 }), skin(name)))
   const edge = (part: Point[], y: number, h: number, w: number, tone: string, keep: (m: Point) => boolean = () => true) => part.forEach((p, i) => { const q = part[(i + 1) % part.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]), m: Point = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (d > .2 && keep(m)) b.box(d + w, h, w, m[0], y + h / 2, m[1], tone, -Math.atan2(q[1] - p[1], q[0] - p[0])) })
@@ -109,8 +109,8 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   solids.push({ ring: high, top: roofW }, { ring: front, top: roofF, bottom: roofF - 1.2 })
 
   // 한 층짜리 앞쪽 가게와 그 위 마당
-  for (const [part, foot] of [[shops, under], [corner, base]]) { wall(foot, street - .3, L1 - 1.6, 'mccwall'); around(b, foot, street - .1, L1 - 1.65, 'shop', i => foot === under ? i > 1 : i !== 1 && i !== 2); b.volume(part, L1 - 1.7, L1, CON); meshes.push(tiled(part, L1 + .02)); solids.push({ ring: foot, top: L1 - .05 }); decks.push({ ring: part, at: () => L1 }) }
-  bars([[-343.4, 406.6, L1], [-343.4, 419.1, L1], [-315.1, 417.3, L1], [-310.6, 412.5, L1], [-300.8, 404.5, L1]]); bars([[-362.8, 405.6, L1], [-362.8, 419.8, L1], [-383, 420.8, L1], [-389.8, 415.2, L1]]); b.box(18, .24, 1.4, -372.5, L1 + .12, 418.7, '#cfcabd'); b.box(17.8, .26, 1.2, -372.5, L1 + .13, 418.7, '#5d4c39'); b.box(24, .45, 1.3, -329.6, L1 + .22, 416.2, '#7d9458')
+  for (const [part, foot] of [[shops, under], [corner, base]]) { wall(foot, street - .3, L1 - 1.6, 'mccwall'); around(b, foot, street - .1, L1 - 1.65, 'shop', i => foot === under ? i > 2 : i !== 1 && i !== 2); if (foot === under) CORNER_CELLS.forEach((cells, i) => fins(b, foot[i + 1], foot[i + 2], street - .1, L1 - 1.65, 'shop', [-325, 408], { cells, drop: .6 })); b.volume(part, L1 - 1.7, L1, CON); meshes.push(tiled(part, L1 + .02)); solids.push({ ring: foot, top: L1 - .05 }); decks.push({ ring: part, at: () => L1 }) }
+  bars([[-343.4, 406.6, L1], [-343.4, 419.1, L1], [-315.1, 417.3, L1], [-310.6, 412.5, L1], [-300.1, 403.95, L1]]); bars([[-362.8, 405.6, L1], [-362.8, 419.8, L1], [-383, 420.8, L1], [-389.8, 415.2, L1]]); b.box(18, .24, 1.4, -372.5, L1 + .12, 418.7, '#cfcabd'); b.box(17.8, .26, 1.2, -372.5, L1 + .13, 418.7, '#5d4c39'); b.box(24, .45, 1.3, -329.6, L1 + .22, 416.2, '#7d9458')
   // 윗단 가게: 벽돌 사이 좁은 창, 얇은 처마, 들어간 모퉁이
   fins(b, NOOK[0], [-303.4, 404.2], L1, field - .85, 'slot', [-330, 390], { skip: [[12.2, 14.2], [30, 32]] }); for (const s0 of [12.3, 30.1]) { const x = -344.6 + s0 + .9; b.box(1.8, 2.9, .12, x, L1 + 1.45, 404.36, '#5f868c'); for (const d of [-.9, 0, .9]) b.box(.09, 2.95, .2, x + d, L1 + 1.47, 404.4, '#c3c9ca'); b.box(1.8, .09, .2, x, L1 + 2.9, 404.4, '#c3c9ca'); b.box(1.8, .06, .2, x, L1 + 2.2, 404.4, '#c3c9ca') }
   meshes.push(...buildNook(b, { l1: L1, field }, decks, solids))
@@ -122,9 +122,9 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   wall(east, street, field, 'mccbrick', i => !plain(i) && i < corner1 - 1); wall(east, street, field, 'mccwall', i => i > lead); wall(east, street, field, 'mccwall', plain); wall(east, street, porch - 1.35, 'mccwall', i => i === corner1 || i === lead); wall(east, street, porch, 'mccwall', i => i === corner1 - 1); wall(high1, porch, field - .5, 'mccwall', i => i >= corner1 - 1 && i <= corner1 + 1, false)
   { const core: Point = [-290, 370], under = porch - 1.35, A = east[lead], Z = east[lead + 1]; const d = Math.hypot(Z[0] - A[0], Z[1] - A[1]), on = (t: number): Point => [A[0] + (Z[0] - A[0]) * t / d, A[1] + (Z[1] - A[1]) * t / d]
     // 문 사이마다 벽돌과 창. 문 자리는 arcade.ts
-    for (const [t0, t1, widths] of [[0, 7.2, [1, 1.2, .9, 1.5, 1, .8, .8]], [9, 11.2, [.7, .8, .7]], [15.2, 22, [1, 1.2, .9, 1.2, 1, .7, .8]], [24.4, 36.8, [1, 1.7, 1.1, 1, 1, 1.7, 1, 1.1, .9, 1, .9]], [39.4, d, [1, 1.6, 1, 1, 1.1, 1.7, 1, 1.1, 1, 1.2, .8]]] as [number, number, number[]][]) fins(b, on(t0), on(t1), street - 1.1, under, 'shop', core, { cells: widths.map((w, i): [number, 'b' | 'w'] => [w, i % 2 ? 'w' : 'b']) })
+    for (const { from, to, cells } of STORE_CELLS) fins(b, on(from), on(to), street - 1.1, under, 'shop', core, { cells })
     fins(b, high1[corner1], high1[corner1 + 1], porch, field - .55, 'hall', core, { skip: [[0, 2.2]] }); fins(b, high1[corner1 + 1], high1[corner1 + 2], porch, field - .55, 'hall', core) }
-  mccEast(b, field, porch, bars, decks, solids); meshes.push(...buildEastFace(b, porch, field)); meshes.push(...buildArcade(b, { street, porch, field }, bars, decks, solids)); flat(topRing, field - .06, '#bdb8ac'); meshes.push(spread('cement', [[topRing, field]]))
+  mccEast(b, field, porch, bars, decks, solids); meshes.push(...buildEastFace(b, porch, field)); meshes.push(...buildArcade(b, { street, porch, field }, bars, decks, solids, p => ground.at(...p), { wall: under.slice(1, 4), top: L1 - 1.66 })); flat(topRing, field - .06, '#bdb8ac'); meshes.push(spread('cement', [[topRing, field]]))
   for (const ring of ROOF_LAWNS) b.volume(ring, field - .06, field + .05, '#a9a598')
   meshes.push(spread('lawn', [...ROOF_LAWNS.map((ring): [Point[], number] => [ring, field + .06]), [rect(-345.1, 393.1, -304.1, 401.7), field + .26], [rect(-353.8, 392.6, -347.8, 402.2), field + .26], [rect(-377.4, 313, -372.4, 320), field + .16], [rect(-377.4, 323, -372.4, 340), field + .16],
     ...[[322.6, 337.6], [340.4, 346.6], [348.4, 367.4], [370, 379.4]].map(([z0, z1]): [Point[], number] => [rect(-355.2, z0, -349.6, z1), field + .07])])); solids.push({ ring: east, top: porch - .05 }, { ring: high1, top: field - .05, bottom: porch - .1 }); decks.push({ ring: topRing, at: () => field })

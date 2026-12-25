@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, Building2, RefreshCw, Camera, CircleHelp, Flower2, Leaf, MousePointer2, Plane, Rotate3d, Snowflake, TreeDeciduous, ChevronDown, Coffee, Ellipsis, Compass, Footprints, Home, Landmark, Layers, Map as MapIcon, Minus, Moon, Navigation, Plus, BedDouble, Search, Store, Sun, Sunset, Utensils, X } from 'lucide-react'
-import { aboutOf, byFloor, byId, campuses, collect, kinds, placesOf, search, spotsOf, type CampusId, type Place, type Point } from './map/campus'
+import { byId, campuses, collect, kinds, offers, placesOf, search, spotsOf, type CampusId, type Place, type Point } from './map/campus'
+import { RESIDENTS } from './map/cats'
 import { Engine, type Spot } from './map/engine'
 import { codeOf, findRooms, floorName, roomAt, type Room } from './map/rooms'
 import type { Path } from './map/route'
 import type { Time } from './map/sky'
 import type { Season } from './map/trees'
 import { BigMap, type Aim } from './ui/BigMap'
-import { Card } from './ui/Card'
+import { Card, Details, gist } from './ui/Card'
 import { Help } from './ui/Help'
 import { heldSpot, reopen, useFresh } from './ui/fresh'
 import { useBack, useShape } from './ui/phone'
@@ -66,6 +67,7 @@ export default function App() {
     const open = (light: boolean): Engine => {
       const created: Engine = new Engine(host.current!, layer.current!, {
         onSelect: id => { if (modeNow.current === 'route') { if (id) setTrip(value => ({ ...value, to: id })) } else if (modeNow.current !== 'walk') setSelected(id) },
+        onCat: id => { const met = new Set((saved('mju-cats') ?? '').split(',').filter(Boolean)), all = RESIDENTS[campusNow.current], cat = all.find(one => one.id === id)!; if (met.has(id)) return; met.add(id); save('mju-cats', [...met].join()); const n = all.filter(one => met.has(one.id)).length; setToast(`${cat.name}를 만났어요${all.length > 1 ? ` ${n}/${all.length}` : ''}`) },
         onNear: setNear, onHeading: degrees => { if (needle.current) needle.current.style.transform = `rotate(${-degrees}deg)` },
         onPose: (x, z, yaw) => drawMini.current?.({ x, z, yaw }), onTour: left => { setTouring(left === null ? null : Math.ceil(left / 10) * 10) }, onArrive: () => { const to = leadNow.current; if (to) { setLead(null); setToast(`${to.name} 도착${to.room ? ` · ${to.room}` : ''}`); if (to.id) created.glance(to.id) } }, onTouch: () => { setMore(false); if (touch) { setListing(false); field.current?.blur() } if (modeNow.current === 'walk') setWalked(true); else { setGuide(false); save('mju-guide', '1') } }, onLock: setLocked, onRun: setRunning, onFly: setSoaring, onDrop: at => dropAt.current(at),
         onLost: () => { // 끊기면 보던 자리를 기억해 두고 가볍게 다시 연다
@@ -133,7 +135,7 @@ export default function App() {
   }
   const switchTo = (next: CampusId) => { if (next === campus) return; setCampus(next); setSelected(null); setKind(null); setTrip({ from: 'gate', to: '' }); change(mode === 'walk' ? 'map' : mode) }
   /** 찾은 까닭: 안에 있는 것 가운데 맞는 하나 */
-  const found = (item: Place) => { const plain = (text: string) => text.replace(/\s/g, ''), q = plain(query), kind = kinds.find(one => one.name === q); return item.inside?.find(text => plain(text).includes(q)) ?? (kind && item.inside?.find(text => kind.test.test(text))) }
+  const found = (item: Place) => { const plain = (text: string) => text.replace(/\s/g, ''), q = plain(query), kind = kinds.find(one => one.name === q); return item.inside?.find(text => plain(text).includes(q)) ?? (kind && offers(item, kind.id)[0]) }
   const share = async () => {
     if (touch && navigator.share) { try { await navigator.share({ title: document.title, url: location.href }) } catch { /* 취소 */ } return }
     try { await navigator.clipboard.writeText(location.href); setToast('링크 복사됨') } catch { setToast('주소창의 링크를 복사하세요') }
@@ -214,9 +216,9 @@ export default function App() {
     </div>
 
     {mode === 'walk' && <>
-      <div className="near">{lead ? <><b>{lead.name}</b>{touring !== null ? <span>{touring}m</span> : <button className="resume" onClick={event => { event.currentTarget.blur(); guideTo(lead) }}><Footprints size={14} />이어서 걷기</button>}</> : nearPlace ? <button className="tell" aria-expanded={Boolean(telling)} aria-label={`${nearPlace.name} 소개`} onClick={event => { event.currentTarget.blur(); setIntro(!intro) }}><b>{nearPlace.name}</b><span>{nearPlace.inside?.slice(0, 2).join(' · ') ?? nearPlace.use}</span><ChevronDown size={15} /></button> : <b>{info.name}</b>}<button aria-label="걷기 끝내기" onClick={back}><span className="word">나가기</span><X size={16} /></button></div>
+      <div className="near">{lead ? <><b>{lead.name}</b>{touring !== null ? <span>{touring}m</span> : <button className="resume" onClick={event => { event.currentTarget.blur(); guideTo(lead) }}><Footprints size={14} />이어서 걷기</button>}</> : nearPlace ? <button className="tell" aria-expanded={Boolean(telling)} aria-label={`${nearPlace.name} 소개`} onClick={event => { event.currentTarget.blur(); setIntro(!intro) }}><b>{nearPlace.name}</b><span>{gist(nearPlace)}</span><ChevronDown size={15} /></button> : <b>{info.name}</b>}<button aria-label="걷기 끝내기" onClick={back}><span className="word">나가기</span><X size={16} /></button></div>
       {status === 'ready' && engine.current && <MiniMap engine={engine.current} path={lead?.path ?? null} listen={listen} onJump={(x, z) => engine.current?.jump(x, z)} onOpen={() => setBig(true)} />}
-      {telling && <section className="guide tells" aria-label={`${telling.name} 소개`}><h2>{telling.name}</h2>{aboutOf(telling) && <p>{aboutOf(telling)}</p>}{telling.inside && <ul className="floors">{byFloor(telling).map(group => <li key={group.floor}><i>{group.floor || '안에'}</i><span>{group.items.join(', ')}</span></li>)}</ul>}</section>}
+      {telling && <section className="guide tells" aria-label={`${telling.name} 소개`}><h2>{telling.name}</h2><Details place={telling} /></section>}
 {locked ? <><i className="cross" aria-hidden /><p className="hint">Esc로 마우스 풀기{soaring ? ' · Space·E 위로 · C·Q 아래로 · R 내려앉기' : running && ' · 달리는 중'}</p></> : <>
         {!walked && <p className="hint">{touch ? '왼쪽 스틱으로 걷기 · 화면을 끌어 둘러보기' : 'W A S D 걷기 · 끌어서 둘러보기 · Shift 달리기 · R 날기 · M 큰 지도'}</p>}
         {walked && soaring && !touch && <p className="hint">Space·E 위로 · C·Q 아래로 · R 내려앉기</p>}
