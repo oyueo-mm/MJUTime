@@ -32,9 +32,7 @@ export const BEHIND_HEDGES: { line: Point[]; size: number; gap?: number }[] = [
 export const BEHIND_TREES: [number, number, Kind, number, number?][] = ([
   [-304, 253.6], [-300.4, 249.6], [-302.6, 246.4], [-297.4, 244.6], [-307.4, 250.4], [-299.2, 240.6],
   [-306, 257.4], [-311, 258.2], [-316.4, 257.6], [-321.6, 258.4], [-327, 257.6], [-332.4, 258.2], [-334.6, 254], [-329.6, 253.8], [-324, 254.6], [-318.4, 254], [-309, 254.2],
-  ...Array.from({ length: 80 }, (_, i): Point => [-436 + i % 20 * 5.1 + (i >> 2) % 3 * 1.1, 249.4 + Math.floor(i / 20) * 5.2 + i * 7 % 5 * .5]).filter(([x, z]) => inRing(x, z, GROVE) && x < -339 && z < 261 - (x + 398) * .045 && !(x > -350 && z > 247)),
-  [-354, 240.4], [-349, 236.4], [-353.6, 232], [-347.4, 229.4], [-346, 240.6], [-350.4, 244],
-  [-329.6, 218.6], [-333.4, 220.6], [-337.4, 222.4], [-341.6, 223.8], [-346, 225.8], [-350.4, 227.4], [-354.6, 229.2],
+  ...Array.from({ length: 80 }, (_, i): Point => [-436 + i % 20 * 5.1 + (i >> 2) % 3 * 1.1, 249.4 + Math.floor(i / 20) * 5.2 + i * 7 % 5 * .5]).filter(([x, z]) => inRing(x, z, GROVE) && x < -339 && z < 261 - (x + 398) * .045 && !(x > -358.6 && z > 246)),
 ] as Point[]).map(([x, z], i): [number, number, Kind, number] => [x, z, ([3, 9, 3, 0] as Kind[])[i % 4], 1.04 + i * 7 % 5 * .07])
 
 export function humanBehind(k: Kit) {
@@ -48,7 +46,7 @@ export function humanBehind(k: Kit) {
   for (const [x, z] of [[-297, 257.6], [-292.6, 246.6]]) { const y = walk(x, z); k.b.add(new THREE.CylinderGeometry(.06, .07, 5.6, 10).translate(x, y + 2.8, z), '#b4babb'); k.solid(x, z, .2, .2, 0, y + 5.6, y - 1) }
   backHouses(k)
   // 숲과 집 사이 낮은 콘크리트 담
-  k.wall([[-420, 252], [-394.4, 246.6], [-380, 245.4], [-343.4, 244.8]], 1.2, '#b7b3a8', { thick: .22, cap: '#cbc8be' })
+  k.wall([[-420, 252], [-394.4, 246.6], [-380, 245.4], [-358, 245.2]], 1.2, '#b7b3a8', { thick: .22, cap: '#cbc8be' })
   // 생활관 북쪽 벽돌담
   brickWall(k, s, FENCE, 1.5); for (const [x, z] of [FENCE[0], FENCE[1], FENCE[2], FENCE[3]]) { k.box(x, z, .55, 1.72, .55, '#7a5447', -.38, 0, true); k.box(x, z, .66, .1, .66, '#c2beb2', -.38, 1.72) }
   k.out.push(...s.finish())
