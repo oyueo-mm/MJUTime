@@ -106,11 +106,11 @@ export class Engine {
   async load(campus: CampusId) {
     const ticket = ++this.ticket; brew(this.light); const data = await loadMap(campus)
     if (ticket !== this.ticket) return false
-    this.clear(); this.campus = campus; this.data = data
+    this.clear(); this.data = data
     const pause = async () => { await breath(); if (ticket !== this.ticket) throw STALE }
     let world: World | null = null
     try { world = await buildWorld(campus, data, this.light, pause); await this.compile(world, pause) } catch (error) { if (world) { this.scene.remove(world.scene); world.dispose() } if (error === STALE) return false; throw error }
-    this.world = world
+    this.world = world; this.campus = campus // 다 지은 뒤에야 바뀐 캠퍼스다
     const [x0, z0, x1, z1] = data.box, x = (x0 + x1) / 2, z = (z0 + z1) / 2, y = world.ground.at(x, z)
     this.sun.target.position.set(x, y, z); this.patch = { x: 1e9, z: 0, size: 0, walking: false }; world.setSeason(this.season)
     this.rig.setSite({ box: data.box, at: world.floor, roof: world.roof })
