@@ -65,10 +65,18 @@ class Clay:
         g = np.gradient(self.f); s = lambda p, a: map_coordinates(a, p.T, order=1, mode='nearest'); n = np.stack([s(v, a) for a in g], 1); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
         dim = np.ones(len(v))
         for d in (2, 4, 7): dim *= np.clip(s(v + n * d, self.f) / (d * self.step), .0, 1) * .3 + .7
-        p = v * self.step + self.lo; lo, span = p.min(0), np.ptp(p, axis=0); a, b, c = (v[t[:, i]] for i in range(3))
+        a, b, c = (v[t[:, i]] for i in range(3))
         if ((np.cross(b - a, c - a)) * n[t[:, 0]]).sum() < 0: t = t[:, ::-1]
-        assert len(v) < 65536; raw = struct.pack('<2I6f', len(v), len(t), *lo, *span) + np.round((p - lo) / span * 65535).astype('<u2').tobytes() + np.round(dim * 255).astype(np.uint8).tobytes()
-        raw += b'\0' * (-len(raw) % 4) + t.astype('<u2').tobytes(); return raw + b'\0' * (-len(raw) % 4)
+        return bundle(v * self.step + self.lo, t, dim)
+
+def bundle(p, t, dim, n=None):
+    """n을 주면 방향도 팔면체로 펴서 두 바이트로 싣고, 면 수의 맨 윗자리로 알린다"""
+    lo, span = p.min(0), np.ptp(p, axis=0); assert len(p) < 65536
+    raw = struct.pack('<2I6f', len(p), len(t) | (n is not None) << 31, *lo, *span) + np.round((p - lo) / span * 65535).astype('<u2').tobytes() + np.round(np.clip(dim, 0, 1) * 255).astype(np.uint8).tobytes()
+    if n is not None:
+        q = n / np.abs(n).sum(1, keepdims=True); a, b = q[:, 0], q[:, 1]; s = np.where(q[:, :2] < 0, -1, 1); low = q[:, 2:] < 0; q = np.where(low, (1 - np.abs(np.c_[b, a])) * s, q[:, :2])
+        raw += np.round(q * 127).astype(np.int8).tobytes()
+    raw += b'\0' * (-len(raw) % 4) + t.astype('<u2').tobytes(); return raw + b'\0' * (-len(raw) % 4)
 
 def curve(pts, n=5):
     """점들을 지나는 부드러운 선. 넷째 값(굵기)도 같이 잇는다"""
