@@ -1,7 +1,10 @@
+import * as THREE from 'three'
 import type { Point } from './campus'
+import { inRing } from './geo'
 import { brickWall, Sheets } from './library'
 import { masonry, mix } from './masonry'
 import type { Kind } from './trees'
+import { slab } from './works'
 import type { Floor, Kit } from './yards'
 
 /** 생활관 뒤: 골목 옆 블록 옹벽과 숲, 후문과 벽돌 마당.
@@ -19,9 +22,18 @@ export const DORM_FLOORS: { ring: Point[]; look: Floor }[] = [
   { ring: [[-325.4, 204.4], [-325.6, 214], [-321.6, 223.4], [-312.8, 217.2], [-317, 209]], look: 'grass' },
   { ring: [[-338, 188], [-326, 190], [-326, 224], [-336, 224]], look: 'asphalt' },
   { ring: [[-329, 247], [-312, 240.6], [-300, 234], [-295.6, 236.4], [-294.2, 244], [-298, 253.6], [-329, 253.6]], look: 'shade' },
-  { ring: [[-326, 199], [-326, 204.4], [-318, 208.4], [-313, 217.2], [-304.4, 205.4], [-303, 199]], look: 'pink' },
+  { ring: [[-326, 199], [-326, 204.4], [-318, 208.4], [-313, 217.2], [-304.4, 205.4], [-303, 199]], look: 'brick' },
+  // 벽돌 마당을 가르는 회색 띠
+  { ring: [[-326, 202.2], [-306, 200.6], [-306, 201.2], [-326, 202.8]], look: 'grey' }, { ring: [[-315.8, 199.8], [-315.2, 199.8], [-311.2, 212.4], [-311.8, 212.8]], look: 'grey' }, { ring: [[-320.4, 200.4], [-319.8, 200.3], [-314.8, 211.4], [-315.4, 211.8]], look: 'grey' }, { ring: [[-323, 206.4], [-309.8, 208.4], [-309.9, 209], [-323, 207]], look: 'grey' },
 ]
+/** 나무 밑을 덮은 떨기 */
+const under = (ring: Point[], gap: number, size: number): { line: Point[]; size: number }[] => { const out: { line: Point[]; size: number }[] = [], xs = ring.map(p => p[0]), zs = ring.map(p => p[1]); let i = 0
+  for (let x = Math.min(...xs); x < Math.max(...xs); x += gap) for (let z = Math.min(...zs); z < Math.max(...zs); z += gap) { const a = ++i * 2.39996, r = gap * .42 * (i * .618 % 1), p: Point = [x + Math.cos(a) * r, z + Math.sin(a) * r]; if (inRing(...p, ring)) out.push({ line: [p, [p[0] + .3, p[1]]], size: size * (.8 + i * .37 % 1 * .5) }) } return out }
 export const DORM_HEDGES: { line: Point[]; size: number; gap?: number }[] = [
+  ...under([[-277, 241], [-277, 232], [-272, 219], [-268.6, 208], [-267, 190], [-262, 180], [-253, 180], [-252.6, 230.6], [-261, 232.4], [-270, 238.4]], 2.5, 1.15),
+  // 붉은 다리 아래와 은행나무 비탈
+  ...under([[-245.8, 256.8], [-234.6, 256.8], [-234.6, 261], [-245.8, 261.6]], 1.25, 1.05), ...under([[-245.6, 265.2], [-234.8, 265], [-236.2, 274], [-240, 284], [-245, 284]], 1.35, 1.1), ...under([[-244.8, 284], [-241, 284], [-240, 296], [-243.8, 298]], 1.6, 1.15),
+  { line: [[-233.8, 257], [-233.6, 260.4]], size: .85, gap: .8 }, { line: [[-233.6, 264.8], [-233.9, 269.8], [-235.8, 275.6], [-238, 281.6]], size: .9, gap: .8 },
   { line: [[-285, 161], [-287.4, 160.6], [-297.2, 162.9], [-306.8, 165.7], [-312.8, 167.3]], size: 1.25, gap: 1 }, { line: [[-288, 163.4], [-297, 165.4], [-306, 168]], size: 1.35, gap: 1.7 }, { line: [[-324.4, 206], [-324.4, 214], [-322, 219.6]], size: .85, gap: 1.2 },
   { line: [[-296, 239], [-297.2, 245], [-300, 251.6], [-312, 252.6], [-326, 252.6]], size: 1.2, gap: 1.6 }, { line: [[-299.6, 238.6], [-303, 247.4], [-314, 248], [-326, 248.6]], size: 1.3, gap: 2.4 },
 ]
@@ -33,6 +45,8 @@ export const DORM_TREES: [number, number, Kind, number, number?][] = [
   ...woods([[-326, 245.4], [-321.4, 242.2], [-317, 246.6], [-312.4, 240.6], [-308.6, 244.8], [-307, 238.2], [-304.6, 252.6], [-302.4, 243.4], [-299.4, 246], [-297.2, 241.4], [-296, 238.6], [-313, 251.6], [-320, 251.4], [-327.6, 251.8], [-308.4, 249.8], [-301, 234.6]], [3, 0, 6, 0], 1.02),
   // 국제관과 생활관 사이 숲
   ...woods([[-255.4, 184], [-261.6, 183], [-266, 191.6], [-259, 190.4], [-263.4, 199.4], [-256, 210], [-270.4, 208.6], [-262, 208.4], [-272.4, 216.4], [-266.6, 217.6], [-258.8, 219.8], [-267, 224.4], [-271.6, 231.6], [-266.6, 229.6], [-254.6, 220]], [0, 3, 0], 1.14),
+  // 국제관 서쪽 벽 앞 바늘잎나무 줄. 거리뷰 두 자리에서 맞춘 자리
+  [-250.6, 229.6, 3, 1.35, 1.15], [-250.2, 233, 3, 1.4, 1.15], [-249.7, 236.4, 3, 1.3, 1.2], [-249.8, 240, 3, 1.4, 1.15], [-248.4, 243, 3, 1.25, 1.2], [-243.2, 259.6, 9, .75], [-242.4, 266.4, 13, 1.3], [-241.4, 270, 13, 1.2],
 ]
 
 export function humanDormside(k: Kit) {
@@ -50,7 +64,14 @@ export function humanDormside(k: Kit) {
   // 뒤쪽 현관: 하얀 차양과 유리문
   const [a, c] = REAR, d = Math.hypot(c[0] - a[0], c[1] - a[1]), u: Point = [(c[0] - a[0]) / d, (c[1] - a[1]) / d], n: Point = [-u[1], u[0]], yaw = -Math.atan2(u[1], u[0]), base = walk(-309.6, 210.6)
   const put = (at: number, out: number, w: number, y0: number, y1: number, t: number, tone: string) => b.box(w, y1 - y0, t, a[0] + u[0] * at + n[0] * out, base + (y0 + y1) / 2, a[1] + u[1] * at + n[1] * out, tone, yaw)
-  put(7.2, .12, 7, 0, 3, .2, '#35474a'); for (let i = 0; i <= 5; i++) put(3.9 + i * 1.32, .26, .09, 0, 3, .1, '#b9c0c0'); put(7.2, .26, 7, 2.2, 2.32, .1, '#b9c0c0'); put(7.2, 1.7, 9.4, 3.1, 3.75, 3.4, '#e4e3de'); put(7.2, 3.42, 9.5, 3.6, 3.85, .12, '#f0efea')
-  for (const v of [2.9, 11.5]) { put(v, 3, .4, -.5, 3.1, .4, '#dad9d3'); k.solid(a[0] + u[0] * v + n[0] * 3, a[1] + u[1] * v + n[1] * 3, .4, .4, yaw, base + 3, base - 1) }
+  put(7.2, .12, 7, 0, 3, .2, '#35474a'); for (let i = 0; i <= 5; i++) put(3.9 + i * 1.32, .26, .09, 0, 3, .1, '#b9c0c0'); put(7.2, .26, 7, 2.2, 2.32, .1, '#b9c0c0'); put(7.2, 2.1, 9.8, 3.15, 4.05, 4.2, '#b7bab8'); put(7.2, 2.1, 10, 3.95, 4.1, 4.4, '#c9cbc8'); put(7.2, 2.1, 9.4, 3.1, 3.16, 3.9, '#a2a5a3')
+  for (const v of [2.9, 11.5]) { const px = a[0] + u[0] * v + n[0] * 3.4, pz = a[1] + u[1] * v + n[1] * 3.4; b.add(new THREE.CylinderGeometry(.34, .34, 4, 18).translate(px, base + 1.15, pz), '#cdc8bd'); k.solid(px, pz, .6, .6, yaw, base + 3, base - 1) }
+  // 하얀 아래층: 넓은 돌판과 창, 경사로 난간, 벽 밑 향나무
+  const INNER: Point[] = [[-316.6, 221.2], [-310.9, 217], [-302.9, 205.6], [-297.9, 191.1], [-297.6, 178]]
+  for (let i = 1; i < INNER.length; i++) { const p = INNER[i - 1], q = INNER[i], e = Math.hypot(q[0] - p[0], q[1] - p[1]), v: Point = [(q[0] - p[0]) / e, (q[1] - p[1]) / e], o: Point = [v[1], -v[0]], turn = -Math.atan2(v[1], v[0]), bit = (at: number, out: number, w: number, y0: number, y1: number, t: number, tone: string) => b.box(w, y1 - y0, t, p[0] + v[0] * at + o[0] * out, base + (y0 + y1) / 2, p[1] + v[1] * at + o[1] * out, tone, turn)
+    bit(e / 2, -.02, e, -2.4, 3.1, .26, '#cfccc3'); bit(e / 2, .02, e + .1, 3, 3.2, .34, '#e2dfd6'); for (const h of [.7, 1.9]) bit(e / 2, .115, e, h, h + .03, .02, '#a9a69d')
+    const gap = i === 2; for (let t = 1.9; t < e - 1; t += 3.4) { const [x, z] = [p[0] + v[0] * t, p[1] + v[1] * t]; if (gap && Math.hypot(x + 309, z - 211.2) < 5.4) continue; const y = Math.max(.75, k.y(x + o[0] * .8, z + o[1] * .8) - base + .6); if (y > 1.5) continue; bit(t, .13, 1.9, y, 2.6, .06, '#eceae4'); bit(t, .17, 1.7, y + .1, 2.5, .04, '#5f8a87'); bit(t, .2, .06, y + .1, 2.5, .03, '#eceae4') }
+    if (i > 2 && i < 5) for (let t = 1.2; t < e; t += 2.6) { const x = p[0] + v[0] * t + o[0] * .9, z = p[1] + v[1] * t + o[1] * .9; k.grow(x, k.y(x, z), z, 13, .55 + t * 3 % 1 * .15) } }
+  { const line: Point[] = [[-306.6, 203.2], [-304.6, 199.4], [-301.9, 191.4], [-300.6, 184]]; for (let i = 1; i < line.length; i++) { const p = line[i - 1], q = line[i], e = Math.hypot(q[0] - p[0], q[1] - p[1]), y0 = walk(...p), y1 = walk(...q), m = Math.round(e / 1.5); k.lean(p, q, .22, y0 + .28, y1 + .28, '#c3beb2'); for (const h of [.55, .8, 1.2]) b.add(slab(p, q, h > 1 ? .07 : .04, [y0 + h, y1 + h], [y0 + h + .05, y1 + h + .05]), '#b9bfc0'); for (let j = 0; j <= m; j++) b.box(.06, 1, .06, p[0] + (q[0] - p[0]) * j / m, y0 + (y1 - y0) * j / m + .72, p[1] + (q[1] - p[1]) * j / m, '#b9bfc0') } }
   k.out.push(...s.finish())
 }

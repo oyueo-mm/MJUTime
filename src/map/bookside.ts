@@ -1,3 +1,4 @@
+import * as THREE from 'three'
 import type { Point } from './campus'
 import { Sheets } from './library'
 import { masonry } from './masonry'
@@ -23,6 +24,8 @@ export const BOOK_FLOORS: { ring: Point[]; look: Floor }[] = [
   { ring: [[-144.4, 173.4], [-141.8, 173.4], [-142.2, 170.8], [-147.6, 171.4], [-147.4, 172.9], [-146, 173.4]], look: 'pink' }, { ring: ISLE, look: 'grass' },
   { ring: [[-214, 179.2], [-171, 173.8], [-171, 181.4], [-180, 181.6], [-200, 182.8], [-203.4, 185.4], [-214, 186]], look: 'grass' },
   { ring: [[-214, 176], [-171, 171], [-171, 173.8], [-214, 179.2]], look: 'stone' },
+  { ring: [[-213.6, 183.8], [-204.4, 182.6], [-204, 185.2], [-213.4, 186.6]], look: 'asphalt' },
+  { ring: [[-204.4, 182.4], [-199, 181], [-192, 180.4], [-182, 179], [-171, 177.6], [-171, 175.9], [-182, 177.3], [-192.2, 178.7], [-199.6, 179.3], [-205, 180.8]], look: 'pink' },
   { ring: [[-137, 266], ...TALL, ...LOW.slice(1), ...NORTH, ...[...curb].reverse()], look: 'pink' },
 ]
 export const BOOK_CROSS: [number, number, number, number, number, number][] = [[-159.4, 171.5, .09, 1, 21, 1.8], [-147.4, 167.2, 1, -.1, 5.6, 2.6], [-137.6, 182.4, .11, -1, 5, 3.4]]
@@ -33,10 +36,12 @@ export const BOOK_LINES: { p: Point[]; w: number; tone: string }[] = [
   ...[0, 1, 2, 3, 4, 5].map(i => ({ p: [[-170.4 + i * 1.6, 173.8 + (i > 2 ? 0 : .1)], [-169.8 + i * 1.5 + 1.6, 179.9 - i * .72]] as Point[], w: .13, tone: YELLOW })),
   { p: [[-157.4, 173.8], [-158.8, 176.8]], w: .16, tone: PAINT }, { p: [[-159.3, 176.2], [-158.8, 176.9], [-158, 176.6]], w: .16, tone: PAINT },
   { p: [[-151.6, 174.2], [-154.4, 178.4], [-158.2, 184]], w: .13, tone: PAINT },
+  // 자전거 자리
+  { p: [[-213.4, 186.4], [-213.6, 183.6], [-204.6, 182.4], [-204.4, 185.2], [-213.4, 186.4]], w: .13, tone: YELLOW }, ...[1, 2, 3, 4, 5].map(i => ({ p: [[-213.6 + i * 1.5, 183.6 - i * .2], [-213.4 + i * 1.5, 186.4 - i * .2]] as Point[], w: .11, tone: YELLOW })),
 ]
 export const BOOK_CLEAR: Point[][] = [[[-215, 173], [-170, 168], [-131, 168], [-131, 258], [-152, 258], [-146, 232], [-152, 215], [-152, 190], [-215, 190]]]
 /** 산울타리는 잎 덩이를 두 줄로 겹쳐 네모나게 보이게 한다 */
-export const BOOK_HEDGES: { line: Point[]; size: number; gap?: number }[] = [{ line: [[-171.6, 174.3], [-213.4, 179.5]], size: .92, gap: .62 }, { line: [[-172, 175.1], [-213.4, 180.2]], size: .92, gap: .7 }]
+export const BOOK_HEDGES: { line: Point[]; size: number; gap?: number }[] = [{ line: [[-171.6, 174.3], [-209, 178.95]], size: .92, gap: .62 }, { line: [[-172, 175.1], [-209, 179.7]], size: .92, gap: .7 }, { line: [[-203, 184.6], [-196, 184]], size: .7, gap: 1.6 }]
 export const BOOK_TREES: [number, number, Kind, number, number?][] = [
   // 도서관 북쪽 기둥 앞: 고깔로 깎은 나무와 둥근 덤불
   [-160.4, 187.6, 5, .62, .95], [-167.4, 188.2, 5, .62, .95], [-162.6, 187.9, 4, .72], [-163.8, 188, 4, .74], [-165.4, 188.1, 4, .66], [-172.4, 188.6, 4, .7],
@@ -81,7 +86,11 @@ export function humanBookside(k: Kit) {
   stone([...ISLE, ISLE[0]], p => walk(...p) + .45, p => walk(...p) - .4, .36); soil([ISLE[0], ISLE[1], ISLE[2], ISLE[3]], [ISLE[7], ISLE[6], ISLE[5], ISLE[4]], p => walk(...p) + .4, p => walk(...p) + .4, 4)
   k.lamp(-153, 182.6, .6)
   // 북쪽 산울타리: 네모나게 깎았다
-  { const a: Point = [-172, 174.6], c: Point = [-213.4, 179.7], n = 21, yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]); for (let i = 0; i < n; i++) { const p = mix(a, c, i / n), q = mix(a, c, (i + 1) / n), y = [walk(...p), walk(...q)]; k.b.add(slab(p, q, .9, [y[0] - .3, y[1] - .3], [y[0] + 1.2, y[1] + 1.2]), i % 2 ? '#557a35' : '#5b8139'); k.solid((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 2.1, 1.15, yaw, y[0] + 1.4, y[0] - 1) } }
+  { const a: Point = [-172, 174.6], c: Point = [-209, 179.15], n = 19, yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]); for (let i = 0; i < n; i++) { const p = mix(a, c, i / n), q = mix(a, c, (i + 1) / n), y = [walk(...p), walk(...q)]; k.b.add(slab(p, q, .9, [y[0] - .3, y[1] - .3], [y[0] + 1.2, y[1] + 1.2]), i % 2 ? '#557a35' : '#5b8139'); k.solid((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 2.1, 1.15, yaw, y[0] + 1.4, y[0] - 1) } }
+  // 벽돌 길 옆 긴 돌 걸상 셋, 자전거 자리와 푸른 팻말
+  for (const [x, z] of [[-200.4, 178.6], [-195.6, 178], [-190.8, 177.4]]) k.box(x, z, 2.3, .48, .5, '#aeaaa0', -.12, 0, true)
+  for (let i = 0; i < 6; i++) { const x = -212.7 + i * 1.5, z = 184.2 - i * .2, y = walk(x, z); for (const e of [-.52, .52]) k.b.add(new THREE.TorusGeometry(.31, .025, 6, 20).rotateY(Math.PI / 2).translate(x, y + .34, z + e), '#25282a'); const tone = ['#c9cdd0', '#2f5f9c', '#d7d9d6', '#3a3d40', '#b9423a', '#dfe2e0'][i]; k.b.box(.04, .04, .72, x, y + .62, z - .02, tone); k.b.box(.04, .34, .04, x, y + .5, z + .2, tone); k.b.box(.04, .5, .04, x, y + .58, z - .42, tone); k.b.box(.14, .06, .24, x, y + .78, z + .24, '#1f2224'); k.b.box(.5, .04, .04, x, y + .92, z - .42, '#1f2224') }
+  { const x = -208.6, z = 182.2, y = walk(x, z); k.b.box(.05, 1.5, .05, x, y + .75, z, '#9aa0a2'); k.b.box(.75, .95, .04, x, y + 1.35, z + .03, '#2560b5'); k.b.box(.5, .4, .02, x, y + 1.4, z + .06, '#eef1f4') }
   // 지하주차장 들머리: 하얀 담, 차단기, 안내 기둥
   { const side: Point[] = [[-180, 181.8], [-190, 182.1], [-199, 182.9], [-202.4, 184.8], [-203.6, 188.6]]; for (let i = 1; i < side.length; i++) k.lean(side[i - 1], side[i], .28, walk(...side[i - 1]) + .95, walk(...side[i]) + .95, '#dcdad2', undefined, { cap: '#efeee9' })
     for (const [x, z, dir] of [[-178.6, 185.2, 1], [-175.4, 185.2, -1]]) { const y = walk(x, z); k.b.box(.4, 1.1, .5, x, y + .55, z, '#33383c'); k.b.box(.08, .09, 3, x, y + 1, z + dir * 1.7, '#e8e6df'); k.solid(x, z, .4, .5, 0, y + 1.1, y - 1) }
