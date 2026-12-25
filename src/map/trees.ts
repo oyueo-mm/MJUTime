@@ -179,10 +179,10 @@ function shape(name: Kind, detail: boolean, rough = false): THREE.BufferGeometry
   if (kind === 7) return join(detail // 메타세쿼이아: 곧은 줄기에 아래가 넓은 뾰족한 원뿔
     ? [bent(.17, 12, .03), ...[3.4, 4.2, 5.1, 6, 7, 8].flatMap((h, i) => [limb(0, h, 0, 1.9 - i * .22, 1.2, i * 2.4), limb(0, h + .3, 0, 1.8 - i * .22, 1.15, i * 2.4 + 2.7)]), ...[0, 1, 2].map(i => blob(1.02, Math.cos(i * 2.1) * 1.05, 4 + i * .25, Math.sin(i * 2.1) * 1.05, .84, .85)), ...[0, 1, 2].map(i => blob(.98, Math.cos(i * 2.1 + 1) * .82, 5.6 + i * .25, Math.sin(i * 2.1 + 1) * .82, .9, 1)), ...[0, 1].map(i => blob(.95, Math.cos(i * 3.1) * .5, 7.2 + i * .4, Math.sin(i * 3.1) * .5, .96, 1.05)), blob(1, 0, 8.7, 0, 1, 1.15), blob(.76, 0, 9.9, 0, 1.03, 1.3), blob(.52, 0, 11, 0, 1.07, 1.5), blob(.28, 0, 12, 0, 1.1, 1.8)]
     : [mark(new THREE.CylinderGeometry(.08, .17, 6, 4, 1, true).translate(0, 3, 0), 0, 1), ...[[1.7, 4.2, 5.3, .66], [1.35, 4, 7.3, .74], [.85, 4.6, 10, .82]].map(([r, h, y, tone], i) => mark(new THREE.ConeGeometry(r, h, 7, 1, true).rotateY(i).translate(0, y, 0), 1, tone))])
-  if (kind === 6) return join([bent(.19, 3.6, .26, 2), ...(detail ? [limb(0, 1.7, 0, 2.6, 1.1, 0), limb(0, 1.9, 0, 2.5, 1, 2.1), limb(0, 2.1, 0, 2.4, 1, 4.2)] : []), blob(1.6, 0, 3.6, 0, 1, .42), blob(1.45, 2, 2.9, .3, .92, .36), blob(1.35, -1.2, 3, 1.7, .9, .38), blob(1.35, -1, 2.8, -1.8, .9, .38), blob(1, .9, 4.2, -.4, 1.05, .45)])
+  if (kind === 6) return join([...(detail ? [bent(.19, 3.6, .26, 2), limb(0, 1.7, 0, 2.6, 1.1, 0), limb(0, 1.9, 0, 2.5, 1, 2.1), limb(0, 2.1, 0, 2.4, 1, 4.2)] : [mark(new THREE.CylinderGeometry(.12, .2, 3.4, 3, 1, true).translate(.12, 1.7, 0), 0, 2)]), blob(1.6, 0, 3.6, 0, 1, .42), blob(1.45, 2, 2.9, .3, .92, .36), blob(1.35, -1.2, 3, 1.7, .9, .38), blob(1.35, -1, 2.8, -1.8, .9, .38), blob(1, .9, 4.2, -.4, 1.05, .45)])
   if (kind === 3) { // 소나무: 붉은 줄기, 위쪽에 모인 잎
     if (detail) return join([bent(.15, 7.4, .35, 2), ...fork(5, 1.9, 1.05, .05, 5), blob(1.7, .3, 7.8, 0, 1.05, .45), blob(1.4, 1.6, 6.8, .6, .95, .38), blob(1.45, -1.4, 6.5, -.6, .92, .38), blob(1.2, .3, 5.7, -1.6, .85, .38), blob(1.05, -.5, 5.2, 1.6, .85, .36)])
-    return join([mark(new THREE.CylinderGeometry(.09, .15, 5.4, 4, 1, true).translate(0, 2.7, 0), 0, 2), blob(2.1, .2, 7.2, 0, 1, .6), blob(1.7, -.4, 5.5, .3, .85, .5)])
+    return join([mark(new THREE.CylinderGeometry(.1, .17, 5.4, 3, 1, true).translate(0, 2.7, 0), 0, 2), blob(2.1, .2, 7.2, 0, 1, .6), blob(1.7, -.4, 5.5, .3, .85, .5)])
   }
   // 가늘고 성긴 길가 나무
   if (kind === 8) return join(detail ? [trunk(.13, 5.6), ...twigs, limb(0, 3.9, 0, 1.5, .5, 1), limb(0, 4.3, 0, 1.4, .5, 3.4), blob(1.15, .3, 4, .2, .9, .9), blob(1.05, -.6, 4.9, -.4, .95, .9), blob(1, .6, 5.6, -.3, 1, .95), blob(.8, -.1, 6.7, .2, 1.05, 1.1), blob(.75, -.8, 3.6, .7, .88, .8), blob(.7, .9, 4.6, .8, .95, .8)] : [trunk(.15, 4), blob(1.15, 0, 4.4, 0, .95, 1.2), blob(.8, .1, 6.1, 0, 1.03, 1.3)])
@@ -196,7 +196,7 @@ function shape(name: Kind, detail: boolean, rough = false): THREE.BufferGeometry
     : [mark(new THREE.CylinderGeometry(.1, .17, 3.2, 4, 1, true).translate(0, 1.6, 0), 0, 1), blob(2.5, 0, 5.2, 0, 1, .72), blob(1.8, 1.7, 4.7, .8, .92, .66), blob(1.8, -1.6, 4.6, -.9, .88, .66)])
   return join(detail
     ? [bent(plane ? .23 : .15, 5.2, .22, bark), ...fork(2.6, 2.2, .62, plane ? .1 : .07, 5), blob(1.45, .1, 6.7, 0, 1.06, .95), blob(1.5, 1.3, 5.4, .5, 1, .85), blob(1.4, -1.3, 5.6, -.6, .98, .88), blob(1.35, .3, 4.5, 1.6, .92, .78), blob(1.3, -.3, 4.7, -1.6, .92, .8), blob(.95, 2.3, 4.5, -.7, .9, .78), blob(.95, -2.1, 4.2, .9, .88, .78), blob(1, .8, 7.6, -.5, 1.1, .95), blob(.85, -.9, 7.3, .8, 1.06, .95)]
-    : [mark(new THREE.CylinderGeometry(plane ? .15 : .1, plane ? .24 : .16, 3.4, 4, 1, true).translate(0, 1.7, 0), 0, bark), blob(2.15, 0, 5.3, 0, .98, 1), blob(1.6, 1.3, 4.6, .7, .9, .85), blob(1.55, -.7, 6.6, -.7, 1.05, .95)])
+    : [mark(new THREE.CylinderGeometry(plane ? .15 : .1, plane ? .26 : .18, 3.4, 3, 1, true).translate(0, 1.7, 0), 0, bark), blob(2.15, 0, 5.3, 0, .98, 1), blob(1.6, 1.3, 4.6, .7, .9, .85), blob(1.55, -.7, 6.6, -.7, 1.05, .95)])
 }
 /** 잎 다발 그림. 왼쪽 위 귀퉁이는 줄기와 속이 쓰는 꽉 찬 칸 */
 let spray: THREE.CanvasTexture | null = null

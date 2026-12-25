@@ -5,7 +5,7 @@ import { kerb, line } from './draw'
 import { side } from './side'
 
 // 북동쪽 긴 벽을 기준으로 한 자리. m은 남동쪽으로, k는 건물 안쪽으로
-const FACE = side([335.2, -82.9], [348.4, -61.8], [325, -66]), at = (m: number, k: number): Point => FACE.at(m, k), ring = (list: Point[]) => list.map(([m, k]) => at(m, k))
+export const FACE = side([335.2, -82.9], [348.4, -61.8], [325, -66]), at = (m: number, k: number): Point => FACE.at(m, k), ring = (list: Point[]) => list.map(([m, k]) => at(m, k))
 export const CULTURE: Point[] = ring([[0, 0], [25.4, 0], [25.4, 9.2], [36.6, 9.2], [36.4, 33.6], [18.7, 31.3], [19, 10.2], [5.2, 10.4], [4.9, 32], [-13.1, 34.6], [-12.9, 10.3], [0, 10.3]])
 
 /** 체육문화관: 옅은 타일 벽 4층. 양 끝에 모서리를 깎은 탑 둘씩, 탑 사이는 유리. 0은 문 앞 길 */
@@ -15,12 +15,10 @@ export function culture(t: Tools): Built {
   wall([body], G - 1.5, top, tile, { down: true }); roof([body], top, '#58b594', '#d9d9c8', .35); lip(body, G + .5, .12, '#c3c3b2', .02)
   const pane = { split: [.5], rows: [.27], frame, glass, edge: .06, shade: true }, floors: [number, number][] = [[1.6, 2], [6.2, 1.95], [10.7, 1.9], [15.1, 1.55]]
   // 북동쪽: 넓은 창 여섯 개씩, 1층 가운데는 문
-  for (const [h, tall] of floors) for (let i = 0; i < 6; i++) { const m = 2.35 + i * 4.16; if (h > 5 || i > 3 || !i) ne.window(b, m, h, 3.6, tall, pane) }
-  ne.box(b, 6.4, 14.2, .35, 3.4, -.1, .2, '#23292d'); for (let i = 0; i < 5; i++) ne.window(b, 7.3 + i * 1.5, .4, 1.35, 2.3, { split: [.5], frame: '#aab2b5', glass: '#4b626c', k: -.12 }); ne.window(b, 10.3, 2.8, 7.4, .55, { split: [.2, .4, .6, .8], frame: '#aab2b5', glass: '#4b626c', k: -.12 })
-  // 둥근 차양과 문 앞 계단참, 오른쪽 경사로
-  { const curve: [number, number][] = [[0, 4.25], [-.9, 4.15], [-1.7, 3.85], [-2.3, 3.4]]; for (let i = 1; i < 4; i++) { const [k0, h0] = curve[i - 1], [k1, h1] = curve[i], p = [at(1.6, k0), at(16, k0), at(16, k1), at(1.6, k1)], q: [number, number, number][] = [[p[0][0], G + h0, p[0][1]], [p[1][0], G + h0, p[1][1]], [p[2][0], G + h1, p[2][1]], [p[3][0], G + h1, p[3][1]]]; quad(t, q, '#4a4038') } for (let m = 1.6; m < 16.1; m += 1.8) { ne.box(b, m - .05, m + .05, 3.32, 3.45, -2.32, 0, '#8d9499'); ne.box(b, m - .05, m + .05, 4.1, 4.3, -1, 0, '#8d9499') } ne.box(b, 1.6, 16, 3.3, 3.45, -2.36, -2.26, '#8d9499'); for (const m of [6.2, 14.4]) ne.box(b, m - .07, m + .07, -.5, 3.4, -2.3, -2.16, '#6b7276') }
-  ne.box(b, 5.4, 15, -1, .35, -3, 0, '#b9b5a8'); for (const [i, h] of [.2, .05, -.1].entries()) ne.box(b, 6.6, 14.6, -1, h, -3.35 - i * .35, -3 - i * .35, '#c3bfb2')
-  ne.box(b, -2.6, 5.4, -1, .1, -3, -1.5, '#a89c86'); ne.box(b, 1.6, 5.4, -1, .35, -3, -1.5, '#a89c86'); for (const [m0, m1, k] of [[-2.6, 5.6, -2.95], [-2.6, 5.6, -1.6]] as const) { for (const h of [.75, 1.15]) ne.box(b, m0, m1, h, h + .06, k - .03, k + .03, '#d5dadb'); for (let m = m0; m <= m1; m += 1.35) ne.box(b, m - .03, m + .03, 0, 1.2, k - .03, k + .03, '#d5dadb') } ne.box(b, 14.6, 14.95, .35, 1.3, -3.6, -.2, '#a89c86')
+  for (const [h, tall] of floors) for (let i = 0; i < 6; i++) { const m = 2.35 + i * 4.16; if (h > 5 || i > 3 || i < 2) ne.window(b, m, h, 3.6, tall, pane) }
+  ne.box(b, 8.5, 16.7, 1.02, 4.2, -.1, .2, '#23292d'); for (let i = 0; i < 5; i++) ne.window(b, 9.45 + i * 1.56, 1.07, 1.4, 2.35, { split: [.5], frame: '#aab2b5', glass: '#4b626c', k: -.12 }); ne.window(b, 12.6, 3.5, 7.8, .6, { split: [.2, .4, .6, .8], frame: '#aab2b5', glass: '#4b626c', k: -.12 })
+  // 둥근 차양. 계단과 경사로는 campus-east.ts
+  { const curve: [number, number][] = [[0, 4.95], [-.9, 4.85], [-1.7, 4.55], [-2.3, 4.15]]; for (let i = 1; i < 4; i++) { const [k0, h0] = curve[i - 1], [k1, h1] = curve[i], p = [at(6.6, k0), at(17, k0), at(17, k1), at(6.6, k1)], q: [number, number, number][] = [[p[0][0], G + h0, p[0][1]], [p[1][0], G + h0, p[1][1]], [p[2][0], G + h1, p[2][1]], [p[3][0], G + h1, p[3][1]]]; quad(t, q, '#4a4038') } for (let m = 6.6; m < 17.1; m += 1.3) { ne.box(b, m - .05, m + .05, 4.05, 4.18, -2.32, 0, '#8d9499'); ne.box(b, m - .05, m + .05, 4.8, 5, -1, 0, '#8d9499') } ne.box(b, 6.6, 17, 4.03, 4.18, -2.36, -2.26, '#8d9499'); for (const m of [6.7, 16.8]) ne.box(b, m - .07, m + .07, 0, 4.1, -2.3, -2.16, '#8d9499') }
   // 탑: 깎인 모서리, 벽에 붙은 좁은 창
   const slit = (s: typeof ne, m: number, list = floors) => { for (const [h, tall] of list) { s.window(b, m, h + .1, .62, tall, { split: [], rows: [.2], frame, glass, edge: .05 }); s.box(b, m - .3, m + .3, h, h + .5, -.3, 0, '#d5d9d6') } }
   for (const flip of [false, true]) {
