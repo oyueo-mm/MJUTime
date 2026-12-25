@@ -52,7 +52,7 @@ export const front: Partial<Yard> = {
     for (const x of [128.6, 133.2, 137.8, 142.4, 147]) shelter(k, x, -312.3, 4, 1)
     shelter(k, 116.4, -296.7, 4.4, -1); shelter(k, 121.4, -296.7, 4.4, -1); k.sign('명지대', 116.4, -297.8, 2.2, .3, Math.PI, '#ffffff', '#3a4a52')
     // 테니스장 울타리의 바람막이
-    net(k, [[[156.6, -296.7], [205.6, -282.5]]], 2.1, '#2c7a5b', .88)
+    net(k, [[[156.6, -296.7], [205.6, -282.5]]], 2.1, '#4c9088', .9)
     // 보도 위 갓 쓴 등
     for (const p of along(inside(RAIL, 1), 24, 6)) if (p.at[0] < 125 || p.at[0] > 150) k.lantern(...p.at)
   },
