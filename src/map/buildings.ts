@@ -1,3 +1,4 @@
+import { DORM_EAST, DORM_HOUSE, DORM_TOWER, DORM_WEST, dormTop } from './dorm'
 import * as THREE from 'three'
 import type { Place, Point, SkinId } from './campus'
 import { Builder, toShape } from './builder'
@@ -155,11 +156,12 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
           { const [x, z] = q(.05); b.box(.72, 18.6, .1, x, L + 13, z, '#4c6480', .7); for (let y = 4; y < 22; y += 1.63) b.box(.74, .08, .14, x, L + y, z, '#39434a', .7) } for (const [e, h] of [[0, 1.5], [.5, 1.9], [.9, 1.7]]) b.box(.16, h, .16, -196.9 + e, L + 23.2 + h / 2, 281.6, '#8d9396') }
         group.add(...adminFront(b, L)); for (let i = 0; i < 2; i++) for (let j = 0; j < 9; j++) b.box(1.5, .9, .9, -196.4 + j * 1.5 + i * 1.1, L + h.roof + .5, 299 - j * 1.22 + i * 1.3, '#c9cecd', .69)
         no([-218.8, 309.85], high - 5.3, .05, 1, '#7d9cc0', 2.1); solids.push({ ring: adminLow, top: high }, { ring: rings[0], top: high, bottom: L + 7.2 }, { ring: tower, top: L + 20.3 }, ...adminColumns().map(ring => ({ ring, top: high }))); decks.push({ ring: adminArcade, at: () => L + .15 }); roofAt = high; break }
-      case 'h-dorm': { // 앞마당 높이의 하얀 아래층, 벽돌 여섯 층, 하얀 꼭대기와 내민 처마
-        const T = foot([-284.4, 230]) + 3.7, low = T + 3.7, high = low + 6 * 3.1; base = T; top = high + 5.4; wall(rings, base - 7, base, 'gymstone'); wall(rings, base, low, 'dormwhite'); wall(rings, low, high, 'h-dorm'); wall(rings, high, top, 'dormwhite'); lip(rings[0], low - .15, .4, '#efece4', .3); lip(rings[0], high - .1, .25, '#efece4', .2)
-        roof(rings, top, '#d8d6cf', '#cfdccb'); b.volume(scaled(rings[0], 1.012), top - .3, top + .1, '#dcd9cf')
-        const lift: Point[] = [[-322.2, 222.6], [-314.9, 216.7], [-309.8, 222.1], [-317, 229.3]]; wall([lift], base + 6, high, 'h-dorm'); wall([lift], high, top + 2.6, 'dormwhite'); roof([lift], top + 2.6, '#dddbd3', '#efece4', .4) // 뒤로 내민 계단탑
-        for (const [x, z, yaw] of [[-293.7, 187, 0], [-295.4, 194.7, -.2], [-297.2, 201.6, -.35], [-299.1, 208.3, -.6], [-302.4, 215.3, -.8], [-307, 220.6, -.9], [-324.2, 234.8, -1.2], [-331.6, 237.7, -1.4], [-339.2, 239.3, -1.5]]) for (const v of [-1, 1]) { b.box(1.5, 1.3, 1.1, x + v * Math.cos(yaw), top + .8, z - v * Math.sin(yaw), '#d3d6d4', yaw); b.box(1.1, .06, .8, x + v * Math.cos(yaw), top + 1.47, z - v * Math.sin(yaw), '#8e9594', yaw) } for (let i = 0; i < 9; i++) b.box(1.6, .9, 1, -296.6 + i * .03, top + .6, 179.4 + i * 1.75, '#a9adab')
+      case 'h-dorm': { // 앞마당 높이의 하얀 아래층, 벽돌 여섯 층, 꼭대기는 dorm.ts
+        const T = foot([-284.4, 230]) + 3.7, low = T + 3.7, high = low + 6 * 3.1, R = rings[0], west = DORM_WEST(R), east = DORM_EAST(R), tower = scaled(DORM_TOWER(R), 1.05); base = T; top = high + 4.8; wall(rings, base - 7, base, 'gymstone'); wall(rings, base, low, 'dormwhite'); lip(R, low - .15, .4, '#efece4', .3)
+        const brick = (i: number) => i < 2 || i === 3; wall([west], low, high, 'h-dorm', { only: brick }); wall([west], high, top, 'h-dorm', { only: brick }); wall([east], low, high - 3.1, 'h-dorm', { only: i => i !== 10 }); wall([east], high - 3.1, high, 'dormpatch', { only: i => i !== 10 }); wall([east], high, top, 'dormwhite', { only: i => i !== 10 })
+        roof([east], top, '#d8d6cf', '#cfcabf', 0); roof([west], top, '#d3d1ca', '#a59c90', 0); lip(west, top - .2, .3, '#a59c90', .1)
+        wall([tower], low - 3.7, top + 1.9, 'mainend'); roof([tower], top + 1.9, '#b9c0ae', '#a59d92', .5); wall([DORM_HOUSE], base + 6, high, 'redblankwall'); wall([DORM_HOUSE], high, top + 3.7, 'redblankwall'); roof([DORM_HOUSE], top + 3.7, '#d8d6ce', '#a59d92', .25)
+        dormTop(b, R, high, top).forEach(mesh => group.add(mesh))
         const on = (p: Point, q: Point, s0: number, s1: number, y0: number, y1: number, tone: string, out: number) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), u: Point = [(q[0] - p[0]) / d, (q[1] - p[1]) / d], s = (s0 + s1) / 2; b.box(s1 - s0, y1 - y0, .3, p[0] + u[0] * s - u[1] * out, (y0 + y1) / 2, p[1] + u[1] * s + u[0] * out, tone, -Math.atan2(u[1], u[0])) }
         const A: Point = [-291.3, 216.7], B: Point = [-297.2, 225.6], C: Point = [-305.4, 232], D: Point = [-314.2, 238]
         for (let k = 0; k < 5; k++) { on(D, C, 3, 10.6, low + .5 + k * 3.1, low + 2.9 + k * 3.1, '#5f868c', .1); on(D, C, 2.8, 10.6, low + 2.9 + k * 3.1, low + 3.6 + k * 3.1, '#41565a', .14); on(C, B, 0, 4.4, low + .5 + k * 3.1, low + 2.9 + k * 3.1, '#5f868c', .1); on(C, B, 0, 4.6, low + 2.9 + k * 3.1, low + 3.6 + k * 3.1, '#41565a', .14) }
