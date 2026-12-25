@@ -14,9 +14,9 @@ import type { Kit } from './yards'
 export const TERRACE: Point = [-250, 254]
 export const terrace = (y: (x: number, z: number) => number) => y(...TERRACE) + .04
 
-export type Look = 'cedar' | 'milk' | 'front' | 'granite' | 'channel' | 'curtain' | 'slats' | 'louvre' | 'rubble' | 'ashlar' | 'field' | 'brick' | 'block' | 'mud' | 'redbrick'
+export type Look = 'cedar' | 'milk' | 'front' | 'granite' | 'channel' | 'curtain' | 'slats' | 'louvre' | 'rubble' | 'cobble' | 'ashlar' | 'field' | 'brick' | 'block' | 'mud' | 'redbrick'
 /** 벽지 한 장이 덮는 너비와 높이(m) */
-const SIZE: Record<Look, [number, number]> = { front: [9.6, 5.9], granite: [6, 3], channel: [2.4, 4.4], curtain: [2.6, 3.6], slats: [1.6, 3], louvre: [2, .9], rubble: [2.4, 2.4], ashlar: [3, 3], field: [5, 5], cedar: [1.6, 3], milk: [2.4, 5], brick: [1.2, 1.2], block: [1.4, 1.2], mud: [3, 1.5], redbrick: [1.6, 1.12] }
+const SIZE: Record<Look, [number, number]> = { front: [9.6, 5.9], granite: [6, 3], channel: [2.4, 4.4], curtain: [2.6, 3.6], slats: [1.6, 3], louvre: [2, .9], rubble: [2.4, 2.4], cobble: [2.7, 2.7], ashlar: [3, 3], field: [5, 5], cedar: [1.6, 3], milk: [2.4, 5], brick: [1.2, 1.2], block: [1.4, 1.2], mud: [3, 1.5], redbrick: [1.6, 1.12] }
 const papers = new Map<Look, THREE.MeshStandardMaterial>()
 function paper(look: Look) {
   const known = papers.get(look); if (known) return known
@@ -50,6 +50,9 @@ function paper(look: Look) {
   else if (look === 'mud') { // 황토 담, 아래쪽은 막돌
     box(0, 0, n, n, '#bf9459'); for (let i = 0; i < 500; i++) box(r() * n, r() * n, 4 + r() * 26, 2 + r() * 8, r() > .5 ? 'rgba(236,205,150,.12)' : 'rgba(110,76,40,.1)')
     p.drawImage(crackle(['#a39c89', '#8f8876', '#b0a894', '#99917d'], '#6d5a3e', 9, 5), 0, n * .62, n, n * .38) }
+  else if (look === 'cobble') { // 비스듬히 쌓은 견칫돌, 어두운 줄눈
+    box(0, 0, n, n, '#554c3f'); const N = 12, q = n / N, tones = ['#96876f', '#8a7c67', '#a0917a', '#7f735f', '#8f836f', '#a69a85', '#857a6a'], bend = Array.from({ length: N * N * 6 }, () => (r() - .5) * .34)
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { if ((i + j) % 2) continue; const id = (j % N) * N + i % N, w = (e: number) => bend[id * 6 + e] * q * .55; p.fillStyle = tones[Math.floor((bend[id * 6 + 5] + .17) / .341 * tones.length)] ?? tones[0]; p.beginPath(); [[-.9, .1 + w(0) / q], [-.12, -.86 + w(1) / q], [.16, -.84 + w(2) / q], [.9, -.08 + w(3) / q], [.14, .86 + w(4) / q], [-.16, .84 + w(0) / q]].forEach(([a, b], e) => e ? p.lineTo((i + a) * q, (j + b) * q) : p.moveTo((i + a) * q, (j + b) * q)); p.closePath(); p.fill(); p.fillStyle = 'rgba(255,250,235,.1)'; p.fillRect((i - .4) * q, (j - .5) * q, q * .7, q * .35) } }
   else if (look === 'rubble') p.drawImage(crackle(['#8f8676', '#82796a', '#9a9080', '#786f62', '#8b8275', '#948a78'], '#b9b1a0', 8, 5), 0, 0, n, n) // 모난 막돌, 밝은 줄눈
   else { box(0, 0, n, n, '#b9b2a2')
     for (let j = 0; j < 8; j++) for (let i = 0; i < 5; i++) { const w = n / 5, h = n / 8, tall = (i + j) % 3 === 0; box(i * w + 2, j * h + 2, w - 4 - (tall ? w * .35 : 0), h - 4, `hsl(40 ${12 + r() * 6}% ${74 + r() * 9}%)`); if (tall) box(i * w + w * .67, j * h + 2, w * .3, h - 4, `hsl(38 12% ${70 + r() * 9}%)`) } }
@@ -211,10 +214,10 @@ export function humanMiddle(k: Kit) {
   // 숲을 두른 돌담. 모퉁이에서 오르막을 따라 돈다
   const nose: Point[] = [[-260.6, 234.2], [-261.4, 235.2], [-262.4, 236.2], [-265.4, 239], [-269.4, 241.4], [-272.4, 243.1], [-276.2, 244.6], [-278.6, 244.7], [-279.8, 243.4], [-280.3, 240.6], [-280.2, 236.6], [-279.2, 231.6], [-277.2, 226], [-274, 219]]
   for (let i = 1; i < nose.length; i++) { const [a, c] = [nose[i - 1], nose[i]], h = i > 11 ? .7 : .95; k.lean(a, c, .4, g(a) + h, g(c) + h, '#a89c86', undefined, { cap: '#aaa595' }) }
-  s.band(nose.map((p, i): Point => { const a = nose[Math.max(0, i - 1)], c = nose[Math.min(nose.length - 1, i + 1)], d = Math.hypot(c[0] - a[0], c[1] - a[1]); return [p[0] + (c[1] - a[1]) / d * .23, p[1] - (c[0] - a[0]) / d * .23] }), p => g(p) - .4, p => g(p) + .93, 'rubble')
+  s.band(nose.map((p, i): Point => { const a = nose[Math.max(0, i - 1)], c = nose[Math.min(nose.length - 1, i + 1)], d = Math.hypot(c[0] - a[0], c[1] - a[1]); return [p[0] + (c[1] - a[1]) / d * .23, p[1] - (c[0] - a[0]) / d * .23] }), p => g(p) - .4, p => g(p) + .93, 'cobble')
   // 오르막 서쪽 높은 돌담과 생활관 앞마당
   const high: Point[] = [[-298, 255.4], [-295.4, 250], [-293.6, 245.4], [-292.4, 239.6], [-291.4, 234.4], [-289.8, 230]], top = k.y(-289.4, 243) + 2.7
-  for (let i = 1; i < high.length; i++) k.lean(high[i - 1], high[i], .5, top, top, '#a89c86', undefined, { cap: '#b9ae9a' }); s.band(high.map(([x, z]): Point => [x + .28, z + .06]), p => g(p) - .6, top, 'rubble')
+  for (let i = 1; i < high.length; i++) k.lean(high[i - 1], high[i], .5, top, top, '#a89c86', undefined, { cap: '#b9ae9a' }); s.band(high.map(([x, z]): Point => [x + .28, z + .06]), p => g(p) - .6, top, 'cobble')
   const T = k.y(-284.4, 230) + 3.7, court: Point[] = [[-300.4, 231], [-296, 233.4], [-289.8, 230.2], [-281.8, 220.6], [-283.6, 214.4], [-288.6, 211.4], [-291.8, 216.4], [-297.4, 225.2]]
   k.platform(court, T, 'stone', '#c9c2b0', 6); const lip: Point[] = [[-296, 233.4], [-289.8, 230.2], [-281.8, 220.6], [-283.6, 214.4]]; s.band(lip.map(([x, z]): Point => [x + .1, z + .12]), T - 6, T + .12, 'ashlar'); rail(lip.slice(0, 3), T, 1.1, '#cfd6d6'); thin(lip.slice(0, 3), T + 1.2, T - 6)
   for (const [x, z] of [[-294.8, 231.6], [-289.6, 228.6], [-283, 220.8]]) { for (let i = 0; i < 5; i++) k.b.add(new THREE.CylinderGeometry(.17, .17, .42, 12).translate(x, T + .21 + i * .42, z), i % 2 ? '#e9e9e4' : '#3b3e41'); k.b.add(new THREE.CylinderGeometry(.34, .2, .12, 12).translate(x, T + 2.2, z), '#2b2d2f') }

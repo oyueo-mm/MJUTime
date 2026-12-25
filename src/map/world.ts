@@ -10,6 +10,7 @@ import { Painter } from './paint'
 import { entryOf } from './doors'
 import { furnish, lampMeshes, lampSpots, parkCars } from './props'
 import { Paths, type Path, type Target } from './route'
+import { gables } from './park'
 import { buildShops, SHOP_LOTS } from './shops'
 import { lamp, skin, SKINS } from './skin'
 import { readStreet } from './street'
@@ -215,6 +216,7 @@ function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string
     const levels = building.p.map(foot), base = levels.reduce((s, v) => s + v, 0) / levels.length, size = Math.abs(area(building.p)), close = inRing(...building.p[0], data.site) || edgeDistance(...building.p[0], data.site) < 150, low = campus === 'nature' ? LOW.find(([x, z]) => inRing(x, z, building.p)) : undefined, height = low?.[2] ?? building.h ?? (size < 40 ? 3.8 : 7.6 + i * 7 % 3 * 3.4), top = base + height, tall = height > 26
     const wall = building.wall ?? (low ? low[3] : tall ? (campus === 'human' ? ['#e9dfcc', '#d9a273', '#e6e1d6', '#b98d74'] : ['#e8e6df', '#e3e4e2', '#e9e2d4', '#e8e6df'])[i % 4] : campus === 'human' ? ['#8f675b', '#cfc9bd', '#a07a6b', '#d9d5cb', '#b9a48f', '#bdbbb6', '#7f5c53', '#c9c5bd', '#d6cbb4', '#a8a6a3', '#94705f'][i * 5 % 11] : ['#d9d3c5', '#c8c7c1', '#c9b194', '#d5d6d3'][i % 4]), roof = building.roof ?? (tall ? '#b9bab4' : campus === 'human' ? ['#5b8a68', '#74453f', '#a3a39d', '#5a5d5f', '#4f7c5c', '#b4b0a6', '#7d4f47', '#8b8c88', '#69917a', '#4a4d50', '#a9a69c', '#9a9d9a', '#4c86b0'][i * 5 % 13] : ['#a9aaa3', '#7f9f8b', '#b8b2a6'][i % 3])
     const park = tall && campus === 'human' && building.p[0][0] < -380 // 길 건너 아파트 단지
+    if (park) gables(b, building.p, base, top)
     if (park) towers.push(paint(walls([building.p], { base, top, bay: SKINS.tower.bay, foot, down: true, id: i % 97 }), '#ffffff'))
     else sides.push(paint(walls([building.p], { base, top, bay: SKINS.around.bay, foot, down: true, id: i % 97, shop: height > 5 ? streetSide : undefined }), wall))
     const flat = new THREE.ShapeGeometry(toShape(building.p)).rotateX(-Math.PI / 2).translate(0, top - .35, 0).toNonIndexed(); flat.deleteAttribute('uv'); roofs.push(paint(flat, roof))

@@ -135,7 +135,7 @@ export function humanWest(k: Kit) {
   const post = POST
   guard(k, [[-448.8, 325.4], [-443.2, 339.4], [-438.4, 349.6], [-436, 354.6]]); guard(k, [[-459.4, 326], [-453.4, 339], [-449.6, 347.6]])
   for (const [x, z] of [[-450, 322.4], [-448.6, 324], [-433.4, 361.4], [-432, 364]]) k.box(x, z, .16, .95, .16, post)
-  for (let i = 0; i < 6; i++) { const x = -447 + i * 1.3, z = 348.2 - i * .62; k.strip([[x, z], [x - .4, z - 3]], .7, '#d8a92c') }
+  { const a: Point = [-447, 348.5], u: Point = [.905, -.425]; k.strip([a, [a[0] + u[0] * 7.4, a[1] + u[1] * 7.4]], .5, '#2f3132'); for (let i = 0; i < 9; i++) { const t = .3 + i * .8, x = a[0] + u[0] * t, z = a[1] + u[1] * t; k.b.box(.36, .05, .34, x, k.y(x, z) + .05, z, '#d8a92c', .44) } } // 고무 과속방지턱
   pylon(k, -446.4, 322.4)
   { const x = -447.6, z = 319.4, y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.04, .04, 2.9, 8).translate(x, y + 1.45, z), '#8f9799'); k.sign('미등록 차량\n진입불가', x - .06, z, y + 2.4, .22, -Math.PI / 2 - .3, '#c33a34', '#f3f3ef', 0) }
   // MCC 서쪽 아래로 꺼진 마당을 두른 낮은 담
