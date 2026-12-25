@@ -29,7 +29,7 @@ import { TERRACE_HEDGES } from './terrace'
 import { MIRAE_IVY, PLAZA, slab } from './works'
 
 /** 바닥 재료 */
-export type Floor = 'stone' | 'brick' | 'pink' | 'paver' | 'sand' | 'grass' | 'asphalt' | 'wood' | 'check' | 'clay' | 'turf' | 'soil' | 'tan' | 'slab' | 'shade' | 'ivy' | 'grey' | 'lot'
+export type Floor = 'stone' | 'brick' | 'pink' | 'paver' | 'sand' | 'grass' | 'asphalt' | 'wood' | 'check' | 'clay' | 'turf' | 'soil' | 'tan' | 'slab' | 'shade' | 'ivy' | 'grey' | 'sage' | 'lot'
 type Block = { ring: Point[]; top: number; bottom: number }
 type Level = (x: number, z: number) => number
 export interface Yard {
