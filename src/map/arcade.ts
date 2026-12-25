@@ -58,7 +58,7 @@ export function buildArcade(b: Builder, h: { street: number; porch: number; fiel
   for (let i = 0; i < 6; i++) put(-4.7 + i * .68, -4.08 + i * .68, .08, .06, h.street, porch - 1.5, i % 2 ? '#8fc04a' : '#a4cf5c')
   // 간판. 이름은 2026년 7월 거리뷰에서 읽은 것
   const y = porch - .72, sign = (text: string, t: number, size: number, color: string, o = 1.12) => { const [x, z] = face(t, o), m = plate(text, size, color); m.position.set(x, y, z); m.rotation.y = turn; signs.push(m) }
-  put(1.7, 5.3, 1.06, .12, y - .26, y + .1, '#33383a'); sign('OLIVE', 4.5, .6, '#f4f5f2'); sign('YOUNG', 2.45, .6, '#f4f5f2'); { const [x, z] = face(3.5, 1.16); b.add(new THREE.TorusGeometry(.25, .085, 8, 22).scale(.85, 1.15, 1).rotateY(turn).translate(x, y + .02, z), '#8fc04a') } sign('다이소', 26.2, .8, '#d8232a'); put(27.7, 28.4, 1.08, .08, y - .32, y + .32, '#d8232a')
+  put(1.7, 5.3, 1.06, .12, y - .26, y + .1, '#33383a'); sign('OLIVE', 4.5, .6, '#f4f5f2', 1.17); sign('YOUNG', 2.45, .6, '#f4f5f2', 1.17); { const [x, z] = face(3.5, 1.16); b.add(new THREE.TorusGeometry(.25, .085, 8, 22).scale(.85, 1.15, 1).rotateY(turn).translate(x, y + .02, z), '#8fc04a') } sign('다이소', 26.2, .8, '#d8232a'); put(27.7, 28.4, 1.08, .08, y - .32, y + .32, '#d8232a')
   put(33.3, 43, 1.06, .1, y - .19, y + .15, '#e0a52c'); put(34.7, 39.7, 1.12, .1, y - .26, y + .24, '#3b3d3f'); sign('e', 39.32, 1.05, '#f2b233', 1.2); sign('mart', 38.32, .74, '#f4f5f2', 1.2); sign('everyday', 36, .62, '#f2b233', 1.2)
   // 처마 밑 등: 하얀 판이 줄지어 있다(산책 영상 523초)
   for (let t = 20; t < 47; t += 1.7) put(t, t + .3, .5, .95, porch - 1.4, porch - 1.36, '#f1efe6')

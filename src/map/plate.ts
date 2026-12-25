@@ -1,6 +1,7 @@
 import * as THREE from 'three'
+import { kept } from './pictures'
 
-const maps = new Map<string, { map: THREE.CanvasTexture; ratio: number }>()
+const maps = kept<string, { map: THREE.CanvasTexture; ratio: number }>()
 /** 벽에 붙는 글자. 바탕은 비운다. */
 export function plate(text: string, height: number, color: string, back?: string) {
   const key = `${text}|${color}|${back}`; let have = maps.get(key)

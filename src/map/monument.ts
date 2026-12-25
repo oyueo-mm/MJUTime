@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { fresh } from './pictures'
 import type { Point } from './campus'
 import { plate } from './plate'
 import type { Survey } from './works'
@@ -108,15 +109,17 @@ export function stele(k: Kit) {
 }
 
 let stones: THREE.MeshStandardMaterial | undefined
+fresh(() => { stones = undefined })
 /** 철망에 담은 흰 돌. 한 장이 1.6m */
 function gabion() {
   if (stones) return stones; if (typeof document === 'undefined') return stones = new THREE.MeshStandardMaterial({ color: '#dcdcd7' })
-  const S = 512, NX = 11, NY = 19, data = new Uint8ClampedArray(S * S * 4), deep = new Uint8ClampedArray(S * S * 4), wrap = (v: number, n: number) => (v % n + n) % n
+  const S = 512, NX = 11, NY = 19, data = new Uint8ClampedArray(S * S * 4), deep = new Uint8ClampedArray(S * S * 4), wrap = (v: number, n: number) => (v % n + n) % n, of = (put: (p: number, q: number) => number) => Float64Array.from({ length: NX * NY }, (_, k) => put(k % NX, Math.floor(k / NX)))
+  const east = of((p, q) => .5 + (noise(p, q + 40) - .5) * .8), south = of((p, q) => .5 + (noise(p + 60, q) - .5) * .75), lean = of((p, q) => (noise(p, q) - .5) * .5), sink = of((p, q) => (noise(p + 9, q) - .1) * .42), pale = of((p, q) => .86 + .14 * noise(p, q + 7)), bulge = of((p, q) => .6 + .4 * noise(p + 3, q)) // 돌마다 한 번만 센다
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
-    const u = i / S * NX, v = j / S * NY, cu = Math.floor(u), cv = Math.floor(v); let one = 9, two = 9, id = [0, 0], du = 0, dv = 0
-    for (let a = -1; a <= 1; a++) for (let e = -1; e <= 1; e++) { const p = wrap(cu + a, NX), q = wrap(cv + e, NY), x = cu + a + .5 + (noise(p, q + 40) - .5) * .8 - u, y = cv + e + .5 + (noise(p + 60, q) - .5) * .75 - v, d = Math.hypot(x, y); if (d < one) { two = one; one = d; id = [p, q]; du = x; dv = y } else if (d < two) two = d }
-    const gap = Math.min(1, Math.max(0, (two - one - .03) / .17)), [p, q] = id, tilt = (noise(p, q) - .5) * du * .5 + (noise(p + 9, q) - .1) * dv * .42, tone = (.86 + .14 * noise(p, q + 7) + tilt + (noise(i, j) - .5) * .05) * (.46 + .54 * gap ** .7), wire = i % 32 < 2 || j % 32 < 2 ? .84 : 1, o = (j * S + i) * 4
-    data.set([238 * tone * wire, 238 * tone * wire, 233 * tone * wire, 255], o); const h = 255 * Math.min(1, gap * (.6 + .4 * noise(p + 3, q)) + tilt * .3); deep.set([h, h, h, 255], o)
+    const u = i / S * NX, v = j / S * NY, cu = Math.floor(u), cv = Math.floor(v); let one = 81, two = 81, id = 0, du = 0, dv = 0
+    for (let a = -1; a <= 1; a++) for (let e = -1; e <= 1; e++) { const k = wrap(cv + e, NY) * NX + wrap(cu + a, NX), x = cu + a + east[k] - u, y = cv + e + south[k] - v, d = x * x + y * y; if (d < one) { two = one; one = d; id = k; du = x; dv = y } else if (d < two) two = d }
+    const gap = Math.min(1, Math.max(0, (Math.sqrt(two) - Math.sqrt(one) - .03) / .17)), tilt = lean[id] * du + sink[id] * dv, tone = (pale[id] + tilt + (noise(i, j) - .5) * .05) * (.46 + .54 * gap ** .7), wire = i % 32 < 2 || j % 32 < 2 ? .84 : 1, o = (j * S + i) * 4
+    data[o] = data[o + 1] = 238 * tone * wire; data[o + 2] = 233 * tone * wire; const h = 255 * Math.min(1, gap * bulge[id] + tilt * .3); deep[o] = deep[o + 1] = deep[o + 2] = h; data[o + 3] = deep[o + 3] = 255
   }
   const map = sheet(S, S, c => c.putImageData(new ImageData(data, S, S), 0, 0)), bump = sheet(S, S, c => c.putImageData(new ImageData(deep, S, S), 0, 0)); for (const one of [map, bump]) { one.wrapS = one.wrapT = THREE.RepeatWrapping } bump.colorSpace = THREE.NoColorSpace
   return stones = new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 3, roughness: .95 })

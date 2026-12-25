@@ -1,10 +1,12 @@
 import * as THREE from 'three'
+import { fresh, kept } from './pictures'
 import type { Point } from './campus'
 import { grained } from './grain'
 import { laid, paving } from './paint'
 
 const SPAN = 8.1
 let sheet: THREE.MeshStandardMaterial | null = null
+fresh(() => { sheet = null })
 /** 잿빛 돌바닥에 짙은 돌이 드문드문 섞인 무늬 */
 function tiles() {
   if (sheet) return sheet
@@ -22,7 +24,7 @@ export function tiled(ring: Point[], y: number) {
 }
 
 /** 옥상 잔디와 운동장 둘레의 모랫빛 바닥. 여러 곳을 한 덩어리로 깐다 */
-const papers = new Map<string, THREE.MeshStandardMaterial>()
+const papers = kept<string, THREE.MeshStandardMaterial>()
 function speckled(name: 'lawn' | 'cement') {
   const have = papers.get(name); if (have) return have
   if (name === 'lawn') { const lawn = laid('grass', '#868f54'); papers.set(name, lawn); return lawn }
