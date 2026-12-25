@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Builder } from './builder'
 import type { Point } from './campus'
 import { Sheets } from './library'
-import { paving } from './paint'
+import { laid } from './paint'
 import { plate } from './plate'
 import { PLAZA, slab } from './works'
 import type { Kit } from './yards'
@@ -33,7 +33,7 @@ export const adminHeights = H
 /** 건물 몸통에 붙는 것: 기둥, 보, 안으로 물러난 1·2층, 옥상 테라스 틀, 간판 */
 export function adminFront(b: Builder, L: number) {
   const signs: THREE.Object3D[] = [], n = COLS.length, seg = (line: Point[], i: number, thick: number, y0: number, y1: number, tone: string, f0 = 0, f1 = 1) => { const a = mix(line[i], line[i + 1], f0), c = mix(line[i], line[i + 1], f1); b.add(slab(a, c, thick, [L + y0, L + y0], [L + y1, L + y1]), tone) }
-  b.volume(band(COLS, recess), L - .6, L + .15, '#91806f'); { const map = new THREE.CanvasTexture(paving('slab')); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12; const g = new THREE.ShapeGeometry(new THREE.Shape(band(COLS, recess).map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, L + .156, 0), p = g.getAttribute('position'), uv = g.getAttribute('uv'); for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 1.5, p.getZ(i) / 1.5); const floor = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, color: '#746b63', roughness: .95 })); floor.receiveShadow = true; signs.push(floor) } for (let i = 0; i < n - 1; i++) seg(out(COLS, .06), i, .22, -.4, .16, '#b8b4aa')
+  b.volume(band(COLS, recess), L - .6, L + .15, '#91806f'); { const g = new THREE.ShapeGeometry(new THREE.Shape(band(COLS, recess).map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, L + .156, 0); const floor = new THREE.Mesh(g, laid('slab', '#62584f')); floor.receiveShadow = true; signs.push(floor) } for (let i = 0; i < n - 1; i++) seg(out(COLS, .06), i, .22, -.4, .16, '#b8b4aa')
   b.volume(band(out(COLS, -.3), recess), L + H.second - .3, L + H.second, '#cdcbc7'); b.volume(band(out(COLS, -.1), recess), L + H.third - .25, L + H.third - .02, '#83979a')
   const beam = out(COLS, -.32), soffit = out(COLS, -1.4), inner = out(COLS, -DEEP + .08), glass = out(COLS, -DEEP + .13), bar = out(COLS, -DEEP + .2)
   for (let i = 0; i < n - 1; i++) {

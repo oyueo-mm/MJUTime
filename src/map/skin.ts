@@ -224,5 +224,6 @@ vec3 wall=kFace(kWall,p,e);
     }
   }
   c*=mix(.74,1.,low);c*=1.-.14*smoothstep(top-.5,top,p.y)*step(1.5,top)*(1.-cover);
+  if(cover<1.&&e<.12){float drip=kn(vec2(p.x*2.7+id*9.,p.y*.09))*.65+kn(vec2(p.x*11.,p.y*.35+id))*.35;c*=1.-(kKind==0||kKind==5?.17:.08)*smoothstep(.5,.85,drip)*smoothstep(top-9.,top,p.y)*(1.-smoothstep(.04,.12,e))*(1.-cover);} // 지붕 끝에서 흘러내린 빗물 자국
   diffuseColor.rgb=mix(c*tint,c,cover*.6);kRough=mix(.88,.09,cover);kMetal=.5*cover;
 }`

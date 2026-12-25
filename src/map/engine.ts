@@ -122,7 +122,7 @@ export class Engine {
     const world = this.world!, sky = this.walker.flying, walking = this.walking && !sky, last = this.patch; let { x, z } = this.walking ? this.walker : this.rig.now
     const up = sky ? this.walker.level - world.floor(x, z) : 0, distance = this.walking ? 240 : this.rig.now.distance
     if (sky) { const { yaw } = this.walker, ahead = Math.min(60, 12 + up * .9); x -= Math.sin(yaw) * ahead; z -= Math.cos(yaw) * ahead } // 날 때는 앞쪽을 자세히
-    const size = walking ? 130 : sky ? up < (last.size === 220 ? 46 : 34) ? 220 : 340 : [130, 220, 340].find(s => s >= distance * 1.4) ?? 520, gone = Math.hypot(last.x - x, last.z - z)
+    const size = walking ? 110 : sky ? up < (last.size === 220 ? 46 : 34) ? 220 : 340 : [130, 220, 340].find(s => s >= distance * 1.4) ?? 520, gone = Math.hypot(last.x - x, last.z - z)
     if (last.walking === walking && gone < last.size * (walking ? .16 : sky ? .12 : .2) && size === last.size) return
     this.patch = { x, z, size, walking }; if (this.walking || distance < 620) world.focus(x, z, size, this.walking)
     const half = walking ? 95 : Math.max(120, Math.min((world.box[2] - world.box[0]) * .42, distance * 1.25)), view = this.sun.shadow.camera

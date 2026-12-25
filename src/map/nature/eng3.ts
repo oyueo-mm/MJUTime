@@ -90,7 +90,7 @@ export const eng3Yard: Partial<Yard> = {
   hedges: [{ line: [[-341.4, 237.4], [-334, 236], [-329, 236]], size: 1.15, gap: .9 }, { line: [[-343.6, 247], [-352.4, 271]], size: .8, gap: 1 }, { line: [[-378.6, 266.4], [-360, 274.6]], size: .85, gap: .75 }, { line: [[-396, 224.6], [-400, 234]], size: 1.1, gap: 1 }],
   build: k => {
     // 앞문 앞 찻길의 둥근 섬 둘: 돌 턱 안에 네모로 다듬은 떨기
-    for (const [x, z] of [[-373.4, 256.4], [-370.9, 251]]) { const t = -1.16; k.box(x, z, 3, .16, 1.5, '#b9b6ab', t, 0, true); k.box(x, z, 2.5, .72, 1.05, '#4d6f33', t, .1, true); globes(k, [-.95, -.32, .32, .95].map((m): [number, number, number] => [x + Math.cos(t) * m, z - Math.sin(t) * m, .62]), '#a9c081') }
+    for (const [x, z] of [[-373.4, 256.4], [-370.9, 251]]) { const t = -1.16; k.box(x, z, 3, .16, 1.5, '#b9b6ab', t, 0, true); k.box(x, z, 2, .5, .7, '#2c4020', t, .1, true); globes(k, [-.95, -.32, .32, .95].map((m): [number, number, number] => [x + Math.cos(t) * m, z - Math.sin(t) * m, .62])) }
     curb(k, NORTH, [[-342.5, 222]]); curb(k, WEST, [[-358.4, 231]]); curb(k, FRONT, [[-342.5, 230.6], [-285, 236.4]]); curb(k, EAST, []); curb(k, BED, [[-379.6, 260.8]]); curb(k, [[-364.6, 232.6], [-371.4, 247.8]], [])
     // 북쪽 보도 뒤 은빛 철망
     net(k, [FENCE], 1.45, '#c9d0d0', .4); for (const [x, z] of along(FENCE, 2.6)) k.box(x, z, .08, 1.6, .08, '#cfd6d6')
