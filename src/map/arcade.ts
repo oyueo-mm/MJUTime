@@ -3,6 +3,7 @@ import type { Builder } from './builder'
 import type { Deck, Solid } from './buildings'
 import type { Point } from './campus'
 import type { Kind } from './trees'
+import { CORNER_SHRUBS } from './mcc'
 import { plate } from './plate'
 import { slab } from './works'
 import type { Kit } from './yards'
@@ -11,15 +12,16 @@ import type { Kit } from './yards'
  *  2026년 7월 거리뷰 다섯 자리에서 같은 기둥을 두 번씩 보고 잰 자리. 벽 깊이는 어림. */
 const A: Point = [-264, 368.6], U: Point = [-.7245, .6893], N: Point = [.6893, .7245]
 export const face = (t: number, o: number): Point => [A[0] + U[0] * t + N[0] * o, A[1] + U[1] * t + N[1] * o]
-const EDGE = -1.2, WALL = -4.3, FROM = 36.3, TO = 46.4, yaw = -Math.atan2(U[1], U[0]), turn = Math.atan2(N[0], N[1])
+const EDGE = -1.2, WALL = -4.3, FROM = 36.3, TO = 46.4, /** 옥상 끝 내민 마당이 시작하는 자리 */ POD = 48.2, yaw = -Math.atan2(U[1], U[0]), turn = Math.atan2(N[0], N[1])
 /** 위 바닥의 길 쪽 끝. 바깥 계단이 올라오는 자리는 비운다 */
-export const ARCADE_TOP: Point[] = [[-259, 361], face(-4.8, EDGE), face(FROM, EDGE), face(FROM, -3.1), face(TO, -3.1), face(TO, EDGE), face(47, -.7), face(54.5, -.7), face(55.6, -1.4), [-306.4, 404.4]]
+export const ARCADE_TOP: Point[] = [[-259, 361], face(-4.8, EDGE), face(FROM, EDGE), face(FROM, -3.1), face(POD, -3.1), face(POD, EDGE), face(48.8, -.7), face(54.5, -.7), face(55.6, -1.4), [-306.4, 404.4]]
 /** 옥상 운동장 동쪽 긴 풀밭과 농구장 옆 모퉁이 풀밭. 자리는 항공사진, 나무는 2026년 거리뷰에서 난간 위로 보이는 것 말고는 어림 */
 export const ROOF_LAWNS: Point[][] = [
   [[-271.2, 302.6], [-269.4, 302.6], [-261.8, 313], [-260.1, 339.6], [-260, 361.2], face(-4.4, -2.6), face(1.2, -2.6), [-268.7, 367.6], [-271.8, 322], [-271.8, 314]],
   [[-293.8, 374.4], [-274.2, 373.2], face(12.5, -2.6), face(35.3, -2.6), [-293.8, 391]],
 ]
 export const ROOF_TREES: [number, number, Kind, number][] = [
+  ...CORNER_SHRUBS, [-346.4, 401.6, 2, .42], [-338.4, 403, 3, .4],
   [-280.4, 377.6, 0, .62], [-286.4, 383.4, 3, .5], [-290.6, 387.4, 3, .46], [-264.4, 363.2, 3, .5], [-263.2, 356.4, 2, .5], [-265.8, 346.6, 0, .52], [-264, 335.4, 2, .5], [-266.6, 324.6, 0, .5], [-265.6, 315.4, 3, .46],
   ...([[-262.6, 360], [-262, 351.6], [-263.4, 350.2], [-262, 342], [-266.6, 340.4], [-267.4, 339.4], [-262.6, 330], [-268.4, 331.2], [-269.2, 330.2], [-264, 320.4], [-268.6, 318], [-267, 309.6], [-266.8, 354.4], [-266, 361], [-277.4, 375.6], [-282.8, 380.4], [-284, 381.6], [-288.8, 386], [-292.4, 389], [-291.8, 380.6], [-290.6, 379.6], [-285, 376.4], [-278.8, 376.6]] as Point[]).map(([x, z], i): [number, number, Kind, number] => [x, z, 4, .5 + i * 7 % 5 * .1]),
 ]
@@ -35,8 +37,8 @@ export function buildArcade(b: Builder, h: { street: number; porch: number; fiel
   // 위 바닥 앞의 높은 띠와 난간
   const lip = (p: Point, q: Point, low: number, rail = true) => { const a = field + low, c = field + 1.2; b.add(slab(p, q, .32, [a, a], [c, c]), tone); const d = Math.hypot(q[0] - p[0], q[1] - p[1]), n: Point = [-(q[1] - p[1]) / d * .2, (q[0] - p[0]) / d * .2]; solids.push({ ring: [[p[0] - n[0], p[1] - n[1]], [q[0] - n[0], q[1] - n[1]], [q[0] + n[0], q[1] + n[1]], [p[0] + n[0], p[1] + n[1]]], top: c + 1, bottom: a }); if (rail) bars([[...p, c], [...q, c]], 1, '#d3dad8') }
   lip([-259.2, 339.8], [-259, 361], -.35); lip([-259, 361], face(-4.8, EDGE), -.35); lip(face(-4.8, EDGE), face(FROM, EDGE), -.35)
-  lip(face(FROM, -3.1), face(TO, -3.1), -.5, false); lip(face(TO, -3.1), face(TO, EDGE), -.5, false); lip(face(TO, EDGE), face(47, -.7), -.5); lip(face(47, -.7), face(54.5, -.7), -.5); lip(face(54.5, -.7), face(55.6, -1.4), -.5)
-  for (const [t0, t1] of [[-5, FROM], [TO, 54.6]]) b.volume([face(t0, EDGE), face(t1, EDGE), face(t1, WALL), face(t0, WALL)], field - .54, field - .5, '#8b8780')
+  lip(face(FROM, -3.1), face(POD, -3.1), -.5, false); lip(face(POD, -3.1), face(POD, EDGE), -.5, false); lip(face(POD, EDGE), face(48.8, -.7), -.5); lip(face(48.8, -.7), face(54.5, -.7), -.5); lip(face(54.5, -.7), face(55.6, -1.4), -.5)
+  for (const [t0, t1] of [[-5, FROM], [POD, 54.6]]) b.volume([face(t0, EDGE), face(t1, EDGE), face(t1, WALL), face(t0, WALL)], field - .54, field - .5, '#8b8780')
   // 계단 뒤 나무 살 가림막
   for (let i = 0; i <= 40; i++) put(FROM + i * .25, FROM + i * .25 + .09, -3.35, .05, field + .3, field + 2.5, '#7a5a45'); for (const y of [.35, 1.4, 2.4]) put(FROM, TO, -3.4, .06, field + y, field + y + .09, '#6d4f3d')
   // 처마 아래 둥근 기둥
@@ -46,17 +48,21 @@ export function buildArcade(b: Builder, h: { street: number; porch: number; fiel
   for (let i = 0; i < n; i++) { const t = low - i * step, y = porch + (field - porch) * (i + 1) / n; put(t - step, t + .03, -2.1, 1.6, y - .3, y, '#cbc5b9') }
   decks.push({ ring: [face(low, -2.95), face(FROM - .1, -2.95), face(FROM - .1, -1.25), face(low, -1.25)], at: (x, z) => at((x - A[0]) * U[0] + (z - A[1]) * U[1]) })
   for (const o of [-1.3, -2.9]) { const p = face(low, o), q = face(FROM, o); b.add(slab(p, q, .12, [porch - .1, field - .55], [porch + .12, field + .05]), '#c3bdb1'); bars([[...p, porch], [...q, field]], 1.1, '#aeb6b8'); solids.push({ ring: [face(low - 1, o - .06), face(FROM + .3, o - .06), face(FROM + .3, o + .06), face(low - 1, o + .06)], top: field + 1, bottom: porch + 1 }) }
-  // 내민 화단 마당 끝의 쇠 물받이와 늘어진 풀
-  { const [x, z] = face(TO + .5, -.95); b.add(new THREE.TorusGeometry(1, .26, 10, 18, Math.PI / 2).rotateZ(-Math.PI / 2).rotateY(yaw + Math.PI).translate(x, field + .7, z), '#aeb4b6') }
-  for (let i = 0; i < 9; i++) { const [x, z] = face(48 + i * .8, -.95), s = .34 + (i * 7 % 5) * .07; b.add(new THREE.IcosahedronGeometry(s, 1).scale(1.3, .8, 1).translate(x, field + 1.25, z), ['#6f8a4c', '#7d9656', '#5f7a42'][i % 3]) }
+  // 내민 마당 옆의 은빛 배기탑: 처마 밑에서 휘어 올라와 옥상 쪽으로 꺾인다. 크기는 2026년 거리뷰로 어림. 뒤쪽에 늘어진 풀
+  { const m = '#b3b9ba', o = -1.05, top = field + 2.35, flat = field - 1.15; put(46.9, 48, o, 1.1, flat, top, m); put(44.9, 47.4, o, 1.1, flat, flat + .6, m); put(48, 49.3, o, 1.1, top - .3, top + .55, m); put(49.28, 49.32, o, .9, top - .2, top + .45, '#33383a')
+    const [x, z] = face(48, o); b.add(new THREE.CylinderGeometry(1.1, 1.1, 1.1, 20, 1, false, 0, Math.PI / 2).rotateX(Math.PI / 2).rotateY(yaw + Math.PI).scale(1, .5, 1).translate(x, top, z), m); const [ex, ez] = face(44.9, o); b.add(new THREE.CylinderGeometry(.55, .55, .6, 20).translate(ex, flat + .3, ez), m)
+    for (const y of [field - .1, field + .75, field + 1.6, top]) put(46.87, 48.03, o, 1.16, y, y + .04, '#6e7577') }
+  for (let i = 0; i < 4; i++) { const [x, z] = face(52.2 + i * .75, -.95), s = .3 + (i * 7 % 5) * .05; b.add(new THREE.IcosahedronGeometry(s, 1).scale(1.3, .8, 1).translate(x, field + 1.25, z), ['#6f8a4c', '#7d9656', '#5f7a42'][i % 3]) }
   // 가게 문과 진열창
   const door = (t0: number, t1: number, leaves: number) => { const y0 = h.street - .3, y1 = porch - 1.45; put(t0, t1, .06, .1, y0, y1, '#5f868c'); for (let i = 0; i <= leaves; i++) { const t = t0 + (t1 - t0) * i / leaves; put(t - .05, t + .05, .12, .08, y0, y1, '#9aa1a2') } put(t0, t1, .12, .08, y1 - .45, y1 - .37, '#9aa1a2'); put(t0 - .1, t1 + .1, .12, .1, y1 - .06, y1 + .04, '#9aa1a2') }
   door(11.2, 15.2, 4); door(36.8, 39.4, 2); door(7.2, 9, 2); door(22, 24.4, 2)
-  for (let i = 0; i < 6; i++) put(-1 + i * .62, -.44 + i * .62, .08, .06, h.street, porch - 1.5, i % 2 ? '#8fc04a' : '#a4cf5c')
+  for (let i = 0; i < 6; i++) put(-4.7 + i * .68, -4.08 + i * .68, .08, .06, h.street, porch - 1.5, i % 2 ? '#8fc04a' : '#a4cf5c')
   // 간판. 이름은 2026년 7월 거리뷰에서 읽은 것
-  const y = porch - .72, sign = (text: string, t: number, size: number, color: string) => { const [x, z] = face(t, 1.12), m = plate(text, size, color); m.position.set(x, y, z); m.rotation.y = turn; signs.push(m) }
-  sign('OLIVE YOUNG', 1.6, .62, '#2f332f'); sign('다이소', 26.2, .8, '#d8232a'); put(27.7, 28.4, 1.08, .08, y - .32, y + .32, '#d8232a')
-  put(33.3, 43, 1.06, .1, y - .19, y + .15, '#e0a52c'); put(35.4, 38.6, 1.12, .1, y - .26, y + .24, '#4a463d'); { const [x, z] = face(37, 1.2), m = plate('everyday', .56, '#f2c24c'); m.position.set(x, y, z); m.rotation.y = turn; signs.push(m) }
+  const y = porch - .72, sign = (text: string, t: number, size: number, color: string, o = 1.12) => { const [x, z] = face(t, o), m = plate(text, size, color); m.position.set(x, y, z); m.rotation.y = turn; signs.push(m) }
+  put(1.7, 5.3, 1.06, .12, y - .26, y + .1, '#33383a'); sign('OLIVE', 4.5, .6, '#f4f5f2'); sign('YOUNG', 2.45, .6, '#f4f5f2'); { const [x, z] = face(3.5, 1.16); b.add(new THREE.TorusGeometry(.25, .085, 8, 22).scale(.85, 1.15, 1).rotateY(turn).translate(x, y + .02, z), '#8fc04a') } sign('다이소', 26.2, .8, '#d8232a'); put(27.7, 28.4, 1.08, .08, y - .32, y + .32, '#d8232a')
+  put(33.3, 43, 1.06, .1, y - .19, y + .15, '#e0a52c'); put(34.7, 39.7, 1.12, .1, y - .26, y + .24, '#3b3d3f'); sign('e', 39.32, 1.05, '#f2b233', 1.2); sign('mart', 38.32, .74, '#f4f5f2', 1.2); sign('everyday', 36, .62, '#f2b233', 1.2)
+  // 처마 밑 등: 하얀 판이 줄지어 있다(산책 영상 523초)
+  for (let t = 20; t < 47; t += 1.7) put(t, t + .3, .5, .95, porch - 1.4, porch - 1.36, '#f1efe6')
   put(48.6, 49, 1.1, .22, porch - 1.6, porch + .2, '#a3a9aa')
   // 남서쪽 비스듬한 면의 둥근 초록 간판
   { const n: Point = [.722, .692], at = (out: number): Point => [-312.8 + n[0] * out, 415.2 + n[1] * out], disc = (r: number, out: number, color: string) => { const [x, z] = at(out); b.add(new THREE.CylinderGeometry(r, r, .08, 36).rotateX(Math.PI / 2).rotateY(Math.atan2(n[0], n[1])).translate(x, porch - .85, z), color) }; disc(.76, .06, '#1f6b4d'); disc(.5, .1, '#eef1ec'); disc(.44, .14, '#1f6b4d') }
