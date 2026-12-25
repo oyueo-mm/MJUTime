@@ -104,7 +104,7 @@ export class Engine {
     const ticket = ++this.ticket, data = await loadMap(campus)
     if (ticket !== this.ticket) return false
     this.clear(); this.campus = campus; this.data = data
-    const world = this.world = buildWorld(campus, data, this.light)
+    const world = this.world = buildWorld(campus, data, this.light, reduced())
     this.scene.add(world.scene)
     const [x0, z0, x1, z1] = data.box, x = (x0 + x1) / 2, z = (z0 + z1) / 2, y = world.ground.at(x, z)
     this.sun.target.position.set(x, y, z); this.patch = { x: 1e9, z: 0, size: 0, walking: false }; world.setSeason(this.season)
@@ -413,9 +413,13 @@ export class Engine {
     if (this.dirty) this.rested = now
     if (this.walking || now - this.rested > 140 && !this.rig.flying) this.refine()
     if (this.world.busy() && this.world.advance(this.renderer, this.dirty ? 1 : 6)) this.dirty = true
+    const buses = this.drive(dt); if (buses) this.passing = true
     if (!this.dirty) {
       this.flow = false
-      if (this.settled && now - this.settled > 260 && this.renderer.getPixelRatio() !== this.full) { this.renderer.setPixelRatio(this.full); this.renderer.render(this.scene, this.camera); this.settled = 0 } // 멈추면 또렷하게
+      if (this.passed && now - this.passed.at < 200) { this.passed.cost += (Math.min(200, now - this.passed.at) - this.passed.cost) * .2; this.passed.at = 0 } // 버스만 그린 장이 얼마나 걸렸나
+      if (this.settled && now - this.settled > 260 && this.renderer.getPixelRatio() !== this.full) { this.renderer.setPixelRatio(this.full); this.renderer.render(this.scene, this.camera); this.settled = 0; return } // 멈추면 또렷하게
+      // 버스만 움직일 때는 드문드문(걸을 때 1초 30장, 위에서 볼 때 20장). 느린 기계에서는 더 드물게 그려 쉴 틈을 남긴다
+      if (this.passing && now - this.busAt > Math.max(this.walking ? 30 : 48, this.passed.cost * 2.2)) { this.passing = false; this.busAt = now; this.renderer.render(this.scene, this.camera); this.passed.at = now }
       return
     }
     if (this.flow && now - this.settled < 100) { // 잇달아 그리는 동안 느리면 해상도를 낮춘다. 손이 쉬어 안 그린 틈은 느린 것으로 치지 않는다
@@ -423,9 +427,17 @@ export class Engine {
       if (this.pace > 24 && this.ratio > .8) { this.ratio = Math.max(.8, this.ratio - .25); this.pace = 17; this.slowed = now } else if (this.pace < 17.5 && this.ratio < this.quick && now - this.slowed > 8000) { this.ratio = Math.min(this.quick, this.ratio + .25); this.pace = 18; this.slowed = now }
     }
     if (this.renderer.getPixelRatio() !== this.ratio) this.renderer.setPixelRatio(this.ratio)
-    this.flow = true; this.settled = now; this.sky.mesh.position.copy(this.camera.position)
+    this.passing = false; this.busAt = now; this.flow = true; this.settled = now; this.sky.mesh.position.copy(this.camera.position)
     this.dirty = false; this.thin(); this.renderer.render(this.scene, this.camera); this.placeLabels(); this.placePins()
     const view = this.camera.getWorldDirection(new THREE.Vector3()); this.events.onHeading(Math.atan2(view.x, -view.z) * 180 / Math.PI)
+  }
+  private passing = false; private busAt = 0; private readonly passed = { at: 0, cost: 16 }
+  /** 버스를 움직이고, 버스에 닿은 사람은 밀어낸다. 보이는 버스가 움직였으면 true */
+  private drive(dt: number) {
+    const { buses } = this.world!, { walker } = this; if (!buses) return false
+    const afoot = this.walking && !walker.flying && !walker.landing, moved = buses.advance(dt, this.camera.position, this.view, this.sun.position.clone().sub(this.sun.target.position), afoot ? walker : null), out = afoot ? buses.shove(walker.x, walker.z, .45, walker.level) : null
+    if (out) { [walker.x, walker.z] = this.world!.push(...out, .5, walker.level); this.seen() }
+    return moved
   }
   private readonly view = new THREE.Frustum(); private readonly through = new THREE.Matrix4()
   /** 화면에도 그림자에도 안 드는 나무와 차를 빼 둔다 */
@@ -455,6 +467,7 @@ export class Engine {
     const tour = this.tour!, { x, z } = this.walker; let left = TOUR * dt, at: Point = [x, z]
     while (tour.next < tour.points.length) { const p = tour.points[tour.next], d = Math.hypot(p[0] - at[0], p[1] - at[1]); if (d > left) { at = [at[0] + (p[0] - at[0]) * left / d, at[1] + (p[1] - at[1]) * left / d]; break } at = p; left -= d; tour.next++ }
     let ahead = 14, aim = at; for (let i = tour.next, from = at; i < tour.points.length; i++) { const p = tour.points[i], d = Math.hypot(p[0] - from[0], p[1] - from[1]); aim = p; if (d > ahead) { aim = [from[0] + (p[0] - from[0]) * ahead / d, from[1] + (p[1] - from[1]) * ahead / d]; break } ahead -= d; from = p }
+    if (this.world!.buses?.holds(...at, this.walker.level)) return false // 버스가 지나가기를 기다린다
     if (aim !== at) this.walker.toward(...aim, dt); this.walker.x = at[0]; this.walker.z = at[1]; this.walker.level = this.world!.floor(...at, this.walker.level); this.walker.move(dt, 0, 0, this.world!)
     if (tour.next >= tour.points.length) { this.stop(); this.events.onArrive(); return true }
     let rest = 0, from = at; for (let i = tour.next; i < tour.points.length; i++) { rest += Math.hypot(tour.points[i][0] - from[0], tour.points[i][1] - from[1]); from = tour.points[i] } this.events.onTour(rest); return true
