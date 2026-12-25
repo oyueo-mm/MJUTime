@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, Building2, RefreshCw, Camera, CircleHelp, Flower2, Leaf, MousePointer2, Plane, Rotate3d, Snowflake, TreeDeciduous, ChevronLeft, ChevronDown, ChevronRight, Coffee, Ellipsis, Compass, Footprints, Home, Landmark, Layers, Map as MapIcon, Minus, Moon, Navigation, Pause, Play, Plus, BedDouble, Route, Search, Store, Sun, Sunset, Utensils, X } from 'lucide-react'
 import { aboutOf, byFloor, byId, campuses, collect, kinds, placesOf, search, spotsOf, type CampusId, type Place, type Point } from './map/campus'
+import { RESIDENTS } from './map/cats'
 import { Engine, type Spot } from './map/engine'
 import type { Path } from './map/route'
 import type { Time } from './map/sky'
@@ -69,7 +70,7 @@ export default function App() {
     const open = (light: boolean): Engine => {
       const created: Engine = new Engine(host.current!, layer.current!, {
         onSelect: id => { if (modeNow.current === 'route') { if (id) setTrip(value => ({ ...value, to: id })) } else if (modeNow.current !== 'walk') setSelected(id) },
-        onNear: setNear, onHeading: degrees => { if (needle.current) needle.current.style.transform = `rotate(${-degrees}deg)` },
+        onNear: setNear, onCat: id => { const met = new Set((saved('mju-cats') ?? '').split(',').filter(Boolean)), all = RESIDENTS[campusNow.current], cat = all.find(one => one.id === id)!; if (met.has(id)) return; met.add(id); save('mju-cats', [...met].join()); const n = all.filter(one => met.has(one.id)).length; setToast(`${cat.name}를 만났어요${all.length > 1 ? ` ${n}/${all.length}` : ''}`) }, onHeading: degrees => { if (needle.current) needle.current.style.transform = `rotate(${-degrees}deg)` },
         onPose: (x, z, yaw) => drawMini.current?.({ x, z, yaw }), onTour: left => { setTouring(left === null ? null : Math.ceil(left / 10) * 10); if (left === null) setStroll(value => value === 'go' ? 'free' : value) }, onArrive: () => { if (!strolling.current) { const to = leadNow.current; if (to) { setLead(null); setToast(`${to.name} 도착`); if (to.id) created.glance(to.id) } return } setStroll('here'); created.showRoute(null); created.stand(campuses[campusNow.current].course.stops[atStop.current].place, true) }, onTouch: () => { setMore(false); if (touch) { setListing(false); field.current?.blur() } if (modeNow.current === 'walk') setWalked(true); else { if (modeNow.current === 'course') setPlaying(false); setGuide(false); save('mju-guide', '1') } }, onLock: setLocked, onRun: setRunning, onFly: setSoaring, onDrop: at => dropAt.current(at),
         onLost: () => { // 끊기면 보던 자리를 기억해 두고 가볍게 다시 연다
           spotBack.current = { campus: campusNow.current, at: created.where() }; lite.current = true

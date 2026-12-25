@@ -23,6 +23,7 @@ import { readStreet } from './street'
 import { Trees, type Season } from './trees'
 import { Tufts } from './tuft'
 import { groundwork } from './works'
+import { Cats } from './cats'
 import { Koi, type Pool } from './koi'
 import { furnishYards, YARDS } from './yards'
 
@@ -36,8 +37,8 @@ export interface World {
   ways: readonly Way[]
   /** 정문 앞 큰길의 7734·7612 버스. 인문에만 있다 */
   buses: Buses | null
-  /** 명지호수의 잉어 */
-  koi: Koi | null
+  /** 캠퍼스에 사는 고양이와 명지호수의 잉어 */
+  cats: Cats; koi: Koi | null
   scene: THREE.Group; blocks: Block[]; decks: (Deck & { box: number[]; model?: Model })[]; ground: Ground; land: THREE.Group; models: Map<string, Model>; box: number[]
   /** 작은 지도에 쓰는 그림 */
   plan: HTMLCanvasElement
@@ -253,8 +254,9 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
     for (const t of trees.list) if (low(t.kind)) { const r = t.s + .4; for (let z = Math.floor(t.z - r); z <= t.z + r; z++) for (let x = Math.floor(t.x - r); x <= t.x + r; x++) { const i = Math.floor(z - z0) * n + Math.floor(x - x0); if (Math.hypot(x + .5 - t.x, z + .5 - t.z) < r) { out[i] = 12; bed[i] = Math.max(bed[i], t.y) } } }
     return (x: number, z: number, level?: number) => { const i = Math.floor(z - z0) * n + Math.floor(x - x0); return level === undefined ? out[i] ?? 4 : Math.abs(bed[i] - level) < 1.2 ? 12 : 1 } // 단 위의 화단도 돌아간다
   }
+  const cats = new Cats(campus, { floor, blocked }); scene.add(cats.group)
   return {
-    plants: trees.list, ways, buses, koi, scene, ground, land, models, blocks, decks, floor, push, blocked, roof, perch, covered, box: data.box, plan: painter.plan,
+    plants: trees.list, ways, buses, cats, koi, scene, ground, land, models, blocks, decks, floor, push, blocked, roof, perch, covered, box: data.box, plan: painter.plan,
     settle: renderer => painter.release(renderer, Math.ceil(data.box[2] - data.box[0])),
     busy: () => painter.busy, advance(renderer, count) { const done = painter.advance(renderer, count); if (done) regrow = true; return done },
     thin(eye, view, sun) { if (view && tufts) { tufts.move(eye.x, eye.z, eye.y, afoot && eye.y - floor(eye.x, eye.z) < 4, regrow); regrow = false } skim(view ? eye : null); trees.thin(eye); trees.cull(view ?? null, sun ?? null); cars?.cull(eye, close, view ?? null, sun ?? null) },
@@ -272,7 +274,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
       scene.traverse(object => { if (object instanceof THREE.Mesh && object.userData.glass) (object.material as THREE.MeshStandardMaterial).emissiveIntensity = level * .3 })
     },
     dispose() {
-      painter.dispose(); dropGrains(sheets.map); buses?.dispose(); drop(scene)
+      painter.dispose(); dropGrains(sheets.map); buses?.dispose(); cats.dispose(); drop(scene)
       scene.traverse(object => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); (object.material as THREE.Material).dispose(); if (object instanceof THREE.InstancedMesh) object.dispose() } })
     },
   }
