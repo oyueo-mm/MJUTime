@@ -12,7 +12,7 @@ const LOOK = { stone: ['#8f8a80', '#a29c90'], block: ['#cbb893', '#d8c8a6'], pla
 interface Wall { span: [Point, Point]; up: Point; h: number; look: keyof typeof LOOK; rail?: boolean; /** x 자리마다 다른 높이. 서쪽부터 */ rise?: [number, number][] }
 /** 바깥 계단. from이 아래, to가 위 */
 /** rest: 중간 참. from에서 잰 거리 두 개와, 참의 높이를 재는 땅과 거기서 더 올라간 높이. 남쪽은 난간 없이 트인다(both면 양쪽 난간) */
-interface Stair { from: Point; to: Point; w: number; wood?: true | string; tone?: [string, string]; rest?: { span: [number, number]; at: Point; up: number; both?: true } }
+interface Stair { from: Point; to: Point; w: number; wood?: true | string; tone?: [string, string]; rest?: { span: [number, number]; at: Point; up: number; both?: true; /** 참의 남쪽 난간을 튼다 */ open?: true } }
 const WALLS: Record<CampusId, Wall[]> = {
   human: [
   ],
@@ -30,6 +30,8 @@ export type Survey = { ring: Point[]; from: Point; spots: [number, number, numbe
 export type Lift = { ring: Point[]; lift: (x: number, z: number) => number }
 /** 학생회관 앞을 잴 때 0으로 놓은 자리 */
 export const PLAZA: Point = [-252.2, 293.8]
+/** 도서관 앞 계단 참에서 이어지는 쉼 자리. foot 땅에서 up만큼 위, 계단 참과 같은 높이 */
+export const TERRACE_SEAT: { ring: Point[]; foot: Point; up: number } = { foot: [-231, 262], up: 3.36, ring: [[-243.1, 264.3], [-240.3, 264.45], [-239.1, 266.2], [-238.7, 270], [-239.3, 273.6], [-240.7, 276.4], [-242.8, 276.2], [-243.35, 270]] }
 /** 학생회관 북쪽 담 안쪽의 꺼진 자리와 그 바닥 높이(1층 바닥 3.11). 2025년 거리뷰에서 벽과 관이 길보다 아래로 이어지고, 바닥은 안 보여 어림 */
 export const SUNKEN: { ring: Point[]; up: number } = { up: 3, ring: [[-255.1, 254.2], [-255.1, 251.6], [-255.9, 250.7], [-257.4, 250.5], [-281, 250.7], [-284.4, 251.4], [-286.8, 252.7], [-288.1, 254.7], [-288.6, 257.4], [-288.7, 259.3], [-285.2, 259.3], [-256.2, 254.8]] }
 /** 미래관 서쪽 찻길: 가운데 자리, 동북쪽으로 난 방향, 높이 */
@@ -79,7 +81,11 @@ const PADS: Record<CampusId, (Pad | Survey | Lift)[]> = {
     { ring: [[-441.6, 314], [-441.6, 334.6], [-411.4, 335.4], [-411, 312.8], [-400, 309], [-384, 302], [-384, 293.5], [-396, 291], [-401.4, 279], [-404.8, 279], [-403.6, 299], [-425, 300.6], [-446, 302.6]], from: [-405.6, 304.5], soft: 1.2, spots: [[-405.6, 304.5, 0], [-421, 309, .15], [-413, 305.5, -.08], [-422.7, 306.2, .09], [-400.3, 302.8, -.39], [-396, 294.3, -.37], [-403.7, 298.8, -.36], [-387, 299.1, .05], [-384, 297, .1], [-399, 282, -.2], [-446, 306, .25], [-436, 308, .15], [-440, 316, .1], [-440, 333, -.05], [-426, 325, 0], [-413, 333, -.1], [-413, 314, -.05], [-398, 308, -.3]] },
     { ring: [[-430.6, 335], [-411.8, 335], [-411.8, 349], [-420.4, 349], [-420.4, 353.4], [-430.6, 353.4]], from: [-405.6, 304.5], soft: 0, spots: [[-426, 336, -4.4], [-416, 340, -4.4], [-426, 345, -4], [-426, 353, -3.5]] },
     // 생활관 앞마당 아래와 그 둘레 비탈. 이어서 옆으로 평평한 오르막
-    { ring: [[-304, 236], [-296, 234], [-289.9, 230.6], [-281.6, 221], [-280.6, 213], [-277.8, 209], [-279.6, 203], [-287, 199], [-298, 206], [-308, 226]], from: [-284.4, 230], soft: 5, spots: [[-296, 231.6, .8], [-290, 226, .6], [-284, 219, .7], [-287, 213.4, 1.6], [-283.6, 211, 1.7], [-279.4, 208, .8], [-284, 205, 3.4], [-287, 201, 4.4], [-296, 212, 1], [-301.4, 231, 3.2], [-303, 234.4, 4.2], [-300, 224, 1]] },
+    { ring: [[-314, 242], [-304, 238.6], [-296, 235.4], [-289.4, 230], [-281.2, 220.4], [-280.6, 213], [-277.8, 209], [-279.6, 203], [-287, 199], [-298, 206], [-308, 226]], from: [-284.4, 230], soft: 3, spots: [[-298, 234.6, 2.2], [-290, 226, .6], [-284, 219, .5], [-287, 213.4, .6], [-283.4, 212.4, .6], [-280.4, 208, .5], [-284, 205, .8], [-287, 201, 1.2], [-296, 212, 1], [-302.6, 235, 3], [-307, 238.2, 3.3], [-313, 240.8, 3.5], [-300, 224, 1]] },
+    // 생활관 뒤: 4층 높이 벽돌 마당과 그 동쪽 3층쯤 높이 정원, 북쪽 끝을 돌아 내려가는 비탈(높이는 옛 등고선 언저리로 어림). 뒷문 쪽은 골목 높이로 이어진다
+    { ring: [[-313, 184], [-308.2, 184], [-308.4, 194.6], [-312.4, 204], [-303, 206], [-309.4, 214.8], [-314.9, 216.7], [-321, 214], [-321.4, 199], [-315, 198.8], [-313.6, 193.6]], from: [-284.4, 230], soft: 4, spots: [[-312, 187, 13.55], [-311, 196, 13.55], [-318, 202, 13.55], [-318, 212, 13.55], [-308, 210, 13.55]] },
+    { ring: [[-309, 194.6], [-309.4, 185.6], [-308.6, 179.6], [-305.4, 174.8], [-300.4, 173.6], [-296, 174.4], [-294.6, 191], [-300, 207.4], [-310.4, 205], [-313.6, 203.4]], from: [-284.4, 230], soft: 0, spots: [[-302, 180, 10], [-303, 190, 10], [-306, 200, 10]] },
+    { ring: [[-304.2, 170], [-303.8, 176.8], [-297.4, 176.6], [-281.6, 173.4], [-281, 168.4]], from: [-284.4, 230], soft: 1.5, spots: [[-302, 173, 9.2], [-298, 172.6, 8], [-292, 171.8, 5.5], [-287, 170.8, 3], [-282, 170, .8]] },
     { ring: [[-294.2, 243.4], [-293.2, 238.6], [-292.4, 233.4], [-291, 228.8], [-282.6, 219], [-276, 219], [-279, 231.6], [-280, 238], [-280, 243]], from: [-284, 243], soft: 1, spots: [[-286, 243, 0], [-291, 238, 0.28], [-285, 238, 0.28], [-280, 238, 0.32], [-290.4, 232, 0.86], [-284, 232, 0.86], [-280, 232, 0.91], [-287, 227.4, 1.16], [-283, 227, 1.16], [-278, 226, 1.22], [-281, 221.4, 1.41], [-277, 220, 1.44]] },
     // 생활관 동쪽 벽 아래. 등고선은 건물을 짓기 전 언덕이라 벽을 덮는다
     { ring: [[-292, 172], [-277, 172], [-275.6, 186], [-277, 198], [-279.6, 206], [-285, 207], [-292, 200]], from: [-272.4, 200], soft: 2, spots: [[-277, 173, 0], [-276, 186, .1], [-277, 198, .1], [-279.6, 205, .9], [-284, 174, 1.1], [-284, 186, 1.6], [-285, 198, 1.9], [-286, 205, 2.4], [-291, 186, 2]] },
@@ -104,7 +110,7 @@ const PADS: Record<CampusId, (Pad | Survey | Lift)[]> = {
   ],
   nature: pads,
 }
-const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-233.6, 262.4], to: [-246.6, 263.2], w: 3, tone: ['#b5a48a', '#c0b096'], rest: { span: [7.2, 8.7], at: [-231, 262], up: 3.36, both: true } }], nature: [{ from: [4.9, 55.6], to: [3.1, 51.6], w: 1.8, wood: '#4f4032' }, { from: [353, -27.4], to: [341.6, -19.4], w: 5 }, { from: [-211.4, 184.6], to: [-217.6, 193.4], w: 1.8 }, { from: [-55, -26.2], to: [-50.8, -13.4], w: 1.7, wood: true }] }
+const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-233.6, 262.4], to: [-246.6, 263.2], w: 3, tone: ['#b5a48a', '#c0b096'], rest: { span: [7.2, 8.7], at: TERRACE_SEAT.foot, up: TERRACE_SEAT.up, both: true, open: true } }], nature: [{ from: [4.9, 55.6], to: [3.1, 51.6], w: 1.8, wood: '#4f4032' }, { from: [353, -27.4], to: [341.6, -19.4], w: 5 }, { from: [-211.4, 184.6], to: [-217.6, 193.4], w: 1.8 }, { from: [-55, -26.2], to: [-50.8, -13.4], w: 1.7, wood: true }] }
 
 export interface Works { blocks: { ring: Point[]; top: number; bottom: number }[]; decks: { ring: Point[]; at: (x: number, z: number) => number }[]; build: () => ReturnType<Builder['finish']> }
 
@@ -185,7 +191,7 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
       else for (let i = 0; i < n; i++) { const y = ya + up * (i + 1) / n, p = spot(t0 + (i + .5) * run, 0); b.box(run + .02, 1.6, w, p[0], y - .8, p[1], wood ? (i % 2 ? '#7d6a58' : '#87735f') : tone[i % 2 ? 0 : 1], turn); const e = spot(t0 + i * run + .05, 0); b.box(.06, .02, w, e[0], y + .005, e[1], '#8d897f', turn) }
       if (rest && !rest.both && k === 2) { const p = spot(t0, open + .46), q = spot(t1, open + .46), low = ya - 1; b.add(slab(p, q, .92, [low, low], [ya + .1, yc + .1]), '#aaa69b') } // 풀 단이 그대로 와 닿는 남쪽 턱
       for (const s of [-half - .2, half + .2]) { // 양옆 낮은 벽과 난간
-        const south = rest && !rest.both && s < 0, from = south ? t0 + d * .42 : t0; if (south && k < 2) continue
+        const south = rest && !rest.both && s < 0, from = south ? t0 + d * .42 : t0; if (south && k < 2 || rest?.open && s < 0 && k === 1) continue
         const f = (from - t0) / d, p = spot(from, s), q = spot(t1, s), low = Math.min(ya, yc) - 1, yb = ya + up * f, thin = south ? .035 : .06; if (!south) b.add(slab(p, q, .35, [low, low], [ya + .35, yc + .35]), typeof wood === 'string' ? '#5d4c3c' : wood ? '#7b7a73' : '#d9d7d0')
         for (const h of [.75, 1.2]) b.add(slab(p, q, thin, [yb + h, yc + h], [yb + h + thin, yc + h + thin]), typeof wood === 'string' ? wood : wood ? '#a4532f' : '#9aa3a4')
         for (let i = 0; i < t1 - from; i += 1.5) {
@@ -195,6 +201,6 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
       }
     }
   }
-  if (campus === 'human') ground.pits.push({ ring: SUNKEN.ring, y: ground.at(...PLAZA) - .1 + SUNKEN.up })
+  if (campus === 'human') ground.pits.push({ ring: SUNKEN.ring, y: ground.at(...PLAZA) - .1 + SUNKEN.up }, { ring: TERRACE_SEAT.ring, y: ground.at(...TERRACE_SEAT.foot) + TERRACE_SEAT.up - .04 })
   return { blocks, decks, build: () => { const meshes = b.finish((x, z) => ground.at(x, z)); if (fronts.length) meshes.push(formwork(fronts)); meshes.forEach(m => { m.castShadow = m.receiveShadow = true }); return meshes } }
 }

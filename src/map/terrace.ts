@@ -78,6 +78,7 @@ export function buildTerrace(b: Builder, field: number, ground: (x: number, z: n
   }
   const part = (from: Y, to: Y, t: number): Y => x => from(x) + (to(x) - from(x)) * t, F: Y = () => field, tops: [Y, Y, Y] = [x => Math.min(field + .36, part(F, W, .24)(x)), part(F, W, .6), part(F, W, .97)], mid = part(W, T, .37), high = part(W, T, .76), brow: Y = x => T(x) + .42
   // 화단. 위 두 단과 난간벽, 아래 세 단
+  UPPER.forEach(([s], k) => { if (k % 2) cells(mix(s, UPPER[k - 1][1], 1.05), mix(s, UPPER[k][1], .02), ring => decks.push({ ring, at: x => mid(x) })) }) // 두 화단 사이 벽 두께
   UPPER.forEach(([s, n], k) => k % 2 ? bed(s, n, mid, high) : bed(s, n, W, mid)); LOWER.forEach(([s, n], k) => bed(s, n, k % 3 ? tops[k % 3 - 1] : F, tops[k % 3]))
   for (const [s, n] of [...BAYS.map(([x0, x1]) => [row(x0, x1, .25), row(x0, x1, 0)]), [mix(END.top, END.five, .14), END.top]]) { cells(s, n, ring => { lump(ring, brow, CAP); solids.push({ ring, top: T(ring[0][0]) + .8, bottom: field }) }); face(s, high, brow) }
   // 가운데 산책로와 북쪽 턱
@@ -85,7 +86,7 @@ export function buildTerrace(b: Builder, field: number, ground: (x: number, z: n
   for (const [x0, x1] of BAYS) lump([...row(x0, x1, 3.85), ...row(x0, x1, 3.6).reverse()], x => W(x) + .1, CAP); cells(mix(END.north, END.south, .14), END.north, ring => lump(ring, x => W(x) + .1, CAP))
   for (let x = -360; x < -298; x += 3) b.add(slab(P(x, 3.85), P(x, 5.3), .03, [W(x), W(x)], [W(x) + .008, W(x) + .008]), '#a7a297')
   // 계단
-  const climb = (x0: number, x1: number, near: number, far: number, low: Y, top: Y) => { const m = (x0 + x1) / 2, n = Math.max(1, Math.round((top(m) - low(m)) / .165)), deep = (near - far) / n; for (let i = 0; i < n; i++) { const y = part(low, top, (i + 1) / n), o = near - i * deep; lump([...row(x0, x1, o), ...row(x0, x1, far).reverse()], y, STEP[i % 2]); b.add(slab(P(x0, o - .03), P(x1, o - .03), .04, [y(x0), y(x1)], [y(x0) + .006, y(x1) + .006]), '#8f8b82') } const ring = [...row(x0, x1, near), ...row(x0, x1, far).reverse()]; decks.push({ ring, at: (x, z) => low(x) + (top(x) - low(x)) * Math.max(0, Math.min(1, (near - z + edge(x)) / (near - far))) }) }
+  const climb = (x0: number, x1: number, near: number, far: number, low: Y, top: Y) => { const m = (x0 + x1) / 2, n = Math.max(1, Math.round((top(m) - low(m)) / .165)), deep = (near - far) / n; for (let i = 0; i < n; i++) { const y = part(low, top, (i + 1) / n), o = near - i * deep; lump([...row(x0, x1, o), ...row(x0, x1, far).reverse()], y, STEP[i % 2]); b.add(slab(P(x0, o - .03), P(x1, o - .03), .04, [y(x0), y(x1)], [y(x0) + .006, y(x1) + .006]), '#8f8b82') } const ring = [...row(x0 - .06, x1 + .06, near + .02), ...row(x0 - .06, x1 + .06, far - .02).reverse()]; /* 옆 단과 살짝 겹쳐야 이음새로 발이 안 빠진다 */ decks.push({ ring, at: (x, z) => low(x) + (top(x) - low(x)) * Math.max(0, Math.min(1, (near - z + edge(x)) / (near - far))) }) }
   const bank: Y = () => field + .12
   for (const [x0, x1, x2, x3, white] of CLIMBS) { climb(x0, x1, 3.6, 0, W, T); climb(x2, x3, 8.9, 5.3, bank, W); const ring = [...row(x2, x3, 10.7), ...row(x2, x3, 8.9).reverse()]; lump(ring, bank, white ? WHITE : '#c4c0b6'); decks.push({ ring, at: bank }) }
   for (const [, , x0, x1, use] of BAYS) {

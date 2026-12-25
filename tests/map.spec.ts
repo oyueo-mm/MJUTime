@@ -99,6 +99,16 @@ test('날기를 켜면 떠올라 빠르게 가고, 끄면 내려온다', async (
   await press(); await expect(button).toHaveAttribute('aria-pressed', 'true'); await expect.poll(async () => (await state(page)).level).toBeGreaterThan(low + 15)
   const from = (await state(page)).camera; await page.keyboard.down('KeyW'); await expect.poll(async () => { const { camera } = await state(page); return Math.hypot(camera[0] - from[0], camera[2] - from[2]) }).toBeGreaterThan(45); await page.keyboard.up('KeyW')
   await press(); await expect(button).toHaveAttribute('aria-pressed', 'false'); await expect.poll(async () => (await state(page)).air, { timeout: 10_000 }).toBe(false); expect((await state(page)).blocked).toBe(false)
+  await press(); await expect.poll(async () => (await state(page)).level).toBeGreaterThan(low + 15); const rise = async (key: string, on: boolean) => info.project.name === 'mobile' ? page.getByRole('button', { name: key === 'KeyE' ? '올라가기' : '내려가기' }).dispatchEvent(on ? 'pointerdown' : 'pointerup', { pointerId: 1 }) : page.keyboard[on ? 'down' : 'up'](key)
+  await page.waitForTimeout(1500); const mid = (await state(page)).level; await rise('KeyE', true); await expect.poll(async () => (await state(page)).level).toBeGreaterThan(mid + 4); await rise('KeyE', false)
+  await page.waitForTimeout(600); const top = (await state(page)).level; await page.waitForTimeout(500); expect(Math.abs((await state(page)).level - top)).toBeLessThan(.3)
+  await rise('KeyQ', true); await expect.poll(async () => (await state(page)).soaring, { timeout: 20_000 }).toBe(false); if (info.project.name !== 'mobile') await rise('KeyQ', false); /* 내려앉으면 휴대폰의 내려가기 단추는 사라진다 */ expect((await state(page)).blocked).toBe(false)
+})
+/** 자리를 일부러 그렇게 둔 곳: 잔디 단의 울타리, 가운데 화단, 보도 옆 울타리. x0, z0, x1, z1 */
+const BEDS: Record<string, number[][]> = { human: [[-406, 256, -298, 270]], nature: [[-3, -161, 32, -138], [-345, -183, -322, -174]] }
+for (const campus of ['human', 'nature']) test(`다리·계단·길·문 앞에 나무와 떨기가 없다: ${campus}`, async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', '화면 크기와 상관없다'); test.setTimeout(180_000); await open(page, `#${campus}`)
+  const found = await page.evaluate(() => window.__TANGLE__!()); expect(found.filter(t => !BEDS[campus].some(([x0, z0, x1, z1]) => t.at[0] > x0 && t.at[0] < x1 && t.at[1] > z0 && t.at[1] < z1))).toEqual([])
 })
 test('지도에서 땅을 누르면 그 자리에서 걷는다', async ({ page }) => {
   await open(page); const box = (await page.locator('.stage canvas').boundingBox())!, door = page.getByRole('button', { name: '여기서 걷기' })

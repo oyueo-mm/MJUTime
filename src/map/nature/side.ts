@@ -22,7 +22,7 @@ export function side(a: Point, c: Point, inside: Point, y0 = 0) {
     },
     /** 유리창: 테두리, 유리, 세로 살. split은 살 자리(0~1), shade는 깊이 들어간 창 위쪽 그늘 */
     window(b: Builder, m: number, h: number, w: number, tall: number, o: { split?: number[]; rows?: number[]; frame?: string; glass?: string; edge?: number; k?: number; shade?: boolean } = {}) {
-      const k = o.k ?? 0, e = o.edge ?? .08, f = o.frame ?? '#e6e8e6'; slab(b, m - w / 2 - e, m + w / 2 + e, h - e, h + tall + e, k - .05, k + .05, f); slab(b, m - w / 2, m + w / 2, h, h + tall, k - .07, k + .04, o.glass ?? '#3d6167'); if (o.shade) slab(b, m - w / 2, m + w / 2, h + tall - .16, h + tall, k - .08, k, '#23292d')
+      const k = o.k ?? 0, e = o.edge ?? .08, f = o.frame ?? '#e6e8e6'; slab(b, m - w / 2 - e, m + w / 2 + e, h - e, h + tall + e, k - .05, k + .05, f); slab(b, m - w / 2, m + w / 2, h, h + tall, k - .07, k + .04, `glass${o.glass ?? '#3d6167'}`); if (o.shade) slab(b, m - w / 2, m + w / 2, h + tall - .16, h + tall, k - .08, k, '#23292d')
       for (const v of o.split ?? []) slab(b, m - w / 2 + w * v - .035, m - w / 2 + w * v + .035, h, h + tall, k - .1, k, f); for (const v of o.rows ?? []) slab(b, m - w / 2, m + w / 2, h + tall * v - .03, h + tall * v + .03, k - .1, k, f)
     },
   }

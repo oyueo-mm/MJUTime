@@ -9,7 +9,7 @@ const DOORS: Record<string, Door> = {
   'h-mirae': { at: [-418, 300, -417.4, 308] },
   'h-intl': { at: [-227.5, 197.2, -221, 197] },
   'h-admin': { at: [-209, 285.7, -209.2, 282], low: true },
-  'h-library': { at: [-198, 253.3, -200.3, 254.8], low: true },
+  'h-library': { at: [-200.7, 252.9, -202, 255.2], low: true },
   'h-mcc': { at: [-260.4, 345, -245, 344], back: 4 },
   'h-dorm': { at: [-308.4, 211.3, -312.4, 208.4], low: true },
   'n-student': { at: [18.3, -200.7, 20.5, -197.4], low: true },
