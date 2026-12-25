@@ -4,6 +4,7 @@ import type { frame, Solid } from '../buildings'
 import type { Place, Point, SkinId } from '../campus'
 import { buildMore } from './more'
 import { FLOOR_AT, TERRACE } from './myeongwon'
+import { BALCONY } from './student'
 
 type Frame = ReturnType<typeof frame>
 /** 건물 하나를 짓는 손발. buildings.ts가 넘겨준다 */
@@ -37,6 +38,11 @@ export function buildNature(t: Tools): Built | null {
       on(4.4, 5, 4.4, 6.9, .4, '#1d2023', .3); on(4.4, 4.5, 4.7, 6.6, .42, '#2b3a44', .33); { const p = s.at(4.4, .52); no(p, G + 5.7, s.n[0], s.n[1], '#dfe9ee', .5, '명지대 학생회관') } on(12.6, 5, 3.7, 8.3, .08, '#ece9f3', .22); { const p = s.at(12.6, .2); no(p, G + 7.1, s.n[0], s.n[1], '#8a7bb0', .75, '학생회관') }
       // 햄버거 가게 나무 앞면
       on(4.6, 6.6, -.4, 3.1, .5, '#6e4c33', 0); for (let i = 0; i < 15; i++) on(1.6 + i * .43, .3, 2.3, 3.2 + i % 3 * .12, .12, i % 2 ? '#8a623f' : '#75512f', .3); on(2.2, 1.5, -.2, 2.9, .14, '#1d1b1a', .34); on(4.3, 1.9, .9, 2.1, .1, '#e6dcc4', .3); on(4.3, 2.2, .1, .9, .16, '#8a623f', .34); on(4.3, 2.3, 2.15, 2.75, .12, '#23211f', .34); on(6.7, 2.2, .2, 2.75, .12, '#2b2624', .34); on(6.7, 1.7, .5, 1.6, .06, '#7d4030', .42); { const p = s.at(2.2, .44); no(p, G + 1.4, s.n[0], s.n[1], '#f2efe6', .5, 'Cafe') } { const p = s.at(4.3, .44); no(p, G + 2.45, s.n[0], s.n[1], '#d9b84a', .34, 'burger 307') } { const p = s.at(6.7, .46); no(p, G + 2.15, s.n[0], s.n[1], '#e23a30', .6, 'Burger') }
+      // 동쪽 들머리: 콘크리트 덩어리 밑으로 물러난 유리문, 옆은 민 벽과 유리로 두른 덧간
+      { const f = face([52.4, -209.2], [40, -229.4]), put = (m: number, w: number, y0: number, y1: number, d: number, tone: string, out: number) => stick(b, f, m, w, y0, y1, d, tone, out), low = foot(f.at(11, 3))
+        put(.35, .7, low - 1, G + H, .8, '#a3957c', -.4); put(9.6, 10.2, low - 1.4, G + H - .1, .1, '#8d806a', -.42); put(17, 4.8, G + .2, G + 3, .1, '#38474a', -.36); for (let i = 0; i <= 4; i++) put(14.6 + i * 1.2, .08, G + .2, G + 3, .1, '#cfd3d0', -.32)
+        put(2.6, 4.2, G, G + 3.2, .1, '#5b6a6c', -.4); for (const o of [.5, 1.6, 2.6, 3.65, 4.7]) put(o, .1, G, G + 3.2, .12, '#aeb3b1', -.34); put(2.6, 4.2, G + 2.35, G + 2.43, .12, '#aeb3b1', -.34); for (const o of [2.95, 3.3]) put(o, .05, G + .7, G + 1.7, .06, '#e3e5e2', -.24)
+        put(11.2, 5.6, low - .5, G - .15, 1.9, '#83786a', .5); put(11.2, 5.5, G - .15, G + 1.75, 1.8, '#3f5551', .5); for (let i = 0; i <= 5; i++) put(8.5 + i * 1.08, .08, G - .15, G + 1.75, .06, '#dfe2df', 1.42); for (const h of [-.12, 1.3]) put(11.2, 5.5, G + h, G + h + .07, .06, '#dfe2df', 1.42); put(9.7, 9, G + 1.75, G + 1.88, 2.5, '#c7cbca', .75); solids.push({ ring: [f.at(8.4, -.4), f.at(8.4, 1.45), f.at(14, 1.45), f.at(14, -.4)], top: G + 1.9 }) }
       // 안마당 쪽 넓은 유리문
       const e = face([-.4, -188.4], [22, -203.2]); for (const m of [20.4, 24.8]) { stick(b, e, m, 3.4, G, G + 2.7, .3, '#2c3a3d', -.05); for (const o of [-1.6, -.8, 0, .8, 1.6]) stick(b, e, m + o, .07, G, G + 2.7, .1, '#a8adab', .13); stick(b, e, m, 3.4, G + 2.1, G + 2.18, .1, '#a8adab', .13); stick(b, e, m, 3.2, G + 2.24, G + 2.62, .06, m > 22 ? '#c9493c' : '#3f7fb5', .14); stick(b, e, m - 1.2, .6, G + .7, G + 1.8, .04, '#eceae2', .14); }
       // 두 문을 덮은 콘크리트 차양, 우편취급국 이름, 위층 주황 창틀
@@ -45,16 +51,19 @@ export function buildNature(t: Tools): Built | null {
       solids.push({ ring: back, top }, { ring: front, top: G + 8.1 }); return { base, top: top + 3.2, roof: top }
     }
     case 'n-welfare': { // 옅은 돌판 벽에 크기가 다른 창. 창마다 거친 돌 테
-      const ring = rings[0], y = foot([-6, -190]) - 2, top = y + 2 + 11.4; wall([ring], y, top, 'welfare', { down: true }); roof([ring], top, '#c9ccc4', '#e3e2dc', .7); plant([ring], top, '#dcdad2')
+      const full = rings[0], y = foot([-6, -190]) - 2, top = foot(BALCONY.door) + BALCONY.storey * 2, cut = BALCONY.at, ring: Point[] = [full[0], full[1], full[2], cut(2.3, 0), cut(2.3, -1.35), cut(6.9, -1.35), cut(6.9, -2), cut(10, -2), cut(10, 0), full[3]]; wall([ring], y, top, 'welfare', { down: true }); roof([ring], top, '#c9ccc4', '#e3e2dc', .7); plant([ring], top, '#dcdad2')
       // 안마당 쪽 벽: 칸마다 거친 돌 테를 두른 큰 창과 그 아래 작은 창. 거리뷰 다섯 곳에서 쟀다
-      const n = face(ring[0], ring[3]), rough = '#a89f8f'; for (const m of [2.6, 6.6, 10.6, 14.4, 17.6, 20.6, 28.6, 32.4, 36.4, 40]) for (const h of [.6, 4.2, 7.8]) { if (h < 1 && m > 22) continue; const wide = 1.8, lo = y + 2 + h; stick(b, n, m, wide + .3, lo + 1.5, lo + 1.9, .2, rough, -.05); stick(b, n, m, wide, lo, lo + 1.5, .14, '#33454a', -.02); stick(b, n, m, wide, lo + .02, lo + .08, .16, '#59636a', -.01); stick(b, n, m, .9, lo - .5, lo - .02, .12, '#4a6664', -.02); for (const o of [-1, 1]) stick(b, n, m + o * (wide / 2 - .16), .58, lo - .55, lo, .24, rough, -.04) }
+      const n = face(full[0], full[3]), rough = '#a89f8f'; for (const m of [2.6, 6.6, 10.6, 14.4, 17.6, 20.6, 28.6, 32.4, 36.4, 40]) for (const h of [.6, 4.2, 7.8]) { if (h < 1 && m > 22) continue; const wide = 1.8, lo = y + 2 + h; stick(b, n, m, wide + .3, lo + 1.5, lo + 1.9, .2, rough, -.05); stick(b, n, m, wide, lo, lo + 1.5, .14, '#33454a', -.02); stick(b, n, m, wide, lo + .02, lo + .08, .16, '#59636a', -.01); stick(b, n, m, .9, lo - .5, lo - .02, .12, '#4a6664', -.02); for (const o of [-1, 1]) stick(b, n, m + o * (wide / 2 - .16), .58, lo - .55, lo, .24, rough, -.04) }
       stick(b, n, 24.3, 1.8, y + 2, top - .5, .14, '#4a716c', -.02); for (const o of [-.88, 0, .88]) stick(b, n, 24.3 + o, .07, y + 2, top - .5, .16, '#9fb5b0', 0); for (let h = 1; h < 10.6; h += 1.3) stick(b, n, 24.3, 1.8, y + 2 + h, y + 2.07 + h, .16, '#9fb5b0', 0)
       stick(b, n, 26.4, 5, y + 4.75, y + 4.9, 1.9, '#e2e5e3', -.95); stick(b, n, 26.4, 3.6, y + 2, y + 4.6, .16, '#3b4c50', -.04); for (const o of [-1.75, -.6, .6, 1.75]) stick(b, n, 26.4 + o, .08, y + 2, y + 4.6, .2, '#c9cfcd', -.05)
       // 서쪽 길가 벽: 창 세 줄과 계단실 유리 띠. 거리뷰 두 곳에서 쟀고, 나무에 가린 칸은 간격으로 짐작
-      const w = face(ring[1], ring[2]), G = y + 2; for (const m of [4.6, 8.7, 12.7, 16.7, 20.8, 29.3, 33.5, 38, 41.4]) for (const h of [0, 3.8, 7.6]) { if (!h && m < 14) continue; const wide = m < 10 ? 1.9 : 1.5; stick(b, w, m, wide + .16, G + h - .08, G + h + 1.98, .1, '#eceae4', .02); stick(b, w, m, wide, G + h, G + h + 1.9, .12, '#33484c', .04); stick(b, w, m, wide, G + h + .62, G + h + .7, .14, '#e4e6e2', .05); if (h && m > 12) stick(b, w, m, .8, G + h - .55, G + h - .1, .35, '#dcdcd8', .2) }
+      const w = face(full[1], full[2]), G = y + 2; for (const m of [4.6, 8.7, 12.7, 16.7, 20.8, 29.3, 33.5, 38, 41.4]) for (const h of [0, 3.8, 7.6]) { if (!h && m < 14) continue; const wide = m < 10 ? 1.9 : 1.5; stick(b, w, m, wide + .16, G + h - .08, G + h + 1.98, .1, '#eceae4', .02); stick(b, w, m, wide, G + h, G + h + 1.9, .12, '#33484c', .04); stick(b, w, m, wide, G + h + .62, G + h + .7, .14, '#e4e6e2', .05); if (h && m > 12) stick(b, w, m, .8, G + h - .55, G + h - .1, .35, '#dcdcd8', .2) }
       stick(b, w, 25.3, 1.9, G - 1, top - .5, .12, '#4a716c', .05); for (const o of [-.92, 0, .92]) stick(b, w, 25.3 + o, .07, G - 1, top - .5, .14, '#9fb5b0', .08); for (let h = 1; h < 10.6; h += 1.3) stick(b, w, 25.3, 1.9, G + h, G + h + .07, .14, '#9fb5b0', .08)
       for (const m of [1.6, 5.4]) stick(b, w, m, 1.7, G + .1, G + .75, .1, '#3a3f42', .03)
-      const s = face(ring[3], ring[2]); stick(b, s, 5, 5.4, foot([-1, -161]) - .2, foot([-1, -161]) + 2.8, .3, '#3d6167', -.05); stick(b, s, 5, 6.4, foot([-1, -161]) + 2.9, foot([-1, -161]) + 3.2, 2.4, '#cfd3d1', -1); no(s.at(2.2, -.05), top - 1.6, -s.n[0], -s.n[1], '#4a4f86', 1.9); no(n.at(40, -.05), top - 1.6, -n.n[0], -n.n[1], '#4a4f86', 1.9)
+      // 남쪽: 넓은 돌판 벽. 가운데 움푹한 자리에 층마다 유리문, 바깥 계단은 student.ts
+      const s = face(full[2], full[3]), g = foot(BALCONY.door); for (const [m, wide] of [[1.15, 2.3], [14.05, 8.1]]) { stick(b, s, m, wide, g - 3, top + .1, .1, '#c3c4bf', -.02); for (let h = .5; h < top - g; h += .62) stick(b, s, m, wide, g + h, g + h + .02, .02, '#a9aaa5', .04); stick(b, s, m, wide, g + 3.5, g + 4.1, .02, '#b0b2ad', .035) }
+      for (const i of [0, 1]) { const f = g + i * BALCONY.storey; stick(b, s, 8.45, 2.1, f, f + 2.2, .12, '#2f3a3d', -1.93); for (const o of [-1.05, 0, 1.05]) stick(b, s, 8.45 + o, .07, f, f + 2.2, .08, '#cdd2d0', -1.85); stick(b, s, 8.45, 2.1, f + 2.14, f + 2.22, .08, '#cdd2d0', -1.85) }
+      solids.push({ ring, top }); no(s.at(16, .05), top - 1.6, s.n[0], s.n[1], '#4a4f86', 1.9); no(n.at(40, -.05), top - 1.6, -n.n[0], -n.n[1], '#4a4f86', 1.9)
       return { base: y, top, roof: top }
     }
     case 'n-create': { // 옆에서 본 모양을 그대로 밀어낸 덩어리. 지붕은 서쪽이 한 층 높고 서쪽 끝은 유리 틀로 내밀었다

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Point } from '../campus'
-import type { Yard } from '../yards'
+import { edgeDistance } from '../geo'
+import type { Kit, Yard } from '../yards'
 import { Sheets } from '../library'
 import { masonry } from '../masonry'
 import { bars, dashes, grove, hump, kerb, line, row, YELLOW, type Tree } from './draw'
@@ -11,7 +12,18 @@ const band = (s0: number, s1: number, t0: number, t1: number): Point[] => [at(s0
 const bed = (s0: number, s1: number): Point[] => [at(s0, -.6), at(s0 + .8, -1.15), at(s1 - .8, -1.15), at(s1, -.6), at(s1, .6), at(s1 - .8, 1.15), at(s0 + .8, 1.15), at(s0, .6)]
 const LOT: Point[] = [[30.2, -181], [22.8, -188.6], [26, -192.6], [29, -194], [52.6, -209.2], [51, -214], [43.6, -226], [38, -231.8], [25.4, -226.4], [-10, -203.4], [-3, -190.6], [-.6, -184], [-4.6, -186.4], [-12, -198.4], [-17.4, -204], [-14, -209], [22, -233], [36, -239], [45.6, -236], [53, -228], [61.6, -219.6], [67.4, -210], [66, -206], [54, -195], [40.4, -184], [44.6, -177.6], [36, -172], [33.6, -174.6]]
 
+/** 복지관 남쪽 벽의 바깥 계단 자리. at은 벽을 따라 m, 바깥으로 o */
+export const BALCONY = (() => { const a: Point = [-9.8, -156.2], d = Math.hypot(15.2, 9.8), u: Point = [15.2 / d, -9.8 / d], at = (m: number, o: number): Point => [a[0] + u[0] * m - u[1] * o, a[1] + u[1] * m + u[0] * o]; return { at, yaw: -Math.atan2(u[1], u[0]), door: at(8.4, 1.2), storey: 2.9 } })()
+/** 보도에서 그 문까지 */
+const PATH_IN: Point[] = [BALCONY.at(8.4, .4), BALCONY.at(8.4, 7.4)]
 const round = (s: number, size = 1): Tree => [...at(s, 0), 4, size]
+/** 쇠 난간 한 칸. 양 끝 바닥 높이가 달라도 된다 */
+function rail(k: Kit, a: Point, c: Point, ya: number, yc: number) {
+  const d = Math.hypot(c[0] - a[0], c[1] - a[1]), yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]), m: Point = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], n = Math.max(1, Math.round(d / 1.1))
+  for (const h of [.5, 1]) k.b.add(new THREE.BoxGeometry(Math.hypot(d, yc - ya), .05, .05).rotateZ(Math.atan2(yc - ya, d)).rotateY(yaw).translate(m[0], (ya + yc) / 2 + h, m[1]), '#c3c8c8')
+  for (let i = 0; i <= n; i++) k.b.box(.05, 1, .05, a[0] + (c[0] - a[0]) * i / n, ya + (yc - ya) * i / n + .5, a[1] + (c[1] - a[1]) * i / n, '#c3c8c8', yaw)
+  k.solid(m[0], m[1], d, .08, yaw, Math.max(ya, yc) + 1, Math.min(ya, yc) + .1)
+}
 export const student: Partial<Yard> = {
   floors: [
     // 복지관 북쪽 벽을 따라 도는 옆길
@@ -29,7 +41,7 @@ export const student: Partial<Yard> = {
     { ring: [[-.6, -184], [3, -178.4], [21, -189.4], [26, -192.8], [28.4, -194.2], [22, -203.4], [15.4, -199.2], [16.6, -194.4], [9.6, -190.4]], look: 'stone' },
     { ring: [[3, -178.4], [21, -189.4], [24, -187.6], [30.2, -181], [7.6, -166.6]], look: 'tan' },
     { ring: [[-.6, -184.4], [9.6, -190.6], [16.6, -194.6], [15.4, -199], [-.2, -188.6]], look: 'shade' },
-    { ring: [[-1, -160.6], [1.4, -161.8], [5.6, -155.6], [2.6, -153.6]], look: 'stone' },
+    { ring: [BALCONY.at(6.6, -2), BALCONY.at(10.2, -2), BALCONY.at(10.2, 7.6), BALCONY.at(6.9, 7.6)], look: 'stone' }, { ring: [BALCONY.at(2, 0), BALCONY.at(6.7, 0), BALCONY.at(6.9, 2.8), BALCONY.at(2, 2.8)], look: 'stone' },
     { ring: bed(-6, 37), look: 'soil' }, { ring: bed(56, 97), look: 'soil' },
   ],
   lines: [
@@ -47,10 +59,10 @@ export const student: Partial<Yard> = {
   words: [], clear: [[[-36, -150], [-32, -192], [-22, -212], [36, -242], [50, -240], [70, -214], [86, -206], [104, -196], [60, -156], [40, -150], [-2, -126], [-40, -96], [-72, -96], [-72, -122], [-40, -124]]],
   trees: [
     ...[-3, 1.4, 5, 9.6, 13, 17, 20, 27, 33].map((s, i) => round(s, .56 + i * 7 % 5 * .15)), ...[58, 62.4, 65, 70, 74.6, 77, 82, 88, 92.6].map((s, i) => round(s, .56 + i % 3 * .1)), [...at(23.6, 0), 1, .8], [...at(11.4, 0), 11, .85], [...at(86, 0), 8, 1.02],
-    ...row(at(-17, -9), at(35, -9), 8, 2, 1.12), ...row(at(54.6, -9.2), at(94, -9.2), 6, 2, 1.05), ...row(at(9, 9), at(40, 9), 5, 0, .62), ...row(at(60, 10.4), at(98, 10.4), 6, 0, .64),
+    ...row(at(-13, -9), at(35, -9), 8, 2, 1.12), ...row(at(54.6, -9.2), at(94, -9.2), 6, 2, 1.05), ...row(at(9, 9), at(40, 9), 5, 0, .62), ...row(at(60, 10.4), at(98, 10.4), 6, 0, .64),
     // 쉼터의 나무
     [8, -174.4, 8, .72], [12.6, -178, 11, .72], [16.4, -175.6, 8, .74], [20, -180.6, 0, .58], [23.6, -181.4, 8, .62], [5.4, -177.4, 1, .5], [28.4, -181.6, 0, .85], [14, -183, 8, .58], [12, -193, 0, .55], [6, -189.6, 0, .5],
-    ...grove([at(-14, -11.6), at(36, -11.6), [28, -178.6], [7, -165.4], [4, -160], [-10, -154.6], [-22, -146]], 3.6, [4, 4, 8, 0], .9),
+    ...grove([at(-14, -11.6), at(36, -11.6), [28, -178.6], [7, -165.4], [4, -160], [-10, -154.6], [-22, -146]], 3.6, [4, 4, 8, 0], .9).filter(([x, z]) => edgeDistance(x, z, PATH_IN) > 3 && edgeDistance(x, z, [BALCONY.at(2, 1.4), BALCONY.at(7, 1.4)]) > 2.6), [...at(-3, -13.6), 11, .75], [...at(-6.6, -14), 11, .7],
     // 뒤와 옆의 소나무 숲
     ...grove([[-22, -212], [-14, -211], [22, -235], [34, -241], [24, -250], [2, -236], [-10, -226]], 5, [3, 6, 3, 3], .95), ...grove([[44, -240], [56, -229], [68, -212], [80, -206], [84, -222], [76, -236], [66, -252], [48, -256]], 5, [3, 7, 3, 0], 1.05), ...grove([[34, -243], [46, -241], [44, -262], [30, -262]], 4.8, [3, 7, 3], 1.08),
     ...grove([[44, -183], [54, -192.6], [66, -203], [78, -202], at(94, -15.6), at(56, -15.6)], 3.1, [4, 4, 4, 6], .95),
@@ -58,8 +70,21 @@ export const student: Partial<Yard> = {
     [-45.6, -187, 6, .62], [-41.4, -180.6, 6, .66], [-37, -173, 6, .6], [-33, -166, 6, .64], [-29.6, -160.6, 11, .6], [-27.4, -156, 6, .6], [-25, -151.6, 11, .55], [-42, -199, 8, .8], [-50, -199, 6, .8],
     ...row([-42.6, -186], [-26, -157], 9, 4, .5),
   ],
-  hedges: [{ line: [at(-18, -11.2), at(34, -11.2)], size: .72 }, { line: [at(55, -13.2), at(94, -13.2)], size: 1.35, gap: 1.2 }, { line: [at(55, -14.6), at(94, -14.6)], size: 1.6, gap: 1.4 }, { line: [[30.4, -193.9], [52.4, -208.1]], size: .68, gap: .8 }, { line: [[1, -187.6], [14, -196]], size: .5 }, { line: [[9, -227], [21.4, -235], [35, -241]], size: .85, gap: .9 }],
+  hedges: [{ line: [at(-18, -11.2), at(2, -11.2)], size: .85 }, { line: [at(-18, -12.3), at(1.6, -12.3)], size: .85 }, { line: [at(7.6, -11.2), at(34, -11.2)], size: .85 }, { line: [at(8, -12.3), at(20, -12.3)], size: .85 }, { line: [at(55, -13.2), at(94, -13.2)], size: 1.35, gap: 1.2 }, { line: [at(55, -14.6), at(94, -14.6)], size: 1.6, gap: 1.4 }, { line: [[30.4, -193.9], [52.4, -208.1]], size: .68, gap: .8 }, { line: [[1, -187.6], [14, -196]], size: .5 }, { line: [[9, -227], [21.4, -235], [35, -241]], size: .85, gap: .9 }],
   build: k => {
+    // 학생회관 동쪽 들머리의 넓은 돌계단
+    { const a: Point = [52.4, -209.2], d = Math.hypot(12.4, 20.2), u: Point = [-12.4 / d, -20.2 / d], n: Point = [-u[1], u[0]], p = (m: number, o: number): Point => [a[0] + u[0] * m + n[0] * o, a[1] + u[1] * m + n[1] * o], G = k.y(24, -197), foot = Math.min(k.y(...p(1, 4.2)), k.y(...p(5, 4.2))), c = p(2.9, 4), yaw = Math.atan2(n[0], n[1])
+      k.tiers(c[0], c[1], 4.6, 8, .33, (G - foot) / 8, yaw, '#85888a', 2.1, foot)
+      for (const m of [.55, 5.25]) { rail(k, p(m, 1.4), p(m, 4), G, foot + .16); rail(k, p(m, -.3), p(m, 1.4), G, G) } }
+    // 복지관 남쪽 바깥 계단: 둥근 창 뚫린 판 앞뒤로 꺾어 오른다
+    { const { at: q, yaw, door, storey } = BALCONY, g = k.y(...door), n = 9, run = .33, rise = storey / n / 2, slab = (m0: number, m1: number, o0: number, o1: number, top: number, t: number, tone: string) => { const [x, z] = q((m0 + m1) / 2, (o0 + o1) / 2); k.b.box(m1 - m0, t, o1 - o0, x, top - t / 2, z, tone, yaw); k.solid(x, z, m1 - m0, o1 - o0, yaw, top, top - t) }, side = 6.67, turn = side - n * run
+      for (const i of [0, 1]) { const f = g + i * storey; for (let j = 0; j < n; j++) { slab(side - (j + 1) * run, side - j * run, .12, 1.45, f + rise * (j + 1), i ? .3 : rise * (j + 1) + 1, j % 2 ? '#b3ab98' : '#bdb5a2'); if (j < n - 1) slab(turn + j * run, turn + (j + 1) * run, -1.3, -.1, f + rise * (n + j + 1), .3, '#aaa391') }
+        const mid = f + rise * n; slab(2.35, turn, -1.3, 1.45, mid, .28, '#c5b48c'); slab(turn + (n - 1) * run, 6.95, -1.3, -.1, f + storey, .3, '#aaa391'); slab(6.9, 10, -2, 1.45, f + storey, .28, '#c5b48c')
+        rail(k, q(side, 1.4), q(turn, 1.4), f, mid); rail(k, q(turn, 1.4), q(2.4, 1.4), mid, mid); rail(k, q(2.4, 1.4), q(2.4, 0), mid, mid); rail(k, q(6.95, 1.4), q(9.95, 1.4), f + storey, f + storey); rail(k, q(9.95, 1.4), q(9.95, 0), f + storey, f + storey)
+        const [x, z] = q(5.4, .08), h = f + 1.75; for (const [r, tone, o] of [[.62, '#d5d8d5', 0], [.52, '#2c3538', .03]] as [number, string, number][]) k.b.add(new THREE.CylinderGeometry(r, r, .06, 28).rotateX(Math.PI / 2).rotateY(yaw).translate(x + Math.sin(yaw) * o, h, z + Math.cos(yaw) * o), tone) }
+      { const [x, z] = q(5.3, 0), h = storey * 2 + 1.5; k.b.box(3.2, h, .16, x, g + h / 2 - .4, z, '#b5b9b8', yaw); k.solid(x, z, 3.2, .16, yaw, g + h - .4, g - 1); for (let i = 1; i < 6; i++) { const [a, c] = q(5.3, .085); k.b.box(3.2, .03, .01, a, g + i * 1.15, c, '#989d9c', yaw) } }
+      // 문 앞 난간과 세운 알림판
+      for (const m of [6.7, 10.2]) rail(k, q(m, 4.6), q(m, 7), k.y(...q(m, 4.6)), k.y(...q(m, 7))); for (const [m, tone] of [[9.7, '#7a4f9e'], [10.1, '#2d3f86']] as [number, string][]) { const [x, z] = q(m, 2); k.box(x, z, .5, 1.6, .1, tone, yaw, 0, true) } }
     // 옆길가 잔디에 놓인 석물과 둥근 등
     k.globe(-21, -207.4); for (const [x, z, w, d, h, t] of [[-17.8, -210.4, 1.7, .9, .5, -.55], [-19.6, -209.4, 1.1, .7, .35, -.4], [-22.4, -207.6, 1.6, .9, .45, -.6], [-25.6, -205.8, 1.3, .7, .3, -.5], [-28.4, -204.2, .9, .7, .4, -.3]]) k.box(x, z, w, h, d, '#b9b4a8', t, 0, true); k.ball(-17.8, k.y(-17.8, -210.4) + .72, -210.4, .36, 1.2, .8, .9, .4, '#8f897c')
     // 복지관 서북쪽 옆벽을 따라 놓인 파란 아치 지붕과, 남쪽 끝 비탈을 받친 자연석 담
