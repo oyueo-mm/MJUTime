@@ -82,7 +82,7 @@ function dormNorth(k: Kit, T: number) {
   // 계단 밑 평평한 벽돌 참
   k.platform([at(.1, -half - .2), at(.1, half + .1), [-280.5, 168.5], [-279.4, 172.7], [-279.2, 174.8], [-281.8, 174.8]], foot, 'brick', '#8f5545', 1.6)
   // 계단 끝에서 정원 어귀까지
-  k.platform([at(end, -half - .5), [-297.6, 176.7], [-297.6, 178.6], [-298.2, 178.6], GARDEN[4], GARDEN[3], [-304, 173.2], at(end, half)], T, 'brick', '#8f5545', 5)
+  k.platform([at(end, -half - .5), [-297.6, 176.7], [-297.6, 178.6], [-298.4, 178.6], GARDEN[4], GARDEN[3], [-304, 173.2], at(end, half)], T, 'brick', '#8f5545', 5)
   const height = (f: number) => f < 0 ? foot : f < m1 ? low(f / m1) : f < m2 ? y1 : f < end ? high((f - m2) / (end - m2)) : T
   // 북쪽 가장자리: 시멘트 턱과 푸른 회색 난간. 남쪽은 건물에 붙은 낮은 담
   const marks = [0, m1, m2, end, end + 4.6], edge = (v: number, up: number, from = 0) => { for (let i = from + 1; i < marks.length; i++) b.add(slab(at(marks[i - 1], v), at(marks[i], v), .24, [foot - 2, foot - 2], [height(marks[i - 1]) + up, height(marks[i]) + up]), '#b9b4a8') }
