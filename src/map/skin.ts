@@ -177,7 +177,7 @@ float kRough=.9,kMetal=0.;vec3 kGlow=vec3(0.);
 tint*=vColor;
 #endif
 vec3 wall=kFace(kWall,p,e);
-  if(kKind==9){float n=floor(p.x/max(W,.5)),g=kh(vec2(floor(n/2.)*3.7+1.,id*1.9)),x=W>.5?abs(fract(p.x/W)-.5):.5;vec3 s=g<.2?vec3(.27,.095,.062):g<.42?vec3(.42,.37,.31):vec3(.8,.77,.7);if(g>=.42&&mod(n,2.)<.5)s=mix(vec3(.26,.15,.12),s,smoothstep(-e,e,x-.24));s=mix(vec3(.66,.56,.46),s,step(11.2,p.y));wall*=s;}float low=smoothstep(0.,1.6,p.y-vFoot);
+  if(kKind==9){float n=floor(p.x/max(W,.5)),g=kh(vec2(floor(n/2.)*3.7+1.,id*1.9)),x=W>.5?abs(fract(p.x/W)-.5):.5;vec3 s=g<.24?vec3(.062,.048,.044):g<.46?vec3(.34,.35,.355):vec3(.72,.73,.73);if(g>=.46&&mod(n,2.)<.5)s=mix(vec3(.085,.07,.066),s,smoothstep(-e,e,x-.24));s=mix(vec3(.66,.56,.46),s,step(11.2,p.y));wall*=s;}float low=smoothstep(0.,1.6,p.y-vFoot);
   vec3 c=wall;float cover=0.;
   float row=floor(p.y/kFloor);bool store=shop>.5&&row<.5;
   if(W>.5&&(kWin.x>.01||store)){

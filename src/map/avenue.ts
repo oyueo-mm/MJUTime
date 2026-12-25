@@ -43,15 +43,16 @@ export const AVENUE_LINES: Mark[] = [
   // 가운데 노란 두 줄. 노란 횡단보도와 정문 앞 횡단보도에서 끊긴다
   ...[-.16, .16].flatMap(d => [run(2, 66, -2.2 + d, .13, YELLOW), run(72.4, 77, -2.4 + d, .13, YELLOW, -3.3 + d), run(77, 147.4, -3.3 + d, .13, YELLOW)]), run(185, 196, -3, .14, WHITE), run(196, LONG, -1.5, .13, YELLOW),
   // 턱 옆 노란 줄
-  run(18, 67, -6.6, .13, YELLOW), run(73, 146, -6.6, .13, YELLOW), ...[188, 200, 212, 224, 236, 248, 260, 272].map(s => run(s, s + 5, -4.6, .15, YELLOW)), run(20, 67, 3, .13, YELLOW), run(73, 110, 3, .13, YELLOW), run(119, 143, 3, .13, YELLOW), run(157, 178, 2.95, .2, '#b8463e'), run(185, LONG, 3, .13, YELLOW),
+  run(3, 67, -6.6, .13, YELLOW), run(73, 146, -6.6, .13, YELLOW), ...[188, 200, 212, 224, 236, 248, 260, 272].map(s => run(s, s + 5, -4.6, .15, YELLOW)), run(20, 67, 3, .13, YELLOW), run(73, 110, 3, .13, YELLOW), run(119, 143, 3, .13, YELLOW), run(157, 178, 2.95, .2, '#b8463e'), run(185, LONG, 3, .13, YELLOW),
   // 차로 점선
-  ...dashes(77, 146, -.4), ...dashes(188, LONG, -1.5 + 1.9), ...dashes(4, 17, -6.4, 3, 2),
+  ...dashes(77, 146, -.4), ...dashes(188, LONG, -1.5 + 1.9), ...dashes(2, 17, -4.6, 3, 2),
   // 정지선
+  { p: [avenue(1.4, -2.4), avenue(1.4, -6.5)], w: .4, tone: WHITE }, ...arrow(6.4, -3.4, -1), ...arrow(6.4, -5.7, -1, -1),
   { p: [avenue(146.8, -3.1), avenue(146.8, 2.6)], w: .45, tone: WHITE }, { p: [avenue(187.6, -4.2), avenue(187.6, -1.6)], w: .4, tone: WHITE }, { p: [avenue(67, -1.9), avenue(67, 3)], w: .4, tone: WHITE }, { p: [avenue(73, -6.4), avenue(73, -2.9)], w: .4, tone: WHITE },
   // 정문 앞 갈림길: 분홍 유도선과 짧은 점선
   run(156.6, 166, -5.1, .42, PINK, -4.5), run(166, 178, -4.5, .42, PINK, -3.1), ...dashes(157, 178, -1.1, .9, .9), ...dashes(158, 178, -3.4, .9, .9, -1.7),
   ...arrow(79.5, -1.7, 1), ...arrow(94, -1.7, 1, -1), ...arrow(115.6, -1.8, 1, -1), ...arrow(122.6, -1.7, 1), ...arrow(143, -2.1, 1, -1), ...arrow(143, 1.3, 1), ...arrow(56, -4.6, -1), ...arrow(59, .6, 1), ...arrow(193.6, 1.6, 1),
-  diamond(17, -4.4), diamond(87.4, 1.1), diamond(244.3, -3.4), diamond(243.5, 1.5),
+  diamond(25, -4.5), diamond(87.4, 1.1), diamond(244.3, -3.4), diamond(243.5, 1.5),
 ]
 /** 어린이 보호구역 제한 속도 */
 export const AVENUE_WORDS: { at: Point; u: Point; text: string }[] = [[87.4, -1.8, 1], [137.2, -2, 1], [144, -5.2, -1], [32, -4.5, -1], [195, -3, -1], [258.5, -3.4, -1]].map(([s, o, way]) => ({ at: avenue(s, o), u: [U[0] * way, U[1] * way], text: '30' }))
@@ -64,7 +65,7 @@ export const AVENUE_FLOORS: { ring: Point[]; look: 'asphalt' | 'stone' }[] = [
 AVENUE_LINES.push({ p: [[-233.6, 355.2], [-231.4, 353.4], [-230.1, 350.6], [-229.9, 348], [-230.5, 345.4], [-231.8, 343]], w: .6, tone: '#dba53a' })
 /** MCC관 앞 어린 대왕참나무. 거리뷰 다섯 자리에서 잰 줄. 이 구간은 길가 나무를 따로 심지 않는다 */
 export const OAK_SPAN: [number, number] = [15, 134]
-export const AVENUE_OAKS = [18.6, 25.2, 31.8, 38.3, 44.4, 51, 57.8, 63.9, 70.6, 77.3, 83.7, 90.2, 96.7, 103.4, 110, 116.3, 123.2, 129.6].map((s, i): [number, number, Kind, number] => [...avenue(s, -11.7), 12, .9 + (i * 7 % 5) * .05])
+export const AVENUE_OAKS = [18.6, 25.2, 31.8, 38.3, 44.4, 51, 57.8, 63.9, 70.6, 77.3, 83.7, 90.2, 96.7, 103.4, 110, 116.3, 123.2, 129.6].map((s, i): [number, number, Kind, number] => [...avenue(s, -9.7), 12, .9 + (i * 7 % 5) * .05])
 /** 보도 나무 둘레의 네모난 쇠판 */
 export function grate(p: Point): Point[] | null { const [s, o] = local(p); return s > 0 && s < LONG && o > -12.5 && o < -8.6 ? [[-.65, -.65], [.65, -.65], [.65, .65], [-.65, .65]].map(([a, b]) => avenue(s + a, o + b)) : null }
 /** 상가 쪽 골목 입구 횡단보도 */
