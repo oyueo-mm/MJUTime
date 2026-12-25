@@ -21,7 +21,7 @@ const rect = (x0: number, z0: number, x1: number, z1: number): Point[] => [[x0, 
 /** 농구장: 전체가 옅은 초록, 흰 줄만(항공사진) */
 function hoops(c: CanvasRenderingContext2D, [[x0, z0], , [x1, z1]]: Point[]) {
   const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, a = (x1 - x0) / 2 - 1, h = (z1 - z0) / 2 - 1, arc = (x: number, r: number, from = 0, to = 7) => { c.beginPath(); c.arc(x, 0, r, from, to); c.stroke() }
-  c.save(); c.translate(mx, mz); c.fillStyle = '#76a69b'; c.fillRect(x0 - mx, z0 - mz, x1 - x0, z1 - z0); c.strokeStyle = '#eef0ea'; c.lineWidth = .1; c.strokeRect(-a, -h, a * 2, h * 2); c.beginPath(); c.moveTo(0, -h); c.lineTo(0, h); c.stroke(); arc(0, 1.8)
+  c.save(); c.translate(mx, mz); c.fillStyle = '#7da394'; c.fillRect(x0 - mx, z0 - mz, x1 - x0, z1 - z0); c.strokeStyle = '#eef0ea'; c.lineWidth = .1; c.strokeRect(-a, -h, a * 2, h * 2); c.beginPath(); c.moveTo(0, -h); c.lineTo(0, h); c.stroke(); arc(0, 1.8)
   for (const s of [-1, 1]) { c.strokeRect(s > 0 ? a - 5.8 : -a, -2.45, 5.8, 4.9); arc(s * (a - 5.8), 1.8); arc(s * (a - 1.6), Math.min(h - .4, 6.75), s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : Math.PI / 2) } c.restore()
 }
 const F = 4.55
