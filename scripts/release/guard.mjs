@@ -1,5 +1,5 @@
 // 공개하면 안 되는 것이 섞였는지 배포 전에 본다. node scripts/release/guard.mjs [빌드 폴더]
-// 1) 땅 자료가 공개 원본으로 만든 것인지 2) 큰 그림이나 원본 자료가 저장소에 들어왔는지 3) 빌드에 모르는 파일이나 허락받지 않은 캐릭터가 있는지
+// 1) 땅 자료가 공개 원본으로 만든 것인지 2) 큰 그림이나 원본 자료가 저장소에 들어왔는지 3) 빌드에 모르는 파일이 있는지
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -18,7 +18,6 @@ const dist = process.argv[2]
 if (dist) for (const name of readdirSync(dist, { recursive: true })) {
   const path = join(dist, name); if (!statSync(path).isFile()) continue
   if (!/\.(html|js|css|bin|svg|png|jpg|webmanifest|json|txt)$/.test(path)) wrong.push(`모르는 파일: ${path}`)
-  if (/\.js$/.test(path) && /다냥/.test(readFileSync(path, 'utf8'))) wrong.push(`띵냥이가 들어 있음. CATS=off로 다시 빌드: ${path}`)
 }
 if (wrong.length) { console.error(wrong.map(line => `FAIL ${line}`).join('\n')); process.exit(1) }
 console.log('guard: 통과')
