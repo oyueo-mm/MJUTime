@@ -110,3 +110,44 @@ export function buildNook(b: Builder, h: { l1: number; field: number }, decks: D
 }
 /** 옥상 모퉁이의 짙은 떨기. 난간 바로 뒤에 붙어 자란다(겨울 영상) */
 export const CORNER_SHRUBS: [number, number, 4, number][] = Array.from({ length: 17 }, (_, i) => i < 9 ? [-352.9 + (i % 2) * .7, 403.6 - i * 1.25, 4, 1.05 + i * 7 % 5 * .09] : [-352.2 + (i - 9) * .95, 403.4 - (i % 2) * .7, 4, 1 + i * 7 % 5 * .1])
+
+/** 서쪽 윗마당을 받치는 벽돌벽 자리. 콘크리트 처마보다 0.8~1.2m 안으로 들어가 있다 */
+export const COURT = { x: -375, z: 340.8, east: -368.4, south: 361.3 }
+/**
+ * 줄무늬 길 옆 서쪽 마당에서 베리타스홀 3층으로 드는 유리 입구와 그 둘레 벽.
+ * 2023년 9월 산책 영상(CkrnYH8wEFE 294초, 300초, 303.8초)의 카메라를 풀어 문과 창 자리를 쟀다(오차 0.5m쯤).
+ * 어림: 문짝 수와 너비, 모서리 철문의 쓰임, 난간과 파라솔에 가린 창 하나, 북쪽 날개의 동쪽 벽 창 간격
+ */
+export function buildCourt(b: Builder, h: { field: number; deck: number; roof: number }) {
+  const { x: X, z: Z, east: E, south: S } = COURT, y0 = h.field, y1 = h.deck - 1.6, tall = y1 - y0, w = '#5f676b'
+  const row = Array.from({ length: 9 }, (): [number, 'b' | 'w'][] => [[.9, 'b'], [.55, 'w']]).flat()
+  fins(b, [X, Z], [X, S], y0, y1, 'slot', [X - 5, 350], { cells: [[3.4, 'b'], [.7, 'w'], [2.45, 'b'], ...row, [.9, 'b']] })
+  fins(b, [X, Z], [E, Z], y0, y1, 'slot', [-371, Z - 5], { cells: [[.35, 'b'], [.65, 'w'], [.95, 'b'], [.6, 'w'], [1.05, 'b'], [.6, 'w'], [.9, 'b'], [.65, 'w'], [.85, 'b']] })
+  fins(b, [E, Z], [E, 317.6], y0, y1, 'slot', [E - 5, 330])
+  // 유리 입구: 위에 고정창 네 칸, 아래 두 짝 문과 안내 종이
+  { const z = Z + 5.5, wide = 2.1, head = 2.22; b.box(.06, tall, wide, X + .05, (y0 + y1) / 2, z, GLASS); for (let i = 0; i <= 4; i++) b.box(.12, tall - head, .06, X + .1, y0 + (head + tall) / 2, z - wide / 2 + wide * i / 4, '#8d9598'); b.box(.14, .08, wide, X + .1, y0 + head, z, '#8d9598')
+    for (const e of [-1, 1]) b.box(.26, tall, .1, X + .13, (y0 + y1) / 2, z + e * (wide / 2 + .03), FIN); leaves(b, [X + .09, z], y0, Math.PI / 2, { w: .96, h: 2.12 }) }
+  // 모서리 철문
+  { const z = Z + 1.45; b.box(.1, tall, 1.1, X + .03, (y0 + y1) / 2, z, w); b.box(.06, 2.1, .9, X + .1, y0 + 1.06, z, '#474e52'); b.box(.08, .05, .14, X + .16, y0 + 1.05, z + .33, '#c9cecf') }
+  for (const z of [343.5, 347.5, 351.5, 355.5]) b.add(new THREE.CylinderGeometry(.1, .1, .03, 12).translate(X + .6, y1 - .005, z), '#f0eee2')
+  // 윗마당 뒤 4층 벽: 접힌 잿빛 철판 사이로 좁은 창
+  folds(b, [-378.4, 310.8], [-377, 361.6], h.deck, h.roof - 1.7, 1.35, .94)
+}
+/** 4층 벽: 잿빛 판 사이로 바닥부터 처마까지 선 유리. p에서 q로 갈 때 왼쪽이 바깥. pitch 간격, plate 판 너비 */
+function folds(b: Builder, p: Point, q: Point, y0: number, y1: number, pitch: number, plate: number) {
+  const d = Math.hypot(q[0] - p[0], q[1] - p[1]), u: Point = [(q[0] - p[0]) / d, (q[1] - p[1]) / d], yaw = -Math.atan2(u[1], u[0]), n = Math.round(d / pitch), step = d / n
+  const put = (s: number, out: number, long: number, thick: number, tone: string) => b.box(long, y1 - y0, thick, p[0] + u[0] * s + u[1] * out, (y0 + y1) / 2, p[1] + u[1] * s - u[0] * out, tone, yaw)
+  put(d / 2, .04, d, .06, GLASS)
+  for (let i = 0; i < n; i++) { const s = i * step; put(s + plate / 2, .12, plate, .16, '#8b9296'); for (const e of [.04, plate - .04]) put(s + e, .24, .08, .2, '#a0a6a8') }
+}
+/** 4층의 주차장 쪽 벽과 북쪽 벽. 2025년 거리뷰. 돌벽 사이 유리문 한 곳(위 고정창, 아래 두 짝), 좁은 창 둘, 남쪽으로 촘촘한 세로 판 */
+export function buildUpper(b: Builder, y: number, top: number) {
+  const X = (z: number) => -411.2 + (z - 312.6) * .028, foot = y - .7, tall = top - foot, mid = (foot + top) / 2, head = 2.3
+  const post = (z: number, w: number, out: number, tone: string) => b.box(out, tall, w, X(z) - out / 2, mid, z, tone)
+  for (const [z0, z1] of [[312.4, 315], [323, 329.2]]) post((z0 + z1) / 2, z1 - z0, .32, '#858a89')
+  post(319, 8, .1, '#858a89'); for (const [z, w] of [[315.55, .9], [317.5, .5]]) { post(z, w, .14, GLASS); b.box(.18, .07, w, X(z) - .09, y + head, z, '#5b686b') }
+  for (const z of [316.15, 317.1, 317.9, 318.95, 321.35, 322.1, 322.8]) post(z, .16, .5, '#969a98')
+  post(320.15, 2.1, .14, GLASS); for (const z of [319.15, 319.8, 320.5, 321.15]) b.box(.1, top - y - head, .06, X(z) - .17, (y + head + top) / 2, z, '#aeb4b4'); b.box(.12, .1, 2.1, X(320) - .18, y + head, 320.15, '#aeb4b4')
+  leaves(b, [X(320) - .19, 320.15], y, -Math.PI / 2, { w: .94, h: 2.2 })
+  folds(b, [X(361.8), 361.8], [X(329.2), 329.2], y - .3, top, 1.1, .75); folds(b, [-407.6, 312.42], [-378.6, 310.8], y - .3, top, 2.3, 1)
+}
