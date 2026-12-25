@@ -15,9 +15,9 @@ export function chapel(t: Tools): Built {
   const { b, foot, wall, lip, roof, no, solids } = t, G = foot(LOT), s = wallAt(G), stone = '#c4c2b8', white = '#d5d6d2', dark = '#5f6365', tile = '#5b6064'
   // 아래 덩어리: 거친 돌, 짙은 벽돌 띠, 흰 돌판, 짙은 띠, 둥근 돌 테
   const low = s.quad(21.5, 67.5, 0, 9); wall([low], G - .1, G + 2.04, 'chapelrock', { down: true }); wall([s.quad(21.5, 67.5, -.04, 9)], G + 2.04, G + 2.83, 'greybrick'); wall([low], G + 2.83, G + 6.2, 'solid'); wall([s.quad(21.5, 67.5, -.06, 9)], G + 6.2, G + 6.7, 'greybrick'); s.box(b, 21.3, 67.7, 6.7, 6.95, -.25, .5, '#dfe0dc'); roof([low], G + 6.72, '#c9cbc7', white, 0)
-  { // 벽 위에 얹은 둥근 돌 테. 1.5m마다 이음매
+  { // 벽 위에 얹은 둥근 돌 테. 3m마다 이음매
     const tube = (m0: number, m1: number, r: number, tone: string) => { const [x, z] = s.at((m0 + m1) / 2, -.02); b.add(new THREE.CylinderGeometry(r, r, m1 - m0, 10, 1, true).rotateZ(Math.PI / 2).rotateY(s.yaw).translate(x, G + 7.2, z), tone) }
-    tube(21.4, 67.6, .36, '#d9dad6'); for (let m = 22.9; m < 67.5; m += 1.5) tube(m - .025, m + .025, .372, '#a9aba7') }
+    tube(21.4, 67.6, .36, '#d9dad6'); for (let m = 22.9; m < 67.5; m += 3) tube(m - .025, m + .025, .372, '#a9aba7') }
   for (let i = 0; i < 8; i++) { // 둥근 창, 그 아래 거친 돌기둥과 좁은 창, 둥근 창 사이 넓은 창
     const m = first + i * MODULE, [x, z] = s.at(m), ring = (r: number, k: number, tone: string) => { const [px, pz] = s.at(m, -k); b.add(new THREE.CylinderGeometry(r, r, .1, 24).rotateX(Math.PI / 2).rotateY(Math.atan2(-s.n[0], -s.n[1])).translate(px, G + 4.5, pz), tone) }; void x; void z
     ring(.72, 0, '#e9eae7'); ring(.58, .03, '#3d6167'); s.box(b, m - .48, m + .48, 5.35, 6.18, -.12, .1, stone); s.box(b, m - .48, m + .48, 1.98, 2.9, -.14, .1, stone); s.window(b, m, .06, .5, 1.75, { rows: [.72], k: -.02 })
@@ -45,7 +45,7 @@ export function chapel(t: Tools): Built {
   for (const [m0, m1, h] of steps) { // 돌 턱, 거친 돌, 짙은 벽돌 띠, 흰 회벽, 기와
     const rough = Math.max(.45, Math.min(2.04, h - 1.75)), band = Math.min(rough + .8, h - .75); wall([s.quad(m0, m1, 0, .7)], G - .6, G + rough, rough > .5 ? 'chapelrock' : 'solid'); wall([s.quad(m0, m1, -.02, .72)], G + rough, G + band, 'greybrick'); wall([s.quad(m0, m1, 0, .7)], G + band, G + h - .3, 'solid')
     s.box(b, m0 - .1, m1 + .1, h - .36, h - .22, -.1, .8, dark); s.prism(b, [[m0 - .12, h - .22], [m1 + .12, h - .22], [m1 + .12, h - .1], [m0 - .12, h - .1]], -.26, .96, tile); s.box(b, m0 - .08, m1 + .08, h - .1, h + .04, -.06, .76, tile); s.box(b, m0 - .2, m1 + .2, h + .04, h + .2, .22, .48, '#4c5256'); s.box(b, m0 - .26, m0 + .08, h + .1, h + .46, .2, .5, '#4c5256')
-    for (let m = m0; m < m1; m += .5) s.box(b, m - .07, m + .07, h - .2, h - .02, -.3, 1, '#777d80'); solids.push({ ring: s.quad(m0, m1, 0, .7), top: G + h }) }
+    for (let m = m0; m < m1; m += .7) s.box(b, m - .1, m + .1, h - .2, h - .02, -.3, 1, '#777d80'); solids.push({ ring: s.quad(m0, m1, 0, .7), top: G + h }) }
   // 서쪽 끝에서 언덕으로 꺾여 오르는 기와 담
   for (const [k0, k1, h] of [[0, 4, 6.6], [4, 8.6, 7.4]] as const) { s.box(b, 67.3, 68.1, -1, h, k0, k1, white); s.box(b, 67, 68.4, h, h + .2, k0 - .15, k1 + .15, tile); s.box(b, 67.5, 67.9, h + .2, h + .4, k0 - .15, k1 + .15, '#4c5256') }
   // 학생회관 뒷길에서 들어오는 작은 문
@@ -72,11 +72,11 @@ export const chapelYard: Partial<Yard> = {
     ...row(bare.at(17, -22), bare.at(65, -22.8), 6, 1, 1.15),
     // 계단 옆 비탈의 떨기나무와 앞 정원의 둥글게 깎은 향나무
     [7, -281.6, 8, .5], [10.6, -284, 8, .55], [5.4, -276.6, 0, .6], [12.6, -280, 0, .6], [17.2, -286.6, 5, 1.05], [22.6, -288, 5, .78], [27, -288, 5, .7], [31.2, -289.6, 5, .8], [34.6, -289.4, 5, .72],
-    ...grove([[13, -274], [30, -279], [48, -268], [46, -246], [34, -236], [22, -234], [14, -246]], 6.1, [3, 3, 0], 1.08), ...row([-46, -262], [-40, -252], 3, 0, .9), ...row([-53, -263], [-49, -252], 3, 0, 1),
+    ...grove([[13, -274], [30, -279], [48, -268], [46, -246], [34, -236], [22, -234], [14, -246]], 7.4, [3, 3, 0], 1.18), ...row([-46, -262], [-40, -252], 3, 0, .9), ...row([-53, -263], [-49, -252], 3, 0, 1),
     [-3, -223, 3, .75], [13, -231.4, 3, .8], [-12, -221, 3, .8], [-20, -217, 0, .6], [14, -238, 3, .85], [16.6, -229.6, 3, .8], [-27, -222, 3, .9], [-31, -216, 3, .85], [-50, -240, 3, .9], [-58, -232, 6, .9], [-64, -244, 6, .95], [-60, -222, 3, .9],
     [...bare.at(67.8, -3.4), 5, .85], [...bare.at(67.9, -5.6), 5, 1.05],
   ],
-  hedges: [{ line: [[19, -291], [27, -291.4], [35.4, -291]], size: .42 }, { line: [[25, -285.6], [35, -286.6]], size: .95, gap: 1.2 }, { line: [bare.at(66.4, -24.4), bare.at(50, -23.9), bare.at(17, -23.5)], size: .62, gap: 1.1 }, { line: [bare.at(67.4, -8), bare.at(67.4, -18)], size: .5 }],
+  hedges: [{ line: [[19, -291], [27, -291.4], [35.4, -291]], size: .5, gap: .8 }, { line: [[25, -285.6], [35, -286.6]], size: 1.05, gap: 1.3 }, { line: [bare.at(66.4, -24.4), bare.at(50, -23.9), bare.at(17, -23.5)], size: .7, gap: 1.45 }, { line: [bare.at(67.4, -8), bare.at(67.4, -18)], size: .6, gap: 1.6 }],
   build: k => {
     const G = k.y(...LOT), s = wallAt(G), yaw = Math.atan2(-s.u[0], -s.u[1]), stone = '#cfcdc4', mid = s.at(1.9, 6), base = k.y(...s.at(.9, 6)), rise = (G + FLOOR - base) / 28
     // 큰 계단 스물여덟 단, 가운데 참

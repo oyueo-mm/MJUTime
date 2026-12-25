@@ -44,7 +44,7 @@ export const main: Partial<Yard> = {
     // 바퀴 멈춤턱(검정 바탕에 흰 토막)과 줄 끝의 ∩ 모양 쇠 난간
     const stop = (x: number, z: number) => { k.box(x, z, 1.5, .13, .16, '#2b2d2f', .578); for (const o of [-.45, 0, .45]) k.box(x + Math.cos(.578) * o, z - Math.sin(.578) * o, .2, .14, .17, '#e9e6d6', .578) }
     for (let i = 0; i < 17; i++) stop(72 + i * 2.1, -6.4 - i * 1.37); for (let i = 0; i < 12; i++) stop(92.4 + i * 2.1, 11.4 - i * 1.36); for (let i = 0; i < 15; i++) stop(81.3 + i * 2.1, 4.8 - i * 1.32)
-    for (let i = 0; i < 22; i++) { const f = (i + .5) / 22; k.rock(70.2 + 35.8 * f, -7.7 - 23.9 * f + Math.sin(i * 5.1) * .3, .2 + Math.abs(Math.sin(i * 3.7)) * .16, ['#a59a88', '#8f8778', '#b3a999'][i % 3]) } // 보도와 턱 사이 막돌
+    for (let i = 0; i < 15; i++) { const f = (i + .5) / 15; k.rock(70.2 + 35.8 * f, -7.7 - 23.9 * f + Math.sin(i * 5.1) * .3, .26 + Math.abs(Math.sin(i * 3.7)) * .16, ['#a59a88', '#8f8778', '#b3a999'][i % 3]) } // 보도와 턱 사이 막돌
     const hoop = (x: number, z: number, yaw: number) => { const y = k.y(x, z), c = Math.cos(yaw), s = Math.sin(yaw); for (const o of [-.7, .7]) k.b.box(.07, .72, .07, x + c * o, y + .36, z - s * o, '#aeb3b4', yaw); k.b.box(1.47, .07, .07, x, y + .74, z, '#b9bebf', yaw); k.solid(x, z, 1.5, .1, yaw, y + .76, y - .3) }
     for (let i = 0; i < 15; i++) hoop(82.3 + i * 2.1, 5.9 - i * 1.32, .561); hoop(77.4, 2.6, -1)
     // 주차장 어귀 차단기: 올린 막대
