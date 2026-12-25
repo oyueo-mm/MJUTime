@@ -72,6 +72,7 @@ test('작은 지도와 바닥을 눌러 움직인다', async ({ page }) => {
   const away = async (from: number[]) => { const now = (await state(page)).camera; return Math.hypot(now[0] - from[0], now[2] - from[2]) }
   const start = (await state(page)).camera; await page.getByRole('img', { name: '작은 지도' }).click({ position: { x: 90, y: 40 } }); await expect.poll(() => away(start)).toBeGreaterThan(5)
   expect((await state(page)).blocked).toBe(false)
+  await page.waitForTimeout(1100) // 하늘에서 내려앉는 동안(0.95초)에는 먼 땅이 눌린다
   const next = (await state(page)).camera, box = (await page.locator('.stage canvas').boundingBox())!; await page.mouse.click(box.width * .55, box.height * .72); await expect.poll(() => away(next)).toBeGreaterThan(1)
 })
 test('앞으로 걸어도 벽을 뚫지 않는다', async ({ page }) => {
