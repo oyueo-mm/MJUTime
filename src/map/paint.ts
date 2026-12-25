@@ -10,7 +10,7 @@ import { YARDS, type Floor } from './yards'
 
 const PALETTE = {
   human: { land: '#cfcdc4', site: '#cfcabd', wood: '#7f9d64', grass: '#95b06f' },
-  nature: { land: '#a9b884', site: '#a2ba75', wood: '#768f58', grass: '#9cbb6c' },
+  nature: { land: '#9cad76', site: '#90a85f', wood: '#6f8852', grass: '#83a04f' },
 }
 /** 인문캠퍼스의 풀밭. 항공사진을 보고 어림으로 나눴다. */
 const GREENS: Point[][] = [
@@ -124,7 +124,7 @@ export class Painter {
     const tag = (color: string, kind?: Grain) => { if (!tags || color.length > 7 || c.globalAlpha < 1) return false; const v = GRAINS.indexOf(kind ?? KIND[color] ?? 'plain') * 15; tags.fillStyle = tags.strokeStyle = `rgb(${v},${v},${v})`; return true }
     const fill = (ring: Point[], color: string, kind?: Grain) => { if (!seen(ring)) return; trace(ring, c); c.fillStyle = color; c.fill(); if (tag(color, kind)) { trace(ring, tags!); tags!.fill() } }
     const line = (ring: Point[], width: number, color: string, close = false, kind?: Grain) => { trace(ring, c, close); c.lineWidth = width; c.strokeStyle = color; c.stroke(); if (tag(color, kind)) { const t = tags!; t.lineCap = c.lineCap; t.setLineDash(c.getLineDash()); trace(ring, t, close); t.lineWidth = width; t.stroke() } }
-    const stone = FLAT.stone, brick = FLAT.brick, pink = '#c9a79c'
+    const stone = FLAT.stone, brick = campus === 'nature' ? EARTH : FLAT.brick, pink = '#c9a79c'
     for (const a of data.areas) if (['wood', 'scrub'].includes(a.k)) fill(a.p, p.wood)
     const town = (at: Point) => campus === 'human' && !inRing(at[0], at[1], data.site)
     for (const ring of this.buildings) if (town(ring[0]) && seen(ring)) line(ring, 13, '#97978f', true) // 동네는 집 사이까지 시멘트 바닥
@@ -157,7 +157,7 @@ export class Painter {
     const open = data.areas.filter(a => a.k === 'pitch' && seen(a.p) && !(campus === 'nature' && a.s === 'volleyball') && !this.skip.some(ring => inRing(...middle(a.p), ring)))
     const bowl = open.filter(a => !a.s && a.p.length > 6); for (const a of bowl) fill(a.p, '#a79f8b') // 트랙을 품은 운동장 터
     c.lineCap = 'round'
-    for (const { ring, look } of YARDS[campus].floors) if (seen(ring)) { if (look !== 'asphalt' && look !== 'lot') line(ring, .3, look === 'grass' ? '#d2cfc6' : look === 'shade' ? '#7e8653' : look === 'ivy' ? '#6d9246' : '#a9a498', true); fill(ring, look === 'grass' ? p.grass : look === 'asphalt' ? tar : look === 'lot' ? campus === 'nature' ? '#a29f99' : '#969893' : FLAT[look], look === 'asphalt' || look === 'lot' ? 'asphalt' : LAID[look]) }
+    for (const { ring, look } of YARDS[campus].floors) if (seen(ring)) { if (look !== 'asphalt' && look !== 'lot') line(ring, .3, look === 'grass' ? '#d2cfc6' : look === 'shade' ? '#7e8653' : look === 'ivy' ? '#6d9246' : '#a9a498', true); fill(ring, look === 'grass' ? p.grass : look === 'asphalt' ? tar : look === 'lot' ? campus === 'nature' ? '#a29f99' : '#969893' : look === 'brick' ? brick : FLAT[look], look === 'asphalt' || look === 'lot' ? 'asphalt' : LAID[look]) }
     if (campus === 'human' && fine) for (const [x, z, kind] of YARDS.human.trees) if (kind === 8 || kind === 12) { const ring = grate([x, z]); if (ring && seen(ring)) { line(ring, .16, '#8f918e', true); fill(ring, '#55585a') } }
     c.lineCap = 'butt'
     for (const { x, z, u, w, depth, hump, drawn } of street.crossings) {
@@ -194,12 +194,14 @@ export class Painter {
 
 type Paving = Exclude<Floor, 'grass' | 'asphalt' | 'lot'>
 const FLAT: Record<Paving, string> = { stone: '#c9c5b9', brick: '#c3a392', pink: '#c99e8c', paver: '#bd7f61', sand: '#cdb896', wood: '#8a6a50', check: '#d0ad81', clay: '#93694f', turf: '#a3a486', soil: '#7d6853', tan: '#ada08c', slab: '#c9bba7', shade: '#7e8653', ivy: '#6d9246', grey: '#a09c94', sage: '#858f86' }
+/** 자연캠 보도의 벽돌: 인문보다 흙빛이다(2025년 거리뷰) */
+const EARTH = '#a08f80'
 /** 바닥마다 입히는 결 */
 export const LAID: Record<Floor, Grain> = { grass: 'grass', asphalt: 'asphalt', lot: 'asphalt', stone: 'square', grey: 'brick', sage: 'square', brick: 'brick', pink: 'brick', paver: 'paver', tan: 'brick', slab: 'slab', sand: 'loose', soil: 'loose', shade: 'litter', wood: 'wood', check: 'check', clay: 'clay', turf: 'turf', ivy: 'ivy' }
 const KIND: Record<string, Grain> = {
-  '#cfcdc4': 'plain', '#cfcabd': 'square', '#a9b884': 'grass', '#a2ba75': 'grass', '#7f9d64': 'litter', '#768f58': 'litter', '#95b06f': 'grass', '#9cbb6c': 'grass', '#62764a': 'litter', '#6d7d4b': 'litter', '#7e8653': 'litter', '#6d9246': 'ivy', '#c9a79c': 'brick', '#bfac84': 'loose', '#a79f8b': 'loose',
+  '#cfcdc4': 'plain', '#cfcabd': 'square', '#9cad76': 'grass', '#90a85f': 'grass', '#7f9d64': 'litter', '#6f8852': 'litter', '#95b06f': 'grass', '#83a04f': 'grass', '#62764a': 'litter', '#6d7d4b': 'litter', '#7e8653': 'litter', '#6d9246': 'ivy', '#c9a79c': 'brick', '#bfac84': 'loose', '#a79f8b': 'loose',
   '#87827a': 'asphalt', '#96918a': 'asphalt', '#949390': 'asphalt', '#8f8b85': 'asphalt', '#8f9292': 'asphalt', '#838583': 'asphalt', '#7d7a70': 'asphalt', '#d8a92c': 'asphalt', '#eceae2': 'asphalt', '#e0b43a': 'asphalt',
-  '#c9c5b9': 'square', '#c3a392': 'brick',
+  '#c9c5b9': 'square', '#c3a392': 'brick', '#a08f80': 'brick',
 }
 /** 땅 위에 따로 놓인 바닥판이 입는 재질. 땅과 같은 색과 결 */
 export const laid = (look: Exclude<Floor, 'asphalt' | 'lot'>, tone?: string) => grained(new THREE.MeshStandardMaterial({ color: tone ?? (look === 'grass' ? '#95b06f' : FLAT[look]), roughness: .95 }), LAID[look])
