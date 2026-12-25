@@ -1,6 +1,7 @@
 // 공개용으로 저장소를 정리한다. 모든 가지를 합친 뒤, 새 가지에서 한 번만 돌린다. 커밋과 푸시는 하지 않는다.
 // node scripts/release/clean.mjs        무엇이 바뀌는지 보기만
 // node scripts/release/clean.mjs --go   실제로 정리
+// 예전 커밋과 가지는 건드리지 않는다. 지운 파일도 기록에는 남는다.
 // 작업 노트는 지우지 않고 git이 무시하는 .notes/로 옮긴다.
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
