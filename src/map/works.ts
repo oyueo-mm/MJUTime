@@ -4,11 +4,12 @@ import { Builder } from './builder'
 import { edgeDistance, inRing, type Ground } from './geo'
 import { relevel } from './nature/heights'
 import { pads } from './nature/pads'
+import { formwork } from './nature/form'
 import { shift, type Street } from './street'
 
 const LOOK = { stone: ['#8f8a80', '#a29c90'], block: ['#cbb893', '#d8c8a6'], plain: ['#b9b3a2', '#c4bfb0'], brick: ['#85584a', '#8a8a86'], rock: ['#666a6c', '#7f9a58'] } as const
 /** 길 옆 축대. 길 위 두 점 사이에서 up이 있는 쪽이 높다. 거리뷰를 보고 놓았고 높이는 어림. */
-interface Wall { span: [Point, Point]; up: Point; h: number; look: keyof typeof LOOK; rail?: boolean }
+interface Wall { span: [Point, Point]; up: Point; h: number; look: keyof typeof LOOK; rail?: boolean; /** x 자리마다 다른 높이. 서쪽부터 */ rise?: [number, number][] }
 /** 바깥 계단. from이 아래, to가 위 */
 /** rest: 중간 참. from에서 잰 거리 두 개와, 참의 높이를 재는 땅과 거기서 더 올라간 높이. 남쪽은 난간 없이 트인다 */
 interface Stair { from: Point; to: Point; w: number; wood?: true | string; tone?: [string, string]; rest?: { span: [number, number]; at: Point; up: number } }
@@ -16,7 +17,8 @@ const WALLS: Record<CampusId, Wall[]> = {
   human: [
   ],
   nature: [
-    { span: [[-300, -163], [-72, -111]], up: [-170, -120], h: 2.7, look: 'plain' }, // 생활관 가는 길. 끊기지 않는 콘크리트 옹벽
+    // 생활관 가는 길. 끊기지 않는 콘크리트 옹벽. 서쪽 절반의 높이는 거리뷰 여섯 자리에서 쟀다
+    { span: [[-371, -166], [-72, -111]], up: [-300, -130], h: 2.7, look: 'plain', rise: [[-371, 3.3], [-362, 3.7], [-350, 4], [-330, 3.8], [-314, 3.6], [-312, 3.1], [-303, 3.4], [-300, 2.5], [-295.5, 2.4], [-294, 2.05], [-262, 2.05], [-240, 2.7]] },
   ],
 }
 /** 거리뷰에서 평평해 보이는 마당과 길. 두 점의 높이를 잇는 면으로 고른다 */
@@ -132,6 +134,7 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
     const dx = c[0] - a[0], dz = c[1] - a[1], ya = ground.at(...a), slope = ((drop ? ya - drop : ground.at(...c)) - ya) / (dx * dx + dz * dz)
     ground.around(ring, 5, (k, p) => { const far = inRing(...p, ring) ? 0 : edgeDistance(...p, ring); if (far > (sharp ? .01 : 5)) return; const t = far / 5, want = ya + ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) * slope; ground.heights[k] += (want - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) })
   }
+  const tall = (wall: Wall, x: number) => { const r = wall.rise; if (!r) return wall.h; const i = r.findIndex(q => q[0] > x); if (i <= 0) return r[i ? r.length - 1 : 0][1]; const [p, q] = [r[i - 1], r[i]]; return p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]) }, fronts: Parameters<typeof formwork>[0] = []; let run = 0
   const plans = WALLS[campus].flatMap(wall => {
     const off = (l: Point[], at: Point) => l.reduce((best, p, i) => { const d = Math.hypot(p[0] - at[0], p[1] - at[1]); return d < best[0] ? [d, i] : best }, [1e9, 0])
     const lane = street.lanes.filter(l => l.w >= 5).map(l => ({ w: l.w, side: l.side, all: walk(l.p, 2.5) })).map(l => ({ ...l, a: off(l.all, wall.span[0]), c: off(l.all, wall.span[1]) })).sort((p, q) => p.a[0] + p.c[0] - q.a[0] - q.c[0])[0]
@@ -139,7 +142,7 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
     const m = road.length >> 1, [px, pz] = road[m - 1], [qx, qz] = road[m], side = (qx - px) * (wall.up[1] - pz) - (qz - pz) * (wall.up[0] - px) > 0 ? -1 : 1, line = shift(road, -side * (lane.w / 2 + lane.side + .9))
     const foot = walk(line, 2.5), back = shift(foot, -side * 2.6), last = foot.length - 1
     // 양 끝은 땅에 묻히듯 낮아진다
-    const tops = foot.map((p, i) => ground.at(...p) + .15 + (wall.h - .15) * Math.min(1, i / 3, (last - i) / 3))
+    const tops = foot.map((p, i) => ground.at(...p) + .15 + (tall(wall, p[0]) - .15) * (wall.rise ? Math.min(1, (p[0] < foot[last >> 1][0] ? 1 : Math.min(i, last - i) / 3)) : Math.min(1, i / 3, (last - i) / 3)))
     return [{ wall, side, foot, back, tops }]
   })
   // 벽 뒤 땅: 벽 윗면보다 낮으면 돋운다. 멀어지면 원래 땅으로 돌아간다.
@@ -156,7 +159,10 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
     b.add(slab(a, c, .5, [low, low], [ya, yc]), body); b.add(slab(a, c, .62, [ya, yc], [ya + .14, yc + .14]), cap)
     if (wall.look === 'rock') for (let k = 0; k < 6; k++) { const row = k % 3, f = ((k >> 1) * .5 + (row === 1 ? .25 : 0) + .15) % 1, r = 1.12 + Math.abs(Math.sin(i * 7.1 + k * 3.3)) * .3, y = ga + (gc - ga) * f + .35 + row * 1.15; if (y > ya + (yc - ya) * f + .4) continue; const n = [e0(a, c, 0), e0(a, c, 1)]; b.add(new THREE.DodecahedronGeometry(r, 0).scale(1.05, .72, .6).rotateY(turn + Math.sin(i * 3 + k) * .4).translate(a[0] + (c[0] - a[0]) * f - n[0] * side * .15, y, a[1] + (c[1] - a[1]) * f - n[1] * side * .15), ['#6f7376', '#7d8183', '#8a8c8a'][(i + k) % 3]) }
     else if (wall.look !== 'plain') for (let h = .45; h < Math.max(ya - ga, yc - gc) - .1; h += .45) { const y0 = Math.min(ga + h, ya - .06), y1 = Math.min(gc + h, yc - .06); b.add(slab(a, c, .53, [y0, y1], [y0 + .04, y1 + .04]), '#7a766d') } // 돌 줄눈
-    else { const x = a[0] + (c[0] - a[0]) * .02, z = a[1] + (c[1] - a[1]) * .02; b.box(.07, ya - low, .54, x, (ya + low) / 2, z, '#989384', turn); b.add(slab(a, c, .53, [(ya + ga) / 2, (yc + gc) / 2], [(ya + ga) / 2 + .04, (yc + gc) / 2 + .04]), '#a39e90') } // 콘크리트 판 이음
+    else { // 거푸집 자국 그림을 입힌 앞면
+      const o = (p: Point, q: Point): Point => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [p[0] - (q[0] - p[0]) / l * .27, p[1] - (q[1] - p[1]) / l * .27] }, p = o(a, back[i - 1]), q = o(c, back[i]), turnRound = (q[0] - p[0]) * (p[1] - back[i - 1][1]) - (q[1] - p[1]) * (p[0] - back[i - 1][0]) < 0
+      fronts.push(turnRound ? { a: q, c: p, low: [low, low], high: [yc, ya], m: -run - d } : { a: p, c: q, low: [low, low], high: [ya, yc], m: run }); run += d
+    }
     if (wall.rail) { b.box(d, .06, .06, mid[0], top + 1.05, mid[1], '#5b6264', turn); b.box(.06, 1, .06, a[0], top + .55, a[1], '#5b6264') }
     const ring: Point[] = [a, c, back[i], back[i - 1]]; const e = back[i - 1], f = back[i], lift = (p: Point, y: number) => [p[0], y, p[1]], bed = new THREE.BufferGeometry(), quad = side > 0 ? [lift(a, ya), lift(e, ya), lift(c, yc), lift(c, yc), lift(e, ya), lift(f, yc)] : [lift(a, ya), lift(c, yc), lift(e, ya), lift(c, yc), lift(f, yc), lift(e, ya)]; bed.setAttribute('position', new THREE.Float32BufferAttribute(quad.flat(), 3)); bed.computeVertexNormals(); b.add(bed, '#86a35c')
      blocks.push({ ring, top, bottom: low })
@@ -182,5 +188,5 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
       }
     }
   }
-  return { blocks, decks, build: () => { const meshes = b.finish((x, z) => ground.at(x, z)); meshes.forEach(m => { m.castShadow = m.receiveShadow = true }); return meshes } }
+  return { blocks, decks, build: () => { const meshes = b.finish((x, z) => ground.at(x, z)); if (fronts.length) meshes.push(formwork(fronts)); meshes.forEach(m => { m.castShadow = m.receiveShadow = true }); return meshes } }
 }
