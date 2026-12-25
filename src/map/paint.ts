@@ -106,8 +106,8 @@ export class Painter {
     // 보도, 연석, 아스팔트 순서로 겹친다
     for (const l of drive) if (l.side) { line(l.p, l.w + l.side * 2 + .5, '#a39f94'); line(l.p, l.w + l.side * 2, campus === 'nature' ? brick : stone); if (campus === 'human') { if (l.drawn) { if (l.w > 9) line(shift(l.p, -l.w / 2 - 1.35), 1.95, pink) } else if (!l.grey) line(l.p, l.w + 2.6, pink) } }
     for (const l of drive) { line(l.p, l.w + .9, '#8a877e'); line(l.p, l.w + .55, l.side || l.campus ? '#d2cfc6' : campus === 'human' ? '#8f908b' : '#b8b5ab') }
-    const tar = campus === 'nature' ? '#96918a' : '#74777a' // 자연캠 길은 오래 바래 밝은 회색이다
-    for (const l of drive) line(l.p, l.w, l.side || l.campus ? tar : campus === 'nature' ? '#949390' : '#85878a')
+    const tar = campus === 'nature' ? '#96918a' : '#87827a' // 자연캠 길은 오래 바래 밝은 회색이다
+    for (const l of drive) line(l.p, l.w, l.side || l.campus ? tar : campus === 'nature' ? '#949390' : '#8f8b85')
     // 차선. 교차로 안은 지운다.
     c.lineCap = 'butt'; const yellow = '#d8a92c', white = '#eceae2'
     for (const l of drive) {
@@ -116,7 +116,7 @@ export class Painter {
       if (l.lanes > 2) { c.setLineDash([3, 5]); for (let k = 1; k < l.lanes; k++) { const s = -l.w / 2 + l.w * k / l.lanes; if (Math.abs(s) > .8 || !l.mid) line(shift(l.p, s), .14, white) } c.setLineDash([]) }
     }
     const joints = new Map<string, { p: Point; n: number; w: number }>(); for (const l of drive) l.p.forEach((q, i) => { const key = q.join(), have = joints.get(key) ?? { p: q, n: 0, w: 0 }; have.n += i && i < l.p.length - 1 ? 2 : 1; have.w = Math.max(have.w, l.w); joints.set(key, have) })
-    c.lineCap = 'round'; for (const l of drive) l.p.forEach((q, i) => { const j = joints.get(q.join())!; if (j.n < 3) return; const color = l.side || l.campus ? tar : campus === 'nature' ? '#949390' : '#85878a'; for (const n of [l.p[i - 1], l.p[i + 1]]) if (n) { const d = Math.hypot(n[0] - q[0], n[1] - q[1]) || 1, t = Math.min(1, (j.w / 2 + .6) / d); line([q, [q[0] + (n[0] - q[0]) * t, q[1] + (n[1] - q[1]) * t]], l.w - .02, color) } })
+    c.lineCap = 'round'; for (const l of drive) l.p.forEach((q, i) => { const j = joints.get(q.join())!; if (j.n < 3) return; const color = l.side || l.campus ? tar : campus === 'nature' ? '#949390' : '#8f8b85'; for (const n of [l.p[i - 1], l.p[i + 1]]) if (n) { const d = Math.hypot(n[0] - q[0], n[1] - q[1]) || 1, t = Math.min(1, (j.w / 2 + .6) / d); line([q, [q[0] + (n[0] - q[0]) * t, q[1] + (n[1] - q[1]) * t]], l.w - .02, color) } })
     const open = data.areas.filter(a => a.k === 'pitch' && seen(a.p) && !(campus === 'nature' && a.s === 'volleyball') && !this.skip.some(ring => inRing(...middle(a.p), ring)))
     const bowl = open.filter(a => !a.s && a.p.length > 6); for (const a of bowl) fill(a.p, '#a79f8b') // 트랙을 품은 운동장 터
     c.lineCap = 'round'
@@ -156,7 +156,7 @@ export class Painter {
 }
 
 type Paving = Exclude<Floor, 'grass' | 'asphalt' | 'lot'>
-const FLAT: Record<Paving, string> = { stone: '#c9c5b9', brick: '#c3a392', pink: '#c99e8c', sand: '#cdb896', wood: '#8a6a50', check: '#d0ad81', clay: '#a5765a', turf: '#a3a486', soil: '#7d6853', tan: '#ada08c', shade: '#7e8653', ivy: '#6d9246', grey: '#a09c94' }
+const FLAT: Record<Paving, string> = { stone: '#c9c5b9', brick: '#c3a392', pink: '#c99e8c', sand: '#cdb896', wood: '#8a6a50', check: '#d0ad81', clay: '#a5765a', turf: '#a3a486', soil: '#7d6853', tan: '#ada08c', slab: '#c9bba7', shade: '#7e8653', ivy: '#6d9246', grey: '#a09c94' }
 const made = new Map<Paving, HTMLCanvasElement>()
 /** 4m짜리 보도블록 무늬 */
 /** 금이 간 돌무늬 한 장(이어 붙여도 티가 안 난다). n은 한 변의 칸 수 */
@@ -178,7 +178,7 @@ export function paving(name: Paving) {
   if (name === 'ivy') { c.fillStyle = '#557338'; c.fillRect(0, 0, 256, 256); let s = 23; const r = () => { s = s * 16807 % 2147483647; return s / 2147483647 }; for (let i = 0; i < 900; i++) { const x = r() * 256, y = r() * 256, k = 4 + r() * 7, turn = r() * 6; c.fillStyle = ['#5f8839', '#71a045', '#84b152', '#587c36', '#96bd5e'][Math.floor(r() * 5)]; for (const dx of [-256, 0, 256]) for (const dy of [-256, 0, 256]) { c.beginPath(); c.ellipse(x + dx, y + dy, k, k * .7, turn, 0, 7); c.fill() } } made.set(name, canvas); return canvas }
   if (name === 'turf') { c.fillStyle = '#b3b0a0'; c.fillRect(0, 0, 256, 256); for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { c.fillStyle = ['#8d9b63', '#97a26c', '#849259'][(i * 7 + j * 5) % 3]; c.fillRect(i * 16 + 3, j * 16 + 3, 10, 10) } made.set(name, canvas); return canvas }
   if (name === 'check') { for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { c.fillStyle = (i + j) % 2 ? '#b98652' : '#e6d3b0'; c.fillRect(i * 64, j * 64, 64, 64); c.strokeStyle = '#6d4f3255'; c.strokeRect(i * 64, j * 64, 64, 64) } made.set(name, canvas); return canvas }
-  const colors = { stone: ['#cbc7bc', '#c3bfb4', '#d2cec4', '#bfbbb1'], brick: ['#b98f7c', '#ad8472', '#c49b88', '#a87d6b'], pink: ['#caa08e', '#c29684', '#d1a998', '#bc8f7d'], wood: ['#8a6a50', '#7d5f47', '#94745a', '#84654c'], tan: ['#b3a691', '#a89b87', '#bbae9a', '#a19480'], grey: ['#a5a199', '#9c9890', '#aeaaa2', '#94908a'] }[name as 'stone' | 'brick' | 'pink' | 'wood' | 'tan' | 'grey'], [w, h] = name === 'stone' || name === 'grey' ? [32, 32] : name === 'wood' ? [128, 16] : [32, 16]
+  const colors = { stone: ['#cbc7bc', '#c3bfb4', '#d2cec4', '#bfbbb1'], brick: ['#b98f7c', '#ad8472', '#c49b88', '#a87d6b'], pink: ['#caa08e', '#c29684', '#d1a998', '#bc8f7d'], wood: ['#8a6a50', '#7d5f47', '#94745a', '#84654c'], tan: ['#b3a691', '#a89b87', '#bbae9a', '#a19480'], slab: ['#cbbdaa', '#c3b4a0', '#d3c6b4', '#bdae9a'], grey: ['#a5a199', '#9c9890', '#aeaaa2', '#94908a'] }[name as 'stone' | 'brick' | 'pink' | 'wood' | 'tan' | 'grey' | 'slab'], [w, h] = name === 'stone' || name === 'grey' ? [32, 32] : name === 'slab' ? [64, 32] : name === 'wood' ? [128, 16] : [32, 16]
   c.fillStyle = '#8f8a80'; c.fillRect(0, 0, 256, 256); let seed = name.length * 31; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }
   for (let j = 0; j < 256 / h; j++) for (let i = -1; i < 256 / w; i++) { c.fillStyle = colors[Math.floor(random() * 4)]; const x = i * w + (j % 2) * w / 2; c.fillRect(x + .8, j * h + .8, w - 1.6, h - 1.6); if (i < 0) c.fillRect(x + 256 + .8, j * h + .8, w - 1.6, h - 1.6) }
   made.set(name, canvas); return canvas

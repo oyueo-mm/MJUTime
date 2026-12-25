@@ -1,6 +1,7 @@
 import { adminLane } from './admin'
 import type { Builder } from './builder'
 import type { Point } from './campus'
+import { Sheets } from './library'
 import { slab } from './works'
 import type { Floor, Kit } from './yards'
 
@@ -36,19 +37,41 @@ export function intlEast(b: Builder, L: number, T: number, attic: number) {
 
 export const INTL_FLOORS: { ring: Point[]; look: Floor }[] = [
   { ring: [[-233.4, 249.9], [-226, 249.9], [-223, 246], [-223, 178.4], [-214.8, 178.4], [-213.9, 200], [-213.4, 230], [-213.4, 266], [-221.6, 266.2], [-221.6, 287], [-230.8, 287], [-233.4, 274]], look: 'asphalt' },
-  { ring: [[-213.4, 230], [-206, 230], [-197, 238], [-192, 250], [-192, 258], [-213.4, 258]], look: 'stone' },
+  { ring: [[-213.4, 230], [-206, 230], [-197, 238], [-192, 250], [-192, 258], [-213.4, 258]], look: 'slab' },
   { ring: [[-227, 242], [-223, 242], [-223.1, 202.6], [-228, 202.6]], look: 'grass' }, { ring: [[-228, 191.8], [-223.2, 191.8], [-223.4, 178.4], [-228.4, 178.4]], look: 'grass' },
 ]
 /** 정원사가 다듬은 향나무 자리(벽을 따라 잰 거리) */
 const JUNIPER = [9.4, 14.6, 20, 25.2, 30.6, 36, 41.4, 60.4, 66]
 
+/** 아랫길 막다른 끝: 셔터 문, 돌담 위 검은 큰 돌, 산울타리, 아파트로 오르는 돌계단. 2023년 탐방 영상에서 자리와 높이를 어림 */
+function northEnd(k: Kit) {
+  const b = k.b, s = new Sheets(), line: Point[] = [[-224.2, 177.2], [-220, 176.7], [-216.6, 176.4], [-214.8, 176.9]], y = Math.max(...line.map(p => k.y(...p))), rise = [2.05, 2.05, 1.5, .6], back = 172.2, up = y + 1.9
+  for (let i = 1; i < line.length; i++) k.lean(line[i - 1], line[i], .36, y + rise[i - 1], y + rise[i], '#9d968a', undefined, { cap: '#b5afa2', from: y - 1.2 })
+  s.band(line.map(([x, z]): Point => [x, z + .2]), y - 1, p => { for (let i = 1; i < line.length; i++) if (p[0] <= line[i][0] + .01) return y + rise[i - 1] + (rise[i] - rise[i - 1]) * (p[0] - line[i - 1][0]) / (line[i][0] - line[i - 1][0]); return y + .6 }, 'rubble')
+  b.volume([[-224.2, 177], [-220, 176.5], [-216.6, 176.2], [-214.7, 176.4], [-214.7, back], [-224.2, back]], y - 1, y + .55, '#6a5d49'); b.volume([[-224.2, 176.9], [-218.6, 176.3], [-216.2, 174.6], [-214.7, 174], [-214.7, back], [-224.2, back]], y, up, '#6a6348'); k.blocks.push({ ring: [[-224.2, 177.2], [-216.6, 176.4], [-214.7, 176.6], [-214.7, back], [-224.2, back]], top: up, bottom: y - 1 })
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 6 - j; i++) { const x = -222.6 + i * 1.32 + j * .5 - j * j * .1, z = 176.1 - j * .42 + i * -.06; b.box(1.22 + (i * 5 + j * 3) % 4 * .06, .36, .62, x, y + 2.02 + j * .33, z, ['#5c5b59', '#666461', '#514f4e', '#6f6c68'][(i * 3 + j) % 4], .1 + ((i * 7 + j * 5) % 5 - 2) * .05) }
+  for (let x = -224; x < -214.6; x += .72) for (const [z, h] of [[173.1, up + .1], [173.8, up]]) k.grow(x, h, z, 4, .95); for (const [x, z] of [[-217, 175.6], [-215.6, 175.4], [-216.2, 175.9]]) k.grow(x, y + .5, z, 4, .7)
+  for (const [x, z, kind, size] of [[-219, 172.8, 0, 1.05], [-215.4, 173.2, 3, 1.15], [-223, 172.8, 0, .9]] as const) k.grow(x, up, z, kind, size)
+  // 셔터 문과 나무 살 울타리
+  b.box(3.5, 2.7, .5, -226.1, y + 1.35, 177.1, '#d9dbd9'); b.box(2.9, 2.25, .06, -226.1, y + 1.13, 177.38, '#e6e9ea'); for (let i = 0; i < 15; i++) b.box(2.9, .02, .03, -226.1, y + .15 + i * .15, 177.42, '#b3b9bb'); k.solid(-226.1, 177, 3.6, .9, 0, y + 2.7, y - 1); b.box(3.6, .12, .8, -226.1, y + 2.76, 177.1, '#c3c5c2')
+  for (let i = 0; i < 24; i++) { const x = -227.8 + i * .15; b.box(.03, 1, .03, x, y + 3.3, 177.2, '#a5593a'); if (i % 8 === 0) b.box(.09, 1.1, .09, x, y + 3.35, 177.2, '#8d4a30') } for (const u of [2.86, 3.3, 3.8]) b.box(3.6, .06, .05, -226.1, y + u, 177.2, '#a5593a')
+  // 돌계단: 열 단, 쇠 난간, 양옆 큰 돌
+  const x0 = -213.4, foot = 178.6, n = 11, h = (up - k.y(x0, foot)) / n; for (let i = 0; i < n; i++) b.box(2.1, .5 + i * h, .34, x0, k.y(x0, foot) + (i + 1) * h - (.5 + i * h) / 2, foot - .16 - i * .32, i % 2 ? '#a9a59b' : '#b3afa5')
+  const low = k.y(x0, foot), top = foot - n * .32; k.deck([[x0 - 1.05, top], [x0 + 1.05, top], [x0 + 1.05, foot], [x0 - 1.05, foot]], (_, z) => low + (up - low) * Math.max(0, Math.min(1, (foot - z) / (foot - top)))); k.platform([[-214.7, back], [-212.2, back], [-212.2, top], [-214.7, top]], up, 'stone', '#a9a59b', 3)
+  for (const e of [-1.1, 1.1]) { b.add(slab([x0 + e, foot], [x0 + e, top], .06, [low + .95, up + .95], [low + 1.02, up + 1.02]), RAIL); b.add(slab([x0 + e, foot], [x0 + e, top], .04, [low + .5, up + .5], [low + .55, up + .55]), RAIL); for (let i = 0; i <= 3; i++) { const f = i / 3; b.box(.06, 1, .06, x0 + e, low + (up - low) * f + .5, foot + (top - foot) * f, RAIL) } k.solid(x0 + e, (foot + top) / 2, .1, foot - top, 0, up + 1, low - 1) }
+  for (const [x, z, w, u, d] of [[-211.6, 178.2, 1.2, .55, .9], [-211.4, 177.2, 1.1, 1.05, 1], [-211.5, 176, 1.2, 1.6, 1.2], [-215, 178, .9, .5, .8], [-211.4, 174.6, 1.2, 1.95, 1.6]]) k.box(x, z, w, u, d, '#77756e', .2, 0, true); k.wall([[-214.7, 172.3], [-210.8, 172.3]], 1, '#8a6a50', { thick: .2 })
+  k.out.push(...s.finish())
+}
+
 export function humanIntl(k: Kit) {
+  northEnd(k)
   const L = intlLane(k.y), top = L + FIRST, b = k.b, ring = (s0: number, s1: number, o0: number, o1: number): Point[] => [at(s0, o0), at(s1, o0), at(s1, o1), at(s0, o1)]
   const rail = (p: Point, q: Point, yp: number, yq: number, hard = false) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(d / 1.3)); for (let i = 0; i <= n; i++) { const f = i / n; b.box(.05, .95, .05, p[0] + (q[0] - p[0]) * f, yp + (yq - yp) * f + .47, p[1] + (q[1] - p[1]) * f, RAIL) } for (const u of [.32, .64, .95]) b.add(slab(p, q, u > .9 ? .07 : .035, [yp + u, yq + u], [yp + u + .05, yq + u + .05]), RAIL); if (hard) k.solid((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, d, .08, -Math.atan2(q[1] - p[1], q[0] - p[0]), yp + 1, yp - .5) }
   // 정문 앞 넓은 단. 길이 북쪽으로 오르니 북쪽 끝은 단이 땅에 묻힌다
   k.platform(ring(DOOR[0] - .8, DOOR[1] + .8, 0, 2.7), top, 'stone', '#8f908d', 2.4)
   { const [x, z] = at((DOOR[0] + DOOR[1]) / 2, 2.7 + 9 * .31); k.tiers(x, z, DOOR[1] - DOOR[0], 9, .31, FIRST / 9, Math.PI / 2 + .0352, STONE, 0, L) }
-  for (const s of [DOOR[0] - .25, DOOR[1] + .25]) { const p = at(s, 2.6), q = at(s, 5.7); k.lean(p, q, .34, top + .75, Math.max(L, k.y(...q)) + .85, '#cfcdc5'); k.lean(at(s, 0), p, .3, top + .75, top + .75, '#cfcdc5') }
+  for (const s of [DOOR[0] - .25, DOOR[1] + .25]) { const p = at(s, 2.6), q = at(s, 5.7); k.lean(p, q, .34, top + .75, Math.max(L, k.y(...q)) + .85, '#e6e4de'); k.lean(at(s, 0), p, .3, top + .75, top + .75, '#e6e4de') }
+  for (const s of [DOOR[0] + .1, DOOR[1] - .1]) rail(at(s, 2.7), at(s, 5.45), top, L); for (const [s, w, tone, face] of [[DOOR[0] - .35, .62, '#2a2f3a', '#8fa6cf'], [53.65, .5, '#2a2f3a', '#8fa6cf'], [DOOR[1] - .75, .72, '#f1f3f4', '#6f9ad0']] as const) { const [x, z] = at(s, .82); b.box(w, tone[1] === 'f' ? 2.1 : 1.15, .06, x, top + (tone[1] === 'f' ? 1.15 : 1.75), z, tone, YAW); const [u, v] = at(s, .87); b.box(w * .6, tone[1] === 'f' ? .9 : .16, .03, u, top + (tone[1] === 'f' ? 1.45 : 2.05), v, face, YAW) }
   // 향나무 밭과 낮은 둘레돌
   for (const [s0, s1] of [[7.4, DOOR[0] - .9], [DOOR[1] + .9, LONG]]) {
     k.wall([at(s0, 3.9), at(s1, 3.9)], .42, '#b4afa2', { cap: '#cbc7bb', thick: .28 }); k.wall([at(s0, 0), at(s0, 3.9)], .42, '#b4afa2', { cap: '#cbc7bb', thick: .28 })
@@ -64,6 +87,7 @@ export function humanIntl(k: Kit) {
   k.lean([foot[0], 250.42], [head[0], 250.42], 1.6, h(foot[0]), top, '#bdbab1'); k.blocks.pop(); k.deck([[foot[0], 249.6], [-227.1, 249.6], [-227.1, 251.3], [foot[0], 251.3]], x => h(x))
   k.lean([-233.6, 251.35], [-223.6, 251.35], .16, L + .35, top + .25, WHITE); rail([-233.6, 251.35], [-227.2, 251.35], L + .1, top); rail([-227.2, 251.35], at(-2, 2.05), top, top, true)
   // 풀비탈 아래 거친 돌담
-  const foothill: [Point, Point, number][] = [[[-234.9, 251.9], [-234.2, 256], .62], [[-234.2, 256], [-233.8, 260.9], .62], [[-233.6, 264.2], [-235.4, 273.6], .5]]
+  const foothill: [Point, Point, number][] = [[[-233.8, 251.9], [-232.9, 256], .95], [[-232.9, 256], [-232.7, 260.9], .95], [[-232.6, 264.1], [-232.9, 269.6], .95], [[-232.9, 269.6], [-234.6, 275], .9], [[-234.6, 275], [-235.7, 280.6], .8], [[-235.7, 280.6], [-239.2, 286.6], .8]]
+  const face = new Sheets(); for (const [p, q, up] of foothill) { const e = Math.hypot(q[0] - p[0], q[1] - p[1]) / .22, ox = (q[1] - p[1]) / e, oz = (p[0] - q[0]) / e; face.band([[p[0] + ox, p[1] + oz], [q[0] + ox, q[1] + oz]], L - .6, L + up, 'rubble') }; k.out.push(...face.finish())
   for (const [p, q, up] of foothill) k.lean(p, q, .4, L + up, L + up, '#9c8f78', undefined, { cap: '#b0a48d', from: L - .8 })
 }
