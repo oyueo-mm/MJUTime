@@ -17,6 +17,8 @@
 | ![인문캠퍼스 정문 앞에서 걷기](docs/images/human-gate.jpg) | ![노을 진 방목학술정보관 앞 광장](docs/images/library-dusk.jpg) |
 | **밤의 인문캠퍼스** | **가을, 자연 정문 길** |
 | ![불 켜진 밤의 인문캠퍼스](docs/images/human-night.jpg) | ![단풍 든 자연캠퍼스 정문 길](docs/images/nature-autumn.jpg) |
+| **MCC관 앞 큰길** | **같은 자리, 밤** |
+| ![버스가 지나는 MCC관 앞 큰길과 가게](docs/images/street.jpg) | ![가게 불이 켜진 밤의 큰길](docs/images/street-night.jpg) |
 | **건물을 누르면** | **생활관 앞 띵냥이** |
 | ![종합관을 눌러 연 건물 정보](docs/images/card.jpg) | ![생활관 편의점 앞 마루에 엎드린 고양이 띵냥이](docs/images/cat.jpg) |
 
