@@ -4,6 +4,7 @@ import { POND } from './nature/hill'
 import { straighten } from './nature/roads'
 import { SHED_OSM } from './nature/theatre'
 import { remeasure } from './nature/track'
+import { VILLAGE, VILLAGE_OSM } from './nature/village'
 import { refit } from './park'
 import type { CampusId, Point } from './campus'
 
@@ -12,7 +13,7 @@ export interface MapData {
   /** 2m 격자. 5cm 단위로 앞 칸과의 차이만 담는다. detail(칸 번호 x0,z0,x1,z1) 밖은 4m 격자와 같은 면이다. */
   terrain: { size: number; step: number; detail: number[]; delta: number[] }
   marks: { cross: [number, number, number][]; signal: Point[]; bus: [number, number, string][] }
-  buildings: { id: string; p: Point[]; h?: number }[]
+  buildings: { id: string; p: Point[]; h?: number; /** 항공사진에서 본 지붕과 벽 색 */ roof?: string; wall?: string }[]
   roads: { k: string; one?: 1; p: Point[]; /** 재서 아는 찻길 폭 */ w?: number }[]
   areas: { k: string; s?: string; p: Point[] }[]
 }
@@ -23,7 +24,7 @@ export async function loadMap(campus: CampusId): Promise<MapData> {
 /** 원본 지도의 자연캠퍼스 건물과 운동장은 항공사진·거리뷰보다 남서쪽으로 7m쯤 밀려 있다. 길은 거의 맞고 몇 곳만 따로 옮긴다. */
 function moved(data: MapData, [dx, dz]: Point): MapData {
   const line = <T extends { p: Point[] }>(one: T): T => ({ ...one, p: one.p.map(([x, z]): Point => [Math.round((x + dx) * 10) / 10, Math.round((z + dz) * 10) / 10]) })
-  return { ...data, roads: straighten(data.roads), buildings: data.buildings.filter(b => !HANOK_OSM.has(b.id) && !SHED_OSM.has(b.id)).map(line), areas: data.areas.filter(a => !(a.k === 'parking' && Math.abs(a.p[0][0] + 151.4) < .1)).map(a => ['pitch', 'track'].includes(a.k) ? remeasure(line(a)) : a.k === 'water' && a.p[0][0] < -470 ? { ...a, p: POND } : a) }
+  return { ...data, roads: straighten(data.roads), buildings: [...data.buildings.filter(b => !HANOK_OSM.has(b.id) && !SHED_OSM.has(b.id) && !VILLAGE_OSM.has(b.id)).map(line), ...VILLAGE], areas: data.areas.filter(a => !(a.k === 'parking' && Math.abs(a.p[0][0] + 151.4) < .1)).map(a => ['pitch', 'track'].includes(a.k) ? remeasure(line(a)) : a.k === 'water' && a.p[0][0] < -470 ? { ...a, p: POND } : a) }
 }
 export function inRing(x: number, z: number, ring: Point[]) {
   let result = false
