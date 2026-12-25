@@ -4,6 +4,7 @@ import type { Deck, Solid } from './buildings'
 import type { Point } from './campus'
 import type { Kind } from './trees'
 import { CORNER_SHRUBS } from './mcc'
+import { plinth, seated } from './monument'
 import { plate } from './plate'
 import { slab } from './works'
 import type { Kit } from './yards'
@@ -73,11 +74,10 @@ export function buildArcade(b: Builder, h: { street: number; porch: number; fiel
 export function humanArcade(k: Kit) {
   const put = (t: number, o: number, w: number, h: number, d: number, up: number, color: string, spin = 0) => { const [x, z] = face(t, o), [gx, gz] = face(t, Math.max(o, 2)); k.b.box(w, h, d, x, k.y(gx, gz) + up + h / 2, z, color, yaw + spin) }
   // 동상 자리. 돌 받침 두 개 사이에 나무 바닥
-  put(36.5, 3.4, 3.4, .06, 1.5, 0, '#b9b2a4'); for (let i = 0; i < 9; i++) put(35.2 + i * .33, 3.4, .13, .03, 1.4, .06, '#a58566')
-  put(38, 3.4, .62, .46, 1.5, 0, '#c9c5bb'); put(34.8, 3.4, .55, .42, 1.7, 0, '#d2cec5'); put(34.8, 3.4, .5, .06, 1.6, .42, '#9a5f3e')
-  { const [x, z] = face(37.9, 3.4), y = k.y(x, z) + .46, gold = '#a27a2c', add = (g: THREE.BufferGeometry, dx: number, dy: number, dz: number) => k.b.add(g.translate(dx, dy, dz).rotateY(yaw + Math.PI).translate(x, y, z), gold)
-    add(new THREE.CapsuleGeometry(.17, .36, 4, 10), 0, .4, 0); add(new THREE.SphereGeometry(.13, 12, 10), .03, .9, 0); for (const s of [-1, 1]) { add(new THREE.CapsuleGeometry(.075, .36, 3, 8).rotateZ(Math.PI / 2), .22, .08, s * .1); add(new THREE.CapsuleGeometry(.06, .36, 3, 8), .44, -.2, s * .1); add(new THREE.BoxGeometry(.24, .07, .1), .5, -.42, s * .1); add(new THREE.CapsuleGeometry(.05, .3, 3, 8).rotateZ(.7), .12, .42, s * .23); add(new THREE.CapsuleGeometry(.045, .24, 3, 8).rotateZ(1.4), .3, .27, s * .17) }
-    k.solid(x, z, .7, 1.5, yaw, y + .9, y - .5) }
+  put(36.4, 3.4, 3.4, .06, 1.7, 0, '#b9b5ab'); for (let i = 0; i < 4; i++) put(35.55 + i * .5, 3.4, .06, .012, 1.5, .06, '#8d7256')
+  put(38, 3.4, .66, .52, 1.75, 0, '#b4b3ad'); put(38.05, 2.95, .42, .025, .8, .52, '#8c4f3c'); put(34.8, 3.4, .55, .42, 1.7, 0, '#c4c1b8'); put(34.8, 3.4, .42, .03, 1.5, .42, '#9a5f3e')
+  // 동상은 돌 의자의 찻길 쪽에 앉아 북동쪽을 본다. 이름은 의자 앞면 건물 쪽에
+  { const [x, z] = face(37.86, 3.78), y = k.y(...face(38, 3.4)) + .52; seated(k, x, z, y, yaw + Math.PI); k.solid(...face(38, 3.4), .66, 1.75, yaw, y, y - .6); const [sx, sz] = face(37.664, 2.95); plinth(k, sx, sz, y - .13, yaw - Math.PI / 2) }
   { const [x, z] = face(34.8, 3.4), y = k.y(x, z); k.solid(x, z, .55, 1.7, yaw, y + .48, y - .1) }
   // 식료품점 앞 상자와 과일 진열대, 옆 가게 앞 받침
   const fruit = ['#c9482f', '#d99a2b', '#7da53b', '#d8c23a', '#b8372c']; for (let i = 0; i < 8; i++) { const t = 28.6 + i * .95; put(t, .75, .88, .5, .8, 0, i % 3 ? '#8c6a4a' : '#5d6b52'); put(t, .75, .8, .16, .7, .5, fruit[i * 3 % 5]) }

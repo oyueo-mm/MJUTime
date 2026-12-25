@@ -11,6 +11,7 @@ import { BEHIND_FLOORS, BEHIND_HEDGES, BEHIND_LINES, BEHIND_TREES, humanBehind }
 import { humanRamp, RAMP_FLOORS, RAMP_LINES } from './ramp'
 import { humanLetters, LETTER_FLOORS, LETTER_HEDGES, LETTER_LINES, LETTER_TREES } from './letters'
 import { ACROSS, humanCorner, JUNIPERS, SIDEWALK, YEWS } from './side'
+import { cageSeat, memorial } from './monument'
 import { humanWoods } from './woods'
 import { humanWalk, walkTrees } from './pond'
 import { humanAdmin } from './admin'
@@ -226,11 +227,10 @@ export const YARDS: Record<CampusId, Yard> = {
         put(.78, 4.2, h(5.45), 4.1, .28, '#a9d3e2'); put(.78, 3.7, h(5.2), 3.1, .31, '#f7fafb'); put(.78, 1.5, h(6.95), .55, .33, '#f0b9b4'); put(.78, 3, h(6.3), .34, .33, '#4c5a66'); put(.8, 2.4, h(5.92), .2, .33, '#e9a63c'); for (const [y, tone] of [[5.35, '#8cc3ea'], [4.75, '#8cc3ea'], [4.15, '#f2b394']] as const) { put(.755, 2.3, h(y), .36, .33, tone); put(.9, .62, h(y), .36, .33, '#f0bf3e') }
       }
       // 나무 단: 동쪽이 앞. 세 단을 오르면 넓은 바닥, 그 뒤로 두 번 더 오른다
-      { const wood = ['#4a322b', '#533a31'], z0 = 286.7, z1 = 293, rows: [number, number, number][] = [[-274.2, -275, 1.18], [-274.7, -275.6, 1.34], [-275.2, -279, 1.52], [-279, -282, 1.76], [-282, -284.9, 2.02]]
-        rows.forEach(([a, c, y], i) => { const ring: Point[] = [[c - .05, z0], [a, z0], [a, z1], [c - .05, z1 + (a - c) * .05]]; k.b.volume(ring, h(y) - 1.4, h(y), wood[i % 2]); k.b.box(.05, .03, z1 - z0, a - .03, h(y) + .005, (z0 + z1) / 2, '#6d5146'); k.blocks.push({ ring, top: h(y), bottom: h(y) - 1.4 }) })
-        for (const [x, z, w, y] of [[-277.4, 290.4, 2.1, 1.52], [-280.7, 290.6, 1.9, 1.76], [-283.4, 290.9, 2, 2.02], [-277.4, 287.6, 1.2, 1.52], [-280.7, 287.7, 1.1, 1.76]] as const) { k.b.box(w, .4, .5, x, h(y) + .2, z, '#dfe0db', Math.PI / 2); for (let i = 0; i < 5; i++) k.b.box(w * .19, .15, .52, x, h(y) + (i % 2 ? .1 : .28), z - w * .4 + i * w * .2, i % 2 ? '#cfd1cc' : '#eceeea', Math.PI / 2); for (let i = 0; i < 4; i++) k.b.box(w + .04, .05, .125, x - .2 + i * .135, h(y) + .43, z, i % 2 ? '#a06a48' : '#94603f', Math.PI / 2); k.blocks.push({ ring: [[x - .25, z - w / 2], [x + .25, z - w / 2], [x + .25, z + w / 2], [x - .25, z + w / 2]], top: h(y) + .42, bottom: h(y) - 1 }) } }
-      // 흰 벽돌 벽과 동판
-      { const a: Point = [-283.9, 284.6], c: Point = [-276, 283.6], turn = -Math.atan2(c[1] - a[1], c[0] - a[0]), at = (f: number): Point => [a[0] + (c[0] - a[0]) * f + .26 * -Math.sin(-turn), a[1] + (c[1] - a[1]) * f + .26]; k.wall([a, c], 0, '#e3e4e0', { top: h(4.56), thick: .5 }); for (let r = 0; r < 14; r++) for (let i = 0; i < 9; i++) if ((r * 5 + i * 3) % 4) { const [x, z] = at((i + (r % 2 ? .75 : .3)) / 9.4); k.b.box(.62, .12, .03, x, h(1.85 + r * .2), z, (r + i) % 3 ? '#f2f3f0' : '#d3d5d1', turn) } for (const [f, w, t, y] of [[.86, 1.25, 1, 3.45], [.62, .75, .8, 3.1], [.47, .4, .25, 3.05], [.3, .6, .7, 3.05]] as const) { const [x, z] = at(f); k.b.box(w, t, .06, x, h(y), z + .03, '#4b4038', turn); k.b.box(w * .7, t * .6, .07, x, h(y), z + .035, '#5e5147', turn) } }
+      { const wood = ['#57463f', '#5f4d45'], z0 = 286.7, z1 = 293, rows: [number, number, number][] = [[-274.2, -275, 1.18], [-274.7, -275.6, 1.34], [-275.2, -279, 1.52], [-279, -282, 1.76], [-282, -284.9, 2.02]]
+        rows.forEach(([a, c, y], i) => { const ring: Point[] = [[c - .05, z0], [a, z0], [a, z1], [c - .05, z1 + (a - c) * .05]]; k.b.volume(ring, h(y) - 1.4, h(y), wood[i % 2]); k.b.box(.05, .03, z1 - z0, a - .03, h(y) + .005, (z0 + z1) / 2, '#75635a'); for (let x = a - .2; x > c; x -= .145) k.b.box(.012, .006, z1 - z0, x, h(y) + .001, (z0 + z1) / 2, '#3c302c'); k.blocks.push({ ring, top: h(y), bottom: h(y) - 1.4 }) })
+        for (const [x, z, w, y] of [[-277.4, 290.4, 2.1, 1.52], [-280.7, 290.6, 1.9, 1.76], [-283.4, 290.9, 2, 2.02], [-277.4, 287.6, 1.2, 1.52], [-280.7, 287.7, 1.1, 1.76]] as const) cageSeat(k, x, z, w, h(y), Math.PI / 2) }
+      memorial(k, h)
       k.lamp(-275.8, 287, 1.3, 1.5); k.lamp(-284, 288, 1.3, 1.5)
       // 종합관으로 오르는 계단 남쪽 돌벽, MCC관 동쪽 벽
       { const line: [Point, number][] = [[[-278.2, 300.7], 3.5], [[-282.3, 300.7], 3.5]]; for (let i = 1; i < line.length; i++) { const [a, ya] = line[i - 1], [c, yc] = line[i]; k.lean(a, c, .45, h(ya), h(yc), '#d9c9a4', undefined, { cap: '#e6dbbd', rail: '#9aa6a6', from: h(-.5) }); { const n = Math.round(Math.hypot(c[0] - a[0], c[1] - a[1]) / .22); for (let j = 0; j < n; j++) k.b.box(.03, .95, .03, a[0] + (c[0] - a[0]) * j / n, h(ya + (yc - ya) * j / n) + .5, a[1] + (c[1] - a[1]) * j / n, '#d5d9d8') } for (let y = 1.2; y < Math.min(ya, yc) - .2; y += .55) k.b.add(slab(a, c, .49, [h(y), h(y)], [h(y + .04), h(y + .04)]), '#b7a67f') } }
