@@ -11,11 +11,12 @@ interface Cut { far: number; above: number; all: number; low: number }
 function weld(from: THREE.BufferGeometry, triangles: Uint32Array | null, whole = false) {
   const names = Object.keys(from.attributes), all = names.map(name => from.getAttribute(name) as THREE.BufferAttribute), arrays = all.map(a => a.array), sizes = all.map(a => a.itemSize)
   const n = triangles ? triangles.length * 3 : all[0].count, index = new Uint32Array(n), kept = new Uint32Array(n); let count = 0
+  const first = arrays[0], step = sizes[0]
   for (let i = 0; i < n; i++) {
     const k = triangles ? triangles[(i / 3) | 0] * 3 + i % 3 : i; let same = -1
     for (let j = count - 1; j >= 0 && j >= count - 6 && same < 0; j--) {
-      const o = kept[j]; let equal = true
-      for (let a = 0; a < arrays.length && equal; a++) for (let c = 0, s = sizes[a]; c < s; c++) if (arrays[a][k * s + c] !== arrays[a][o * s + c]) { equal = false; break }
+      const o = kept[j]; if (first[k * step] !== first[o * step] || first[k * step + 1] !== first[o * step + 1]) continue
+      let equal = true; for (let a = 0; a < arrays.length && equal; a++) for (let c = 0, s = sizes[a]; c < s; c++) if (arrays[a][k * s + c] !== arrays[a][o * s + c]) { equal = false; break }
       if (equal) same = j
     }
     if (same < 0) { same = count; kept[count++] = k }
@@ -48,10 +49,10 @@ const plain = (g: THREE.BufferGeometry) => !g.index && !g.groups.length && g.dra
 function split(mesh: THREE.Mesh): THREE.Mesh[] {
   const g = mesh.geometry, material = mesh.material as THREE.Material; if (mesh instanceof THREE.InstancedMesh || !plain(g) || material.transparent) return [mesh]
   g.boundingSphere ?? g.computeBoundingSphere(); const p = g.getAttribute('position').array, count = p.length / 9; if (g.boundingSphere!.radius < WIDE || count < 3000) return [mesh]
-  const cells = new Map<string, number[]>()
-  for (let t = 0; t < count; t++) { const i = t * 9, key = `${Math.floor((p[i] + p[i + 3] + p[i + 6]) / 3 / CELL)},${Math.floor((p[i + 2] + p[i + 5] + p[i + 8]) / 3 / CELL)}`, cell = cells.get(key); if (cell) cell.push(t); else cells.set(key, [t]) }
+  const cells = new Map<number, number[]>()
+  for (let t = 0; t < count; t++) { const i = t * 9, key = Math.floor((p[i] + p[i + 3] + p[i + 6]) / 3 / CELL) * 4096 + Math.floor((p[i + 2] + p[i + 5] + p[i + 8]) / 3 / CELL) + 2048, cell = cells.get(key); if (cell) cell.push(t); else cells.set(key, [t]) }
   // 자투리 구역은 가까운 큰 구역에 붙인다
-  const big = [...cells].filter(([, list]) => list.length >= SMALL), at = (key: string) => key.split(',').map(Number); if (big.length < 2) return [mesh]
+  const big = [...cells].filter(([, list]) => list.length >= SMALL), at = (key: number) => { const x = Math.floor(key / 4096); return [x, key - x * 4096 - 2048] }; if (big.length < 2) return [mesh]
   for (const [key, list] of cells) if (list.length < SMALL) { const [x, z] = at(key), near = big.reduce((a, b) => { const [ax, az] = at(a[0]), [bx, bz] = at(b[0]); return Math.hypot(bx - x, bz - z) < Math.hypot(ax - x, az - z) ? b : a }); for (const t of list) near[1].push(t) }
   return big.map(([, list]) => { const piece = mesh.clone(); piece.userData = { ...mesh.userData, light: true }; piece.geometry = weld(g, Uint32Array.from(list)); release(piece.geometry); return piece })
 }

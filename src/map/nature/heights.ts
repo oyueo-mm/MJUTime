@@ -56,12 +56,12 @@ const CELL = 8
 
 /** 위성 고도로 만든 땅을 길 높이에 맞춘다. 길에서 멀어지면 원래 땅으로 돌아간다. */
 export function relevel(ground: Ground) {
-  const spots = Array.from({ length: ROADS.length / 3 }, (_, i) => { const [x, z, y] = ROADS.slice(i * 3, i * 3 + 3); return [x, z, y - ground.at(x, z)] })
+  const spots = Float64Array.from(ROADS, (v, i) => i % 3 < 2 ? v : v - ground.at(ROADS[i - 2], ROADS[i - 1]))
   const [x0, z0] = ground.point(0, 0), span = (ground.cols - 1) * ground.step, n = Math.ceil(span / CELL) + 1, shift = new Float32Array(n * n)
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     // 가까운 길일수록 세게 보는 기운 면. 1/60² 만큼은 "그대로"에 준다
     const x = x0 + i * CELL, z = z0 + j * CELL; let a = 1 / 3600 ** 2, b = 0, c = 0, d = 0, e = 0, f = 0, p = 0, q = 0, r = 0
-    for (const [sx, sz, up] of spots) { const dx = sx - x, dz = sz - z, w = 1 / (dx * dx + dz * dz + 20) ** 2; a += w; b += w * dx; c += w * dz; d += w * dx * dx; e += w * dx * dz; f += w * dz * dz; p += w * up; q += w * up * dx; r += w * up * dz }
+    for (let k = 0; k < spots.length; k += 3) { const dx = spots[k] - x, dz = spots[k + 1] - z, up = spots[k + 2], far = dx * dx + dz * dz + 20, w = 1 / (far * far), wx = w * dx, wz = w * dz; a += w; b += wx; c += wz; d += wx * dx; e += wx * dz; f += wz * dz; p += w * up; q += wx * up; r += wz * up }
     d += a * 400; f += a * 400
     const det = a * (d * f - e * e) - b * (b * f - c * e) + c * (b * e - c * d)
     shift[j * n + i] = (p * (d * f - e * e) - b * (q * f - e * r) + c * (q * e - d * r)) / det
