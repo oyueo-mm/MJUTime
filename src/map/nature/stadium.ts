@@ -27,7 +27,7 @@ export const stadium: Partial<Yard> = {
     for (let i = 0; i < N; i++) {
       const rim = Math.max(k.y(...spot(i, 1)), k.y(...spot(i + 1, 1))) - .15, h = (r: number) => field + .5 + Math.max(2, rim - field - .5) * r / (ROWS - 1), ring = [spot(i, 0), spot(i + 1, 0), spot(i + 1, 1), spot(i, 1)], a = spot(i + .5, 0), c = spot(i + .5, 1), d = Math.hypot(c[0] - a[0], c[1] - a[1])
       for (let r = 0; r < ROWS; r++) {
-        const t = (r + .5) / ROWS, p = spot(i, t), q = spot(i + 1, t), y = h(r); k.b.add(slab(p, q, d / ROWS + .03, [field - 1, field - 1], [y, y]), r % 2 ? '#c4bda9' : '#cdc7b4')
+        const t = (r + .5) / ROWS, p = spot(i, t), q = spot(i + 1, t), y = h(r); k.b.add(slab(p, q, d / ROWS + .03, [field - 1, field - 1], [y, y]), r % 2 ? '#b5a98f' : '#c2b79e')
         const color = tone(i); if (color && r && !booth(i)) { const f = (e: number) => spot(i + e, t + .15 / ROWS); k.b.add(slab(f(.06), f(.94), .42, [y, y], [y + .26, y + .26]), color) }
       }
       k.deck(ring, (x, z) => h(Math.max(0, Math.min(ROWS - 1, Math.floor(((x - a[0]) * (c[0] - a[0]) + (z - a[1]) * (c[1] - a[1])) / d / d * ROWS)))))
