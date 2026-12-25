@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { lighten } from './lighten'
 import { thin } from './thin'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { campuses, placesOf, stateAt, type CampusId, type Point } from './campus'
@@ -23,7 +24,7 @@ export type { Model }
 /** 땅 위 한 점. low면 다리나 처마 아래 */
 export interface Spot { at: Point; low?: boolean }
 export interface World {
-  scene: THREE.Group; blocks: Block[]; decks: (Deck & { box: number[]; model?: Model })[]; ground: Ground; land: THREE.Mesh; models: Map<string, Model>; box: number[]
+  scene: THREE.Group; blocks: Block[]; decks: (Deck & { box: number[]; model?: Model })[]; ground: Ground; land: THREE.Group; models: Map<string, Model>; box: number[]
   /** 작은 지도에 쓰는 그림 */
   plan: HTMLCanvasElement
   /** 발 디딜 높이. from을 주면 거기서 한 걸음에 오를 수 있는 바닥 */
@@ -36,9 +37,11 @@ export interface World {
   covered: (eye: THREE.Vector3, model: Model) => boolean
   /** 보는 곳을 자세히 그린다 */
   focus: (x: number, z: number, size: number, walking: boolean) => void
-  /** 눈에서 먼 것을 가볍게 바꾼다. 그리기 직전에 부른다 */
-  thin: (eye: THREE.Vector3) => void
+  /** 눈에서 먼 것을 가볍게 바꾸고, 화면(view)과 그림자(sun)에 안 드는 것을 뺀다. 그리기 직전에 부른다 */
+  thin: (eye: THREE.Vector3, view?: THREE.Frustum, sun?: THREE.Frustum) => void
   /** 자세한 땅 그림을 조금씩 그린다. 다 되면 true */
+  /** 다 연 뒤에 한 번: 이제 안 쓰는 그림 사본을 버린다 */
+  settle: (renderer: THREE.WebGLRenderer) => void
   busy: () => boolean; advance: (renderer: THREE.WebGLRenderer, count: number) => boolean
   /** 건물이나 장소 id, 또는 서 있는 자리에서 */
   route: (from: string | Spot, to: string | Spot) => Path | null
@@ -71,15 +74,12 @@ export function buildWorld(campus: CampusId, data: MapData, light: boolean): Wor
   for (const d of decks) ground.around(d.ring, 0, (k, [x, z]) => { if (within(x, z, d.box) && inRing(x, z, d.ring)) ground.heights[k] = Math.min(ground.heights[k], d.at(x, z) - .6) })
   const carved = ground.heights.slice(), dug = natural.some((v, i) => v !== carved[i])
 
-  const around = town(campus, data, ground, named, street.lanes.filter(l => l.w >= 9 && !l.campus).map(l => l.p), (ring, top) => { blocks.push({ ring, box: boxOf(ring), top, bottom: -1e9 }); outlines.push(ring) }); scene.add(...around)
+  const around = town(campus, data, ground, named, street.lanes.filter(l => l.w >= 9 && !l.campus).map(l => l.p), (ring, top) => { blocks.push({ ring, box: boxOf(ring), top, bottom: -1e9 }); outlines.push(ring) }); for (const mesh of around) mesh.userData.whole = true; scene.add(...around) // 시간여행 때 비친다
 
   // 땅
   const boxes = outlines.map(boxOf), built = (x: number, z: number) => outlines.some((ring, i) => within(x, z, boxes[i]) && inRing(x, z, ring))
   const onRoad = (x: number, z: number) => street.lanes.some(l => l.w >= 5 && within(x, z, l.box) && l.p.some((p, i) => { if (!i) return false; const q = l.p[i - 1], dx = p[0] - q[0], dz = p[1] - q[1], t = Math.max(0, Math.min(1, ((x - q[0]) * dx + (z - q[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - q[0] - dx * t, z - q[1] - dz * t) < l.w / 2 + .3 }))
-  const n = ground.cols, position = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), span = data.box[2] - data.box[0]
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const k = j * n + i, [x, z] = ground.point(i, j); position.set([x, ground.heights[k], z], k * 3); uv.set([(x - data.box[0]) / span, (z - data.box[1]) / span], k * 2)
-  }
+  const n = ground.cols, span = data.box[2] - data.box[0]
   // 빛은 촘촘한 땅에서 재고, 그물은 눈에 안 띄는 만큼만 성기게 한다: 캠퍼스 안은 높이 3cm, 기울기 .05까지
   const slopes = new Float32Array(n * n * 3), shade = (h: Float32Array) => {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -88,10 +88,22 @@ export function buildWorld(campus: CampusId, data: MapData, light: boolean): Wor
       slopes[k * 3] = nx * s; slopes[k * 3 + 1] = s; slopes[k * 3 + 2] = nz * s
     }
   }
-  const strict = Float32Array.from(position.subarray(0, n * n), (_, k) => ground.fine(k % n, Math.floor(k / n)) ? 1 : .25), miss = (h: Float32Array) => (k: number, a: number, b: number) => strict[k] * Math.max(Math.abs(h[k] - (h[a] + h[b]) / 2) / .03,
+  const strict = Float32Array.from({ length: n * n }, (_, k) => ground.fine(k % n, Math.floor(k / n)) ? 1 : .25), miss = (h: Float32Array) => (k: number, a: number, b: number) => strict[k] * Math.max(Math.abs(h[k] - (h[a] + h[b]) / 2) / .03,
     Math.abs(slopes[k * 3] - (slopes[a * 3] + slopes[b * 3]) / 2) / .05, Math.abs(slopes[k * 3 + 2] - (slopes[a * 3 + 2] + slopes[b * 3 + 2]) / 2) / .05)
-  const mesh = (h: Float32Array) => { shade(h); return new THREE.BufferAttribute(thin(n, miss(h)), 1) }
-  const landGeometry = new THREE.BufferGeometry(); landGeometry.setAttribute('position', new THREE.BufferAttribute(position, 3)); landGeometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); landGeometry.setAttribute('normal', new THREE.BufferAttribute(slopes, 3)); landGeometry.setIndex(mesh(ground.heights))
+  /** 땅 그물을 구역으로 나눠 land에 담는다. 그물이 쓰는 점만 남긴다 */
+  const land = new THREE.Group(), lay = (h: Float32Array) => {
+    shade(h); const index = thin(n, miss(h)), cells = new Map<number, number[]>(), wide = Math.ceil(220 / ground.step)
+    for (const [x0, x1, z0, z1] of yard.lids) ground.around([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], .2, k => slopes.set([0, 1, 0], k * 3)) // 판 자리의 비탈 그늘이 둘레로 번지지 않게
+    for (let t = 0; t < index.length; t += 3) { let i = 0, j = 0; for (let c = 0; c < 3; c++) { i += index[t + c] % n; j += Math.floor(index[t + c] / n) } const key = Math.floor(j / 3 / wide) * 64 + Math.floor(i / 3 / wide), cell = cells.get(key); if (cell) cell.push(t); else cells.set(key, [t]) }
+    for (const tile of land.children.splice(0) as THREE.Mesh[]) tile.geometry.dispose()
+    const mine = new Int32Array(n * n)
+    for (const cell of cells.values()) {
+      const used: number[] = [], order = cell.flatMap(t => [0, 1, 2].map(c => { const k = index[t + c]; if (!mine[k]) { used.push(k); mine[k] = used.length } return mine[k] - 1 })), position = new Float32Array(used.length * 3), uv = new Float32Array(used.length * 2), normal = new Float32Array(used.length * 3)
+      used.forEach((k, i) => { const [x, z] = ground.point(k % n, Math.floor(k / n)); position.set([x, h[k], z], i * 3); uv.set([(x - data.box[0]) / span, (z - data.box[1]) / span], i * 2); normal.set(slopes.subarray(k * 3, k * 3 + 3), i * 3); mine[k] = 0 })
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(position, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.BufferAttribute(normal, 3)); g.setIndex(order)
+      const tile = new THREE.Mesh(g, landMaterial); tile.receiveShadow = true; tile.userData.ground = true; land.add(tile)
+    }
+  }
   const lamps = lampSpots(data, street, (x, z) => built(x, z) || onRoad(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))), dugRings = decks.map(d => d.ring), painter = new Painter(campus, data, street, dugRings, outlines, lamps, 3072, light ? 2048 : 3072)
   const grass = { value: new THREE.Vector4(1, 1, 1, 0) }
   const landMaterial = new THREE.MeshStandardMaterial({ map: painter.map, emissiveMap: painter.glow, emissive: '#ffb95e', emissiveIntensity: 0, roughness: 1 })
@@ -105,7 +117,7 @@ float green=smoothstep(.0,.12,diffuseColor.g-max(diffuseColor.r,diffuseColor.b))
 diffuseColor.rgb*=1.+(ns(vSpot*.07)-.5)*.2*green+(ns(vSpot*.9)-.5)*(.05+.14*green)+((ns(vSpot*5.)-.5)*(.05+.18*green)+(ns(vSpot*vec2(23.,17.))-.5)*(.06+.2*green))*near;
 float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campus === 'nature' ? 'vec3(.17,.23,.1)*(.6+.9*ns(vSpot*1.7))' : 'vec3(.27,.31,.17)*(.65+.75*ns(vSpot*1.7))'},steep*.85);`) // 비탈은 덩굴이 덮었다
   }
-  const land = new THREE.Mesh(landGeometry, landMaterial); land.receiveShadow = true; land.userData.ground = true; scene.add(land, rim(data, ground, position, painter.land, campus))
+  scene.add(land, rim(data, ground, painter.land, campus))
   for (const a of data.areas) if (a.k === 'water') {
     const y = Math.max(...a.p.map(p => ground.at(...p))) + .12
     const water = new THREE.Mesh(new THREE.ShapeGeometry(toShape(a.p)).rotateX(-Math.PI / 2).translate(0, y, 0), new THREE.MeshStandardMaterial({ color: campus === 'nature' ? '#2f4f40' : '#4f8ea6', roughness: .12, metalness: .55 })); water.receiveShadow = true; scene.add(water)
@@ -116,11 +128,14 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
   if (yard.lids.length) { // 판 땅을 덮는 판: 땅과 같은 그림
     const at: number[] = [], paint: number[] = []; for (const [x0, x1, z0, z1, y0, y1] of yard.lids) for (const [x, z, y] of [[x0, z0, y0], [x0, z1, y1], [x1, z1, y1], [x0, z0, y0], [x1, z1, y1], [x1, z0, y0]]) { at.push(x, y, z); paint.push((x - data.box[0]) / span, (z - data.box[1]) / span) }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(paint, 2)); g.computeVertexNormals(); const lid = new THREE.Mesh(g, landMaterial); lid.receiveShadow = true; lid.userData.ground = true; scene.add(lid)
-    const up = landGeometry.getAttribute('normal'); for (const [x0, x1, z0, z1] of yard.lids) ground.around([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], .2, k => up.setXYZ(k, 0, 1, 0)) // 판 자리의 비탈 그늘이 둘레로 번지지 않게
   }
+  lay(ground.heights)
   const trees = new Trees(campus, data, street, ground, outlines, built, light, level, yard.plants), { bulbs, poles } = lampMeshes(lamps, ground)
-  const cars = parkCars(campus, data, ground, built, (x, z) => campus === 'nature' && YARDS.nature.clear.some(ring => inRing(x, z, ring))); if (cars) scene.add(cars.near, cars.far)
+  const cars = parkCars(campus, data, ground, built, (x, z) => campus === 'nature' && YARDS.nature.clear.some(ring => inRing(x, z, ring))); if (cars) scene.add(cars.group)
   trees.group.name = 'trees'; scene.add(trees.group, bulbs, poles, ...furnish(campus, data, street, ground, (x, z) => built(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))))
+
+  const skim = lighten(scene, new Set([land, ...[...models.values()].map(m => m.group)]))
+  let close = false
 
   const alive = (model?: Model) => !model || model.group.visible
   // 가까운 것만 본다: 8m 칸마다 걸리는 벽과 바닥을 적어 둔다
@@ -163,8 +178,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
   const target = (id: string | Spot): Target => { if (typeof id !== 'string') return id; if (!models.has(id) && VIEWS[id]) return { at: VIEWS[id].stand }; const entry = entryOf(id), rings = models.get(id)?.rings; return entry ? { at: entry.front, low: entry.low, rings } : { at: rings ? models.get(id)!.center : campuses[campus].gate.at, rings } }
   /** 1m 칸마다 걷기 좋은 정도: 포장 1, 큰찻길과 풀밭은 더 크게 */
   const footing = () => {
-    const [x0, z0, x1] = data.box, n = Math.ceil(x1 - x0), sheet = document.createElement('canvas'); sheet.width = sheet.height = n; const c = sheet.getContext('2d', { willReadFrequently: true })!; c.imageSmoothingQuality = 'high'; c.drawImage(painter.map.image as HTMLCanvasElement, 0, 0, n, n)
-    const { data: rgba } = c.getImageData(0, 0, n, n), out = new Float32Array(n * n); for (let i = 0; i < out.length; i++) { const [r, g, b] = rgba.subarray(i * 4); out[i] = g > r + 8 && g > b + 24 ? 4 : 1 }
+    const [x0, z0, x1] = data.box, n = Math.ceil(x1 - x0), out = Float32Array.from(painter.lawn(n), v => v ? 4 : 1), sheet = document.createElement('canvas'); sheet.width = sheet.height = n; const c = sheet.getContext('2d', { willReadFrequently: true })!
     // 찻길은 비싸게, 횡단보도는 싸게 쳐서 보도로 다니다 건널 곳에서 건넌다
     c.fillStyle = '#000'; c.fillRect(0, 0, n, n); c.translate(-x0, -z0); const stroke = (p: Point[], w: number, tone: string) => { c.lineWidth = w; c.strokeStyle = tone; c.beginPath(); p.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.stroke() }
     for (const l of street.lanes) if (l.w >= 5.5) stroke(l.p, l.w - .6, l.campus ? '#00f' : '#f00'); for (const { x, z, u, w, depth } of street.crossings) stroke([[x + u[1] * (w / 2 + 1), z - u[0] * (w / 2 + 1)], [x - u[1] * (w / 2 + 1), z + u[0] * (w / 2 + 1)]], depth, '#0f0')
@@ -173,9 +187,10 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
   }
   return {
     scene, ground, land, models, blocks, decks, floor, push, blocked, roof, covered, box: data.box, plan: painter.plan,
+    settle: renderer => painter.release(renderer, Math.ceil(data.box[2] - data.box[0])),
     busy: () => painter.busy, advance: (renderer, count) => painter.advance(renderer, count),
-    thin(eye) { trees.thin(eye) },
-    focus(x, z, size, walking) { painter.focus(x, z, size); const close = walking || size < 400; trees.focus(x, z, close); if (cars) { cars.near.visible = close; cars.far.visible = !close } },
+    thin(eye, view, sun) { skim(view ? eye : null); trees.thin(eye); trees.cull(view ?? null, sun ?? null); cars?.cull(eye, close, view ?? null, sun ?? null) },
+    focus(x, z, size, walking) { painter.focus(x, z, size); close = walking || size < 400; trees.focus(x, z, close) },
     route: (from, to) => (paths ??= new Paths({ box: data.box, floor, soil: (x, z) => ground.at(x, z), push, clear, cost: footing() })).find(target(from), target(to)),
     entry(id) { // 문에서 바깥으로, 막히지 않는 데까지 열 걸음쯤 물러선다
       const e = entryOf(id), view = VIEWS[id]; if (!e) return view ? { at: view.stand, level: floor(...view.stand), look: [view.face[0], view.face[1]] } : null
@@ -196,7 +211,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
       for (const mesh of around) { const past = year !== null, material = mesh.material as THREE.MeshStandardMaterial; if (material.transparent !== past) { material.transparent = past; material.opacity = past ? .3 : 1; material.needsUpdate = true } mesh.castShadow = !past }
       if (dug) {
         const heights = alive(decks.find(d => d.model)?.model) ? carved : natural; if (ground.heights.every((v, i) => v === heights[i])) return
-        ground.heights.set(heights); const p = landGeometry.getAttribute('position'); for (let i = 0; i < heights.length; i++) p.setY(i, heights[i]); p.needsUpdate = true; landGeometry.setIndex(mesh(heights)); landGeometry.getAttribute('normal').needsUpdate = true
+        ground.heights.set(heights); lay(heights)
       }
     },
     dispose() {
@@ -239,7 +254,7 @@ function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string
 }
 
 /** 지도 바깥: 둘레 들판과 먼 산. 2.8km 밖은 보이는 각도 그대로 당겨 놓는다 */
-function rim(data: MapData, ground: Ground, position: Float32Array, color: string, campus: CampusId) {
+function rim(data: MapData, ground: Ground, color: string, campus: CampusId) {
   const n = ground.cols, line: number[] = [], [cx, cz] = [(data.box[0] + data.box[2]) / 2, (data.box[1] + data.box[3]) / 2], mean = ground.heights.reduce((s, v) => s + v, 0) / ground.heights.length
   for (let i = 0; i < n - 1; i++) line.push(i); for (let j = 0; j < n - 1; j++) line.push(j * n + n - 1); for (let i = n - 1; i > 0; i--) line.push((n - 1) * n + i); for (let j = n - 1; j > 0; j--) line.push(j * n)
   const rows = far[campus], turns = rows[0].length, spots: number[] = [], tones: number[] = [], haze: number[] = [], index: number[] = [], tone = new THREE.Color(), plain = new THREE.Color(color), low = new THREE.Color(campus === 'human' ? '#b4b3a8' : '#8fa673'), wood = new THREE.Color(campus === 'human' ? '#3c5a33' : '#2f4d2a')
@@ -248,7 +263,7 @@ function rim(data: MapData, ground: Ground, position: Float32Array, color: strin
     const r = far.rings[i], at = r > 2800 ? 2800 + (r - 2800) * .08 : r, a = t / turns * Math.PI * 2, floor = Math.min(...[-9, -6, -3, 0, 3, 6, 9].map(d => row[(t + d + turns) % turns]))
     return put(cx + Math.sin(a) * at, mean + (y - mean) * at / r, cz - Math.cos(a) * at, r, Math.min(1, Math.max(0, (y - floor - (campus === 'human' ? 12 : 5)) / (campus === 'human' ? 35 : 20))), Math.max(0, 1 - (r - 1100) / 700))
   }))
-  const edge = line.map(k => put(position[k * 3], position[k * 3 + 1] - .3, position[k * 3 + 2], 0, 0, 1)), near = (k: number) => { const a = Math.atan2(spots[edge[k] * 3] - cx, cz - spots[edge[k] * 3 + 2]); return Math.round(a / Math.PI / 2 * turns + turns) % turns }
+  const edge = line.map(k => put(ground.point(k % n, 0)[0], ground.heights[k] - .3, ground.point(0, Math.floor(k / n))[1], 0, 0, 1)), near = (k: number) => { const a = Math.atan2(spots[edge[k] * 3] - cx, cz - spots[edge[k] * 3 + 2]); return Math.round(a / Math.PI / 2 * turns + turns) % turns }
   edge.forEach((k, i) => { const next = (i + 1) % edge.length, a = near(i), c = near(next); index.push(k, ring[0][a], edge[next]); if (a !== c) index.push(ring[0][a], ring[0][c], edge[next]) })
   for (let i = 0; i < ring.length - 1; i++) for (let t = 0; t < turns; t++) { const m = (t + 1) % turns; index.push(ring[i][t], ring[i + 1][t], ring[i][m], ring[i][m], ring[i + 1][t], ring[i + 1][m]) }
   const shape = new THREE.BufferGeometry(); shape.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3)); shape.setAttribute('color', new THREE.Float32BufferAttribute(tones, 3)); shape.setAttribute('haze', new THREE.Float32BufferAttribute(haze, 2)); shape.setIndex(index); shape.computeVertexNormals()

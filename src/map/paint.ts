@@ -52,6 +52,20 @@ export class Painter {
     for (const ring of buildings) { trace(ring, m); m.fillStyle = '#f7f4ec'; m.fill(); m.lineWidth = .9; m.strokeStyle = '#8e8a7d'; m.stroke() }
     this.plan = m.canvas
   }
+  private green: { n: number; data: Uint8Array } | null = null
+  /** 1m 칸마다 풀밭인지. 길찾기가 쓴다 */
+  lawn(n: number) {
+    if (this.green?.n === n) return this.green.data
+    const sheet = document.createElement('canvas'); sheet.width = sheet.height = n; const c = sheet.getContext('2d', { willReadFrequently: true })!; c.imageSmoothingQuality = 'high'; c.drawImage(this.map.image as HTMLCanvasElement, 0, 0, n, n)
+    const { data: rgba } = c.getImageData(0, 0, n, n), data = new Uint8Array(n * n); for (let i = 0; i < data.length; i++) { const r = rgba[i * 4], g = rgba[i * 4 + 1], b = rgba[i * 4 + 2]; data[i] = g > r + 8 && g > b + 24 ? 1 : 0 }
+    sheet.width = 0; this.green = { n, data }; return data
+  }
+  /** 그래픽 장치에 올린 뒤에는 큰 그림의 이쪽 사본(3072²)을 버린다. 풀밭 자리만 남긴다 */
+  release(renderer: THREE.WebGLRenderer, n: number) {
+    if (this.freed) return; this.freed = true; this.lawn(n)
+    for (const map of [this.map, this.glow]) { renderer.initTexture(map); const canvas = map.image as HTMLCanvasElement; map.source.data = { width: canvas.width, height: canvas.height }; canvas.width = canvas.height = 0 }
+  }
+  private freed = false
   private job: { sheet: Sheet; at: Region; left: Point[] } | null = null
   private back: Sheet
   private front: Sheet
