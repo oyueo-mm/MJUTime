@@ -2,9 +2,9 @@ import * as THREE from 'three'
 import { Line2 } from 'three/addons/lines/Line2.js'
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js'
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
-import { byId, campuses, placesOf, type CampusId, type Point } from './campus'
+import { byId, campuses, placesOf, spotsOf, type CampusId, type Point } from './campus'
 import { FAR, Rig, type View } from './controls'
-import { edgeDistance, heart, loadMap, type MapData } from './geo'
+import { area, edgeDistance, heart, inRing, loadMap, type MapData } from './geo'
 import type { Path } from './route'
 import { MOODS, Sky, type Time } from './sky'
 import { VIEWS } from './tour'
@@ -141,7 +141,7 @@ export class Engine {
   }
   /** 고른 종류의 건물만 이름표를 남기고 색을 올린다. */
   setMarks(marks: Map<string, string> | null) {
-    this.marks = marks; for (const [id, label] of this.labels) { label.textContent = marks?.get(id) ?? byId.get(id)!.name; label.classList.toggle('is-mark', Boolean(marks?.has(id))) }
+    this.marks = marks; for (const [id, label] of this.labels) { const { name } = byId.get(id)!, mark = marks?.get(id); label.textContent = mark ?? name; if (mark && mark !== name) { const own = document.createElement('small'); own.textContent = name; label.prepend(own) } label.classList.toggle('is-mark', Boolean(marks?.has(id))) }
     for (const id of this.world?.models.keys() ?? []) this.paintSelection(id, id === this.selected); this.dirty = true
     if (marks?.size && this.world) this.fit([...marks.keys()].map(id => this.world!.models.get(id)!.center), 42)
   }
@@ -172,7 +172,13 @@ export class Engine {
     const best = views.reduce((a, b) => b.distance < a.distance * .97 ? b : a)
     this.fly(this.pose(best.at, Math.min(FAR, Math.max(200, best.distance * 1.1)), best.heading / RAD, tilt))
   }
-  plan() { return this.world ? { canvas: this.world.plan, box: this.world.box } : null }
+  /** 작은 지도와 큰 지도에 쓰는 바닥 그림과 장소 자리. size는 이름을 먼저 적을 차례 */
+  plan() {
+    if (!this.world) return null
+    const { plan: canvas, box, models } = this.world, built = [...models.values()].filter(m => m.group.visible).map(m => ({ id: m.place.id, name: m.place.name, at: heart(m.center, m.rings), rings: m.rings, size: m.rings.reduce((sum, ring) => sum + Math.abs(area(ring)), 0) }))
+    return { canvas, box, places: [...built, ...spotsOf(this.campus).filter(spot => VIEWS[spot.id]).map(({ id, name }) => { const [x, z] = VIEWS[id].face, at: Point = name === '정문' ? VIEWS[id].stand : [x, z]; return { id, name, at, rings: [] as Point[][], size: name === '정문' ? 1e6 : 0 } })] }
+  }
+  afoot() { const { x, z, yaw } = this.walker; return { x, z, yaw } }
 
   /** 정보창이 가리는 만큼 화면 중심을 옮긴다. */
   setInset(left: number, bottom: number, top = 0) { this.inset = { left, bottom, top }; this.resize() }
@@ -263,6 +269,17 @@ export class Engine {
     const [a, b] = path.points, on = Math.hypot(a[0] - this.walker.x, a[1] - this.walker.z) < 2.5 && !this.walker.flying; this.stop() // 그 자리에 서 있으면 이어서 걷는다
     if (!on) this.walker.face(Math.atan2(-(b[0] - a[0]), -(b[1] - a[1])), .02); this.tour = { points: path.points, levels: path.levels, next: on ? 0 : 1 }; if (!on) this.put(a, path.levels[0]); this.events.onTour(path.meters)
   }
+  /** 큰 지도에서 고른 장소의 문 앞으로 바로 간다 */
+  goto(id: string) {
+    const entry = this.world?.entry(id); if (!entry || !this.walking) return
+    this.drop = null; this.stop(); if (this.walker.flying) { this.walker.flying = false; this.events.onFly(false) }
+    this.walker.face(Math.atan2(-(entry.look[0] - entry.at[0]), -(entry.look[1] - entry.at[1])), .1); this.put(entry.at, entry.level)
+  }
+  /** 도착한 자리에서 건물 쪽으로 천천히 고개를 돌린다 */
+  glance(id: string) {
+    const at = this.world?.models.get(id)?.center ?? VIEWS[id]?.face; if (!at) return
+    this.gaze = { yaw: Math.atan2(-(at[0] - this.walker.x), -(at[1] - this.walker.z)), pitch: .12 }; this.dirty = true
+  }
   /** 작은 지도나 바닥을 눌러 간다. */
   jump(x: number, z: number) {
     if (!this.world || !this.walking) return
@@ -297,7 +314,7 @@ export class Engine {
     const { x, z, eye, yaw, pitch } = this.walker, { camera, drop } = this; camera.position.set(x, eye, z); camera.rotation.set(pitch, yaw, 0, 'YXZ'); this.dirty = true
     if (drop) { const t = Math.min(1, drop.at / .95), e = 1 - (1 - t) ** 3; camera.position.lerpVectors(drop.from, camera.position.clone(), e); camera.quaternion.slerpQuaternions(drop.turn, camera.quaternion.clone(), e) }
     let best: string | null = null, distance = 32
-    for (const [id, model] of this.world!.models) if (model.group.visible) for (const ring of model.rings) { const d = edgeDistance(x, z, ring); if (d < distance) { distance = d; best = id } }
+    for (const [id, model] of this.world!.models) if (model.group.visible) for (const ring of model.rings) { let d = edgeDistance(x, z, ring); if (d < 32 && [4, 8, 12, 16, 20, 24, 28].some(ahead => inRing(x - Math.sin(yaw) * ahead, z - Math.cos(yaw) * ahead, ring))) d *= .4 /* 마주 보는 건물을 먼저 친다 */; if (d < distance) { distance = d; best = id } }
     this.setNear(best); this.events.onPose(x, z, yaw)
   }
   private setNear(id: string | null) { if (id !== this.near) { this.near = id; this.events.onNear(id) } }
@@ -459,14 +476,14 @@ export class Engine {
     const { clientWidth: w, clientHeight: h } = this.host, used: number[][] = [], v = new THREE.Vector3(), shade = this.shade()
     const items = [...this.labels].map(([id, label]) => {
       const model = this.world!.models.get(id)!; v.fromArray(this.tag(model)); const distance = v.distanceTo(this.camera.position); v.project(this.camera)
-      const at = (v.x + 1) / 2 * w, half = (label.textContent?.length ?? 0) * 6.5 + 14, y = (1 - v.y) / 2 * h
+      const at = (v.x + 1) / 2 * w, own = label.firstElementChild?.textContent?.length ?? 0, half = Math.max(own, (label.textContent?.length ?? 0) - own) * 6.5 + 14, tall = own ? 45 : 30, y = (1 - v.y) / 2 * h
       // 오른쪽 단추 줄에 가리면 그 옆으로 비킨다. 자리에서 너무 멀어지면 그대로 두어 숨긴다
       const wall = y > shade[1] && y - 30 < shade[3] ? shade[0] - 4 : w, x = at + half > wall && at < wall ? wall - half : at
-      return { id, label, model, x, half, y, distance, behind: v.z > 1 || at + half > wall && at >= wall }
+      return { id, label, model, x, half, tall, y, distance, behind: v.z > 1 || at + half > wall && at >= wall }
     }).sort((a, b) => Number(b.id === this.selected) - Number(a.id === this.selected) || (a.model.place.opened ? 0 : 1) - (b.model.place.opened ? 0 : 1) || a.distance - b.distance)
-    for (const { id, label, model, x, half, y, distance, behind } of items) {
-      const box = [x - half, y - 30, x + half, y + 4]
-      const show = !behind && !this.pins.some(pin => pin.el.textContent === model.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && model.group.visible && distance < (this.walking ? this.walker.flying ? 700 : 170 : 2600) && x > half && x < w - half && y > 30 + this.roofline && y < h && !used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1]) && !(this.walking && id !== this.near && this.hides(id, model))
+    for (const { id, label, model, x, half, tall, y, distance, behind } of items) {
+      const box = [x - half, y - tall, x + half, y + 4]
+      const show = !behind && !this.pins.some(pin => pin.el.textContent === model.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && model.group.visible && distance < (this.walking ? this.walker.flying ? 700 : 170 : 2600) && x > half && x < w - half && y > tall + this.roofline && y < h && !used.some(u => box[0] < u[2] && box[2] > u[0] && box[1] < u[3] && box[3] > u[1]) && !(this.walking && id !== this.near && this.hides(id, model))
       label.style.visibility = show ? 'visible' : 'hidden'; if (show) { used.push(box); label.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)` }
     }
   }
