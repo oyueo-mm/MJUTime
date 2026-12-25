@@ -16,7 +16,7 @@ export const terrace = (y: (x: number, z: number) => number) => y(...TERRACE) + 
 
 export type Look = 'cedar' | 'milk' | 'front' | 'granite' | 'pale' | 'channel' | 'curtain' | 'slats' | 'louvre' | 'rubble' | 'cobble' | 'ashlar' | 'field' | 'brick' | 'block' | 'mud' | 'redbrick' | 'split' | 'tile' | 'panel' | 'speck' | 'chisel'
 /** 벽지 한 장이 덮는 너비와 높이(m) */
-const SIZE: Record<Look, [number, number]> = { front: [9.6, 5.9], granite: [6, 3], pale: [6, 3], channel: [2.4, 4.4], curtain: [2.6, 3.6], slats: [1.6, 3], louvre: [2, .9], chisel: [3, 3], rubble: [2.4, 2.4], cobble: [1.9, 1.9], ashlar: [3, 3], field: [5, 5], cedar: [1.6, 3], milk: [2.4, 5], brick: [1.2, 1.2], block: [1.4, 1.2], mud: [3, 1.5], redbrick: [1.6, 1.12], split: [1.8, 1.6], tile: [2.4, 2.4], panel: [2.8, 2.4], speck: [2.4, 1.6] }
+const SIZE: Record<Look, [number, number]> = { front: [9.6, 5.9], granite: [6, 3], pale: [6, 3], channel: [2.4, 4.4], curtain: [2.6, 3.6], slats: [1.6, 3], louvre: [2, .9], chisel: [2.1, 2.1], rubble: [2.4, 2.4], cobble: [1.9, 1.9], ashlar: [3, 3], field: [5, 5], cedar: [1.6, 3], milk: [2.4, 5], brick: [1.2, 1.2], block: [1.4, 1.2], mud: [3, 1.5], redbrick: [1.6, 1.12], split: [1.8, 1.6], tile: [2.4, 2.4], panel: [2.8, 2.4], speck: [2.4, 1.6] }
 const papers = new Map<Look, THREE.MeshStandardMaterial>()
 function paper(look: Look) {
   const known = papers.get(look); if (known) return known

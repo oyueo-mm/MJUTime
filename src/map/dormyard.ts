@@ -80,10 +80,10 @@ export function dormBack(k: Kit, T: number) {
   { const c = mix(GARDEN[3], GARDEN[4], .5), a: Point = [c[0] - .6, c[1] - 2], foot = seen(a[0], a[1]) + .02; flight(k, [a, c], foot, T, 1.5, Math.max(3, Math.round((T - foot) / .16)), 0, ['#9c5a48', '#a8644f']); s.band([GARDEN[3], GARDEN[4], [-297.5, 176.8] as Point].map(([x, z]): Point => [x - .02, z - .05]), T - 2.5, T + .02, 'redbrick') }
 
   // 긴 돌계단: 서쪽은 막돌 옹벽과 난간, 동쪽은 비스듬한 돌턱과 난간
-  const y = flight(k, CLIMB, T, Y, HALF, 20, 1.6)
+  const y = flight(k, CLIMB, T, Y, HALF, 20, 1.6, ['#a39d92', '#aea89c'])
   { const line = [0, .42, .58, 1].map(f => beside(CLIMB, f, -HALF - .14)); for (let i = 1; i < 4; i++) { const f = [0, .42, .58, 1]; b.add(slab(line[i - 1], line[i], .28, [T - .5, T - .5], [y(f[i - 1]) + .5, y(f[i]) + .5]), '#cbc7bb') } rail(k, line, i => y([0, .42, .58, 1][i]) + .45); rail(k, [topW, lowW, [-308.2, 185.6]], () => Y + .12)
     // 옹벽에 난 가로살 환기창
-    const a = beside(CLIMB, .1, HALF - .27), c = beside(CLIMB, .34, HALF - .27); b.add(slab(a, c, .08, [T + .9, T + 1.5], [T + 3.1, T + 3.1]), '#2f2a27'); for (let i = 0; i < 6; i++) b.add(slab(a, c, .2, [T + 1.5 + i * .27, T + 1.5 + i * .27], [T + 1.6 + i * .27, T + 1.6 + i * .27]), '#8a7566') }
+    const a = beside(CLIMB, .1, HALF - .27), c = beside(CLIMB, .34, HALF - .27); b.add(slab(a, c, .08, [T + .9, T + 1.5], [T + 3.1, T + 3.1]), '#2f2a27'); for (let i = 0; i < 6; i++) b.add(slab(a, c, .2, [T + 1.5 + i * .27, T + 1.5 + i * .27], [T + 1.67 + i * .27, T + 1.67 + i * .27]), '#8a7566') }
 
   // 뒤뜰 끝 판: 난간, 두꺼운 돌띠, 그 아래 붉은 벽돌 쪽방과 어두운 빈 곳
   { const a = DECK, c = topE, d = long(a, c), yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]), out: Point = [(c[1] - a[1]) / d, -(c[0] - a[0]) / d], sign = out[1] < 0 ? 1 : -1, put = (f0: number, f1: number, y0: number, y1: number, o: number, tone: string, t = .16) => { const [x, z] = mix(a, c, (f0 + f1) / 2); b.box((f1 - f0) * d, y1 - y0, t, x + out[0] * sign * o, (y0 + y1) / 2, z + out[1] * sign * o, tone, yaw) }
@@ -94,7 +94,7 @@ export function dormBack(k: Kit, T: number) {
     for (let i = 1; i < c.length; i++) { flat([L[i - 1], L[i], R[i], R[i - 1]], T + .03, i % 2 ? '#c6c1b5' : '#cdc8bc'); flat([l[i - 1], l[i], r[i], r[i - 1]], T + .04, '#6f7170'); for (const e of [L, R]) b.add(slab(e[i - 1], e[i], .16, [T, T], [T + .12, T + .12]), '#a9a498') }
     flat([lowW, lowE, [-303.4, 195.6], [-303.6, 193], [-306.6, 193.2]], T + .028, '#c9c4b8'); for (const i of [12, 13, 14]) b.add(slab(side(-1.5)[i - 1], side(-1.5)[i], .5, [T, T], [T + .45, T + .45]), '#b7b2a6')
     let j = 0; for (let i = 1; i < c.length - 9; i += 1) for (const [v, kind, size] of [[1.9, 4, .72], [-1.95, 4, .66], [2.9, 13, .8], [-3, 4, .8]] as const) { const p = side(v)[i]; if (++j % 4 === 0 && kind === 4) continue; if (i % 2 && kind === 13) continue; if (p[0] > -299 + (p[1] > 192 ? (192 - p[1]) * .38 : 0) || p[0] < -307.4) continue; k.grow(p[0], T, p[1], kind, size * (.85 + j * .37 % 1 * .35)) }
-    for (const [x, z] of [[-301.2, 196.4], [-303.4, 199.6], [-305.8, 199.4], [-302.8, 202.6], [-306.6, 201.8], [-304.6, 197.2]] as Point[]) k.grow(x, T, z, 4, .95); k.grow(-304.6, T, 200.6, 0, .62); k.grow(-300.4, T, 187.6, 13, 1); k.grow(-305.6, T, 183.6, 3, .8) }
+    for (const [x, z] of [[-301.2, 196.4], [-303.4, 199.6], [-302.2, 201.6]] as Point[]) k.grow(x, T, z, 4, .95); k.grow(-302.2, T, 199, 0, .62); k.grow(-300.4, T, 187.6, 13, 1); k.grow(-305.6, T, 183.6, 3, .8) }
 
   // 뒤뜰 바닥: 회색 띠, 흰 빗금, 노란 점자 띠
   const line = (a: Point, c: Point, w: number, tone: string, up = .012) => b.add(slab(a, c, w, [Y, Y], [Y + up, Y + up]), tone)
