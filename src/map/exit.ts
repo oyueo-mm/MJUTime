@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Builder } from './builder'
 import type { Deck, Solid } from './buildings'
 import type { Point } from './campus'
-import { crackle, paving } from './paint'
+import { paving } from './paint'
 import { slab } from './works'
 
 /** 운동장에서 정문 안쪽 길로 내려오는 붉은 비탈길. 자리는 항공사진, 돌벽·난간·화단은 2025년 산책 영상 */
@@ -18,8 +18,14 @@ type Bars = (line: [number, number, number][], up?: number, tone?: string) => vo
 let looks: { floor: THREE.Material; stone: THREE.Material } | null = null
 const cloth = (canvas: HTMLCanvasElement) => { const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12; return new THREE.MeshStandardMaterial({ map, roughness: .92 }) }
 
+/** 크림색 쪼갠 블록 벽: 가로 40cm, 세로 19cm. 2025년 거리뷰 */
+function blocks() {
+  const c = document.createElement('canvas'), p = c.getContext('2d')!, tones = ['#d8c6a2', '#d2be98', '#dccbaa', '#cdb890']; c.width = c.height = 512; p.fillStyle = '#ab9973'; p.fillRect(0, 0, 512, 512)
+  for (let j = 0; j < 10; j++) for (let i = -1; i < 5; i++) { p.fillStyle = tones[(i * 7 + j * 5 + 14) % 4]; p.fillRect(i * 102.4 + j % 2 * 51.2 + 1.5, j * 51.2 + 1.5, 99.4, 48.2); for (let n = 0; n < 9; n++) { p.fillStyle = n % 2 ? 'rgba(255,248,226,.16)' : 'rgba(90,70,40,.12)'; p.fillRect(i * 102.4 + j % 2 * 51.2 + 4 + n * 37 % 88, j * 51.2 + 4 + n * 23 % 40, 8 + n % 3 * 5, 3) } }
+  return c
+}
 export function buildExit(b: Builder, field: number, ground: (x: number, z: number) => number, bars: Bars, decks: Deck[], solids: Solid[]): THREE.Mesh[] {
-  looks ??= { floor: cloth(paving('clay')), stone: cloth(crackle(['#cbb999', '#c6b492', '#d0bf9f', '#c1ae8c'], '#a3916f', 5, 6)) }
+  looks ??= { floor: cloth(paving('clay')), stone: cloth(blocks()) }
   const meshes: THREE.Mesh[] = [], foot = ground(-273.8, FOOT) + .04, at = (_: number, z: number) => foot + (field + .03 - foot) * Math.max(0, Math.min(1, (z - FOOT) / (TOP - FOOT))), base = foot - .6
   const sheet = (v: number[], uv: number[], look: THREE.Material) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); const mesh = new THREE.Mesh(g, look); mesh.receiveShadow = mesh.castShadow = true; meshes.push(mesh) }
   // 붉은 바닥
