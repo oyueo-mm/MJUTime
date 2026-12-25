@@ -75,7 +75,7 @@ export class Engine {
   private readonly full: number; private readonly quick: number
   private ratio: number
   private pace = 16; private slowed = 0
-  private settled = 0
+  private settled = 0; private flow = false
 
   constructor(private readonly host: HTMLElement, private readonly layer: HTMLElement, private readonly events: EngineEvents, /** 가장 가벼운 설정 */ lite = false) {
     this.light = lite || matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4
@@ -345,15 +345,16 @@ export class Engine {
     if (this.walking || now - this.rested > 140 && !this.rig.flying) this.refine()
     if (this.world.busy() && this.world.advance(this.renderer, this.dirty ? 1 : 6)) this.dirty = true
     if (!this.dirty) {
+      this.flow = false
       if (this.settled && now - this.settled > 260 && this.renderer.getPixelRatio() !== this.full) { this.renderer.setPixelRatio(this.full); this.renderer.render(this.scene, this.camera); this.settled = 0 } // 멈추면 또렷하게
       return
     }
-    if (now - this.settled < 100) { // 움직이는 동안 느리면 해상도를 낮춘다
+    if (this.flow && now - this.settled < 100) { // 잇달아 그리는 동안 느리면 해상도를 낮춘다. 손이 쉬어 안 그린 틈은 느린 것으로 치지 않는다
       this.pace += (Math.min(120, now - this.settled) - this.pace) * .08
       if (this.pace > 24 && this.ratio > .8) { this.ratio = Math.max(.8, this.ratio - .25); this.pace = 17; this.slowed = now } else if (this.pace < 17.5 && this.ratio < this.quick && now - this.slowed > 8000) { this.ratio = Math.min(this.quick, this.ratio + .25); this.pace = 18; this.slowed = now }
     }
     if (this.renderer.getPixelRatio() !== this.ratio) this.renderer.setPixelRatio(this.ratio)
-    this.settled = now; this.sky.mesh.position.copy(this.camera.position)
+    this.flow = true; this.settled = now; this.sky.mesh.position.copy(this.camera.position)
     this.dirty = false; this.world.thin(this.camera.position); this.renderer.render(this.scene, this.camera); this.placeLabels(); this.placePins()
     const view = this.camera.getWorldDirection(new THREE.Vector3()); this.events.onHeading(Math.atan2(view.x, -view.z) * 180 / Math.PI)
   }
@@ -438,7 +439,7 @@ export class Engine {
   async climb() { const { climbAll } = await import('./climb'), { data } = this; const world = this.world!; const out = climbAll(world, this.renderer, data!.site, world.scene.children.filter(o => o.name === 'trees'), campuses[this.campus].gate.at); this.shadows(); return out }
   debug() {
     const w = this.walker, p = this.walking ? new THREE.Vector3(w.x, w.eye, w.z) : this.camera.position
-    return { campus: this.campus, models: [...this.world?.models ?? []].filter(([, m]) => m.group.visible).map(([id]) => id), missing: this.world ? [...byId.values()].filter(place => place.campus === this.campus && !this.world!.models.has(place.id)).map(place => place.id) : [], camera: [p.x, p.y, p.z], walking: this.walking, flying: this.rig.flying, yaw: w.yaw, level: w.level, air: w.air, soaring: w.flying, view: { ...this.rig.now }, season: this.season, near: this.near, touring: Boolean(this.tour), time: this.time, ratio: this.renderer.getPixelRatio(), pace: this.pace, route: this.line.children.length > 0, blocked: this.walking && this.world?.blocked(p.x, p.z, w.level), calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles }
+    return { campus: this.campus, models: [...this.world?.models ?? []].filter(([, m]) => m.group.visible).map(([id]) => id), missing: this.world ? [...byId.values()].filter(place => place.campus === this.campus && !this.world!.models.has(place.id)).map(place => place.id) : [], camera: [p.x, p.y, p.z], walking: this.walking, flying: this.rig.flying, yaw: w.yaw, level: w.level, air: w.air, soaring: w.flying, view: { ...this.rig.now }, season: this.season, near: this.near, touring: Boolean(this.tour), time: this.time, ratio: this.renderer.getPixelRatio(), pace: this.pace, route: this.line.children.length > 0, blocked: this.walking && this.world?.blocked(p.x, p.z, w.level), frames: this.renderer.info.render.frame, calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles }
   }
   dispose() { cancelAnimationFrame(this.frame); this.ticket++; this.abort.abort(); this.observer.disconnect(); this.clear(); this.sky.dispose(); this.airs.forEach(air => air.dispose()); this.pmrem.dispose(); this.rig.dispose(); this.door.remove(); this.renderer.dispose(); this.renderer.domElement.remove() }
 }
