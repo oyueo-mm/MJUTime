@@ -41,7 +41,7 @@ export function hambak(t: Tools): Built {
     { const [p, c] = [nw.at(18, 13), nw.at(46, 13)], e = side(p, c, mid, top); e.box(b, 14, e.long, .15, .55, -.25, .25, '#b9c0bf') }
     for (const [m, k] of [[1.4, 1], [4, 1.2], [9, 1], [13, 1.4], [1.2, 6], [1.4, 9], [1.6, 13], [1.4, 16], [47, 1], [58, 2]]) { const p = nw.at(m, k); b.box(.08, 3, .08, p[0], top + 1.5, p[1], '#aab0b2'); b.box(.32, 1.5, .16, p[0], top + 2.4, p[1], '#e4e7e6', nw.yaw + m) } }
   // 뒤쪽 큰 강의실
-  const hall: Point[] = [[130.4, 58], [138.6, 73.6], [175.6, 49.6], [167, 35]], hy = Math.min(...hall.map(foot)) - 1, ht = G + 6.2; wall([hall], hy, ht, 'blank', { down: true }); roof([[[128.6, 58.6], [138, 75.8], [178, 50.2], [167.6, 33.6]]], ht + .5, '#6d7776', '#8b9391', .5); { const h = side(hall[1], hall[2], mid, G); for (let m = 4; m < h.long - 2; m += 5.2) h.window(b, m, 3.2, 3, 1.5, { frame: FRAME, glass: '#6b7c82', split: [.33, .67] }) }
+  const hall: Point[] = [[130.4, 58], [138.6, 73.6], [175.6, 49.6], [167, 35]], hy = Math.min(...hall.map(foot)) - 1, ht = G + 6.2; wall([hall], hy, ht, 'blank', { down: true }); roof([[[128.6, 58.6], [138, 75.8], [178, 50.2], [167.6, 33.6]]], ht + .5, '#5c6f66', '#8b9391', .5); { const h = side(hall[1], hall[2], mid, G); for (let m = 4; m < h.long - 2; m += 5.2) h.window(b, m, 3.2, 3, 1.5, { frame: FRAME, glass: '#6b7c82', split: [.33, .67] }) }
   // 산학협력관으로 가는 쇠다리
   { const p: [Point, number][] = [[[112.6, 53.6], 4.1], [[108.8, 55.6], 2.9], [[96.6, 63.2], 2.9]], steel = '#7f8c94'
     for (let i = 0; i < 2; i++) { const [a, h0] = p[i], [c, h1] = p[i + 1], s = side(a, c, [a[0] - 5, a[1] + 9], G), slope: Point[] = [[0, h0 - .45], [s.long, h1 - .45], [s.long, h1], [0, h0]]; s.prism(b, slope, -1, 1, steel); for (const k of [-1.02, .98]) for (const o of [.55, 1.1]) s.prism(b, [[0, h0 + o], [s.long, h1 + o], [s.long, h1 + o + .05], [0, h0 + o + .05]], k, k + .05, '#b7bfc3'); for (let m = 0; m <= s.long; m += 1.3) { const y = h0 + (h1 - h0) * m / s.long; for (const k of [-1, 1]) s.box(b, m - .03, m + .03, y, y + 1.12, k - .03, k + .03, '#b7bfc3') } solids.push({ ring: s.quad(0, s.long, -1, 1), top: G + Math.min(h0, h1), bottom: G + Math.min(h0, h1) - .5 }) }
@@ -114,8 +114,8 @@ export const coopYard: Partial<Yard> = {
 const SPAN: [Point, Point] = [[129.5, -5], [144.6, 19.2]]
 /** 함박관 앞: 벽돌길과 그 앞 숲, 흰 다리와 양옆 계단 */
 export const hambakYard: Partial<Yard> = {
-  floors: [{ ring: [[88, 15.4], [94, 11.6], [98, 17], [109, 34], [150, 7.6], [152, 1.6], [141.4, -16.6], [146.8, -20], [154.4, -8], [159.8, 1.4], [165, 12], [160, 9.4], [108, 45], [105.6, 47], [100.6, 42], [92, 28]], look: 'brick' }, { ring: [[123.4, -4.4], [130, -9.6], [134.4, -3.4], [127.4, 1]], look: 'brick' }, { ring: [[132, -11], [139.2, -16.6], [151.4, 1.4], [150, 5.8], [143.6, 10], [135, -4]], look: 'grass' }, { ring: [[104, 28], [126, 1], [142, 12], [112, 31]], look: 'grass' }, { ring: [[104.6, 46], [109.4, 53.6], [100, 60], [92.6, 52.6]], look: 'grass' }],
-  lines: [...Array.from({ length: 8 }, (_, i): Point[] => { const x = 112 + i * 5.2, z = 38.8 - i * 3.6; return [[x, z], [x + .9, z - 2.4], [x + 4.6, z - 4.8]] }).map(p => line(p, .14)), line([[90.4, 25.4], [94.6, 22.8]], .14), line([[94.6, 21.6], [103.6, 35.6]], .14), line([[76, 45], [82.4, 42.6], [89.3, 39.8], [97.8, 38], [103.4, 38.8]], .3, '#d5cdb9')],
+  floors: [{ ring: [[88.4, 15.6], [91.4, 13.2], [93, 15.8], [100.2, 27.4], [105.8, 35.6], [109, 34], [150, 7.6], [152, 1.6], [141.4, -16.6], [146.8, -20], [154.4, -8], [159.8, 1.4], [165, 12], [160, 9.4], [108, 45], [105.6, 47], [100.8, 39], [97.6, 33], [94.8, 27.4]], look: 'brick' }, { ring: [[123.4, -4.4], [130, -9.6], [134.4, -3.4], [127.4, 1]], look: 'brick' }, { ring: [[132, -11], [139.2, -16.6], [151.4, 1.4], [150, 5.8], [143.6, 10], [135, -4]], look: 'grass' }, { ring: [[104, 28], [126, 1], [142, 12], [112, 31]], look: 'grass' }, { ring: [[104.6, 46], [109.4, 53.6], [100, 60], [92.6, 52.6]], look: 'grass' }],
+  lines: [...Array.from({ length: 8 }, (_, i): Point[] => { const x = 112 + i * 5.2, z = 38.8 - i * 3.6; return [[x, z], [x + .9, z - 2.4], [x + 4.6, z - 4.8]] }).map(p => line(p, .14)), line([[76, 45], [82.4, 42.6], [89.3, 39.8], [97.8, 38], [103.4, 38.8]], .3, '#d5cdb9')],
   clear: [[[74, 14], [94, 8], [122, -14], [140, -24], [150, -24], [170, 10], [108, 50], [84, 40]]],
   trees: [
     // 길 서쪽 소나무 무리
@@ -133,7 +133,7 @@ export const hambakYard: Partial<Yard> = {
     // 다리 양옆으로 내려가는 계단
     for (const e of [-3.2, 3.2]) { const m0 = 1.4, n = 24, run = .52, lo = k.y(...s.at(m0 + n * run + .4, e)), rise = (y - lo) / n; for (let i = 0; i < n; i++) { const m = m0 + i * run, h = y - rise * i - y; at(m, h - 1.3, h, m + run + .01, e - 1, e + 1, '#a9a59b'); at(m + run - .1, h, h + .012, m + run, e - 1, e + 1, '#f1f0ea'); mass(m, m + run, e - 1, e + 1, h - 1.4, h) } }
     k.deck(s.quad(-.4, L + 1, -2, 2), () => y)
-    k.strip([[95.6, 14.6], [108, 33]], .22, '#7f7468')
+    for (const p of [[[93.2, 15.6], [105.8, 35.2]], [[88.8, 16.4], [94.6, 27.6], [97.4, 33], [100.6, 39]]] as Point[][]) k.strip(p, .2, '#8d8478')
   },
 }
 
