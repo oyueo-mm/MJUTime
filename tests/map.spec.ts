@@ -28,9 +28,8 @@ test('찾기로 다른 캠퍼스 건물까지 열고 그 앞에서 걷는다', a
   expect((await state(page)).blocked).toBe(false)
   await page.keyboard.press('Escape'); await expect.poll(async () => (await state(page)).walking).toBe(false)
 })
-test('메뉴는 셋이고, 시간여행의 예전 주소는 지도로 간다', async ({ page }) => {
+test('메뉴는 셋이다', async ({ page }) => {
   await open(page); await expect(page.getByRole('navigation', { name: '보기 방식' }).getByRole('button')).toHaveText(['지도', '길찾기', '걷기'])
-  for (const old of ['history.html', 'geography.html?date=2026-10']) { await page.goto(`./${old}`); await expect(page.locator('main')).toHaveAttribute('data-status', 'ready', { timeout: 40_000 }); expect(new URL(page.url()).pathname).toBe('/MJUTime/') }
 })
 test('안내 코스를 끝까지 넘긴다', async ({ page }) => {
   await open(page); await tour(page); const course = page.getByRole('region', { name: '캠퍼스 한 바퀴' })

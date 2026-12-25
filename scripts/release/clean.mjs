@@ -21,12 +21,16 @@ for (const path of [...OLD, ...NOTES]) if (count(path)) git('rm', '-r', '-q', '-
 
 /** 꼭 있어야 할 글을 바꾼다. 없으면 멈춘다 */
 const edit = (file, ...pairs) => { let text = readFileSync(file, 'utf8'); for (const [from, to] of pairs) { if (!text.includes(from)) throw new Error(`${file}: 바꿀 글이 없음: ${from.slice(0, 60)}`); text = text.replace(from, to) } writeFileSync(file, text) }
+/** 저장소 이름을 바꾸는 때에 같이 돌린다 */
+const [WAS, NOW] = ['MJUTime', 'mju-3d-campus']
+for (const file of ['README.md', 'index.html', 'vite.config.ts', 'playwright.config.ts', 'tests/map.spec.ts', 'scripts/shot.mjs']) { const text = readFileSync(file, 'utf8'); if (!text.includes(WAS)) throw new Error(`${file}: ${WAS} 없음`); writeFileSync(file, text.replaceAll(WAS, NOW)); git('add', '--', file) }
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
 for (const name of Object.keys(pkg.scripts)) if (/^restore:|:geo$/.test(name)) delete pkg.scripts[name]
 delete pkg.dependencies['@react-three/drei']; delete pkg.dependencies['@react-three/fiber']
+pkg.name = NOW
 writeFileSync('package.json', `${JSON.stringify(pkg, null, 2)}\n`)
 edit('playwright.config.ts', ["  testIgnore: 'history/**', // 예전 화면은 tests/history/playwright.config.ts\n", ''])
-edit('vite.config.ts', [" : /node_modules\\/@react-three\\//.test(id) ? 'scene' : undefined", ' : undefined'], [' 예전 화면은 개발 서버에서만 열린다', ''])
+edit('vite.config.ts', [" : /node_modules\\/@react-three\\//.test(id) ? 'scene' : undefined", ' : undefined'])
 edit('scripts/check.mjs',
   ['// npm run check -- --full  + 예전 역사 화면 테스트\n', ''],
   ["const full = process.argv.includes('--full'), e2e = full || process.argv.includes('--e2e')", "const e2e = process.argv.includes('--e2e')"],
