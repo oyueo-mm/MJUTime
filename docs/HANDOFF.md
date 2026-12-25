@@ -4,7 +4,7 @@
 ## 지금
 - 인문 8동, 자연 30동. 걷기·달리기·점프·날기, 길찾기, 코스, 찾기, 낮/밤, 사계절, 시간여행. 새 판이 나오면 "새 지도 열기" 단추(`ui/fresh.ts`, 보던 자리로 돌아옴)
 - 나무는 세 단계(`trees.ts`: 115m 안 자세히, 240m 안 중간, 그 밖은 덩어리). 날 때도 똑같이 적용, 바닥 그림은 높이에 따라 넓게(`engine.ts`의 `refine`)
-- 2026-12-25 사용자가 사진으로 짚은 인문 열 곳과 자연 다섯 곳은 모두 고쳐서 합침(브랜치 `w2y7na` 5dbfe8a, `pez706` cf054d7, `qtvj4u` 5bfc643까지, 앞머리는 `claude/project-thread-`). 이어서 다섯 곳(도서관 앞 계단 옆 돌 걸상, 국제관 경사로를 막던 벽, 다리 밑 기둥·걸상·검은 돌, MCC 계단 참과 엠블럼 `emblem.ts`, 도서관 동쪽 벽돌길 `bookside.ts`의 `backPath`)도 고침. 사용자가 다시 보고 말한 것부터 이어서 한다
+- 2026-12-25 사용자가 사진으로 짚은 인문 열 곳과 자연 다섯 곳은 모두 고쳐서 합침(브랜치 `w2y7na` 5dbfe8a, `pez706` cf054d7, `qtvj4u` 5bfc643, `7mqvd1` 683f16a, `loqkqe` 48c6eb2까지, 앞머리는 `claude/project-thread-`). 이어서 다섯 곳(도서관 앞 계단 옆 돌 걸상, 국제관 경사로를 막던 벽, 다리 밑 기둥·걸상·검은 돌, MCC 계단 참과 엠블럼 `emblem.ts`, 도서관 동쪽 벽돌길 `bookside.ts`의 `backPath`)도 고침. 사용자가 다시 보고 말한 것부터 이어서 한다
 ## 이 PC에서 합치고 시험하고 반영하기
 1. 합칠 브랜치를 이름으로 fetch. 합치기 전에 `git log -p HEAD..origin/<브랜치> -- . ':!src/map/data' ':!*.json'`에서 `panoid|pano_id|map.kakao|photo-section`이 0줄이고 그림 파일이 없는지 본다. 있으면 올리기 전에 사용자에게 알린다
 2. `git merge --no-edit`, 이 문서는 손으로 합침, `npx tsc --noEmit -p .`
