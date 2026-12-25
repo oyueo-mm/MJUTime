@@ -80,7 +80,8 @@ export function humanDormside(k: Kit) {
   const s = new Sheets(), { stone, soil } = masonry(k, s), walk = k.y, b = k.b
   // 블록 옹벽: 동쪽 끝은 낮고 서쪽으로 갈수록 높다
   const top = (p: Point) => k.soil(...p) + (p[0] > -285 ? 1.1 : 1.35 + Math.min(1, (-285 - p[0]) / 18) * .85)
-  stone(BLOCK, top, p => walk(...p) - 1, .6, 'split'); laneHouses(k, s); alleyHouses(k, s); soil(BLOCK, BACK, p => top(p) - .03, p => k.soil(...p) + .5, 16, '#3f4a2e')
+  stone(BLOCK, top, p => walk(...p) - 1, .6, 'split'); laneHouses(k, s); alleyHouses(k, s); soil(BLOCK, BACK, p => top(p) - .03, p => k.soil(...p) + .03, 16, '#3f4a2e')
+  { const [a, c] = [BLOCK[9], BACK[6]], y = top(a) - .03, foot = k.soil(...c); for (const [p, q] of [[a, c], [c, a]]) k.face([[p[0], p === a ? y : foot, p[1]], [p[0], foot - 1.5, p[1]], [q[0], foot - 1.5, q[1]], [q[0], q === a ? y : foot, q[1]]], '#3f4a2e') } // 서쪽 끝 옆면
 
   // 후문: 돌기둥, 쇠문, 벽돌담
   const y = walk(...mix(...GATE, .5)), IRON = '#a08a70'

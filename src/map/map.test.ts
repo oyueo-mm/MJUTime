@@ -6,6 +6,7 @@ import { codeOf, findRooms, floorName, roomAt } from './rooms'
 import { nearness, SITES } from './spots'
 import { VIEWS } from './tour'
 import { area, Ground, inRing, loadMap, middle } from './geo'
+import { settle } from './heights'
 
 const ids: CampusId[] = ['human', 'nature']
 describe('건물 목록', () => {
@@ -77,5 +78,10 @@ describe('지형', () => {
     const data = await loadMap(id), ground = new Ground(data), [x, z] = ground.point(40, 70)
     expect(ground.at(x, z)).toBeCloseTo(ground.heights[70 * ground.cols + 40], 3)
     expect(data.buildings.some(b => inRing(...campuses[id].gate.at, b.p))).toBe(false)
+  })
+  it('인문 공개판 땅은 재어 이은 높이로 맞추고, 다른 땅은 건드리지 않는다', async () => {
+    const data = await loadMap('human'), ground = new Ground(data), up = (x: number, z: number) => ground.at(x, z) - ground.at(-252.2, 293.8)
+    expect(settle(ground)).toBe(true); for (const [x, z, y] of [[-360, 424, -6.55], [-250, 254, 2.37], [-326, 201.6, 21.2], [-137.45, 224.8, -6.9]]) expect(Math.abs(up(x, z) - y), `${x},${z}`).toBeLessThan(.2)
+    const other = new Ground(data); other.heights[0] += 1; const before = other.heights.slice(); expect(settle(other)).toBe(false); expect(other.heights).toEqual(before)
   })
 })
