@@ -37,9 +37,13 @@ export const main: Partial<Yard> = {
   build: k => {
     // 명진당 모퉁이의 낮은 돌 화단 턱
     k.wall([[169.6, -71.2], [174.3, -63.9]], .45, '#c4c5c0', { thick: .8, cap: '#d5d6d1' }); k.wall([[176.5, -60.2], [178.5, -56.9]], .45, '#c4c5c0', { thick: .8, cap: '#d5d6d1' }); k.bollards([[174.9, -63.2], [176.1, -61]], 1.3, '#2f3234')
-    // 가운데 줄 둘레 낮은 쇠 울타리
-    k.fence([[77, 1.4], [80.4, 6.6], [94, -1.8], [109.6, -11.8], [112.6, -13.2]], .75, '#a99e8f', 1.7)
-    for (let i = 0; i < 17; i++) { const x = 72 + i * 2.1, z = -6.4 - i * 1.37; k.box(x, z, 1.5, .13, .16, i % 2 ? '#d9ab35' : '#2b2d2f', .578) } for (let i = 0; i < 12; i++) { const x = 92.4 + i * 2.1, z = 11.4 - i * 1.36; k.box(x, z, 1.5, .13, .16, i % 2 ? '#d9ab35' : '#2b2d2f', .578) }
+    // 바퀴 멈춤턱(검정 바탕에 흰 토막)과 줄 끝의 ∩ 모양 쇠 난간
+    const stop = (x: number, z: number) => { k.box(x, z, 1.5, .13, .16, '#2b2d2f', .578); for (const o of [-.45, 0, .45]) k.box(x + Math.cos(.578) * o, z - Math.sin(.578) * o, .2, .14, .17, '#e9e6d6', .578) }
+    for (let i = 0; i < 17; i++) stop(72 + i * 2.1, -6.4 - i * 1.37); for (let i = 0; i < 12; i++) stop(92.4 + i * 2.1, 11.4 - i * 1.36); for (let i = 0; i < 15; i++) stop(81.3 + i * 2.1, 4.8 - i * 1.32)
+    const hoop = (x: number, z: number, yaw: number) => { const y = k.y(x, z), c = Math.cos(yaw), s = Math.sin(yaw); for (const o of [-.7, .7]) k.b.box(.07, .72, .07, x + c * o, y + .36, z - s * o, '#aeb3b4', yaw); k.b.box(1.47, .07, .07, x, y + .74, z, '#b9bebf', yaw); k.solid(x, z, 1.5, .1, yaw, y + .76, y - .3) }
+    for (let i = 0; i < 15; i++) hoop(82.3 + i * 2.1, 5.9 - i * 1.32, .561); hoop(77.4, 2.6, -1)
+    // 주차장 어귀 차단기: 올린 막대
+    { const x = 72.1, z = .2, y = k.y(x, z); k.box(x, z, .36, 1.05, .42, '#26282b', .5, 0, true); for (let i = 0; i < 9; i++) k.b.box(.1, .34, .05, x + .2, y + .95 + i * .34, z + .1, i % 2 ? '#c8323a' : '#eef0ef', .5) }
     for (const [x, z] of [[63.4, 12.4], [62, 13.4]]) k.box(x, z, 1.1, 2.6, .28, '#2476b8', .5, 0, true)
   },
 }
