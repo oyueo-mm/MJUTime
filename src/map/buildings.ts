@@ -1,3 +1,4 @@
+import { miraeFace } from './mirae'
 import { DORM_EAST, DORM_HOUSE, DORM_TOWER, DORM_WEST, dormTop } from './dorm'
 import * as THREE from 'three'
 import type { Place, Point, SkinId } from './campus'
@@ -133,11 +134,11 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
           const V: Point = [-.99719, .07495], n = (m: number, d: number): Point => [E0[0] + V[0] * m - .07495 * d, E0[1] + V[1] * m - .99719 * d]; wall([[n(20.46, .06), n(10.23, .06), n(10.23, -.4), n(20.46, -.4)]], base, mid, 'studentgrey') } // 북쪽 가운데 네 칸
         plant(rings, top); no(at(15.3, .3), top - 6.9, .0752, 1, '#a9c4d6', 2.4); break
       }
-      case 'h-mirae': { // 벽돌 아래층, 하얀 다섯 층, 서쪽 위 두 층은 잿빛 금속판
-        const h = (v: number) => foot(LANE) - 39.2 + v, blank = facing(1, 0), body = rings[0], cap: Point[] = [[-457.9, 282.1], [-456.1, 303.8], [-425.2, 301.2], [-426.4, 280.2]]; base = h(40.1); top = h(61.4)
-        wall(rings, h(40.1), h(43.5), 'miraebrick', { only: i => !blank(i) }); wall(rings, h(43.5), top, 'h-mirae', { only: i => !blank(i) }); wall(rings, h(40.1), top, 'blank', { only: blank }); b.volume(scaled(body, .997), h(36), h(40.2), '#d9d6cd')
-        roof(rings, top, '#8fb596', '#f3f3f0', .6); wall([cap], h(55.3), h(61.7), 'miraetop'); b.volume(cap, h(55.2), h(55.35), '#5b6165'); roof([cap], h(61.7), '#969b9d', '#7f8589', .25)
-        for (let i = 0; i < 9; i++) b.box(.08, .05, 20.6, -455 + i * 3.4, h(61.74), 292.2, '#7d8386', .085); b.box(10, 3, 12, -419.5, top + 1.5, 285, '#dfe3dd', .085); b.box(4.6, 1.6, 9, -409.8, top + .8, 289, '#b9c0bd', .085); solids.push({ ring: body, top: h(61.7) }); break }
+      case 'h-mirae': { // 벽돌 아래층, 하얀 다섯 층, 서쪽 꼭대기는 잿빛 금속판. 서쪽 끝 벽은 작은 창뿐인 하얀 벽(2026년 7월 거리뷰)
+        const h = (v: number) => foot(LANE) - 39.2 + v, east = facing(1, 0), west = facing(-1, 0), blank = (i: number) => east(i) || west(i), body = rings[0], eave = 61.9, cap: Point[] = [[-457.9, 282.1], [-456.1, 303.8], [-422.9, 301], [-424, 280]]; base = h(40.1); top = h(61.4)
+        wall(rings, h(40.1), h(43.5), 'miraebrick', { only: i => !blank(i) }); wall(rings, h(43.5), top, 'h-mirae', { only: i => !blank(i) }); wall(rings, h(40.1), top, 'miraeblank', { only: blank }); b.volume(scaled(body, .997), h(36), h(40.2), '#d9d6cd')
+        roof(rings, top, '#8fb596', '#f3f3f0', .5); wall([cap], h(56.75), h(eave), 'miraetop'); b.volume(cap, h(56.6), h(56.76), '#5b6165'); miraeFace(b, h, cap, eave)
+        solids.push({ ring: body, top: h(eave) }); break }
       case 'h-intl': { // 서쪽 현관이 4층 높이, 동쪽은 그 아래로 두 층 더 있다. 층마다 3.05m
         const T = foot(TERRACE) + 1.24, P = 3.05, L = intlLane((x, z) => ground.at(x, z)), attic = T + 17.35, blank = facing(0, 1), [, , se, sw] = rings[0], at = (s: number): Point => [sw[0] + (se[0] - sw[0]) * s, sw[1] + (se[1] - sw[1]) * s + .06], turn = -Math.atan2(se[1] - sw[1], se[0] - sw[0]), hole = (s: number, h: number, w: number, t: number, tone = '#5b7078') => { const [x, z] = at(s); b.box(w + .16, t + .16, .06, x, h, z, '#fafaf8', turn); b.box(w, t, .1, x, h, z + .02, tone, turn) }
         base = T - 2 * P; top = T + 20.9; wall(rings, base, attic, 'h-intl', { only: i => i === 3 }); wall(rings, T, attic, 'intleast', { only: i => i === 1 }); wall(rings, L - 1, T, 'blank', { only: i => i === 1 }); wall(rings, Math.min(base, L - 1), attic, 'blank', { only: blank }); intlEast(b, L, T, attic); wall([scaled(rings[0], 1.004)], attic, top, 'intltop'); roof(rings, top, '#dfe1e0', '#8d959b', .3); lip(rings[0], attic - .1, .22, '#6f7679', .25)
