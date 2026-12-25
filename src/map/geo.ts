@@ -66,11 +66,24 @@ export function clip(ring: Point[], axis: 0 | 1, bound: number, greater: boolean
   return out
 }
 
+export interface Pit { ring: Point[]; y: number }
+/** 볼록한 자리 밖에 남는 조각들 */
+export function outside(part: Point[], ring: Point[]): Point[][] {
+  const out: Point[][] = [], turn = Math.sign(area(ring)); let rest = part
+  for (let i = 0; i < ring.length && rest.length > 2; i++) {
+    const [ax, az] = ring[i], [bx, bz] = ring[(i + 1) % ring.length], side = ([x, z]: Point) => ((bx - ax) * (z - az) - (bz - az) * (x - ax)) * turn, half = (sign: 1 | -1) => { const got: Point[] = []; rest.forEach((p, j) => { const q = rest[(j + 1) % rest.length], a = side(p) * sign, b = side(q) * sign; if (a >= 0) got.push(p); if (a > 0 && b < 0 || a < 0 && b > 0) got.push([p[0] + (q[0] - p[0]) * a / (a - b), p[1] + (q[1] - p[1]) * a / (a - b)]) }); return got }
+    const off = half(-1); if (off.length > 2 && Math.abs(area(off)) > 1e-4) out.push(off); rest = half(1)
+  }
+  return out
+}
+
 /** 땅. 길과 터를 고르는 일은 scripts/map/build.py에서 미리 한다. */
 export class Ground {
   readonly step: number
   readonly cols: number
   readonly heights: Float32Array
+  /** 담 안쪽으로 곧게 꺼진 자리. ring은 볼록해야 한다. 땅 그물은 world.ts가 이 모양대로 오려 낸다 */
+  readonly pits: Pit[] = []
   private readonly min: Point
   private readonly detail: number[]
   constructor(data: MapData) {
@@ -82,7 +95,9 @@ export class Ground {
       h[k + 1] = (a + b) / 2; h[k + n] = (a + c) / 2; h[k + n + 1] = (b + c) / 2; h[k + n + 2] = (b + d) / 2; h[k + 2 * n + 1] = (c + d) / 2
     }
   }
-  at(x: number, z: number) { return sample(this.heights, this.cols, (x - this.min[0]) / this.step, (z - this.min[1]) / this.step) }
+  at(x: number, z: number) { for (const pit of this.pits) if (inRing(x, z, pit.ring)) return pit.y; return this.over(x, z) }
+  /** 꺼진 자리를 덮어 본 높이 */
+  over(x: number, z: number) { return sample(this.heights, this.cols, (x - this.min[0]) / this.step, (z - this.min[1]) / this.step) }
   /** 점들에서 room 안에 들 수 있는 칸만 훑는다. 칸 전체를 돌면 여는 데 몇 초가 더 걸린다. */
   around(points: Point[], room: number, visit: (k: number, p: Point) => void) {
     const span = (axis: 0 | 1) => { const all = points.map(p => (p[axis] - this.min[axis]) / this.step), more = room / this.step + 1; return [Math.max(0, Math.floor(Math.min(...all) - more)), Math.min(this.cols - 1, Math.ceil(Math.max(...all) + more))] }
