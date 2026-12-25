@@ -3,7 +3,7 @@ import { pylon } from './mirae'
 import type { Point } from './campus'
 import { Sheets } from './library'
 import { masonry } from './masonry'
-import { paving } from './paint'
+import { laid } from './paint'
 import type { Kind } from './trees'
 import { slab } from './works'
 import type { Floor, Kit } from './yards'
@@ -71,8 +71,7 @@ function backPath(k: Kit, plaza: number) {
   // 윗면: 두 걸음마다 끊어 문양을 입힌다
   const lines = [...new Set([...PATH.map(r => r[0]), ...Array.from({ length: 27 }, (_, i) => 256 - i * 2)])].sort((a, c) => c - a), spot: number[] = [], uv: number[] = [], index: number[] = [], M = 4
   lines.forEach((z, j) => { const [w, e] = edge(z); for (let i = 0; i <= M; i++) { const x = w + (e - w) * i / M; spot.push(x, y(x, z), z); uv.push(x / 2.7, z / 2.7); if (j && i) { const a = (j - 1) * (M + 1) + i, c = a + M + 1; index.push(a - 1, a, c - 1, a, c, c - 1) } } })
-  const map = new THREE.CanvasTexture(paving('slab')); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(spot, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); g.computeVertexNormals(); k.out.push(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: .95 })))
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(spot, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); g.computeVertexNormals(); k.out.push(new THREE.Mesh(g, laid('slab')))
   // 붉은 띠와 짙은 회색 띠가 길을 가로지른다
   for (let z = 256, i = 0; z > 206; z -= 2.6, i++) { const d = i % 3 === 2 ? .9 : .45, a = edge(z), c = edge(z - d); k.face([[a[0], y(a[0], z) + .012, z], [a[1], y(a[1], z) + .012, z], [c[1], y(c[1], z - d) + .012, z - d], [c[0], y(c[0], z - d) + .012, z - d]], i % 2 ? '#8b8580' : '#c4927f') }
   for (let i = 1; i < PATH.length; i++) { const [z0, w0, e0] = PATH[i - 1], [z1, w1, e1] = PATH[i]; k.deck([[w0, z0], [e0, z0], [e1, z1], [w1, z1]], y) }

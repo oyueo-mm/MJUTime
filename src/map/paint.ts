@@ -5,6 +5,7 @@ import { shift, type Street } from './street'
 import { LANES, LETTERS, TURF } from './nature/track'
 import { HILLS, WOODS } from './nature/woods'
 import { grate } from './avenue'
+import { grained, GRAINS, type Grain } from './grain'
 import { YARDS, type Floor } from './yards'
 
 const PALETTE = {
@@ -36,29 +37,30 @@ export class Painter {
   readonly scale = { value: 1 }
   readonly near: { value: THREE.Texture }
   private readonly close: CanvasRenderingContext2D
-  private readonly piece: THREE.CanvasTexture
+  /** 조각마다 남겨 둔 풀밭 자리(17cm 칸). 풀잎을 심을 때 본다 */
+  private readonly turf = new Map<string, Uint8Array>()
+  private readonly piece: THREE.DataTexture; private readonly tags: CanvasRenderingContext2D
   constructor(private readonly campus: CampusId, private readonly data: MapData, private readonly street: Street, private readonly skip: Point[][], private readonly buildings: Point[][], lamps: Point[], pixels: number, private readonly detail: number) {
     const span = data.box[2] - data.box[0], whole = { x: data.box[0], z: data.box[1], size: span }, make = (size: number, often = false) => { const canvas = document.createElement('canvas'); canvas.width = canvas.height = size; return canvas.getContext('2d', { willReadFrequently: often })! }
     this.land = PALETTE[campus].land
-    const base = make(pixels); this.draw(base, whole); this.close = make(TILE, true)
+    const base = make(pixels); this.draw(base, whole); this.close = make(TILE, true); this.tags = make(TILE, true)
     const texture = (c: CanvasRenderingContext2D) => { const map = new THREE.CanvasTexture(c.canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 12; map.flipY = false; return map }
-    this.map = texture(base); this.piece = texture(this.close); this.piece.generateMipmaps = false; this.piece.minFilter = THREE.LinearFilter
+    this.map = texture(base); this.piece = new THREE.DataTexture(new Uint8Array(TILE * TILE * 4), TILE, TILE); this.piece.colorSpace = THREE.SRGBColorSpace
     const target = () => { const t = new THREE.WebGLRenderTarget(detail, detail, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 12, colorSpace: THREE.SRGBColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }); return t }
     const sheet = (): Sheet => ({ target: target(), size: 0, held: [], ready: false }); this.front = sheet(); this.back = sheet(); this.near = { value: this.front.target.texture }
-    const glow = make(1024); this.aim(glow, whole); glow.fillStyle = '#000'; glow.fillRect(whole.x, whole.z, span, span); glow.globalCompositeOperation = 'lighter'
-    for (const [x, z] of lamps) { const g = glow.createRadialGradient(x, z, 0, x, z, 13); g.addColorStop(0, '#a08a68'); g.addColorStop(.4, '#4a3f2e'); g.addColorStop(1, '#000'); glow.fillStyle = g; glow.fillRect(x - 13, z - 13, 26, 26) }
-    this.glow = texture(glow)
+    const glow = make(1024); this.aim(glow, whole); glow.fillStyle = '#000'; glow.fillRect(whole.x, whole.z, span, span)
+    this.glow = texture(glow); this.shine(lamps)
     const m = make(1200); m.imageSmoothingQuality = 'high'; m.drawImage(base.canvas, 0, 0, 1200, 1200); this.aim(m, whole)
     for (const ring of buildings) { trace(ring, m); m.fillStyle = '#f7f4ec'; m.fill(); m.lineWidth = .9; m.strokeStyle = '#8e8a7d'; m.stroke() }
     this.plan = m.canvas
   }
-  private green: { n: number; data: Uint8Array } | null = null
+  private known: { n: number; data: Uint8Array } | null = null
   /** 1m 칸마다 풀밭인지. 길찾기가 쓴다 */
   lawn(n: number) {
-    if (this.green?.n === n) return this.green.data
+    if (this.known?.n === n) return this.known.data
     const sheet = document.createElement('canvas'); sheet.width = sheet.height = n; const c = sheet.getContext('2d', { willReadFrequently: true })!; c.imageSmoothingQuality = 'high'; c.drawImage(this.map.image as HTMLCanvasElement, 0, 0, n, n)
     const { data: rgba } = c.getImageData(0, 0, n, n), data = new Uint8Array(n * n); for (let i = 0; i < data.length; i++) { const r = rgba[i * 4], g = rgba[i * 4 + 1], b = rgba[i * 4 + 2]; data[i] = g > r + 8 && g > b + 24 ? 1 : 0 }
-    sheet.width = 0; this.green = { n, data }; return data
+    sheet.width = 0; this.known = { n, data }; return data
   }
   /** 그래픽 장치에 올린 뒤에는 큰 그림의 이쪽 사본(3072²)을 버린다. 풀밭 자리만 남긴다 */
   release(renderer: THREE.WebGLRenderer, n: number) {
@@ -84,7 +86,7 @@ export class Painter {
     const { job } = this; if (!job) return false
     const { sheet, at, left } = job, n = this.detail / TILE, part = at.size / n, { texture } = sheet.target; if (!sheet.ready) { renderer.initRenderTarget(sheet.target); sheet.ready = true }
     const start = performance.now(); for (let k = 0; k < count && left.length && (!k || performance.now() - start < 14); k++) { // 한 번에 14ms쯤만. 오래 붙잡으면 다시 끌 때 끊긴다
-      const [i, j] = left.pop()!, u = slot(i, n), v = slot(j, n); this.draw(this.close, { x: i * part, z: j * part, size: part }); this.piece.needsUpdate = true; sheet.held[u + v * n] = `${i},${j}`
+      const [i, j] = left.pop()!, u = slot(i, n), v = slot(j, n); this.stamp({ x: i * part, z: j * part, size: part }); sheet.held[u + v * n] = `${i},${j}`
       texture.generateMipmaps = !left.length; renderer.copyTextureToTexture(this.piece, texture, null, new THREE.Vector2(u * TILE, v * TILE))
     }
     if (left.length) return false
@@ -92,20 +94,41 @@ export class Painter {
     if (sheet === this.back) { this.back = this.front; this.front = sheet; this.near.value = texture; this.scale.value = 1 / at.size; Object.assign(this.back, { size: 0, held: [], ready: false }); this.back.target.dispose() } // 안 쓰는 장은 비운다
     this.spot.set(at.x, at.z, at.x + at.size, at.z + at.size); this.job = null; return true
   }
+  /** 등 밑을 밝힌다 */
+  shine(lamps: Point[]) {
+    const c = (this.glow.image as HTMLCanvasElement).getContext('2d')!; this.glow.needsUpdate = true; c.globalCompositeOperation = 'lighten' // 가까이 선 등끼리 겹쳐도 타지 않게
+    for (const [x, z] of lamps) { const g = c.createRadialGradient(x, z, 0, x, z, 13); g.addColorStop(0, '#a08a68'); g.addColorStop(.4, '#4a3f2e'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(x - 13, z - 13, 26, 26) }
+  }
+  /** 가까운 그림에서 풀밭인지 */
+  green(x: number, z: number) { const part = 1 / this.scale.value / (this.detail / TILE), i = Math.floor(x / part), j = Math.floor(z / part), cells = this.turf.get(`${Math.round(part * 100)},${i},${j}`), n = TILE / 4; return !!cells?.[Math.floor((z / part - j) * n) * n + Math.floor((x / part - i) * n)] }
   private aim(c: CanvasRenderingContext2D, at: Region) { const k = c.canvas.width / at.size; c.setTransform(k, 0, 0, k, -at.x * k, -at.z * k); c.lineJoin = c.lineCap = 'round' }
 
-  private draw(c: CanvasRenderingContext2D, at: Region) {
+  /** 조각 하나를 그리고, 바닥 결 번호를 투명도 칸에 적는다 */
+  private stamp(at: Region) {
+    const { close, tags } = this, fine = at.size / TILE < .11; if (fine) { this.aim(tags, at); tags.fillStyle = '#000'; tags.fillRect(at.x, at.z, at.size, at.size) }
+    this.draw(close, at, fine ? tags : undefined)
+    const out = this.piece.image.data as Uint8Array; out.set(close.getImageData(0, 0, TILE, TILE).data)
+    if (fine) { const { data } = tags.getImageData(0, 0, TILE, TILE); let last = 0; for (let i = 0; i < data.length; i += 4) { if (data[i] % 15 === 0) last = data[i]; out[i + 3] = last } } // 번호 사이에 낀 값은 옆 칸을 따른다
+    else for (let i = 3; i < out.length; i += 4) out[i] = 0
+    if (fine && at.size < 30) { // 걸을 때만
+      const n = TILE / 4, green = new Uint8Array(n * n), grass = GRAINS.indexOf('grass') * 15; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) green[j * n + i] = out[((j * 4 + 2) * TILE + i * 4 + 2) * 4 + 3] === grass ? 1 : 0
+      if (this.turf.size > 80) this.turf.clear(); this.turf.set(`${Math.round(at.size * 100)},${Math.round(at.x / at.size)},${Math.round(at.z / at.size)}`, green)
+    }
+    this.piece.needsUpdate = true
+  }
+  private draw(c: CanvasRenderingContext2D, at: Region, tags?: CanvasRenderingContext2D) {
     const { data, street, campus } = this, p = PALETTE[campus], cell = at.size / c.canvas.width, fine = cell < .11
     this.aim(c, at); c.globalAlpha = 1; c.fillStyle = p.land; c.fillRect(at.x, at.z, at.size, at.size)
     const seen = (ring: Point[], m = 8) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const [x, z] of ring) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z } return x1 > at.x - m && x0 < at.x + at.size + m && z1 > at.z - m && z0 < at.z + at.size + m }
-    const pattern = (name: Paving) => { const made = c.createPattern(paving(name), 'repeat')!; made.setTransform(new DOMMatrix().scale(2.7 / 256)); return made }
-    const fill = (ring: Point[], color: string | CanvasPattern) => { if (!seen(ring)) return; trace(ring, c); c.fillStyle = color; c.fill() }
-    const line = (ring: Point[], width: number, color: string | CanvasPattern, close = false) => { trace(ring, c, close); c.lineWidth = width; c.strokeStyle = color; c.stroke() }
-    const stone = fine ? pattern('stone') : '#c9c5b9', brick = fine ? pattern('brick') : '#c3a392', pink = fine ? pattern('pink') : '#c9a79c'
+    /** 덮는 색이 어떤 바닥인지. 비치는 색은 밑의 결을 그대로 둔다 */
+    const tag = (color: string, kind?: Grain) => { if (!tags || color.length > 7 || c.globalAlpha < 1) return false; const v = GRAINS.indexOf(kind ?? KIND[color] ?? 'plain') * 15; tags.fillStyle = tags.strokeStyle = `rgb(${v},${v},${v})`; return true }
+    const fill = (ring: Point[], color: string, kind?: Grain) => { if (!seen(ring)) return; trace(ring, c); c.fillStyle = color; c.fill(); if (tag(color, kind)) { trace(ring, tags!); tags!.fill() } }
+    const line = (ring: Point[], width: number, color: string, close = false, kind?: Grain) => { trace(ring, c, close); c.lineWidth = width; c.strokeStyle = color; c.stroke(); if (tag(color, kind)) { const t = tags!; t.lineCap = c.lineCap; t.setLineDash(c.getLineDash()); trace(ring, t, close); t.lineWidth = width; t.stroke() } }
+    const stone = FLAT.stone, brick = FLAT.brick, pink = '#c9a79c'
     for (const a of data.areas) if (['wood', 'scrub'].includes(a.k)) fill(a.p, p.wood)
     const town = (at: Point) => campus === 'human' && !inRing(at[0], at[1], data.site)
     for (const ring of this.buildings) if (town(ring[0]) && seen(ring)) line(ring, 13, '#97978f', true) // 동네는 집 사이까지 시멘트 바닥
-    fill(data.site, campus === 'human' && fine ? pattern('stone') : p.site)
+    fill(data.site, campus === 'human' ? stone : p.site)
     if (campus === 'nature') { for (const ring of HILLS) fill(ring, '#62764a'); c.save(); c.lineJoin = 'round'; for (const w of WOODS) if (seen(w.ring)) { c.globalAlpha = .085; for (let wide = 9; wide > .3; wide -= .5) line(w.ring, wide, '#6d7d4b', true); c.globalAlpha = 1; fill(w.ring, '#6d7d4b') } c.restore() }
     for (const a of data.areas) if (['park', 'garden', 'grass', 'grassland', 'playground', 'farmland', 'allotments'].includes(a.k)) fill(a.p, p.grass)
     if (campus === 'human') for (const ring of GREENS) { fill(ring, p.grass); if (fine && seen(ring)) line(ring, .28, '#a5a198', true) }
@@ -134,7 +157,7 @@ export class Painter {
     const open = data.areas.filter(a => a.k === 'pitch' && seen(a.p) && !(campus === 'nature' && a.s === 'volleyball') && !this.skip.some(ring => inRing(...middle(a.p), ring)))
     const bowl = open.filter(a => !a.s && a.p.length > 6); for (const a of bowl) fill(a.p, '#a79f8b') // 트랙을 품은 운동장 터
     c.lineCap = 'round'
-    for (const { ring, look } of YARDS[campus].floors) if (seen(ring)) { if (look !== 'asphalt' && look !== 'lot') line(ring, .3, look === 'grass' ? '#d2cfc6' : look === 'shade' ? '#7e8653' : look === 'ivy' ? '#6d9246' : '#a9a498', true); fill(ring, look === 'grass' ? p.grass : look === 'asphalt' ? tar : look === 'lot' ? campus === 'nature' ? '#a29f99' : '#969893' : fine ? pattern(look) : FLAT[look]) }
+    for (const { ring, look } of YARDS[campus].floors) if (seen(ring)) { if (look !== 'asphalt' && look !== 'lot') line(ring, .3, look === 'grass' ? '#d2cfc6' : look === 'shade' ? '#7e8653' : look === 'ivy' ? '#6d9246' : '#a9a498', true); fill(ring, look === 'grass' ? p.grass : look === 'asphalt' ? tar : look === 'lot' ? campus === 'nature' ? '#a29f99' : '#969893' : FLAT[look], look === 'asphalt' || look === 'lot' ? 'asphalt' : LAID[look]) }
     if (campus === 'human' && fine) for (const [x, z, kind] of YARDS.human.trees) if (kind === 8 || kind === 12) { const ring = grate([x, z]); if (ring && seen(ring)) { line(ring, .16, '#8f918e', true); fill(ring, '#55585a') } }
     c.lineCap = 'butt'
     for (const { x, z, u, w, depth, hump, drawn } of street.crossings) {
@@ -143,7 +166,7 @@ export class Painter {
       if (hump) fill([spot(-depth / 2, -w / 2), spot(depth / 2, -w / 2), spot(depth / 2, w / 2), spot(-depth / 2, w / 2)], '#7d7a70')
       for (let i = 0; i < n; i++) { const b = -w / 2 + w * (i + .5) / n, lean = hump ? depth * .22 : 0; if (hump && i % 2) continue; line([spot(-depth / 2, b - lean), spot(depth / 2, b + lean)], hump ? .75 : .5, hump ? '#e0b43a' : white) }
       if (!hump && !drawn && w > 7) for (const s of [-1, 1]) line([spot(s * (depth / 2 + 2), s > 0 ? -w / 2 + .5 : .3), spot(s * (depth / 2 + 2), s > 0 ? -.3 : w / 2 - .5)], .42, white) // 정지선
-      if (campus === 'human' && w > 7) for (const s of [-1, 1]) fill([spot(-depth / 2, s * (w / 2 + .5)), spot(depth / 2, s * (w / 2 + .5)), spot(depth / 2, s * (w / 2 + 1.1)), spot(-depth / 2, s * (w / 2 + 1.1))], '#e3b92f') // 점자블록
+      if (campus === 'human' && w > 7) for (const s of [-1, 1]) fill([spot(-depth / 2, s * (w / 2 + .5)), spot(depth / 2, s * (w / 2 + .5)), spot(depth / 2, s * (w / 2 + 1.1)), spot(-depth / 2, s * (w / 2 + 1.1))], '#e3b92f', 'dots') // 점자블록
     }
     if (cell < .3) for (const { x, z, u, text } of street.words) { c.save(); c.translate(x, z); c.rotate(Math.atan2(u[1], u[0]) + Math.PI / 2); c.scale(1, 2.3); c.fillStyle = white; c.font = '700 1.7px "Malgun Gothic",sans-serif'; c.textAlign = 'center'; c.fillText(text, 0, 0); c.restore() }
     for (const [x, z, ux, uz, w, depth] of YARDS[campus].cross) for (let i = 0, n = Math.round(w / 1.05); i < n; i++) { const b = -w / 2 + w * (i + .5) / n; line([[x + ux * depth / 2 - uz * b, z + uz * depth / 2 + ux * b], [x - ux * depth / 2 - uz * b, z - uz * depth / 2 + ux * b]], .5, white) }
@@ -151,11 +174,11 @@ export class Painter {
     if (cell < .3) for (const [x, z, ux, uz, text, size, tone, tall] of YARDS[campus].words) { c.save(); c.translate(x, z); c.rotate(Math.atan2(uz, ux) + Math.PI / 2); c.scale(1, tall ?? 1); c.fillStyle = tone ?? yellow; c.font = `800 ${size}px "Malgun Gothic",sans-serif`; c.textAlign = 'center'; c.fillText(text, 0, 0); c.restore() }
     c.lineCap = 'round'
     if (fine) this.wear(c, drive.map(l => l.p))
-    if (street.median.length && seen(street.median)) { line(street.median, .9, '#c9c5bb', true); fill(street.median, fine ? pattern('brick') : FLAT.brick) }
+    if (street.median.length && seen(street.median)) { line(street.median, .9, '#c9c5bb', true); fill(street.median, FLAT.brick) }
     for (const a of data.areas) if (a.k === 'water' && seen(a.p)) { fill(a.p, '#5d7f7c'); line(a.p, 2.2, '#a39c82', true) }
     for (const a of data.areas) if (a.k === 'track' && seen(a.p)) { fill(a.p, '#a9574c'); for (const lane of LANES) line(lane, .09 + cell * .4, '#f1ede4cc', true) }
-    if (campus === 'nature') for (const ring of TURF) fill(ring, '#4f8f46')
-    for (const a of open) if (!bowl.includes(a)) court(c, a.p, a.s)
+    if (campus === 'nature') for (const ring of TURF) fill(ring, '#4f8f46', 'grass')
+    for (const a of open) if (!bowl.includes(a)) { court(c, a.p, a.s); if (tags) { tag('#4f8f46', a.s === 'soccer' ? 'grass' : a.s === 'tennis' || a.s === 'basketball' ? 'asphalt' : 'loose'); trace(a.p, tags); tags.fill() } }
     if (campus === 'nature' && seen([LETTERS.at])) { const { at, u, text } = LETTERS; c.save(); c.translate(...at); c.rotate(Math.atan2(u[1], u[0])); c.fillStyle = '#eef0ea'; c.font = '700 5.4px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 0, .2); c.restore() }
     // 건물 발치의 그늘
     for (const ring of this.buildings) if (seen(ring)) for (const [width, alpha] of [[4, .06], [2, .09], [.8, .14]]) line(ring, width, `rgba(35,38,36,${alpha})`, true)
@@ -171,6 +194,15 @@ export class Painter {
 
 type Paving = Exclude<Floor, 'grass' | 'asphalt' | 'lot'>
 const FLAT: Record<Paving, string> = { stone: '#c9c5b9', brick: '#c3a392', pink: '#c99e8c', paver: '#bd7f61', sand: '#cdb896', wood: '#8a6a50', check: '#d0ad81', clay: '#a5765a', turf: '#a3a486', soil: '#7d6853', tan: '#ada08c', slab: '#c9bba7', shade: '#7e8653', ivy: '#6d9246', grey: '#a09c94', sage: '#858f86' }
+/** 바닥마다 입히는 결 */
+export const LAID: Record<Floor, Grain> = { grass: 'grass', asphalt: 'asphalt', lot: 'asphalt', stone: 'square', grey: 'brick', sage: 'square', brick: 'brick', pink: 'brick', paver: 'paver', tan: 'brick', slab: 'slab', sand: 'loose', soil: 'loose', shade: 'litter', wood: 'wood', check: 'check', clay: 'clay', turf: 'turf', ivy: 'ivy' }
+const KIND: Record<string, Grain> = {
+  '#cfcdc4': 'plain', '#cfcabd': 'square', '#a9b884': 'grass', '#a2ba75': 'grass', '#7f9d64': 'litter', '#768f58': 'litter', '#95b06f': 'grass', '#9cbb6c': 'grass', '#62764a': 'litter', '#6d7d4b': 'litter', '#7e8653': 'litter', '#6d9246': 'ivy', '#c9a79c': 'brick', '#bfac84': 'loose', '#a79f8b': 'loose',
+  '#87827a': 'asphalt', '#96918a': 'asphalt', '#949390': 'asphalt', '#8f8b85': 'asphalt', '#8f9292': 'asphalt', '#838583': 'asphalt', '#7d7a70': 'asphalt', '#d8a92c': 'asphalt', '#eceae2': 'asphalt', '#e0b43a': 'asphalt',
+  '#c9c5b9': 'square', '#c3a392': 'brick',
+}
+/** 땅 위에 따로 놓인 바닥판이 입는 재질. 땅과 같은 색과 결 */
+export const laid = (look: Exclude<Floor, 'asphalt' | 'lot'>, tone?: string) => grained(new THREE.MeshStandardMaterial({ color: tone ?? (look === 'grass' ? '#95b06f' : FLAT[look]), roughness: .95 }), LAID[look])
 const made = new Map<Paving, HTMLCanvasElement>()
 /** 4m짜리 보도블록 무늬 */
 /** 금이 간 돌무늬 한 장(이어 붙여도 티가 안 난다). n은 한 변의 칸 수 */

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Point } from './campus'
+import { grained } from './grain'
 
 export const toShape = (ring: Point[]) => new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)))
 /** 유리로 다루는 색. 낮엔 하늘을 비추고 밤엔 안에서 불이 켜진다. */
@@ -52,7 +53,7 @@ export class Builder {
   finish(floor?: (x: number, z: number) => number) {
     const meshes = (['solid', 'glass', 'rock'] as const).filter(kind => this.parts[kind].length).map(kind => {
       const merged = mergeGeometries(this.parts[kind]); if (floor) unbury(merged, floor); this.parts[kind].forEach(part => part.dispose())
-      const mesh = new THREE.Mesh(merged, kind === 'rock' ? rock() : new THREE.MeshStandardMaterial(kind === 'glass' ? { vertexColors: true, roughness: .16, metalness: .45, emissive: glow, emissiveIntensity: 0 } : { vertexColors: true, roughness: .85 }))
+      const mesh = new THREE.Mesh(merged, kind === 'rock' ? rock() : kind === 'glass' ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .16, metalness: .45, emissive: glow, emissiveIntensity: 0 }) : grained(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85 })))
       mesh.userData.glass = kind === 'glass'; return mesh
     })
     this.parts.solid = []; this.parts.glass = []; this.parts.rock = []; return meshes
