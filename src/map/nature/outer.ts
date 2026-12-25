@@ -5,8 +5,8 @@ import type { Kit, Yard } from '../yards'
 import { grove, kerb, row } from './draw'
 
 /** 길 한가운데에서 옆으로 옮긴 선. 양수는 나아가는 쪽 오른편 */
-const beside = (p: Point[], off: number): Point[] => p.map(([x, z], i) => { const a = p[Math.max(0, i - 1)], c = p[Math.min(p.length - 1, i + 1)], d = Math.hypot(c[0] - a[0], c[1] - a[1]); return [x - (c[1] - a[1]) / d * off, z + (c[0] - a[0]) / d * off] })
-const band = (p: Point[], from: number, to: number): Point[] => [...beside(p, from), ...beside(p, to).reverse()]
+export const beside = (p: Point[], off: number): Point[] => p.map(([x, z], i) => { const a = p[Math.max(0, i - 1)], c = p[Math.min(p.length - 1, i + 1)], d = Math.hypot(c[0] - a[0], c[1] - a[1]); return [x - (c[1] - a[1]) / d * off, z + (c[0] - a[0]) / d * off] })
+export const band = (p: Point[], from: number, to: number): Point[] => [...beside(p, from), ...beside(p, to).reverse()]
 /** 운동장 북동쪽을 도는 길, 도서관 뒤 큰길, 과학관 아래 바깥길에서 차가 다니는 선 */
 const RING: Point[] = [[262, -281], [273, -285], [283, -289], [292, -293], [301, -297], [311, -300], [321, -301], [331, -300], [340, -298], [349, -293], [357, -287], [363, -279], [370, -272], [381, -255], [393, -239], [404, -223], [414, -209]]
 const NORTH: Point[] = [[239, -279], [202, -294], [164, -305], [128, -305.6]]
