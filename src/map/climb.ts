@@ -51,6 +51,7 @@ export function climbAll(world: World, renderer: THREE.WebGLRenderer, site: Poin
       if ([-.45, .45].some(off => { const o = run(off); return o.steps < one.steps - 1 || Math.abs(o.y - one.y) > .4 })) continue
       const at: Point = [x + ux * (one.first - .5), z + uz * (one.first - .5)], to: Point = [x + ux * (one.last + .3), z + uz * (one.last + .3)], key = `${Math.round(at[0] / 2)},${Math.round(at[1] / 2)},${Math.round(one.y / 2)}`; if (tried.has(key)) continue
       tried.add(key); const foot = top(...at, one.bottom); if (Math.abs(foot - one.bottom) > .6 || !reach(at, foot)) continue // 지붕처럼 걸어서는 못 가는 곳
+      if (!inRing(x, z, site) && (world.roof(...to) ?? -1e9) > one.y + 2 && Array.from({ length: 9 }, (_, i) => one.first + (one.last - one.first) * i / 8).every(t => { const p: Point = [x + ux * t, z + uz * t]; return Math.abs(top(...p, one.bottom + (one.y - one.bottom) * t / one.last) - world.ground.at(...p)) < .13 })) continue // 집 밑으로 들어간 맨땅이 계단 모양으로 보인 곳. 학교 밖 땅 그물은 12cm까지 성기다
       flights.push({ at, to, low: top(...at, one.bottom), high: one.y })
     }
   }

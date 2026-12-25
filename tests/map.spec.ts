@@ -85,9 +85,9 @@ test('날기를 켜면 떠올라 빠르게 가고, 끄면 내려온다', async (
 })
 test('지도에서 땅을 누르면 그 자리에서 걷는다', async ({ page }) => {
   await open(page); const box = (await page.locator('.stage canvas').boundingBox())!, door = page.getByRole('button', { name: '여기서 걷기' })
-  await page.mouse.click(box.width / 2, box.height * .57)
-  await expect(door).toBeVisible(); const { view } = await state(page); await door.click(); await expect.poll(async () => (await state(page)).walking).toBe(true)
-  const now = await state(page); expect(now.blocked).toBe(false); expect(Math.hypot(now.camera[0] - view.x, now.camera[2] - view.z)).toBeLessThan(45)
+  const { view } = await state(page); await page.mouse.click(box.width / 2, box.height * .57) // 건물을 누르면 시점이 옮겨 가므로 누르기 전 자리와 견준다
+  await expect(door).toBeVisible(); await door.click(); await expect.poll(async () => (await state(page)).walking).toBe(true)
+  const now = await state(page); expect(now.blocked).toBe(false); expect(Math.hypot(now.camera[0] - view.x, now.camera[2] - view.z)).toBeLessThan(view.distance * .13)
 })
 // 보이는 계단을 모두 찾아 걷기, 달리기, 뛰기로 오르내린다. 새로 지은 계단도 저절로 걸린다
 const KNOWN = { human: [[-312.3, 168.1]], nature: [] as number[][] } // 아직 못 고친 곳: 공개 지형에서만 막히는 줄
