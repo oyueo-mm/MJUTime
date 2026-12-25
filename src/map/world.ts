@@ -3,7 +3,7 @@ import { lighten } from './lighten'
 import { thin } from './thin'
 import { low, type Stand, type Way } from './ways'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { campuses, placesOf, stateAt, type CampusId, type Point } from './campus'
+import { campuses, placesOf, type CampusId, type Point } from './campus'
 import { Builder, toShape } from './builder'
 import { buildPlace, walls, type Deck, type Model } from './buildings'
 import far from './far.json'
@@ -56,7 +56,7 @@ export interface World {
   route: (from: string | Spot, to: string | Spot) => Path | null
   /** 건물 앞에 서는 자리와 바라볼 문 */
   entry: (id: string) => { at: Point; level: number; look: Point } | null
-  setYear: (year: number | null) => void; setLights: (level: number) => void; setSeason: (season: Season) => void; dispose: () => void
+  setLights: (level: number) => void; setSeason: (season: Season) => void; dispose: () => void
 }
 /** 두 건물이 한 윤곽으로 묶인 원본. 건물마다 직접 나눠 넣었다. */
 const SPLIT = ['778045609', '778045620'], STEP = 1.1
@@ -82,11 +82,9 @@ export function buildWorld(campus: CampusId, data: MapData, light: boolean): Wor
     for (const d of model.decks) decks.push({ ...d, box: boxOf(d.ring), model })
   }
   // 계단과 옥상 아래 땅은 바닥 위로 솟지 않게 낮춘다
-  const natural = ground.heights.slice()
   for (const d of decks) ground.around(d.ring, 0, (k, [x, z]) => { if (within(x, z, d.box) && inRing(x, z, d.ring)) ground.heights[k] = Math.min(ground.heights[k], d.at(x, z) - .6) })
-  const carved = ground.heights.slice(), dug = natural.some((v, i) => v !== carved[i])
 
-  const around = town(campus, data, ground, named, street.lanes.filter(l => l.w >= 9 && !l.campus).map(l => l.p), (ring, top) => { blocks.push({ ring, box: boxOf(ring), top, bottom: -1e9 }); outlines.push(ring) }); for (const mesh of around) mesh.userData.whole = true; scene.add(...around) // 시간여행 때 비친다
+  const around = town(campus, data, ground, named, street.lanes.filter(l => l.w >= 9 && !l.campus).map(l => l.p), (ring, top) => { blocks.push({ ring, box: boxOf(ring), top, bottom: -1e9 }); outlines.push(ring) }); for (const mesh of around) mesh.userData.whole = true; scene.add(...around)
 
   // 땅
   const boxes = outlines.map(boxOf), built = (x: number, z: number) => outlines.some((ring, i) => within(x, z, boxes[i]) && inRing(x, z, ring))
@@ -254,17 +252,6 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
     setLights(level) {
       lamp.value = level; landMaterial.emissiveIntensity = level * .62; bulbs.material.color.set(level ? '#ffe2ad' : '#dfe3e4')
       scene.traverse(object => { if (object instanceof THREE.Mesh && object.userData.glass) (object.material as THREE.MeshStandardMaterial).emissiveIntensity = level * .3 })
-    },
-    setYear(year) {
-      for (const { place, group, materials } of models.values()) {
-        const state = year === null ? 'built' : stateAt(place, year); group.visible = state !== 'none'
-        for (const material of materials) if (material.transparent !== (state === 'unknown')) { material.transparent = state === 'unknown'; material.opacity = state === 'unknown' ? .35 : 1; material.needsUpdate = true }
-      }
-      for (const mesh of around) { const past = year !== null, material = mesh.material as THREE.MeshStandardMaterial; if (material.transparent !== past) { material.transparent = past; material.opacity = past ? .3 : 1; material.needsUpdate = true } mesh.castShadow = !past }
-      if (dug) {
-        const heights = alive(decks.find(d => d.model)?.model) ? carved : natural; if (ground.heights.every((v, i) => v === heights[i])) return
-        ground.heights.set(heights); lay(heights)
-      }
     },
     dispose() {
       painter.dispose(); dropGrains(sheets)

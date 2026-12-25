@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ABOUT, WORDS } from './about'
-import { campuses, placesOf, places, search, spots, stateAt, byId, type CampusId } from './campus'
+import { campuses, placesOf, places, search, spots, collect, byId, type CampusId } from './campus'
 import { nearness, SITES } from './spots'
 import { VIEWS } from './tour'
 import { area, Ground, inRing, loadMap, middle } from './geo'
@@ -44,10 +44,10 @@ describe('명소 이름', () => {
   })
   it('이름표 자리는 제 바깥선 안에 있다', () => { for (const [id, { at, ring }] of Object.entries(SITES)) if (ring && id !== 'n-stop') expect(inRing(...at, ring), id).toBe(true) })
 })
-describe('시간', () => {
-  it('준공 전에는 없고, 시기를 모르면 따로 표시', () => {
-    expect([2020, 2021].map(year => stateAt(byId.get('h-mcc')!, year))).toEqual(['none', 'built'])
-    expect(stateAt(byId.get('n-welfare')!, 1990)).toBe('unknown')
+describe('모아 보기', () => {
+  it.each(ids)('%s: 명소를 모으고, 명소라고 찾아도 나온다', id => {
+    const names = spots.filter(spot => spot.campus === id).map(spot => spot.id)
+    expect([...collect('spot', id).keys()]).toEqual(names); expect(search('명소', id).slice(0, names.length).map(place => place.id).sort()).toEqual([...names].sort())
   })
 })
 describe('지형', () => {
