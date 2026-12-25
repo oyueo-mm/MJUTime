@@ -7,6 +7,7 @@ import { Builder, toShape } from './builder'
 import { buildPlace, walls, type Deck, type Model } from './buildings'
 import far from './far.json'
 import { area, edgeDistance, Ground, inRing, middle, type MapData } from './geo'
+import { dropGrains, GRAIN_HEAD, GRAINS, grains, grainUniforms } from './grain'
 import { Painter } from './paint'
 import { entryOf } from './doors'
 import { furnish, lampMeshes, lampSpots, parkCars } from './props'
@@ -17,6 +18,7 @@ import { buildShops, SHOP_LOTS } from './shops'
 import { lamp, skin, SKINS } from './skin'
 import { readStreet } from './street'
 import { Trees, type Season } from './trees'
+import { Tufts } from './tuft'
 import { groundwork } from './works'
 import { furnishYards, YARDS } from './yards'
 
@@ -57,7 +59,10 @@ interface Block { ring: Point[]; box: number[]; top: number; bottom: number; mod
 const boxOf = (ring: Point[]) => [Math.min(...ring.map(p => p[0])), Math.min(...ring.map(p => p[1])), Math.max(...ring.map(p => p[0])), Math.max(...ring.map(p => p[1]))]
 const within = (x: number, z: number, b: number[], m = 0) => x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m
 
+/** 가장자리가 흐트러지는 바닥 */
+const SOFT = `\n#define SOFT(k) (${['grass', 'loose', 'ivy', 'litter'].map(name => `(k)==${GRAINS.indexOf(name as 'grass')}`).join('||')})\n`
 export function buildWorld(campus: CampusId, data: MapData, light: boolean): World {
+  const sheets = grains(light)
   const scene = new THREE.Group(), ground = new Ground(data), models = new Map<string, Model>(), named = new Set<string>(campus === 'nature' ? SPLIT : []), blocks: Block[] = [], decks: (Deck & { box: number[]; model?: Model })[] = [], outlines: Point[][] = [], street = readStreet(campus, data)
   const works = groundwork(campus, ground, street, data.buildings.map(q => q.p)) // 축대와 바깥 계단. 땅을 먼저 고른다
   for (const w of works.blocks) blocks.push({ ...w, box: boxOf(w.ring) })
@@ -104,17 +109,26 @@ export function buildWorld(campus: CampusId, data: MapData, light: boolean): Wor
       const tile = new THREE.Mesh(g, landMaterial); tile.receiveShadow = true; tile.userData.ground = true; land.add(tile)
     }
   }
-  const lamps = lampSpots(data, street, (x, z) => built(x, z) || onRoad(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))), dugRings = decks.map(d => d.ring), painter = new Painter(campus, data, street, dugRings, outlines, lamps, 3072, light ? 2048 : 3072)
+  const lamps = lampSpots(data, street, (x, z) => built(x, z) || onRoad(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))), dugRings = decks.map(d => d.ring), painter = new Painter(campus, data, street, dugRings, outlines, lamps, light ? 2048 : 3072, light ? 2048 : 2560)
   const grass = { value: new THREE.Vector4(1, 1, 1, 0) }
-  const landMaterial = new THREE.MeshStandardMaterial({ map: painter.map, emissiveMap: painter.glow, emissive: '#ffb95e', emissiveIntensity: 0, roughness: 1 })
+  const landMaterial = new THREE.MeshStandardMaterial({ map: painter.map, emissiveMap: painter.glow, emissive: '#ffcf94', emissiveIntensity: 0, roughness: 1 })
   landMaterial.onBeforeCompile = shader => { // 보는 곳은 촘촘한 그림으로 바꾸고, 가까이서도 밋밋하지 않게 잔 얼룩을 넣는다
-    shader.uniforms.kNear = painter.near; shader.uniforms.kSpot = { value: painter.spot }; shader.uniforms.kScale = painter.scale; shader.uniforms.kGrass = grass
+    shader.uniforms.kNear = painter.near; shader.uniforms.kSpot = { value: painter.spot }; shader.uniforms.kScale = painter.scale; shader.uniforms.kGrass = grass; Object.assign(shader.uniforms, grainUniforms())
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSpot;varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot=position.xz;vUp=normal.y;')
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D kNear;uniform float kScale;uniform vec4 kSpot,kGrass;varying vec2 vSpot;varying float vUp;float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + GRAIN_HEAD + SOFT + 'uniform sampler2D kNear;uniform float kScale;uniform vec4 kSpot,kGrass;varying vec2 vSpot;varying float vUp;float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=diffuseColor.rgb*2.8;') // 등불도 바닥 결을 따라 비친다
       .replace('#include <map_fragment>', `#include <map_fragment>
-vec4 kc=texture2D(kNear,vSpot*kScale);vec2 ke=min(vSpot-kSpot.xy,kSpot.zw-vSpot)*kScale;diffuseColor.rgb=mix(diffuseColor.rgb,kc.rgb,smoothstep(0.,.06,min(ke.x,ke.y)));
-float green=smoothstep(.0,.12,diffuseColor.g-max(diffuseColor.r,diffuseColor.b)),near=smoothstep(60.,4.,vFogDepth);diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),kGrass.w)*kGrass.rgb,green);
-diffuseColor.rgb*=1.+(ns(vSpot*.07)-.5)*.2*green+(ns(vSpot*.9)-.5)*(.05+.14*green)+((ns(vSpot*5.)-.5)*(.05+.18*green)+(ns(vSpot*vec2(23.,17.))-.5)*(.06+.2*green))*near;
+vec4 kc=texture2D(kNear,vSpot*kScale);vec2 ke=min(vSpot-kSpot.xy,kSpot.zw-vSpot)*kScale,kdx=dFdx(vSpot),kdy=dFdy(vSpot);float inside=smoothstep(0.,.06,min(ke.x,ke.y)),coarse=max(length(kdx),length(kdy));int kind=0;
+if(inside>0.){ // 풀과 흙은 가장자리가 들쭉날쭉하게 넘어온다
+ivec2 whole=textureSize(kNear,0);
+#define KIND(p) int(texelFetch(kNear,ivec2(fract((p)*kScale)*vec2(whole)),0).a*17.+.5)
+kind=KIND(vSpot);if(coarse<.03){vec2 off=vec2(ns(vSpot*19.)-.5,ns(vSpot*19.+47.)-.5)*.13;int k2=KIND(vSpot+off);if(k2!=kind&&(SOFT(k2)||SOFT(kind))){kind=k2;kc=textureLod(kNear,(vSpot+off)*kScale,0.);}}
+diffuseColor.rgb=mix(diffuseColor.rgb,kc.rgb,inside);if(kind==1){ // 닳은 차선과 실금
+float road=ns(vSpot*2.1),paint=smoothstep(.3,.55,max(diffuseColor.r,diffuseColor.g))*smoothstep(.52,.8,ns(vSpot*vec2(13.,11.))*.6+road*.4);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.25,.245,.235),paint*.42*inside);
+if(coarse<.04)diffuseColor.rgb*=1.-.34*(1.-smoothstep(.002,.012+coarse*.25,abs(ns(vSpot*.42+road*.3)-.5)))*smoothstep(.5,.66,ns(vSpot*.075+30.))*(1.-coarse*25.)*inside;}
+diffuseColor.rgb*=mix(vec3(1.),kgrain(vSpot,kind,kdx,kdy),inside);}
+float green=smoothstep(.0,.12,diffuseColor.g-max(diffuseColor.r,diffuseColor.b)),near=kind==0||green>.5?smoothstep(60.,4.,vFogDepth)*(kind==0?1.:.25):0.;diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),kGrass.w)*kGrass.rgb,green);
+diffuseColor.rgb*=1.+(ns(vSpot*.07)-.5)*.2*green+(ns(vSpot*.9)-.5)*(.05+.14*green)+(near>0.?((ns(vSpot*5.)-.5)*(.05+.18*green)+(ns(vSpot*vec2(23.,17.))-.5)*(.06+.2*green))*near:0.);
 float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campus === 'nature' ? 'vec3(.17,.23,.1)*(.6+.9*ns(vSpot*1.7))' : 'vec3(.27,.31,.17)*(.65+.75*ns(vSpot*1.7))'},steep*.85);`) // 비탈은 덩굴이 덮었다
   }
   scene.add(land, rim(data, ground, painter.land, campus))
@@ -125,6 +139,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
 
   const level = (x: number, z: number) => { let best = ground.at(x, z); for (const d of decks) if (within(x, z, d.box) && inRing(x, z, d.ring)) best = Math.max(best, d.at(x, z)); return best }
   const yard = furnishYards(campus, level, (ring, at) => { decks.push({ ring, at, box: boxOf(ring) }) }, (x, z) => ground.at(x, z)); scene.add(...yard.objects); for (const b of yard.blocks) blocks.push({ ...b, box: boxOf(b.ring) })
+  painter.shine(yard.lights)
   if (yard.lids.length) { // 판 땅을 덮는 판: 땅과 같은 그림
     const at: number[] = [], paint: number[] = []; for (const [x0, x1, z0, z1, y0, y1] of yard.lids) for (const [x, z, y] of [[x0, z0, y0], [x0, z1, y1], [x1, z1, y1], [x0, z0, y0], [x1, z1, y1], [x1, z0, y0]]) { at.push(x, y, z); paint.push((x - data.box[0]) / span, (z - data.box[1]) / span) }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(paint, 2)); g.computeVertexNormals(); const lid = new THREE.Mesh(g, landMaterial); lid.receiveShadow = true; lid.userData.ground = true; scene.add(lid)
@@ -135,7 +150,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
   trees.group.name = 'trees'; scene.add(trees.group, bulbs, poles, ...furnish(campus, data, street, ground, (x, z) => built(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))))
 
   const skim = lighten(scene, new Set([land, ...[...models.values()].map(m => m.group)]))
-  let close = false
+  let close = false, afoot = false, regrow = false
 
   const alive = (model?: Model) => !model || model.group.visible
   // 가까운 것만 본다: 8m 칸마다 걸리는 벽과 바닥을 적어 둔다
@@ -174,6 +189,8 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
     return false
   }
 
+  const tufts = light ? null : new Tufts(campus === 'human' ? '#95b06f' : '#9cbb6c', grass, { map: painter.glow, box: new THREE.Vector3(data.box[0], data.box[1], span), land: landMaterial }, (x, z) => painter.green(x, z), (x, z) => ground.at(x, z), (x, z) => floor(x, z)); if (tufts) scene.add(tufts.mesh)
+
   let paths: Paths | null = null
   const target = (id: string | Spot): Target => { if (typeof id !== 'string') return id; if (!models.has(id) && VIEWS[id]) return { at: VIEWS[id].stand }; const entry = entryOf(id), rings = models.get(id)?.rings; return entry ? { at: entry.front, low: entry.low, rings } : { at: rings ? models.get(id)!.center : campuses[campus].gate.at, rings } }
   /** 1m 칸마다 걷기 좋은 정도: 포장 1, 큰찻길과 풀밭은 더 크게 */
@@ -188,9 +205,9 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
   return {
     scene, ground, land, models, blocks, decks, floor, push, blocked, roof, covered, box: data.box, plan: painter.plan,
     settle: renderer => painter.release(renderer, Math.ceil(data.box[2] - data.box[0])),
-    busy: () => painter.busy, advance: (renderer, count) => painter.advance(renderer, count),
-    thin(eye, view, sun) { skim(view ? eye : null); trees.thin(eye); trees.cull(view ?? null, sun ?? null); cars?.cull(eye, close, view ?? null, sun ?? null) },
-    focus(x, z, size, walking) { painter.focus(x, z, size); close = walking || size < 400; trees.focus(x, z, close) },
+    busy: () => painter.busy, advance(renderer, count) { const done = painter.advance(renderer, count); if (done) regrow = true; return done },
+    thin(eye, view, sun) { if (view && tufts) { tufts.move(eye.x, eye.z, eye.y, afoot && eye.y - floor(eye.x, eye.z) < 4, regrow); regrow = false } skim(view ? eye : null); trees.thin(eye); trees.cull(view ?? null, sun ?? null); cars?.cull(eye, close, view ?? null, sun ?? null) },
+    focus(x, z, size, walking) { painter.focus(x, z, size); afoot = walking; close = walking || size < 400; trees.focus(x, z, close) },
     route: (from, to) => (paths ??= new Paths({ box: data.box, floor, soil: (x, z) => ground.at(x, z), push, clear, cost: footing() })).find(target(from), target(to)),
     entry(id) { // 문에서 바깥으로, 막히지 않는 데까지 열 걸음쯤 물러선다
       const e = entryOf(id), view = VIEWS[id]; if (!e) return view ? { at: view.stand, level: floor(...view.stand), look: [view.face[0], view.face[1]] } : null
@@ -215,7 +232,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
       }
     },
     dispose() {
-      painter.dispose()
+      painter.dispose(); dropGrains(sheets)
       scene.traverse(object => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); (object.material as THREE.Material).dispose(); if (object instanceof THREE.InstancedMesh) object.dispose() } })
     },
   }
