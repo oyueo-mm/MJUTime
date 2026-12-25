@@ -103,7 +103,9 @@ test('계절과 조작법', async ({ page }) => {
   await page.keyboard.press('Escape'); await expect(help).toHaveCount(0)
 })
 test('끌면 옮겨지고 휠로 확대된다', async ({ page }) => {
-  await open(page); const start = (await state(page)).view, { width, height } = page.viewportSize()!; await page.mouse.move(width * .4, height * .5); await page.mouse.down(); await page.mouse.move(width * .6, height * .58, { steps: 8 }); await page.mouse.up()
+  await open(page); const start = (await state(page)).view, { width, height } = page.viewportSize()!; await page.mouse.move(width * .4, height * .5); await page.mouse.down()
+  await page.waitForTimeout(400); const { frames } = await state(page); for (let i = 1; i <= 10; i++) { await page.mouse.move(width * (.4 + .02 * i), height * (.5 + .008 * i)); await page.waitForTimeout(40) }
+  expect((await state(page)).frames - frames).toBeGreaterThan(5); await page.mouse.up() // 끄는 동안에도 화면이 따라온다
   await expect.poll(async () => { const { view } = await state(page); return Math.hypot(view.x - start.x, view.z - start.z) }).toBeGreaterThan(5)
   await page.mouse.wheel(0, -500); await expect.poll(async () => (await state(page)).view.distance).toBeLessThan(start.distance * .8)
 })

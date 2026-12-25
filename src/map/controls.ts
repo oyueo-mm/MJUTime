@@ -102,8 +102,10 @@ export class Rig {
     const ray = this.aim(x, y), t = point ? (point.y - ray.origin.y) / ray.direction.y : -1
     if (point && t > 0 && t < reach * 2.6 && point.distanceTo(ray.origin) < reach * 2.6) { mx = point.x - (ray.origin.x + ray.direction.x * t); mz = point.z - (ray.origin.z + ray.direction.z * t) }
     else { const unit = 2 * Math.tan(this.camera.fov * Math.PI / 360) * reach / this.canvas.clientHeight, side = -px * unit, ahead = py * unit / Math.max(.4, Math.sin(this.now.tilt)), s = Math.sin(this.now.heading), c = Math.cos(this.now.heading); mx = side * c - ahead * s; mz = -side * s - ahead * c }
-    this.want.x = this.now.x + mx; this.want.z = this.now.z + mz; this.bound(); this.now.x = this.want.x; this.now.z = this.want.z; this.place(1)
+    this.want.x = this.now.x + mx; this.want.z = this.now.z + mz; this.bound(); this.now.x = this.want.x; this.now.z = this.want.z; this.place(1); this.pulled = true
   }
+  /** 손으로 끌어 바로 옮긴 뒤 아직 안 그렸다. 없으면 끄는 동안 화면이 멈춰 보인다 */
+  private pulled = false
   private span() { const [a, b] = [...this.touches.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, gap: Math.hypot(b.x - a.x, b.y - a.y) || 1, angle: Math.atan2(b.y - a.y, b.x - a.x) } }
   private pinch() {
     const p = this.pair!, s = this.span(), dx = s.x - p.x, dy = s.y - p.y, k = s.gap / p.gap, twist = turn(p.angle, s.angle)
@@ -141,8 +143,8 @@ export class Rig {
       if (!this.touches.size && Math.hypot(this.slide.x, this.slide.z) > want.distance * .004) { want.x += this.slide.x * dt; want.z += this.slide.z * dt; const d = Math.exp(-dt * 4.5); this.slide.x *= d; this.slide.z *= d; this.bound() }
       const k = this.calm ? 1 : 1 - Math.exp(-dt * 15); for (const key of ['x', 'z', 'distance', 'heading', 'tilt'] as const) { now[key] += (want[key] - now[key]) * k; if (Math.abs(want[key] - now[key]) < (key === 'heading' || key === 'tilt' ? 1e-5 : 1e-3)) now[key] = want[key] }
     }
-    const raised = this.raise; this.place(this.calm ? 1 : 1 - Math.exp(-dt * 9))
-    return raised !== this.raise || (Object.keys(old) as (keyof typeof old)[]).some(key => old[key] !== now[key])
+    const raised = this.raise, { pulled } = this; this.pulled = false; this.place(this.calm ? 1 : 1 - Math.exp(-dt * 9))
+    return pulled || raised !== this.raise || (Object.keys(old) as (keyof typeof old)[]).some(key => old[key] !== now[key])
   }
   /** 카메라를 놓는다. 땅과 지붕 속으로 들어가지 않게 들어 올린다. */
   private place(k: number) {
