@@ -42,7 +42,7 @@ export function humanBehind(k: Kit) {
   // 모퉁이를 돌아 안쪽으로 이어지는 돌담. 동쪽 끝은 오르막 돌담과 만난다
   const top = (p: Point) => 42.54 - 40.08 + BASE(k) + Math.min(1, Math.max(0, (-298 - p[0]) / 4)) * .25
   soil(WALL, BANK, p => top(p) - .05, p => walk(...p) + .06, 18, '#56663a')
-  s.band(WALL.map((p, i): Point => { const a = WALL[Math.max(0, i - 1)], c = WALL[Math.min(WALL.length - 1, i + 1)], d = Math.hypot(c[0] - a[0], c[1] - a[1]); return [p[0] - (c[1] - a[1]) / d * .26, p[1] + (c[0] - a[0]) / d * .26] }), () => BASE(k) - .6, top, 'cobble')
+  s.band(WALL.map((p, i): Point => { const a = WALL[Math.max(0, i - 1)], c = WALL[Math.min(WALL.length - 1, i + 1)], d = Math.hypot(c[0] - a[0], c[1] - a[1]); const off = i === 1 || i === 2 ? .36 : .26; return [p[0] - (c[1] - a[1]) / d * off, p[1] + (c[0] - a[0]) / d * off] }), () => BASE(k) - .6, top, 'cobble')
   for (let i = 1; i < WALL.length; i++) { const a = WALL[i - 1], c = WALL[i], low = BASE(k) - .8; k.b.add(slab(a, c, .5, [low, low], [top(a), top(c)]), '#a89c86'); k.solid((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, Math.hypot(c[0] - a[0], c[1] - a[1]), .5, -Math.atan2(c[1] - a[1], c[0] - a[0]), Math.max(top(a), top(c)), low) }
   // 현수막 거는 쇠기둥 둘
   for (const [x, z] of [[-297, 257.6], [-292.6, 246.6]]) { const y = walk(x, z); k.b.add(new THREE.CylinderGeometry(.06, .07, 5.6, 10).translate(x, y + 2.8, z), '#b4babb'); k.solid(x, z, .2, .2, 0, y + 5.6, y - 1) }
