@@ -3,6 +3,7 @@ import type { Builder } from './builder'
 import type { Deck, Solid } from './buildings'
 import type { Point } from './campus'
 import type { Kind } from './trees'
+import { board, dot, fill, Fronts, glass, lines, poster, write, type Paint, type Room } from './fronts'
 import { CORNER_SHRUBS } from './mcc'
 import { kangSeat } from './monument'
 import { A, face, N, U } from './shopfront'
@@ -26,9 +27,17 @@ export const ROOF_TREES: [number, number, Kind, number][] = [
 ]
 /** 위층 유리벽 */
 export const ARCADE_WALL: Point[] = [[-260.8, 361.3], face(50.5, WALL), [-303.4, 404.2]]
+type Cells = [number, 'b' | 'w'][]
+const cells = (widths: number[], first: 'b' | 'w' = 'b'): Cells => widths.map((w, i) => [w, (i % 2 === 0) === (first === 'b') ? 'b' : 'w'])
+/** 큰길 쪽 1층 벽의 벽돌과 창 차례. 비는 자리가 문이다. 2026년 7월 거리뷰에서 잰 자리(오차 1m쯤) */
+export const STORE_CELLS: { from: number; to: number; cells: Cells; room: Room }[] = [
+  { from: 2.2, to: 6.4, cells: cells([.7, .8, .9, .5, 1.3]), room: 'shelf' }, { from: 15.9, to: 22, cells: cells([1, 1.2, .9, 1.2, 1, .7, .8]), room: 'shelf' },
+  { from: 24.4, to: 36.8, cells: cells([1, 1.7, 1.1, 1, 1, 1.7, 1, 1.1, .9, 1, .9]), room: 'shelf' }, { from: 39.4, to: 51.07, cells: cells([1, 1.6, 1, 1, 1.1, 1.7, 1, 1.1, 1, 1.2, .8]), room: 'dark' }]
+/** 처마 밑으로 이어지는 벽과 모퉁이 커피집 */
+export const CORNER_CELLS: Cells[] = [cells([.8, .9, .7, 1, 1.5, 1.1, 1.3, 1, 1.6, .8, .5], 'w'), cells([.35, 1.9, .8, .5, 1, 1.2, .3])]
 type Bars = (line: [number, number, number][], up?: number, tone?: string) => void
 
-export function buildArcade(b: Builder, h: { street: number; porch: number; field: number }, bars: Bars, decks: Deck[], solids: Solid[]): THREE.Object3D[] {
+export function buildArcade(b: Builder, h: { street: number; porch: number; field: number }, bars: Bars, decks: Deck[], solids: Solid[], ground: (p: Point) => number, corner: { wall: Point[]; top: number }): THREE.Object3D[] {
   const { porch, field } = h, tone = '#d9d3c7', signs: THREE.Object3D[] = []
   const put = (t0: number, t1: number, o: number, thick: number, y0: number, y1: number, color: string) => { const [x, z] = face((t0 + t1) / 2, o); b.box(t1 - t0, y1 - y0, thick, x, (y0 + y1) / 2, z, color, yaw) }
   const floor: Point[] = [[-260.8, 361.3], [-260.8, 365], A, [-301, 403.8], [-303.4, 404.1], face(50.5, WALL)]
@@ -52,23 +61,48 @@ export function buildArcade(b: Builder, h: { street: number; porch: number; fiel
     const [x, z] = face(48, o); b.add(new THREE.CylinderGeometry(1.1, 1.1, 1.1, 20, 1, false, 0, Math.PI / 2).rotateX(Math.PI / 2).rotateY(yaw + Math.PI).scale(1, .5, 1).translate(x, top, z), m); const [ex, ez] = face(44.9, o); b.add(new THREE.CylinderGeometry(.55, .55, .6, 20).translate(ex, flat + .3, ez), m)
     for (const y of [field - .1, field + .75, field + 1.6, top]) put(46.87, 48.03, o, 1.16, y, y + .04, '#6e7577') }
   for (let i = 0; i < 4; i++) { const [x, z] = face(52.2 + i * .75, -.95), s = .3 + (i * 7 % 5) * .05; b.add(new THREE.IcosahedronGeometry(s, 1).scale(1.3, .8, 1).translate(x, field + 1.25, z), ['#6f8a4c', '#7d9656', '#5f7a42'][i % 3]) }
-  // 가게 문과 진열창
-  const door = (t0: number, t1: number, leaves: number) => { const y0 = h.street - 1.1, y1 = porch - 1.45; put(t0, t1, .06, .1, y0, y1, '#5f868c'); for (let i = 0; i <= leaves; i++) { const t = t0 + (t1 - t0) * i / leaves; put(t - .05, t + .05, .12, .08, y0, y1, '#9aa1a2') } put(t0, t1, .12, .08, y1 - .45, y1 - .37, '#9aa1a2'); put(t0 - .1, t1 + .1, .12, .1, y1 - .06, y1 + .04, '#9aa1a2') }
-  door(11.2, 15.2, 4); door(36.8, 39.4, 2); door(7.2, 9, 2); door(22, 24.4, 2)
-  for (let i = 0; i < 6; i++) put(-4.7 + i * .68, -4.08 + i * .68, .08, .06, h.street, porch - 1.5, i % 2 ? '#8fc04a' : '#a4cf5c')
+  // 가게 문과 진열창. 유리 너머 가게 안까지 그린다
+  const fronts = new Fronts(), top = porch - 1.37, foot = (t: number) => ground(face(t, .9)), pic = (t1: number, t0: number, o: number, y0: number, y1: number, paint: Paint, k = 60) => fronts.add(face(t1, o), face(t0, o), y0, y1, k, paint)
+  const panes = (p: Point, q: Point, list: Cells, y1: number, room: Room, art?: (i: number) => Paint | undefined) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), fit = d / list.reduce((n, [w]) => n + w, 0), n: Point = [N[0] * .045, N[1] * .045], at = (s: number): Point => [p[0] + (q[0] - p[0]) * s / d + n[0], p[1] + (q[1] - p[1]) * s / d + n[1]]; let s = 0
+    list.forEach(([w, kind], i) => { const a = s; s += w * fit; if (kind === 'w') fronts.add(at(s - .05), at(a + .05), Math.min(ground(at(a)), ground(at(s))) - .45, y1, 50, glass({ cut: 'w1', frame: '#4b5254', room, art: (c, w, h) => { if (room === 'shelf') fill(c, 0, 0, w, h, 'rgba(14,20,22,.5)'); art?.(i)?.(c, w, h) } })) }) }
+  const notice: Paint = (c, w, h) => { poster(c, w * .25, h * .2, .36, .46, '#eceae2'); fill(c, 0, h - .5, w, .06, '#b0893e') }
+  for (const { from, to, cells: list, room } of STORE_CELLS) panes(face(from, 0), face(to, 0), list, top, room, i => i % 4 === 1 ? notice : undefined)
+  CORNER_CELLS.forEach((list, i) => panes(corner.wall[i], corner.wall[i + 1], list, corner.top, i ? 'cafe' : 'dark'))
+  const frame = (t0: number, t1: number, y0: number, color = '#8d9496') => { for (const t of [t0, t1]) put(t - .05, t + .05, .1, .2, y0 - .6, top, color); put(t0, t1, .1, .2, top - .04, top + .06, color) }
+  // 가운데 들머리: 네 짝 유리문과 위 창, 옆 창
+  { const y0 = foot(13); frame(10.6, 15.9, y0); pic(15.9, 10.6, .07, y0 - .3, top, (c, w, h) => { glass({ cut: 'w1 d1.75 d1.75 w1.3', frame: '#7f8789', room: 'office', top: Math.max(.1, h - 2.75) })(c, w, h); fill(c, 0, 0, w, h, 'rgba(18,28,30,.42)'); poster(c, .28, h - 2.1, .5, .3, '#e9e6da'); dot(c, w * .62, h - 1.75, .16, '#eef0ec'); dot(c, w * .62, h - 1.75, .09, '#2f3a3c') }, 70); put(10.4, 16.1, .3, .7, y0 - .5, y0 + .03, '#8b8984') }
+  // 매머드 커피: 하얀 창 아래 판과 작은 간판
+  { const y0 = foot(7.6); frame(6.4, 8.8, y0, '#a9adab'); pic(8.8, 6.4, .07, y0 - .3, top - .42, (c, w, h) => { glass({ cut: 'w1.35 d1', frame: '#a4a9a8', room: 'cafe' })(c, w, h); fill(c, .08, h - 1.45, w * .52, 1.12, '#cddcd8'); fill(c, .08, h - 1.5, w * .52, .07, '#8d9493'); poster(c, w * .76, h - 2, .34, .26, '#f2f1ec') }, 70); pic(8.8, 6.4, .13, top - .42, top - .04, board('#2b2a28', [['MAMMOTH COFFEE EXPRESS', .5, .52, .5, '#e8e2d2']])); put(6.3, 8.9, .12, .1, y0 - .5, y0 + .04, '#8b8984') }
+  // 올리브영: 문, 알림 창, 초록 가림판 다섯 장. 가림판은 땅까지 내려온다
+  { const y0 = foot(1.8), y = foot(-2.4) - .1, green: Paint = (c, w, h) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2f5f2a'); g.addColorStop(.35, '#648f34'); g.addColorStop(1, '#9dc04c'); c.fillStyle = g; c.fillRect(0, 0, w, h); for (let i = 0; i <= 5; i++) fill(c, i * w / 5 - .035, 0, .07, h, '#5f6d5c'); for (const i of [1, 3]) write(c, 'OLIVE YOUNG', w * (i + .5) / 5, h * .5, .1, '#f1f5e4', { max: .6 }) }
+    frame(1.1, 2.2, y0); pic(2.2, 1.1, .07, y0 - .1, top, (c, w, h) => { glass({ cut: 'd1', frame: '#6d7577', room: 'shelf' })(c, w, h); fill(c, w * .15, h - 2.5, w * .7, .2, '#eef0e0'); poster(c, w * .22, h - 2.1, .5, .7, '#dfe9ee') }, 70); for (let i = 0; i < 2; i++) put(.9, 2.4, .35 + i * .15, .7 + i * .3, y0 - .4, y0 + .16 - i * .11, '#77787a')
+    pic(.05, -.6, .07, y, top, (c, w, h) => { glass({ cut: 'w1', frame: '#5f6d5c', room: 'shelf' })(c, w, h); fill(c, .07, .25, w - .14, .2, '#f0d23a'); poster(c, .08, h * .2, w - .16, h * .26, '#dfe6e2'); fill(c, .08, h * .52, w - .16, h * .3, '#37a04c'); lines(c, .14, h * .56, w - .28, h * .1, '#f4f6ea', 2) })
+    const [a, z] = [face(-4.72, -.2), face(-.66, .12)]; fronts.add(z, a, y - .2, top, 60, green); b.add(slab(a, z, .1, [top, top], [top + .1, top + .1]), '#6d7577') }
+  // 다이소 문, 식료품점 문
+  { const y0 = foot(23.2); frame(22, 24.4, y0); pic(24.4, 22, .07, y0 - .3, top, glass({ cut: 'd1', frame: '#7f8789', room: 'shelf' }), 60) }
+  { const y0 = foot(38.1), wood = '#c9a24a'; frame(36.8, 39.4, y0, wood); put(36.8, 39.4, .13, .16, y0 + 2.45, y0 + 2.62, wood); pic(39.4, 36.8, .07, y0 - .3, top, (c, w, h) => { glass({ cut: 'w.45 d1.6 w.45', frame: '#8a7440', room: 'shelf', top: Math.max(.1, h - 2.8) })(c, w, h); poster(c, w - .5, h - 2.4, .42, .5, '#f4f2ea', '#c8352c') }, 60)
+    for (const [t, o] of [[40.3, .3], [41.1, .3]]) pic(t + .33, t - .33, o, y0 + .75, y0 + 1.95, (c, w, h) => { fill(c, 0, 0, w, h, '#f3f1ea'); fill(c, 0, 0, w, h * .16, '#c8352c'); lines(c, .06, h * .22, w - .12, h * .7, '#7a4a44', 7) }) }
+  // 세워 둔 안내판
+  { const stand = (t: number, o: number, w: number, h: number, back: string, paint: Paint) => { const y0 = ground(face(t, o)); put(t - w / 2, t + w / 2, o, .07, y0, y0 + h, back); pic(t + w / 2, t - w / 2, o + .045, y0 + .04, y0 + h, paint, 100) }
+    stand(16.5, .95, .85, 1.5, '#d9d9d4', (c, w, h) => { fill(c, 0, 0, w, h, '#efb52a'); fill(c, 0, 0, w, h * .28, '#33383b'); write(c, 'P→', w / 2, h * .14, .26, '#f4f4f0'); write(c, '주차장', w / 2, h * .5, .24, '#b5302a', { max: w * .84 }); fill(c, .08, h * .68, w - .16, h * .24, '#f6f3ea'); lines(c, .14, h * .72, w - .3, h * .16, '#4a4a44', 2) })
+    stand(41.3, 1, .95, 1.05, '#26282a', (c, w, h) => { fill(c, 0, 0, w, h, '#222426'); fill(c, 0, h * .55, w, h * .3, '#eceae4'); lines(c, .1, h * .6, w - .2, h * .2, '#33383b', 2) }) }
   // 간판. 이름은 2026년 7월 거리뷰에서 읽은 것
   const y = porch - .72, sign = (text: string, t: number, size: number, color: string, o = 1.12) => { const [x, z] = face(t, o), m = plate(text, size, color); m.position.set(x, y, z); m.rotation.y = turn; signs.push(m) }
   // 올리브영: 검은 받침대보다 글자가 위아래로 크고 앞으로 나와 있다
   { const m = y - .06, word = (text: string, t: number, wide: number) => { const g = raised(text, .74, wide, '#f4f5f2', '#6d7274'), [x, z] = face(t, 1.27); g.position.set(x, m, z); g.rotation.y = turn; signs.push(g) }, ring = (r: number, thick: number, out: number, color: string) => { const [x, z] = face(3.5, out); b.add(new THREE.TorusGeometry(r, thick, 8, 24).scale(.86, 1.16, 1).rotateY(turn).translate(x, m, z), color) }
     put(1.7, 5.3, 1.09, .14, m - .17, m + .17, '#33383a'); word('OLIVE', 4.52, 1.36); word('YOUNG', 2.48, 1.36); ring(.21, .085, 1.24, '#8fc04a') }
-  sign('다이소', 26.2, .8, '#d8232a'); put(27.7, 28.4, 1.08, .08, y - .32, y + .32, '#d8232a')
+  { const m = y - .06; put(27.4, 27.96, 1.08, .1, m - .28, m + .28, '#d8232a'); pic(27.95, 27.41, 1.14, m - .27, m + .27, (c, w, h) => { fill(c, 0, 0, w, h, '#d8232a'); for (const f of [.33, .66]) { fill(c, w * f - .015, .05, .03, h - .1, '#f3f1ec'); fill(c, .05, h * f - .015, w - .1, .03, '#f3f1ec') } }, 120); sign('다이소', 26.62, .56, '#d8232a') }
   put(33.3, 43, 1.06, .1, y - .19, y + .15, '#e0a52c'); put(34.7, 39.7, 1.12, .1, y - .26, y + .24, '#3b3d3f'); sign('e', 39.32, 1.05, '#f2b233', 1.2); sign('mart', 38.32, .74, '#f4f5f2', 1.2); sign('everyday', 36, .62, '#f2b233', 1.2)
   // 처마 밑 등: 하얀 판이 줄지어 있다(산책 영상 523초)
-  for (let t = 20; t < 47; t += 1.7) put(t, t + .3, .5, .95, porch - 1.4, porch - 1.36, '#f1efe6')
-  put(48.6, 49, 1.1, .22, porch - 1.6, porch + .2, '#a3a9aa')
+  for (let t = 20; t < 47; t += 1.7) put(t, t + .3, .46, .8, porch - 1.4, porch - 1.36, '#f1efe6')
+  { const [x, z] = face(65.4, .55); b.box(.42, 2, .24, x, porch - .6, z, '#a3a9aa', yaw) }
   // 남서쪽 비스듬한 면의 둥근 초록 간판
-  { const n: Point = [.722, .692], at = (out: number): Point => [-312.8 + n[0] * out, 415.2 + n[1] * out], disc = (r: number, out: number, color: string) => { const [x, z] = at(out); b.add(new THREE.CylinderGeometry(r, r, .08, 36).rotateX(Math.PI / 2).rotateY(Math.atan2(n[0], n[1])).translate(x, porch - .85, z), color) }; disc(.76, .06, '#1f6b4d'); disc(.5, .1, '#eef1ec'); disc(.44, .14, '#1f6b4d') }
-  return signs
+  { const n: Point = [.722, .692], at = (out: number): Point => [-312.8 + n[0] * out, 415.2 + n[1] * out], disc = (r: number, out: number, color: string) => { const [x, z] = at(out); b.add(new THREE.CylinderGeometry(r, r, .08, 36).rotateX(Math.PI / 2).rotateY(Math.atan2(n[0], n[1])).translate(x, porch - .85, z), color) }; disc(.76, .06, '#eef1ec'); disc(.72, .1, '#1f6b4d')
+    // 가운데 사람 무늬는 둥근 판 안에 드는 네모에 그린다
+    const side = (e: number): Point => { const [x, z] = at(.145); return [x + e * .5 * n[1], z - e * .5 * n[0]] }; fronts.add(side(-1), side(1), porch - 1.35, porch - .35, 200, (c, w, h) => { const W = '#eef1ec', G = '#1f6b4d', x = w / 2; fill(c, 0, 0, w, h, G); c.lineCap = 'round'
+      for (const e of [-1, 1]) for (let i = 0; i < 4; i++) { c.strokeStyle = W; c.lineWidth = .036; c.beginPath(); c.moveTo(x + e * (.06 + i * .02), .24 + i * .012); c.bezierCurveTo(x + e * (.2 + i * .07), .3 + i * .03, x + e * (.07 + i * .075), .56, x + e * (.15 + i * .08), .9 - i * .07); c.stroke() }
+      dot(c, x, .37, .105, W, .13); fill(c, x - .075, .46, .15, .34, W); for (const e of [-1, 1]) dot(c, x + e * .04, .35, .013, G); fill(c, x - .025, .43, .05, .012, G); fill(c, x - .1, .2, .2, .045, W); for (const [u, r] of [[-.075, .03], [0, .042], [.075, .03]]) { c.fillStyle = W; c.beginPath(); c.moveTo(x + u - .035, .205); c.lineTo(x + u, .2 - r * 2.2); c.lineTo(x + u + .035, .205); c.fill() } }) }
+  return [...signs, ...fronts.finish()]
 }
 
 /** 앞길: 앉은 금빛 동상과 나무 바닥, 가게 앞 진열대, 자전거길 표지 */
@@ -76,11 +110,18 @@ export function humanArcade(k: Kit) {
   const put = (t: number, o: number, w: number, h: number, d: number, up: number, color: string, spin = 0) => { const [x, z] = face(t, o), [gx, gz] = face(t, Math.max(o, 2)); k.b.box(w, h, d, x, k.y(gx, gz) + up + h / 2, z, color, yaw + spin) }
   // 강경대 열사 동상 자리. 사진마다 의자가 가로수와 한 줄이고 나무 하나가 바로 뒤에 서 있어, 나무 줄(o 5)에 맞춘다
   { const [x, z] = face(38.5, 5.1); kangSeat(k, x, z, Math.max(...[34.9, 36.9, 38.9].flatMap(t => [4.1, 5.1, 6.1].map(o => k.y(...face(t, o))))) + .01, yaw + Math.PI) }
-  // 식료품점 앞 상자와 과일 진열대, 옆 가게 앞 받침
-  const fruit = ['#c9482f', '#d99a2b', '#7da53b', '#d8c23a', '#b8372c']; for (let i = 0; i < 8; i++) { const t = 28.6 + i * .95; put(t, .75, .88, .5, .8, 0, i % 3 ? '#8c6a4a' : '#5d6b52'); put(t, .75, .8, .16, .7, .5, fruit[i * 3 % 5]) }
-  for (let i = 0; i < 8; i++) for (let j = 0; j < 2 + i * 5 % 3; j++) put(41.2 + i * .72, .7, .66, .34, .6, j * .35, ['#b08a5f', '#a57f55', '#bb966b'][(i + j) % 3])
-  for (const [t, c] of [[17.6, '#b23a33'], [18.7, '#b23a33'], [16.6, '#a8b13a']] as const) put(t, .8, 1, .34, .9, 0, c)
-  for (const [t0, t1] of [[28.1, 35.7], [40.8, 46.6]]) { const [x, z] = face((t0 + t1) / 2, .75), y = k.y(...face((t0 + t1) / 2, 2)); k.solid(x, z, t1 - t0, .9, yaw, y + .8, y - .2) }
+  // 가게 앞에 내놓은 것: 과일 진열대, 쌀과 휴지 더미, 장바구니 수레, 상자 수레, 빈 깔판
+  const pallet = (t: number, n: number, color: string, w = 1.1) => { for (let i = 0; i < n; i++) { put(t, .8, w, .035, .95, i * .145 + .1, color); for (const e of [-.42, 0, .42]) put(t + e * w, .8, .1, .1, .95, i * .145, color) } }
+  const pile = (t: number, w: number, d: number, rows: number, each: number, high: number, tones: string[], up = .14) => { for (let i = 0; i < rows; i++) for (let j = 0; j < each; j++) put(t + ((j + .5) / each - .5) * w, .8 + (i * 7 + j * 3) % 3 * .02, w / each - .02, high - .015, d, up + i * high, tones[(i * 5 + j * 3) % tones.length]) }
+  const fruit = ['#c9482f', '#d99a2b', '#7da53b', '#5d3f6e', '#d8c23a', '#b8372c']
+  for (let i = 0; i < 3; i++) { const t = 36.55 - i * 1.08; put(t, .75, 1.02, .04, .8, .62, '#c9ccca'); for (const [e, o] of [[-.46, .4], [.46, .4], [-.46, 1.1], [.46, 1.1]]) put(t + e, o, .035, .62, .035, 0, '#a9aeae'); for (let x = 0; x < 3; x++) for (let z = 0; z < 2; z++) { put(t - .33 + x * .33, .57 + z * .36, .3, .1, .33, .66, '#dfe0da'); put(t - .33 + x * .33, .57 + z * .36, .27, .1, .3, .72, fruit[(i * 2 + x + z * 3) % 6]) } put(t, .4, .5, .16, .02, .95, '#f4f2ea') }
+  pallet(33.1, 1, '#8e2826'); pile(33.1, 1.05, .85, 3, 3, .13, ['#d8cf8a', '#c9d2b0', '#e2dcc4']); pallet(31.9, 1, '#8e2826'); pile(31.9, 1.05, .85, 3, 2, .14, ['#5f8a5a', '#cfd8d4', '#7fa07a'])
+  pallet(30.7, 1, '#8e2826'); pile(30.7, 1.05, .85, 4, 2, .2, ['#c9a06a', '#b98f5a', '#d3b07c']); pallet(29.4, 1, '#8e2826', 1.3); pile(29.4, 1.25, .85, 3, 3, .37, ['#e6e4ea', '#6a5aa0', '#d9d6e6', '#efeef2'])
+  pile(40.2, .78, .7, 1, 1, .75, ['#a86f42'], 0); pile(39.75, .1, .1, 1, 1, .1, ['#a86f42'], 0)
+  for (let i = 0; i < 6; i++) { const t = 46.6 - i * .3; for (const [y0, w] of [[.42, .5], [.72, .56], [.98, .6]]) for (const e of [-.5, .5]) put(t, .85 + e * w, .85, .025, .025, y0, '#8d9396'); put(t - .4, .85, .03, .6, .55, .42, '#a3a9ab'); put(t + .42, .85, .04, .04, .6, 1, i % 2 ? '#d9a92e' : '#6d7577'); for (const e of [-.24, .24]) { put(t, .85 + e, .7, .03, .03, .14, '#7d8386'); put(t - .3, .85 + e, .08, .1, .05, .02, '#2c2e30') } }
+  for (let i = 0; i < 5; i++) { const t = 49.5 + i * 1.02, tall = 3 + i * 3 % 2; put(t, .8, .98, .06, .72, .1, '#3f7a56'); for (const e of [-.47, .47]) for (const o of [.46, 1.14]) put(t + e, o, .035, 1.65, .035, 0, '#5b7f6c'); for (const y of [.75, 1.4]) put(t, 1.15, .95, .03, .03, y, '#5b7f6c'); pile(t, .88, .62, tall, 3, .36, ['#b08a5f', '#a57f55', '#c09a6c', '#99744c', '#b9935f'], .16) }
+  pallet(17.8, 6, '#8a2a27', 1.25); pallet(19.5, 3, '#8a2a27', 1.25); pallet(21, 1, '#8f9a34', 1.25)
+  for (const [t0, t1] of [[28.7, 37.1], [39.8, 41.9], [44.5, 47.1], [49, 54.1], [16, 21.7]]) { const [x, z] = face((t0 + t1) / 2, .75), y = k.y(...face((t0 + t1) / 2, 2)); k.solid(x, z, t1 - t0, .9, yaw, y + .8, y - .2) }
   // 모서리 자전거 거치대와 검은 지붕. 거리뷰 한 자리에서 잰 자리(오차 1m쯤)
   { const p: Point = [-256.2, 364.2], q: Point = [-249.4, 359.3], d = Math.hypot(q[0] - p[0], q[1] - p[1]), u: Point = [(q[0] - p[0]) / d, (q[1] - p[1]) / d], spin = -Math.atan2(u[1], u[0])
     for (let i = 0; i < 11; i++) { const s = .4 + i * .74, x = p[0] + u[0] * s, z = p[1] + u[1] * s, y = k.y(x, z), wheel = (o: number) => k.b.add(new THREE.TorusGeometry(.31, .028, 5, 16).rotateY(Math.PI / 2 + spin).translate(x - u[1] * o, y + .34, z + u[0] * o), '#2a2d2f'), bar = (o0: number, y0: number, o1: number, y1: number, c: string) => k.b.add(slab([x - u[1] * o0, z + u[0] * o0], [x - u[1] * o1, z + u[0] * o1], .045, [y + y0, y + y1], [y + y0 + .05, y + y1 + .05]), c), c = ['#2f3336', '#8b9296', '#3f6d8f', '#a33a34', '#33383b'][i % 5]
@@ -92,4 +133,4 @@ export function humanArcade(k: Kit) {
 }
 /** 가게 앞 짙은 회색 보도와 빗금 띠 */
 export const ARCADE_FLOORS = [{ ring: [face(-7, 0), face(-7, 5.6), face(8, 5.4), face(30, 4.5), face(52, 3.8), face(62, 3.4), [-318, 419.4], [-310.4, 412.7], face(50.5, .4), face(51, 0)] as Point[], look: 'grey' as const }]
-export const ARCADE_LINES = Array.from({ length: 12 }, (_, i) => ({ p: [face(-3 + i * 4.9, .2), face(-5 + i * 4.9, 3)] as Point[], w: 1.15, tone: '#7f7b74' }))
+export const ARCADE_LINES = Array.from({ length: 11 }, (_, i) => ({ p: [face(-2 + i * 5.6, .2), face(-4.4 + i * 5.6, 4.1)] as Point[], w: 1.9, tone: '#75736f' }))
