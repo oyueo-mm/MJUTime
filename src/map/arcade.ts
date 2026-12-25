@@ -4,15 +4,13 @@ import type { Deck, Solid } from './buildings'
 import type { Point } from './campus'
 import type { Kind } from './trees'
 import { CORNER_SHRUBS } from './mcc'
-import { plinth, seated } from './monument'
+import { kangSeat } from './monument'
+import { A, face, N, U } from './shopfront'
 import { plate } from './plate'
 import { slab } from './works'
 import type { Kit } from './yards'
 
-/** MCC관 큰길 쪽 앞면. t는 동쪽 모서리에서 벽을 따라 남서쪽으로, o는 벽에서 길 쪽으로 잰 거리.
- *  2026년 7월 거리뷰 다섯 자리에서 같은 기둥을 두 번씩 보고 잰 자리. 벽 깊이는 어림. */
-const A: Point = [-264, 368.6], U: Point = [-.7245, .6893], N: Point = [.6893, .7245]
-export const face = (t: number, o: number): Point => [A[0] + U[0] * t + N[0] * o, A[1] + U[1] * t + N[1] * o]
+export { face }
 const EDGE = -1.2, WALL = -4.3, FROM = 36.3, TO = 46.4, /** 옥상 끝 내민 마당이 시작하는 자리 */ POD = 48.2, yaw = -Math.atan2(U[1], U[0]), turn = Math.atan2(N[0], N[1])
 /** 위 바닥의 길 쪽 끝. 바깥 계단이 올라오는 자리는 비운다 */
 export const ARCADE_TOP: Point[] = [[-259, 361], face(-4.8, EDGE), face(FROM, EDGE), face(FROM, -3.1), face(POD, -3.1), face(POD, EDGE), face(48.8, -.7), face(54.5, -.7), face(55.6, -1.4), [-306.4, 404.4]]
@@ -55,7 +53,7 @@ export function buildArcade(b: Builder, h: { street: number; porch: number; fiel
     for (const y of [field - .1, field + .75, field + 1.6, top]) put(46.87, 48.03, o, 1.16, y, y + .04, '#6e7577') }
   for (let i = 0; i < 4; i++) { const [x, z] = face(52.2 + i * .75, -.95), s = .3 + (i * 7 % 5) * .05; b.add(new THREE.IcosahedronGeometry(s, 1).scale(1.3, .8, 1).translate(x, field + 1.25, z), ['#6f8a4c', '#7d9656', '#5f7a42'][i % 3]) }
   // 가게 문과 진열창
-  const door = (t0: number, t1: number, leaves: number) => { const y0 = h.street - .3, y1 = porch - 1.45; put(t0, t1, .06, .1, y0, y1, '#5f868c'); for (let i = 0; i <= leaves; i++) { const t = t0 + (t1 - t0) * i / leaves; put(t - .05, t + .05, .12, .08, y0, y1, '#9aa1a2') } put(t0, t1, .12, .08, y1 - .45, y1 - .37, '#9aa1a2'); put(t0 - .1, t1 + .1, .12, .1, y1 - .06, y1 + .04, '#9aa1a2') }
+  const door = (t0: number, t1: number, leaves: number) => { const y0 = h.street - 1.1, y1 = porch - 1.45; put(t0, t1, .06, .1, y0, y1, '#5f868c'); for (let i = 0; i <= leaves; i++) { const t = t0 + (t1 - t0) * i / leaves; put(t - .05, t + .05, .12, .08, y0, y1, '#9aa1a2') } put(t0, t1, .12, .08, y1 - .45, y1 - .37, '#9aa1a2'); put(t0 - .1, t1 + .1, .12, .1, y1 - .06, y1 + .04, '#9aa1a2') }
   door(11.2, 15.2, 4); door(36.8, 39.4, 2); door(7.2, 9, 2); door(22, 24.4, 2)
   for (let i = 0; i < 6; i++) put(-4.7 + i * .68, -4.08 + i * .68, .08, .06, h.street, porch - 1.5, i % 2 ? '#8fc04a' : '#a4cf5c')
   // 간판. 이름은 2026년 7월 거리뷰에서 읽은 것
@@ -73,12 +71,8 @@ export function buildArcade(b: Builder, h: { street: number; porch: number; fiel
 /** 앞길: 앉은 금빛 동상과 나무 바닥, 가게 앞 진열대, 자전거길 표지 */
 export function humanArcade(k: Kit) {
   const put = (t: number, o: number, w: number, h: number, d: number, up: number, color: string, spin = 0) => { const [x, z] = face(t, o), [gx, gz] = face(t, Math.max(o, 2)); k.b.box(w, h, d, x, k.y(gx, gz) + up + h / 2, z, color, yaw + spin) }
-  // 동상 자리. 돌 받침 두 개 사이에 나무 바닥
-  put(36.4, 3.4, 3.4, .06, 1.7, 0, '#b9b5ab'); for (let i = 0; i < 4; i++) put(35.55 + i * .5, 3.4, .06, .012, 1.5, .06, '#8d7256')
-  put(38, 3.4, .66, .52, 1.75, 0, '#b4b3ad'); put(38.05, 2.95, .42, .025, .8, .52, '#8c4f3c'); put(34.8, 3.4, .55, .42, 1.7, 0, '#c4c1b8'); put(34.8, 3.4, .42, .03, 1.5, .42, '#9a5f3e')
-  // 동상은 돌 의자의 찻길 쪽에 앉아 북동쪽을 본다. 이름은 의자 앞면 건물 쪽에
-  { const [x, z] = face(37.86, 3.78), y = k.y(...face(38, 3.4)) + .52; seated(k, x, z, y, yaw + Math.PI); k.solid(...face(38, 3.4), .66, 1.75, yaw, y, y - .6); const [sx, sz] = face(37.664, 2.95); plinth(k, sx, sz, y - .13, yaw - Math.PI / 2) }
-  { const [x, z] = face(34.8, 3.4), y = k.y(x, z); k.solid(x, z, .55, 1.7, yaw, y + .48, y - .1) }
+  // 강경대 열사 동상 자리
+  { const [x, z] = face(38, 3.4); kangSeat(k, x, z, Math.max(...[34.4, 36.4, 38.4].flatMap(t => [2.4, 3.4, 4.4].map(o => k.y(...face(t, o))))) + .01, yaw + Math.PI) }
   // 식료품점 앞 상자와 과일 진열대, 옆 가게 앞 받침
   const fruit = ['#c9482f', '#d99a2b', '#7da53b', '#d8c23a', '#b8372c']; for (let i = 0; i < 8; i++) { const t = 28.6 + i * .95; put(t, .75, .88, .5, .8, 0, i % 3 ? '#8c6a4a' : '#5d6b52'); put(t, .75, .8, .16, .7, .5, fruit[i * 3 % 5]) }
   for (let i = 0; i < 8; i++) for (let j = 0; j < 2 + i * 5 % 3; j++) put(41.2 + i * .72, .7, .66, .34, .6, j * .35, ['#b08a5f', '#a57f55', '#bb966b'][(i + j) % 3])

@@ -41,6 +41,23 @@ class Clay:
                 e = np.sqrt((X - t * u[0]) ** 2 + (Y - t * u[1]) ** 2 + (Z - t * u[2]) ** 2) - (a[3] + (b[3] - a[3]) * t); best = e if best is None else np.minimum(best, e)
             return best * (min(1, flat[1] ** .5) if flat else 1)
         self.put((P[:, :3] - r).min(0), (P[:, :3] + r).max(0), k, fn, cut)
+    def tri(self, a, b, c, r, k=.01, cut=False):
+        """두께가 r인 세모 천 조각. 옷깃처럼 얇고 모난 것"""
+        A, B, C = (np.array(v, float) for v in (a, b, c)); n = np.cross(B - A, C - A); n /= np.linalg.norm(n)
+        def fn(x, y, z):
+            q = (x, y, z); dot = lambda o, u: sum((q[i] - o[i]) * u[i] for i in range(3)); edge = inside = None
+            for o, e in ((A, B), (B, C), (C, A)):
+                u = e - o; t = np.clip(dot(o, u) / (u @ u), 0, 1); d = np.sqrt(sum((q[i] - o[i] - t * u[i]) ** 2 for i in range(3))); s = dot(o, np.cross(n, u))
+                edge = d if edge is None else np.minimum(edge, d); inside = s if inside is None else np.minimum(inside, s)
+            return np.where(inside > 0, np.abs(dot(A, n)), edge) - r
+        P = np.array((A, B, C)); self.put(P.min(0) - r, P.max(0) + r, k, fn, cut)
+    def block(self, c, r, u, v, round_=.004, k=.004, cut=False):
+        """비스듬히 놓인 상자. u, v는 첫째와 둘째 축의 방향"""
+        c, u, v = (np.array(a, float) for a in (c, u, v)); u /= np.linalg.norm(u); v -= u * (u @ v); v /= np.linalg.norm(v); axes = (u, v, np.cross(u, v)); m = np.linalg.norm(r)
+        def fn(x, y, z):
+            q = [np.abs((x - c[0]) * a[0] + (y - c[1]) * a[1] + (z - c[2]) * a[2]) - r[i] + round_ for i, a in enumerate(axes)]
+            return np.sqrt(sum(np.maximum(w, 0) ** 2 for w in q)) + np.minimum(np.maximum(np.maximum(q[0], q[1]), q[2]), 0) - round_
+        self.put(c - m, c + m, k, fn, cut)
     def pack(self, faces):
         """겉면을 뽑아 줄이고, 움푹한 곳의 어둡기와 함께 묶는다: 점 수, 면 수, 시작점 셋, 너비 셋, 자리(16비트), 어둡기(8비트), 면(16비트)"""
         v, t, _, _ = marching_cubes(self.f, 0); v, t = v.astype(np.float32), t.astype(np.int32)
