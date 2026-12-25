@@ -45,7 +45,7 @@ export class Trees {
   private paint(mesh: THREE.InstancedMesh, i: number, at: number) {
     const t = this.list[i], c = new THREE.Color(), h = t.hue, season = this.season
     if (t.kind === 4) c.setHSL(.25 + h * .05, .4, .25 + h * .09); else if (t.kind === 14) c.setHSL(.3 + h * .03, .33, .19 + h * .05); else if (t.kind === 13) c.setHSL(.39 + h * .05, .15, .27 + h * .06); else if (t.kind === 5) c.setHSL(.33 + h * .05, .3, .2 + h * .06); else if (t.kind === 3 || t.kind === 6) c.setHSL(.285 + h * .06, .3, .185 + h * .075); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
-    else if (t.kind === 11) c.setHSL((season === 'autumn' ? .985 : .985) + h * .05, season === 'autumn' ? .66 : .4, (season === 'autumn' ? .36 : .19) + h * .07)
+    else if (t.kind === 11) c.setHSL((season === 'autumn' ? .985 : .99) + h * .055, season === 'autumn' ? .66 : .34, (season === 'autumn' ? .36 : .17) + h * .06)
     else if (season === 'spring') { if (t.kind === 1) c.setHSL(.95 + h * .02, .62, .84 + h * .06); else c.setHSL(.23 + h * .04, .42, .4 + h * .08) }
     else if (season === 'autumn') { if (t.kind === 2 || t.kind === 9) c.setHSL(.125 + h * .02, .8, .47 + h * .06); else if (t.kind === 1) c.setHSL(.02 + h * .05, .6, .36 + h * .08); else c.setHSL(.04 + h * .13, .52, .34 + h * .08) }
     else if (t.kind === 8 || t.kind === 12) c.setHSL(.245 + h * .035, .46, .33 + h * .08)
@@ -111,10 +111,10 @@ export class Trees {
     for (const l of street.lanes) draw(l.p, '#000', l.w + l.side * 2 + 3, false)
     const mask = c.getImageData(0, 0, size, size).data, tries = campus === 'nature' ? 60000 : 16000
     const free = (x: number, z: number) => mask[(Math.floor((z - data.box[1]) / 2) * size + Math.floor((x - data.box[0]) / 2)) * 4] > 0, woods = campus === 'nature' ? WOODS : [], roofs = buildings.map(ring => ({ ring, at: [Math.min(...ring.map(p => p[0])), Math.min(...ring.map(p => p[1])), Math.max(...ring.map(p => p[0])), Math.max(...ring.map(p => p[1]))] }))
-    for (const { ring, gap, pine } of woods) {
+    for (const { ring, gap, pine, mown } of woods) {
       const step = gap * (this.light ? 1.6 : 1), xs = ring.map(p => p[0]), zs = ring.map(p => p[1])
       for (let z = Math.min(...zs); z < Math.max(...zs); z += step) for (let x = Math.min(...xs); x < Math.max(...xs); x += step) { const px = x + (random() - .5) * step * .9, pz = z + (random() - .5) * step * .9; if (!inRing(px, pz, ring) || !free(px, pz)) continue; const n = list.length, size = 1.35 + random() * .65; if (roofs.some(({ at: [x0, z0, x1, z1], ring: roof }) => px > x0 - 7 && px < x1 + 7 && pz > z0 - 7 && pz < z1 + 7 && edgeDistance(px, pz, roof) < size * 3.2 + .6)) continue; const rim = edgeDistance(px, pz, ring) < 9 || [[8, 0], [-8, 0], [0, 8], [0, -8]].some(([a, c]) => !free(px + a, pz + c)); add(px, pz, random() < pine ? 3 : 0, size); if (list.length > n && !rim) list[n].deep = true
-        if (!this.light) for (let i = rim ? 3 : random() < .5 ? 1 : 0; i--;) { const bx = px + (random() - .5) * step, bz = pz + (random() - .5) * step; if (free(bx, bz) && free(bx + 3, bz) && free(bx - 3, bz) && free(bx, bz + 3) && free(bx, bz - 3)) add(bx, bz, 4, rim ? 1.35 + random() * 1.15 : .8 + random() * .9) } }
+        if (!this.light && !mown) for (let i = rim ? 3 : random() < .5 ? 1 : 0; i--;) { const bx = px + (random() - .5) * step, bz = pz + (random() - .5) * step; if (free(bx, bz) && free(bx + 3, bz) && free(bx - 3, bz) && free(bx, bz + 3) && free(bx, bz - 3)) add(bx, bz, 4, rim ? 1.35 + random() * 1.15 : .8 + random() * .9) } }
     }
     const limit = list.length + (this.light ? 3500 : campus === 'nature' ? 12600 : 14000)
     for (let i = 0; i < tries && list.length < limit; i++) { const x = data.box[0] + random() * span, z = data.box[1] + random() * span, chance = mask[(Math.floor((z - data.box[1]) / 2) * size + Math.floor((x - data.box[0]) / 2)) * 4] / 255; if (random() < chance * .55 && !woods.some(w => inRing(x, z, w.ring))) add(x, z, random() < (chance > .8 ? .3 : .12) ? 3 : inRing(x, z, data.site) && random() < .25 ? 1 : 0, .75 + random() * .7 + (chance > .8 ? .25 : 0)) }
