@@ -83,11 +83,17 @@ export function humanIntl(k: Kit) {
   k.platform([at(6.9, 0), at(6.9, 2.1), at(-2.1, 2.1), [-227.2, 251.3], [-227.2, 249.5], [-225.7, 249.5]], top, 'stone', '#b9b6ad', 2.2)
   { const [x, z] = at(3.4, 2.1 + 9 * .3); k.tiers(x, z, 4, 9, .3, FIRST / 9, Math.PI / 2 + .0352, STONE, 0, L); for (const s of [1.3, 5.5]) rail(at(s, 2.1), at(s, 4.8), top, L) }
   rail(at(1.2, 2.05), at(-2, 2.05), top, top, true); rail(at(5.6, 2.05), at(6.8, 2.05), top, top, true)
-  const foot: Point = [-234.6, 250.5], head: Point = [-227.2, 250.4], h = (x: number) => L + .03 + FIRST * Math.max(0, Math.min(1, (x - foot[0]) / (head[0] - foot[0])))
-  k.lean([foot[0], 250.42], [head[0], 250.42], 1.6, h(foot[0]), top, '#bdbab1'); k.blocks.pop(); k.deck([[foot[0], 249.6], [-227.1, 249.6], [-227.1, 251.3], [foot[0], 251.3]], x => h(x))
-  k.lean([-233.6, 251.35], [-223.6, 251.35], .16, L + .35, top + .25, WHITE); rail([-233.6, 251.35], [-227.2, 251.35], L + .1, top); rail([-227.2, 251.35], at(-2, 2.05), top, top, true)
+  // 길에서 북쪽으로 들어와 모퉁이를 돌아 동쪽으로 오른다
+  const foot: Point = [-231.8, 250.5], TURN = .32, head: Point = [-227.2, 250.4], h = (x: number) => L + TURN + (FIRST - TURN) * Math.max(0, Math.min(1, (x - foot[0]) / (head[0] - foot[0])))
+  const lay = (p: Point, q: Point, w: number, yp: number, yq: number) => b.add(slab(p, q, w, [L - .6, L - .6], [yp, yq]), '#bdbab1'), IN = 254.4, into = (z: number) => L + .02 + (TURN - .02) * Math.max(0, Math.min(1, (IN - z) / (IN - 251.3)))
+  lay([foot[0], 250.42], [head[0], 250.42], 1.6, h(foot[0]), top); lay([-233.4, 250.42], [foot[0], 250.42], 1.6, L + TURN, L + TURN); lay([-232.35, IN], [-232.35, 251.2], 1.3, into(IN), into(251.2))
+  k.deck([[foot[0], 249.6], [-227.1, 249.6], [-227.1, 251.3], [foot[0], 251.3]], x => h(x)); k.deck([[-233.6, 249.6], [foot[0], 249.6], [foot[0], 251.3], [-233.6, 251.3]], () => L + TURN); k.deck([[-233, 251.3], [-231.7, 251.3], [-231.7, IN], [-233, IN]], (_, z) => into(z))
+  k.lean([-231.62, 253.6], [-231.62, 251.35], .16, L + .32, L + TURN + .28, WHITE, undefined, { from: L - .6 }); k.lean([-231.62, 251.35], [-227.2, 251.35], .16, L + TURN + .28, top + .25, WHITE, undefined, { from: L - .6 }); k.lean([-227.2, 251.35], [-223.6, 251.35], .16, top + .25, top + .25, WHITE, undefined, { from: L - .6 }); rail([-231.62, 253.6], [-231.62, 251.35], L + .1, L + TURN); rail([-231.62, 251.35], [-227.2, 251.35], L + TURN, top); rail([-227.2, 251.35], at(-2, 2.05), top, top, true)
   // 풀비탈 아래 거친 돌담
-  const foothill: [Point, Point, number][] = [[[-233.8, 251.9], [-232.9, 256], .95], [[-232.9, 256], [-232.7, 260.9], .95], [[-232.6, 264.1], [-232.9, 269.6], .95], [[-232.9, 269.6], [-234.6, 275], .9], [[-234.6, 275], [-235.7, 280.6], .8], [[-235.7, 280.6], [-239.2, 286.6], .8]]
-  const face = new Sheets(); for (const [p, q, up] of foothill) { const e = Math.hypot(q[0] - p[0], q[1] - p[1]) / .22, ox = (q[1] - p[1]) / e, oz = (p[0] - q[0]) / e; face.band([[p[0] + ox, p[1] + oz], [q[0] + ox, q[1] + oz]], L - .6, L + up, 'rubble') }; k.out.push(...face.finish())
-  for (const [p, q, up] of foothill) k.lean(p, q, .4, L + up, L + up, '#9c8f78', undefined, { cap: '#b0a48d', from: L - .8 })
+  const foothill: [Point, Point, number][] = [[[-233.7, 249.6], [-233.3, 254.4], .5], [[-233.3, 254.4], [-232.7, 260.9], .5], [[-232.6, 264.1], [-232.9, 269.6], .95], [[-232.9, 269.6], [-234.6, 275], .9], [[-234.6, 275], [-235.7, 280.6], .8], [[-235.7, 280.6], [-239.2, 286.6], .8]]
+  const face = new Sheets(); for (const [p, q, up] of foothill.slice(2)) { const e = Math.hypot(q[0] - p[0], q[1] - p[1]) / .22, ox = (q[1] - p[1]) / e, oz = (p[0] - q[0]) / e; face.band([[p[0] + ox, p[1] + oz], [q[0] + ox, q[1] + oz]], L - .6, L + up, 'rubble') }; k.out.push(...face.finish())
+  for (const [p, q, up] of foothill) k.lean(p, q, .4, L + up, L + up, up < .6 ? '#4b4d4c' : '#9c8f78', undefined, { cap: up < .6 ? '#747572' : '#b0a48d', from: L - .8 })
+  // 계단 북쪽은 짙은 회색 낮은 돌담이고 그 위에 긴 돌판을 얹어 걸터앉는다. 2025년 탐방 영상, 길이와 높이는 어림
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 17 - j % 2; i++) { const t = (i + .5 + j % 2 * .5) / 17, z = 249.8 + t * 11.1, x = z < 254.4 ? -233.7 + (z - 249.6) / 4.8 * .4 : -233.3 + (z - 254.4) / 6.5 * .6; b.box(.06, .155, .61, x + .2, L + .1 + j * .17, z, ['#5d5e5d', '#6a6b69', '#535554', '#626260'][(i * 3 + j * 5) % 4], .09) }
+  k.lean([-233.12, 255.3], [-232.8, 259.3], .78, L + .72, L + .72, '#b3b0a7', undefined, { from: L + .5 })
 }

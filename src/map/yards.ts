@@ -85,9 +85,9 @@ export class Kit {
       for (let k = 0; k < n; k++) this.lean(at(k), at(k + 1), t, up(at(k)), up(at(k + 1)), color, yaw, o)
     }
   }
-  /** 양 끝 윗면 높이가 다른 벽 한 칸. 바닥은 땅속까지 */
+  /** 양 끝 윗면 높이가 다른 벽 한 칸. 바닥은 땅속까지. 다리 밑에서는 y가 다리 윗면을 주니 윗면보다 늘 낮게 잡는다 */
   lean(p: Point, q: Point, t: number, yp: number, yq: number, color: string, yaw = -Math.atan2(q[1] - p[1], q[0] - p[0]), o: { cap?: string; rail?: string; from?: number } = {}) {
-    const m: Point = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], d = Math.hypot(q[0] - p[0], q[1] - p[1]), low = o.from ?? Math.min(this.y(...p), this.y(...q), this.y(...m)) - .5, bar = (up: number, thick: number, tone: string) => this.b.add(slab(p, q, thick, [yp + up, yq + up], [yp + up + thick, yq + up + thick]), tone)
+    const m: Point = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], d = Math.hypot(q[0] - p[0], q[1] - p[1]), low = o.from ?? Math.min(this.y(...p) - .5, this.y(...q) - .5, this.y(...m) - .5, yp - .3, yq - .3), bar = (up: number, thick: number, tone: string) => this.b.add(slab(p, q, thick, [yp + up, yq + up], [yp + up + thick, yq + up + thick]), tone)
     this.b.add(slab(p, q, t, [low, low], [yp, yq]), color); if (o.cap) this.b.add(slab(p, q, t + .14, [yp - .02, yq - .02], [yp + .1, yq + .1]), o.cap)
     this.solid(m[0], m[1], d, t, yaw, Math.max(yp, yq) + (o.rail ? 1 : 0), low); if (o.rail) { for (const u of [.45, .95]) bar(u, .05, o.rail); this.b.box(.06, 1, .06, p[0], yp + .5, p[1], o.rail) }
   }

@@ -5,6 +5,7 @@ import type { Point, SkinId } from './campus'
 import { clip, inRing, middle, type Ground } from './geo'
 import { spread, tiled } from './floor'
 import { court } from './paint'
+import { emblem } from './emblem'
 import { plate } from './plate'
 import { SKINS, skin } from './skin'
 import { slab } from './works'
@@ -108,10 +109,10 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
 
   // 한 층짜리 앞쪽 가게와 그 위 마당
   for (const [part, foot] of [[shops, under], [corner, base]]) { wall(foot, street - .3, L1 - 1.6, 'mccfront'); b.volume(part, L1 - 1.7, L1, CON); meshes.push(tiled(part, L1 + .02)); solids.push({ ring: foot, top: L1 - .05 }); decks.push({ ring: part, at: () => L1 }) }
-  bars([[-343.4, 407.6, L1], [-343.4, 419.1, L1], [-315.1, 417.3, L1], [-310.6, 412.5, L1], [-300.8, 404.5, L1]]); bars([[-362.8, 405.6, L1], [-362.8, 419.8, L1], [-383, 420.8, L1], [-389.8, 415.2, L1]]); b.box(18, .5, 1.6, -372.5, L1 + .25, 418.6, '#6f8a52'); b.box(24, .45, 1.3, -329.6, L1 + .22, 416.2, '#7d9458')
+  bars([[-343.4, 406.6, L1], [-343.4, 419.1, L1], [-315.1, 417.3, L1], [-310.6, 412.5, L1], [-300.8, 404.5, L1]]); bars([[-362.8, 405.6, L1], [-362.8, 419.8, L1], [-383, 420.8, L1], [-389.8, 415.2, L1]]); b.box(18, .5, 1.6, -372.5, L1 + .25, 418.6, '#6f8a52'); b.box(24, .45, 1.3, -329.6, L1 + .22, 416.2, '#7d9458')
   { const sign = (text: string, size: number, x: number, y: number, z: number, tone: string) => { for (const [d, t] of [[0, '#8d877b'], [.05, tone]] as const) { const m = plate(text, size, t); m.position.set(x + d * .6, y + d * .6, z + d); m.rotation.y = .0153; meshes.push(m) } }
     // 윗단 가게: 유리와 파란 판, 그 위 처마 띠
-    const deep: Point[] = [[-342.6, 404.95], [-303.4, 404.35], [-303.4, 404.1], [-342.6, 404.6]]; wall(deep, L1, field - 1.1, 'mccshop'); b.volume([[X1, 403.4], [-301, 403.4], [-300.6, 404.9], [-342.4, 406.4], [X1, 407]], field - 1.15, field + 1.2, CON); b.box(13.6, field - L1 - 1.2, .2, -349.6, (field + L1 - 1.2) / 2, 404.62, '#2c3336'); for (let i = 0; i <= 6; i++) b.box(.1, 3, .14, -353.6 + i * 1.5, L1 + 1.5, 404.78, '#c9d0d0'); b.box(9.2, 3, .1, -349.1, L1 + 1.5, 404.74, '#5d7f86'); b.box(.8, field - L1 - 1.1, .8, -355.6, (field + L1 - 1.1) / 2, 406.2, CON)
+    const deep: Point[] = [[-342.6, 404.95], [-303.4, 404.35], [-303.4, 404.1], [-342.6, 404.6]]; wall(deep, L1, field - 1.1, 'mccshop'); b.volume([[X1, 403.4], [-301, 403.4], [-300.6, 404.9], [-342.4, 406.4], [X1, 407]], field - 1.15, field + 1.2, CON); b.box(13.6, field - L1 - 1.2, .2, -349.6, (field + L1 - 1.2) / 2, 404.62, '#2c3336'); for (let i = 0; i <= 6; i++) b.box(.1, 3, .14, -353.6 + i * 1.5, L1 + 1.5, 404.78, '#c9d0d0'); b.box(9.2, 3, .1, -349.1, L1 + 1.5, 404.74, '#5d7f86'); b.box(.8, field - L1 - 1.1, .8, -355.6, (field + L1 - 1.1) / 2, 405.98, CON); solids.push({ ring: rect(-356, 405.58, -355.2, 406.38), top: field - 1.1, bottom: L1 - .1 })
     for (const x of [-341, -337.6, -331.4, -324.6, -318.2, -311.4]) b.box(1.1, 2.1, .06, x, L1 + 1.35, 405.02 - (x + 342.6) * .0153, '#5fa3b8')
     sign('ASHLEY QUEENS', .95, -331.4, field + .15, 406.05, '#ffffff'); sign('FITNESS 헬스 골프 PT GX', .62, -319.4, field + .1, 405.62, '#d9662b')
     for (const x of [-352, -338, -322, -309]) b.box(.7, 2, .5, x, field + 1.6, 404.6, '#c3c9ca') }
@@ -140,16 +141,20 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   buildTerrace(b, field, x => ground.at(x, 302), decks, solids); meshes.push(...buildExit(b, field, (x, z) => ground.at(x, z), bars, decks, solids))
 
   // 가운데 길: 거리 → 큰 계단 → 1층 위 마당 → 큰 계단 → 운동장 높이의 줄무늬 길 → 계단 → 캠퍼스 길. 자리는 항공사진, 높이는 위에서 내려다본 거리뷰로 확인
+  /** 아랫계단은 열두 단, 참, 열세 단(겨울 산책 영상). 참 깊이는 어림 */
+  const HALF = street + (L1 - street) * 12 / 25, TOP = 406.4, ZA = 411.4, ZB = 413.6
   /** 윗계단 중간 참 */
-  const REST = (L1 + field) / 2, P1 = -365.9, W1 = -367.6, E1 = -361.4, steps: [number, number, number, number, number, number][] = [[418.6, 405.4, street, L1, -362.6, -343.4], [405.4, 393.4, L1, L1, X0, X1], [393.4, 387.1, L1, REST, P1, X1], [387.1, 385.3, REST, REST, P1, X1], [385.3, 379, REST, field, P1, X1], [379, 317.4, field, field, P1, X1], [317.4, 306.6, field, campus, W1, E1], [306.6, 303.9, campus, campus, -378.6, E1]]
+  const REST = (L1 + field) / 2, P1 = -365.9, W1 = -367.6, E1 = -361.4, steps: [number, number, number, number, number, number][] = [[418.6, ZB, street, HALF, -362.6, -343.4], [ZB, ZA, HALF, HALF, -362.6, -343.4], [ZA, TOP, HALF, L1, -362.6, -343.4], [TOP, 393.4, L1, L1, X0, X1], [393.4, 387.1, L1, REST, P1, X1], [387.1, 385.3, REST, REST, P1, X1], [385.3, 379, REST, field, P1, X1], [379, 317.4, field, field, P1, X1], [317.4, 306.6, field, campus, W1, E1], [306.6, 303.9, campus, campus, -378.6, E1]]
   const level = (_: number, z: number) => { if (z >= 418.6) return street; for (const [a, d, y0, y1] of steps) if (z <= a && z >= d) return y0 + (y1 - y0) * (a - z) / (a - d); return campus }
   // 아랫단은 동쪽이 비스듬하다
-  const slant = (z: number) => Math.max(-352, Math.min(-343.4, -343.4 - (z - 406.6) * .72))
-  for (const [i, [a, d, y0, y1, xa, xb]] of steps.entries()) {
-    const n = y1 > y0 ? Math.round((y1 - y0) / .17) : 1, dz = (a - d) / n; decks.push({ ring: i ? rect(xa, d, xb, a) : [[xa, d], [-343.4, d], [-343.4, 406.6], [-352, 418.6], [xa, a]], at: level })
+  const JOG = -347.6, slant = (z: number) => z < 406.6 ? -343.4 : z < ZA ? -343.4 + (JOG + 343.4) * (z - 406.6) / (ZA - 406.6) : z < ZB ? JOG : Math.max(-352, JOG + (-352 - JOG) * (z - ZB) / (418.6 - ZB))
+  for (const [j, [a, d, y0, y1, xa, xb]] of steps.entries()) { const i = Math.max(0, j - 2) // 앞의 셋은 아랫계단
+    const n = y1 > y0 ? Math.round((y1 - y0) / .17) : 1, dz = (a - d) / n; decks.push({ ring: i ? rect(xa, d, xb, a) : [[xa, d], [slant(d), d], ...(j === 2 ? [[-343.4, 406.6] as Point] : []), [slant(a), a], [xa, a]], at: level })
     for (let k = 0; k < n; k++) { const y = y0 + (y1 - y0) * (k + 1) / n, z = a - dz * (k + .5), x1 = i ? xb : slant(z); if (i !== 1) b.box(x1 - xa, y - street + 2, dz + .02, (xa + x1) / 2, (y + street - 2) / 2, z, i === 3 ? '#b9b8b3' : i < 5 && y1 > y0 ? k % 2 ? '#bdbcb7' : '#b5b4af' : k % 2 ? '#d2cec2' : '#c9c5b8'); if (i < 5 && y1 > y0) { b.box(x1 - xa, .012, .04, (xa + x1) / 2, y + .005, a - dz * k - .03, '#8f8e89'); if (!k) b.box(x1 - xa - .5, .02, .3, (xa + x1) / 2, y0 + .02, a + .45, '#e0b43a'); if (k === n - 1 && i !== 2) b.box(x1 - xa - .5, .02, .3, (xa + x1) / 2, y1 + .02, d - .4, '#e0b43a') } }
     if (y1 > y0 && i > 4) for (const x of [(xa + xb) / 2]) { const len = Math.hypot(a - d, y1 - y0), rail = new THREE.BoxGeometry(.07, .07, len).rotateX(Math.atan2(y1 - y0, a - d)).translate(x, (y0 + y1) / 2 + 1, (a + d) / 2); b.add(rail, '#9aa3a4'); for (let k = 0; k <= 6; k++) b.box(.05, 1, .05, x, y0 + (y1 - y0) * k / 6 + .5, a - (a - d) * k / 6, '#9aa3a4') }
   }
+  // 계단 위에서 가게 앞 마당으로 이어지는 바닥. 벽을 따라 짙은 띠
+  { const r: Point[] = [[-362.6, 404], [-342.6, 404], [-342.6, 406.6], [-343.4, 406.6], [-343.4, TOP], [-362.6, TOP]]; b.volume(r, L1 - 1.2, L1, CON); meshes.push(tiled(r, L1 + .02)); decks.push({ ring: r, at: () => L1 }); b.box(11.4, .02, .5, -348.6, L1 + .03, 405.1, '#57504b') }
   // 줄무늬 길과 서쪽 빈 마당, 두 성큰가든 사이 다리
   for (const r of [rect(W1, 317.4, P1, 342), rect(-373.8, 342, P1, 353.4)]) { b.volume(r, street - 1, field, '#cdc9be'); decks.push({ ring: r, at: () => field }) }
   for (let i = 0; i < 20; i++) { const z = 320.2 + i * 3.02, x = z < 342 ? W1 + .2 : P1 + .15; b.box(-359.9 + i * .1 - x, .012, 1, (x - 359.9 + i * .1) / 2, field + .008, z, '#a5a299') }
@@ -178,14 +183,20 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   b.volume(rect(-359.8, 324.2, -355.6, 378.6), field - .02, field + .03, '#5a5049'); for (let z = 324.5; z < 378.6; z += .4) b.box(4.2, .006, .03, -357.7, field + .033, z, '#463d37')
   for (const [z, i] of [328.8, 333.4, 338.8, 343.2, 346.9, 351.6, 356, 359.8, 369.9].map((z, i) => [z, i])) { const x = -359.2 + (z - 328.8) * .055, r = i === 8 ? 1.85 : 1.4, tone = [0, 2, 3, 5, 6].includes(i) ? '#e3c9d2' : '#eceeee'; b.box(.07, 2.5, .07, x, field + 1.25, z, '#e4e4e2'); b.add(new THREE.ConeGeometry(r, .55, 8).translate(x, field + 2.55, z), tone); b.add(new THREE.CylinderGeometry(.42, .42, .05, 14).translate(x, field + .74, z), '#5b4a40'); for (const t of [.6, 2.2, 3.8, 5.3]) { const cx = x + Math.cos(t) * .85, cz = z + Math.sin(t) * .85; b.box(.42, .05, .42, cx, field + .45, cz, '#4b4743', -t); b.box(.05, .42, .42, cx + Math.cos(t) * .2, field + .68, cz + Math.sin(t) * .2, '#4b4743', -t); b.box(.05, .45, .05, cx, field + .22, cz, '#4b4743') } }
   for (const [z0, z1] of [[322.6, 337.6], [340.4, 346.6], [348.4, 367.4], [370, 379.4]]) b.volume(rect(-355.2, z0, -349.6, z1), field - .02, field + .06, '#86a058'); for (const [x, z, w, d] of [[-354.6, 326, 1.6, 1.6], [-354.4, 332.6, 1.4, 3], [-354.4, 352.6, 1.4, 3], [-354.4, 362, 1.6, 1.6]]) { b.box(w, .55, d, x, field + .27, z, '#2f3132'); solids.push({ ring: rect(x - w / 2, z - d / 2, x + w / 2, z + d / 2), top: field + .55, bottom: field - 1 }) } for (let i = 0; i < 9; i++) b.add(new THREE.IcosahedronGeometry(.42, 0).scale(1.3, .75, 1).translate(-354.4 + i * .5, field + .25, 323.3), '#6f8c47')
-  // 아랫계단 동쪽: 세모꼴 잔디 비탈, 계단 쪽 낮은 턱, 남쪽에 비스듬히 오르는 흰 난간벽
-  { const W: Point = [-352.1, 418.7], N: Point = [-343.5, 406.6], S: Point = [-343.5, 418.7], up = L1 - .12, tall = (x: number) => street + (up - street) * Math.max(0, Math.min(1, (x - W[0]) / (S[0] - W[0]))), V: [Point, number][] = [[W, street + .05], [S, up], [N, up]]
+  // 아랫계단 동쪽: 엠블럼이 누운 세모꼴 인조 잔디 비탈, 계단 쪽 난간, 남쪽에 비스듬히 오르는 흰 난간벽
+  { const W: Point = [-352.1, 418.7], N: Point = [-343.5, 406.6], S: Point = [-343.5, 418.7], up = L1 - .12, tall = (x: number) => street + (up - street) * Math.max(0, Math.min(1, (x - W[0]) / (S[0] - W[0])))
     const face = (tri: [Point, number][], tone: string) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tri.flatMap(([[x, z], y]) => [x, y, z]), 3)); g.computeVertexNormals(); b.add(g, tone) }
-    // 큰 세모를 잘게 나눠 풀빛을 섞는다
-    const m = 10, at = (i: number, j: number): [Point, number] => { const a = i / m, c = j / m, e = 1 - a - c; return [[W[0] * e + S[0] * a + N[0] * c, W[1] * e + S[1] * a + N[1] * c], V[0][1] * e + V[1][1] * a + V[2][1] * c] }, tones = ['#7f9450', '#768c4a', '#879b57', '#7b9150']
-    for (let i = 0; i < m; i++) for (let j = 0; j < m - i; j++) { face([at(i, j), at(i + 1, j), at(i, j + 1)], tones[(i * 3 + j * 5) % 4]); if (i + j < m - 1) face([at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], tones[(i * 5 + j * 3 + 1) % 4]) }
-    for (let i = 0; i < 90; i++) { const u = i * .618 % 1, v = i * .382 % 1, f = u + v > 1, [[x, z], y] = at((f ? 1 - u : u) * m * .96, (f ? 1 - v : v) * m * .96); b.add(new THREE.ConeGeometry(.05, .2, 3).translate(x, y + .08, z), tones[i % 4]) }
-    decks.push({ ring: [W, S, N], at: x => tall(x) }); b.add(slab(W, N, .22, [street - 1, L1 - 1.2], [street + .12, L1 + .12]), CON)
+    // 인조 잔디 한 장. 이음매는 비탈을 따라 곧다. 참 자리에서 한 번 꺾인다
+    const A: Point = [JOG - .1, ZA], B: Point = [JOG - .1, ZB], v = (p: Point): [Point, number] => [p, tall(p[0])], turf = '#66793f'
+    for (const [p, q] of [[N, A], [A, B], [B, W]]) face([v(S), v(p), v(q)], turf)
+    for (const z of [408.6, 410.6, 412.6, 414.6, 416.6]) { const x0 = Math.max(W[0], slant(z) + .15), l = (x: number, dz: number): [Point, number] => [[x, z + dz], tall(x) + .012]; face([l(x0, .02), l(S[0], .02), l(S[0], -.02)], '#58693a'); face([l(x0, .02), l(S[0], -.02), l(x0, -.02)], '#58693a') }
+    decks.push({ ring: [W, S, N, A, B], at: x => tall(x) })
+    { const x = -346.2, z = 416.4; meshes.push(emblem(b, x, tall(x), z, Math.atan2(up - street, S[0] - W[0]))); solids.push({ ring: rect(x - .9, z - .9, x + .9, z + .9), top: tall(x) + .3, bottom: street - 1 }) }
+    // 계단 쪽 턱과 난간. 참을 따라 한 번 평평해진다. 아래에 손잡이 한 줄 더
+    { const line = [N, A, B, W].map((p): [number, number, number] => [p[0], p[1], tall(p[0]) + .12]); bars(line, 1.1); for (let i = 1; i < line.length; i++) { const [p, q] = [line[i - 1], line[i]], P: Point = [p[0], p[1]], Q: Point = [q[0], q[1]], n = 5; b.add(slab(P, Q, .22, [street - 1, street - 1], [p[2], q[2]]), CON); b.add(slab([P[0] - .09, P[1]], [Q[0] - .09, Q[1]], .045, [p[2] + .72, q[2] + .72], [p[2] + .765, q[2] + .765]), '#aab1b2')
+      for (let k = 0; k < n; k++) { const at = (f: number): [number, number, number] => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, p[2] + (q[2] - p[2]) * f], u = at(k / n), w = at((k + 1) / n); solids.push({ ring: [[u[0] - .08, u[1]], [w[0] - .08, w[1]], [w[0] + .08, w[1]], [u[0] + .08, u[1]]], top: Math.max(u[2], w[2]) + 1.1, bottom: Math.min(u[2], w[2]) - 1 }) } } }
+    // 테라스 끝 난간은 막힌다. 그 뒤 짙은 나무 살 가림막
+    solids.push({ ring: rect(-343.5, 406.6, -343.3, 419.1), top: L1 + 1.15, bottom: L1 - .3 }, { ring: rect(-343.1, 412.2, -342.7, 416.8), top: L1 + 1.6, bottom: L1 - .3 }); for (let i = 0; i < 11; i++) b.box(.05, .1, 4.6, -342.95, L1 + .12 + i * .145, 414.5, i % 2 ? '#43363a' : '#4b3b3d'); for (const z of [412.3, 414.5, 416.7]) b.box(.08, 1.65, .08, -342.88, L1 + .82, z, '#33292c')
     b.add(slab([W[0] - .1, 418.8], [S[0], 418.8], .3, [street - 1, street - 1], [street + .55, L1 + .5]), '#e8e4da'); bars([[W[0], 418.8, street + .55], [S[0], 418.8, L1 + .5]], .55); for (let k = 0; k < 5; k++) { const x0 = W[0] + 8.6 * k / 5, x1 = W[0] + 8.6 * (k + 1) / 5; solids.push({ ring: rect(x0, 418.65, x1, 418.95), top: tall(x1) + 1.1, bottom: street - 1 }) } }
 
   return { meshes: [...meshes, ...b.finish()], base: street, top: roofW + 2.2, roof: field, decks, solids }

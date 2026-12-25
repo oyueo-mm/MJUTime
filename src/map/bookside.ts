@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { Point } from './campus'
 import { Sheets } from './library'
 import { masonry } from './masonry'
+import { paving } from './paint'
 import type { Kind } from './trees'
 import { slab } from './works'
 import type { Floor, Kit } from './yards'
@@ -59,6 +60,27 @@ export const BOOK_TREES: [number, number, Kind, number, number?][] = [
   ...[-174.6, -181.4, -188, -195, -202, -208.6].map((x, i): [number, number, Kind, number] => [x, 178.1 - (x + 174) * .115, i % 3 === 1 ? 0 : 2, 1.02 + i * 7 % 4 * .06]),
 ]
 
+/** 도서관 동쪽 벽을 따라 남북으로 이어지는 벽돌길. 준공 사진과 1층 평면도, 2026년 거리뷰로 확인. 북쪽 끝 비탈과 남쪽 높이 차는 어림 */
+const PATH: [number, number, number][] = [[258, -152.6, -138.8], [252, -152.6, -138.8], [247.6, -150, -138.8], [240, -147.2, -138.8], [238.4, -147.6, -142.9], [235, -149, -142.9], [230, -150.6, -142.9], [224, -152.6, -143.4], [217.6, -152.9, -146.8], [211, -153, -146.8], [204, -153.4, -146.8]]
+function backPath(k: Kit, plaza: number) {
+  const high = k.soil(-153, 254) + .02, low = plaza + .02, NORTH_Z = 217.6, END = 204
+  const edge = (z: number): Point => { const i = Math.max(1, PATH.findIndex(r => r[0] <= z)), [z0, w0, e0] = PATH[i - 1], [z1, w1, e1] = PATH[i], f = (z0 - z) / (z0 - z1); return [w0 + (w1 - w0) * f, e0 + (e1 - e0) * f] }
+  const y = (x: number, z: number) => z >= 252 ? high : z > 240 ? low + (high - low) * (z - 240) / 12 : z >= NORTH_Z ? low : low + (k.soil(x, END) + .02 - low) * Math.min(1, (NORTH_Z - z) / (NORTH_Z - END))
+  // 윗면: 두 걸음마다 끊어 문양을 입힌다
+  const lines = [...new Set([...PATH.map(r => r[0]), ...Array.from({ length: 27 }, (_, i) => 256 - i * 2)])].sort((a, c) => c - a), spot: number[] = [], uv: number[] = [], index: number[] = [], M = 4
+  lines.forEach((z, j) => { const [w, e] = edge(z); for (let i = 0; i <= M; i++) { const x = w + (e - w) * i / M; spot.push(x, y(x, z), z); uv.push(x / 2.7, z / 2.7); if (j && i) { const a = (j - 1) * (M + 1) + i, c = a + M + 1; index.push(a - 1, a, c - 1, a, c, c - 1) } } })
+  const map = new THREE.CanvasTexture(paving('slab')); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(spot, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); g.computeVertexNormals(); k.out.push(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: .95 })))
+  // 붉은 띠와 짙은 회색 띠가 길을 가로지른다
+  for (let z = 256, i = 0; z > 206; z -= 2.6, i++) { const d = i % 3 === 2 ? .9 : .45, a = edge(z), c = edge(z - d); k.face([[a[0], y(a[0], z) + .012, z], [a[1], y(a[1], z) + .012, z], [c[1], y(c[1], z - d) + .012, z - d], [c[0], y(c[0], z - d) + .012, z - d]], i % 2 ? '#8b8580' : '#c4927f') }
+  for (let i = 1; i < PATH.length; i++) { const [z0, w0, e0] = PATH[i - 1], [z1, w1, e1] = PATH[i]; k.deck([[w0, z0], [e0, z0], [e1, z1], [w1, z1]], y) }
+  // 북쪽 비탈 옆 낮은 돌담
+  const tone = '#a9a59b'; for (const [z0, z1] of [[217.6, 211], [211, 204]]) k.lean([-146.65, z0], [-146.65, z1], .3, y(-146.8, z0) + .4, y(-146.8, z1) + .4, tone, undefined, { from: k.soil(-146.6, 211) - .6, cap: '#c3bfb4' }); k.lean([-146.65, 217.5], [-143.3, 217.5], .3, plaza + .4, plaza + .4, tone, undefined, { from: k.soil(-145, 217) - .6, cap: '#c3bfb4' })
+  // 계단집 남쪽: 지하에 빛을 들이는 낮은 유리 지붕
+  { const x0 = -142.8, x1 = -139.8, z0 = 248.8, z1 = 257.2, top = high + .42, mid = (x0 + x1) / 2; k.b.volume([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], plaza - .4, top, '#c9c2b2'); for (const s of [-1, 1]) { const x = mid + s * (x1 - x0) / 2; k.face(s < 0 ? [[x, top, z1], [mid, top + .5, z1], [mid, top + .5, z0], [x, top, z0]] : [[mid, top + .5, z1], [x, top, z1], [x, top, z0], [mid, top + .5, z0]], '#a9c0bd'); for (let i = 0; i <= 6; i++) { const z = z0 + (z1 - z0) * i / 6; k.b.add(slab([mid, z], [x, z], .07, [top + .46, top - .04], [top + .54, top + .04]), '#d8d0bd') } }
+    for (const [z, d] of [[z0, -1], [z1, 1]]) k.face(d > 0 ? [[x0, top, z], [x1, top, z], [mid, top + .5, z], [mid, top + .5, z]] : [[x1, top, z], [x0, top, z], [mid, top + .5, z], [mid, top + .5, z]], '#93aaa7'); k.solid(mid, (z0 + z1) / 2, x1 - x0, z1 - z0, 0, top + .5, plaza - 1) }
+}
+
 export function humanBookside(k: Kit) {
   const s = new Sheets(), walk = k.y, foot = walk(...FOOT), plaza = foot + RISE * STEPS, mix = (a: Point, c: Point, f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f]
   const { stone, soil } = masonry(k, s, 'pale', true)
@@ -69,8 +91,9 @@ export function humanBookside(k: Kit) {
   soil(LOW, [[-135.4, 248.6], [-136.6, 244], [-137.1, 237], [-138.3, 232.2], [-139.4, 230.2]], p => bench(p) - .04, p => walk(...p) + .95, 9)
   { const y = bench([-136.2, 229.2]); stone([[-136.2, 229.2], [-138.6, 229.5]], () => y); stone([[-138.6, 229.5], [-140.6, 229.8]], () => plaza + .12) }
   // 계단 위 마당과 나무 자리
-  k.platform([[-143.3, 222.2], [-141, 230], [-138.8, 232.5], [-137.6, 237], [-137.1, 244], [-135.8, 248.7], [-135.6, 253], [-136.2, 255.5], [-137.4, 257.4], [-150.4, 257.4], [-146.6, 247], [-145, 239], [-147.6, 232], [-151, 225], [-151, 217.6], [-143.4, 217.6]], plaza, 'stone', '#8f8f8a', 3)
+  k.platform([[-143.3, 222.2], [-141, 230], [-138.8, 232.5], [-137.6, 237], [-137.1, 244], [-135.8, 248.7], [-135.6, 253], [-136.2, 255.5], [-137.4, 257.4], [-150.4, 257.4], [-146.6, 247], [-145, 239], [-147.6, 232], [-151, 225], [-152.9, 217.6], [-143.4, 217.6]], plaza, 'stone', '#8f8f8a', 3)
   { const bed: Point[] = [[-135.7, 248.7], [-137, 244], [-137.5, 237], [-138.7, 232.5], [-140.8, 230.2], [-142.8, 232], [-142.8, 238.4], [-138.7, 238.4], [-138.7, 257.3], [-137.3, 257.3], [-136.1, 255.5], [-135.5, 253]]; k.b.volume(bed, plaza - .3, plaza + .07, '#7f8a4d'); k.deck(bed, () => plaza + .07) }
+  backPath(k, plaza)
   for (let z = 240; z < 250; z += 2.1) k.grow(-137.6, plaza + .05, z, 4, .8)
   k.tiers(-137.5, 224.1, 3.6, STEPS, .35, RISE, Math.atan2(.95, -.31), '#aeaba3', 1.2, foot)
   // 계단 남쪽: 둥글게 나온 돌 화분과 향나무
