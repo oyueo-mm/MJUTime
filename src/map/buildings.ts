@@ -98,14 +98,14 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
       case 'h-main': { // 층 3.3m, 창 16칸은 5.33m 간격. 2018년 드론 정면과 2026년 영상에서 쟀다. 북쪽 벽은 어림
         const A: Point = [-396.3, 292.2], u: Point = [.99895, -.04578], L = 98.3, D = 18.6, P = 3.3, W = 5.33, x0 = 6.6, R = y + 33.7, turn = -Math.atan2(u[1], u[0]), at = (m: number, d: number): Point => [A[0] + u[0] * m - u[1] * d, A[1] + u[1] * m + u[0] * d]
         const bar = (m: number, d: number, w: number, y0: number, y1: number, t: number, tone: string) => { const [x, z] = at(m, d); b.box(w, y1 - y0, t, x, (y0 + y1) / 2, z, tone, turn) }, quad = (m0: number, m1: number, d0: number, d1: number) => [at(m0, d0), at(m1, d0), at(m1, d1), at(m0, d1)]
-        const north = facing(0, -1), WHITE = '#e9e7e2', CREAM = '#dfd3b8', BLUE = '#7f8fa8', low = R - 31.38, mid = R - 8.28; top = R - .9
+        const north = facing(0, -1), WHITE = '#e9e7e2', CREAM = '#d4cab2', BLUE = '#7690b3', low = R - 31.38, mid = R - 8.28; top = R - .9
         wall(rings, y, top, 'mainend', { only: i => !north(i) }); wall(rings, y, low, 'blank', { only: north }); roof(rings, top, '#6f9a78', WHITE, .95)
         // 남쪽: 위 두 층은 흰 벽, 그 아래는 살구색 띠와 두 층씩 엇갈린 파란 칸
         const face = quad(x0, x0 + W * 16, .02, .2), front = (i: number) => i === 2; wall([face], low, mid, 'h-main', { only: front }); wall([face], mid, R - .1, 'mainwhite', { only: front }); bar(x0 + W * 8, .1, W * 16, R - .1, R, .3, WHITE)
         for (let n = 2; n <= 8; n++) { const sill = low + (n - 2) * P, cross = [0, ...Array.from({ length: 15 }, (_, i) => i + 1).filter(g => n > 2 && (g % 2 ? n % 2 : n % 2 === 0)), 16]
-          for (let i = 1; i < cross.length; i++) { const g0 = cross[i - 1], g1 = cross[i], a = x0 + g0 * W + (g0 ? .85 : 0), c = x0 + g1 * W - (g1 < 16 ? .85 : 0); bar((a + c) / 2, .3, c - a, sill - .5, sill + .95, .24, CREAM); bar((a + c) / 2, .32, c - a, sill + .95, sill + 1.01, .34, '#efe7d3') }
-          for (let g = 1; g < 16; g++) { bar(x0 + g * W, .23, 1.7, sill + .95, sill + 2.8, .08, BLUE); if (cross.includes(g)) bar(x0 + g * W, .22, 1.7, sill - .55, sill + 1, .08, BLUE) } }
-        bar(x0 + W * 8, .3, W * 16, mid - .5, mid + .95, .24, CREAM)
+          for (let i = 1; i < cross.length; i++) { const g0 = cross[i - 1], g1 = cross[i], a = x0 + g0 * W + (g0 ? .97 : 0), c = x0 + g1 * W - (g1 < 16 ? .97 : 0); bar((a + c) / 2, .22, c - a, sill - .42, sill + .95, .2, CREAM); bar((a + c) / 2, .23, c - a, sill + .95, sill + 1.01, .26, '#e4dcc8') }
+          for (let g = 1; g < 16; g++) { bar(x0 + g * W, .23, 1.95, sill + .95, sill + 2.88, .08, BLUE); if (cross.includes(g)) bar(x0 + g * W, .22, 1.95, sill - .55, sill + 1, .08, BLUE) } }
+        bar(x0 + W * 8, .22, W * 16, mid - .42, mid + .95, .2, CREAM)
         for (const g of [0, 2, 4, 6, 10, 12, 14, 16]) bar(x0 + g * W, .42, .13, low - .4, R - 1.3, .13, '#5d5a56')
         // 북쪽: 2층부터 0.9m 내민 잿빛 벽과 파란 세로 칸, 1층은 기둥 사이 쇠창살 창. 2025년 거리뷰 두 자리. 서쪽 절반은 남쪽 규칙을 따라 어림
         { const N = -19.5, PALE = '#d3d5d3', NB = '#7f91ab', out = quad(x0, x0 + W * 16, N, -18.6); wall([out], low, top, 'mainwhite', { only: i => i === 0 })
