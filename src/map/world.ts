@@ -198,7 +198,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
     return false
   }
 
-  const tufts = light ? null : new Tufts(campus === 'human' ? '#95b06f' : '#9cbb6c', grass, { map: painter.glow, box: new THREE.Vector3(data.box[0], data.box[1], span), land: landMaterial }, (x, z) => painter.green(x, z), (x, z) => ground.at(x, z), (x, z) => floor(x, z)); if (tufts) scene.add(tufts.mesh)
+  const tufts = light ? null : new Tufts(campus === 'human' ? '#95b06f' : '#83a04f', grass, { map: painter.glow, box: new THREE.Vector3(data.box[0], data.box[1], span), land: landMaterial }, (x, z) => painter.green(x, z), (x, z) => ground.at(x, z), (x, z) => floor(x, z)); if (tufts) scene.add(tufts.mesh)
 
   let paths: Paths | null = null
   const target = (id: string | Spot): Target => { if (typeof id !== 'string') return id; if (!models.has(id) && VIEWS[id]) return { at: VIEWS[id].stand }; const entry = entryOf(id), rings = models.get(id)?.rings; return entry ? { at: entry.front, low: entry.low, rings } : { at: rings ? models.get(id)!.center : campuses[campus].gate.at, rings } }
