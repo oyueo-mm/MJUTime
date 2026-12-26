@@ -24,7 +24,7 @@ export function plazaEdge(k: Kit, deckTop: number) {
   for (let i = 1; i < rows.length; i++) {
     const a = rows[i - 1], c = rows[i], ring = [a.p, c.p, c.q, a.q], ys = [a.y, c.y, c.y, a.y], g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(ring.flatMap(([x, z], n) => [x, ys[n], z]), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(ring.flatMap(([x, z]) => [x, -z]), 2)); g.setIndex([0, 2, 1, 0, 3, 2]); g.computeVertexNormals()
-    const mesh = new THREE.Mesh(g, laid('stone', '#adaeaf')); mesh.receiveShadow = true; k.out.push(mesh)
+    const mesh = new THREE.Mesh(g, laid('granite')); mesh.receiveShadow = true; k.out.push(mesh)
     const d = Math.hypot(c.p[0] - a.p[0], c.p[1] - a.p[1]), u: Point = [(c.p[0] - a.p[0]) / d, (c.p[1] - a.p[1]) / d]; k.way(ring, (x, z) => a.y + (c.y - a.y) * Math.max(0, Math.min(1, ((x - a.p[0]) * u[0] + (z - a.p[1]) * u[1]) / d)))
   }
   // 벽: 큰 돌판 줄눈, 윗선의 덮개돌과 쇠난간. 들머리 옆 끝은 꺾여 내려간다
