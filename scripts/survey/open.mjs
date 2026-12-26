@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
 
 const me = fileURLToPath(import.meta.url), BASE = process.env.BASE || 'http://127.0.0.1:5174/MJUTime/', NOTE = resolve('.preview/browser.json'), IDLE = 20 * 60_000
-const HIDE = '.top,.chips,.tools,.modes,.hint,.look,.near,.mini,.begin,footer{display:none!important}'
+const HIDE = '.top,.chips,.tools,.modes,.hint,.dock,.coach,.near,.mini,.begin,footer{display:none!important}'
 const sleep = ms => new Promise(done => setTimeout(done, ms))
 const newest = dir => { try { return Math.max(0, ...readdirSync(dir, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => statSync(resolve(f.parentPath, f.name)).mtimeMs)) } catch { return 0 } }
 const note = () => { try { return JSON.parse(readFileSync(NOTE, 'utf8')) } catch { return null } }
