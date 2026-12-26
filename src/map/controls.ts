@@ -58,6 +58,8 @@ export class Rig {
     if (smooth) this.fly({ ...at, distance: next }, 380); else { this.stop(); Object.assign(this.want, at, { distance: next }); this.bound() }
   }
   /** 천천히 도는 화면에 쓴다 */
+  /** 화면이 느려도 이 시간(ms) 안에는 다 가게 한다 */
+  hurry(ms: number) { const flight = this.flight; setTimeout(() => { if (flight && this.flight === flight) flight.at = flight.time }, ms) }
   spin(by: number) { if (!this.flight) { this.want.heading += by; this.now.heading += by } }
   private stop() { if (this.flight) { this.flight = null; const { x, z, distance, heading, tilt } = this.now; Object.assign(this.want, { x, z, distance, heading, tilt }) } }
   private begin() { this.stop(); this.slide = { x: 0, z: 0 }; this.onStart() }

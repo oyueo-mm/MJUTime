@@ -25,15 +25,16 @@ function weld(from: THREE.BufferGeometry, triangles: Uint32Array | null, whole =
   // 세모를 늘 보이는 것, 아주 작은 것, 바닥을 보는 것 차례로 세운다. 멀거나 위에서 볼 때 뒤쪽을 건너뛴다
   const p = arrays[names.indexOf('position')], ranks: number[][] = [[], [], []]; let low = -Infinity
   for (let t = 0; t < n; t += 3) {
-    const [a, b, c] = [kept[index[t]] * 3, kept[index[t + 1]] * 3, kept[index[t + 2]] * 3], ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2]
+    const a = kept[index[t]] * 3, b = kept[index[t + 1]] * 3, c = kept[index[t + 2]] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2]
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, under = ny < 0 && Math.abs(nx) + Math.abs(nz) < -ny * 1e-3; if (under) low = Math.max(low, p[a + 1], p[b + 1], p[c + 1])
-    ranks[whole ? 0 : under ? 2 : Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz), Math.hypot(ux - vx, uy - vy, uz - vz)) < TINY ? 1 : 0].push(t)
+    ranks[whole ? 0 : under ? 2 : Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, (ux - vx) ** 2 + (uy - vy) ** 2 + (uz - vz) ** 2) < TINY * TINY ? 1 : 0].push(t)
   }
   const order = count < 65536 ? new Uint16Array(n) : new Uint32Array(n); let at = 0; for (const rank of ranks) for (const t of rank) { order[at++] = index[t]; order[at++] = index[t + 1]; order[at++] = index[t + 2] }
   const out = new THREE.BufferGeometry(); out.setIndex(new THREE.BufferAttribute(order, 1)); out.userData.cut = { far: ranks[0].length * 3, above: (ranks[0].length + ranks[1].length) * 3, all: n, low } satisfies Cut
   names.forEach((name, a) => {
     const s = sizes[a], source = arrays[a], normal = name === 'normal', size = normal ? 4 : s, to = normal ? new Int8Array(count * 4) : new Float32Array(count * s)
-    for (let i = 0; i < count; i++) for (let c = 0; c < s; c++) { const v = source[kept[i] * s + c]; to[i * size + c] = normal ? Math.round(v * 127) : v }
+    if (normal) for (let i = 0; i < count; i++) for (let c = 0; c < s; c++) to[i * 4 + c] = Math.round(source[kept[i] * s + c] * 127)
+    else for (let i = 0; i < count; i++) for (let c = 0; c < s; c++) to[i * s + c] = source[kept[i] * s + c]
     out.setAttribute(name, new THREE.BufferAttribute(to, size, normal))
   })
   out.computeBoundingSphere(); return out

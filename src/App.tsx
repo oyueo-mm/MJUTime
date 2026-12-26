@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BookOpen, Building2, ExternalLink, RefreshCw, Camera, CircleHelp, Flower2, Leaf, MousePointer2, Plane, Rotate3d, Snowflake, TreeDeciduous, ChevronDown, Coffee, Ellipsis, Compass, Footprints, Home, Landmark, Layers, Map as MapIcon, Minus, Moon, Navigation, Plus, BedDouble, Search, Store, Sun, Sunset, Utensils, X } from 'lucide-react'
+import { BookOpen, Building2, ExternalLink, RefreshCw, Camera, CircleHelp, MousePointer2, Plane, Rotate3d, ChevronDown, Coffee, Ellipsis, Compass, Footprints, Home, Landmark, Layers, Map as MapIcon, Minus, Navigation, Plus, BedDouble, Search, Store, type LucideIcon, Utensils, X } from 'lucide-react'
 import { byId, campuses, collect, kinds, offers, placesOf, search, spotsOf, type CampusId, type Place, type Point } from './map/campus'
 import { RESIDENTS } from './map/cats'
 import { Engine, type Spot } from './map/engine'
@@ -13,15 +13,15 @@ import { Help } from './ui/Help'
 import { heldSpot, reopen, useFresh } from './ui/fresh'
 import { copy, inKakao, openOutside } from './ui/inapp'
 import { useBack, useShape } from './ui/phone'
+import { Scenery, SEASONS, TIMES } from './ui/Scenery'
+import { Spots } from './ui/Spots'
 import { MiniMap, type Pose } from './ui/MiniMap'
 import { RouteSheet, type Trip } from './ui/RouteSheet'
 import { Moves, Stick } from './ui/Stick'
 
 type Mode = 'map' | 'route' | 'walk'
 const MODES = [['map', '지도', MapIcon], ['route', '길찾기', Navigation], ['walk', '걷기', Footprints]] as const
-const TIMES: [Time, string, typeof Sun][] = [['day', '낮', Sun], ['dusk', '노을', Sunset], ['night', '밤', Moon]]
-const SEASONS: [Season, string, typeof Sun][] = [['spring', '봄', Flower2], ['summer', '여름', TreeDeciduous], ['autumn', '가을', Leaf], ['winter', '겨울', Snowflake]]
-const ICONS: Record<string, typeof Sun> = { food: Utensils, cafe: Coffee, store: Store, read: BookOpen, spot: Landmark, dorm: BedDouble }
+const ICONS: Record<string, LucideIcon> = { food: Utensils, cafe: Coffee, store: Store, read: BookOpen, spot: Landmark, dorm: BedDouble }
 const touch = matchMedia('(pointer: coarse)').matches
 declare global { interface Window { __MAP__?: () => ReturnType<Engine['debug']>; __CLIMB__?: () => ReturnType<Engine['climb']>; __TANGLE__?: () => ReturnType<Engine['tangled']> } }
 
@@ -58,7 +58,7 @@ export default function App() {
   const [touring, setTouring] = useState<number | null>(null)
   const [time, setTime] = useState<Time>(() => TIMES.find(item => item[0] === saved('mju-time'))?.[0] ?? 'day'), [guide, setGuide] = useState(() => !saved('mju-guide')), [toast, setToast] = useState('')
   const [trip, setTrip] = useState<Trip>(start.trip ?? { from: 'gate', to: '' }), [path, setPath] = useState<Path | null>(null), [room, setRoom] = useState(start.room)
-  const [season, setSeason] = useState<Season>(() => SEASONS.find(item => item[0] === saved('mju-season'))?.[0] ?? 'summer'), [help, setHelp] = useState(false), [locked, setLocked] = useState(false), [running, setRunning] = useState(false), [soaring, setSoaring] = useState(false), [turning, setTurning] = useState(false), [walked, setWalked] = useState(false), [more, setMore] = useState(false), shape = useShape()
+  const [season, setSeason] = useState<Season>(() => SEASONS.find(item => item[0] === saved('mju-season'))?.[0] ?? 'summer'), [help, setHelp] = useState(false), [locked, setLocked] = useState(false), [running, setRunning] = useState(false), [soaring, setSoaring] = useState(false), [turning, setTurning] = useState(false), [walked, setWalked] = useState(false), [more, setMore] = useState(false), [airing, setAiring] = useState(false), [veil, setVeil] = useState(true), shape = useShape()
   const status = open === 'ready' && shown !== campus ? 'loading' : open // 캠퍼스를 막 바꾼 때는 아직 앞의 지도다
   const [big, setBig] = useState(false), [intro, setIntro] = useState(false), [lead, setLead] = useState<Lead | null>(null), leadNow = useRef(lead); leadNow.current = lead
   const info = campuses[campus], place = selected ? byId.get(selected) ?? null : null, rooms = useMemo(() => findRooms(query, campus), [query, campus]), results = useMemo(() => query.trim() ? search(query, campus).filter(item => !rooms?.list.some(room => room.place === item)) : [...placesOf(campus), ...spotsOf(campus)], [query, campus, rooms])
@@ -74,7 +74,7 @@ export default function App() {
         onSelect: id => { if (modeNow.current === 'route') { if (id) setTrip(value => ({ ...value, to: id })) } else if (modeNow.current !== 'walk') setSelected(id) },
         onCat: id => { const met = new Set((saved('mju-cats') ?? '').split(',').filter(Boolean)), all = RESIDENTS[campusNow.current], cat = all.find(one => one.id === id)!; if (met.has(id)) return; met.add(id); save('mju-cats', [...met].join()); const n = all.filter(one => met.has(one.id)).length; setToast(`${cat.name}를 만났어요${all.length > 1 ? ` ${n}/${all.length}` : ''}`) },
         onNear: setNear, onHeading: degrees => { if (needle.current) needle.current.style.transform = `rotate(${-degrees}deg)` },
-        onPose: (x, z, yaw) => drawMini.current?.({ x, z, yaw }), onTour: left => { setTouring(left === null ? null : Math.ceil(left / 10) * 10) }, onArrive: () => { const to = leadNow.current; if (to) { setLead(null); setToast(`${to.name} 도착${to.room ? ` · ${to.room}` : ''}`); if (to.id) created.glance(to.id) } }, onTouch: () => { setMore(false); if (touch) { setListing(false); field.current?.blur() } if (modeNow.current === 'walk') setWalked(true); else { setGuide(false); save('mju-guide', '1') } }, onLock: setLocked, onRun: setRunning, onFly: setSoaring, onDrop: at => dropAt.current(at),
+        onPose: (x, z, yaw) => drawMini.current?.({ x, z, yaw }), onTour: left => { setTouring(left === null ? null : Math.ceil(left / 10) * 10) }, onArrive: () => { const to = leadNow.current; if (to) { setLead(null); setToast(`${to.name} 도착${to.room ? ` · ${to.room}` : ''}`); if (to.id) created.glance(to.id) } }, onTouch: () => { setMore(false); setAiring(false); if (touch) { setListing(false); field.current?.blur() } if (modeNow.current === 'walk') setWalked(true); else { setGuide(false); save('mju-guide', '1') } }, onLock: setLocked, onRun: setRunning, onFly: setSoaring, onDrop: at => dropAt.current(at),
         onLost: () => { // 끊기면 보던 자리를 기억해 두고 가볍게 다시 연다
           spotBack.current = { campus: campusNow.current, at: created.where() }; lite.current = true
           const now = Date.now(); losses.current = [...losses.current.filter(at => now - at < 60_000), now]
@@ -90,15 +90,18 @@ export default function App() {
     window.__MAP__ = () => created.debug(); window.__CLIMB__ = () => created.climb(); window.__TANGLE__ = () => created.tangled(); if (import.meta.env.DEV) Object.assign(window, { __ENGINE__: created })
     return () => { clearTimeout(timer); created.dispose(); engine.current = null; delete window.__MAP__ }
   }, [round])
+  const first = useRef(true)
   useEffect(() => {
     const current = engine.current; if (!current) return
     let live = true; setStatus('loading')
     setBuilt(0); current.load(campus, done => { if (live) setBuilt(done) }).then(done => {
       if (!live || !done) return
+      if (first.current && !pending.current && !start.trip && !spotBack.current && modeNow.current === 'map') current.arrive(); first.current = false
       setShown(campus); setStatus('ready'); if (pending.current) { current.select(pending.current); pending.current = null }
     }).catch(error => { console.error(error); if (live) { setWhy('data'); setStatus('failed') } })
     return () => { live = false }
   }, [campus, round])
+  useEffect(() => { if (!shown) return; const timer = setTimeout(() => setVeil(false), 900); return () => clearTimeout(timer) }, [shown]) // 첫 화면은 지도 위에서 스르르 걷힌다
   useEffect(() => { if (lead && touring === null && near === lead.id) setLead(null) }, [lead, touring, near]) // 안내를 멈추고 스스로 다 온 때
   const again = () => { if (why === 'data') { location.reload(); return } losses.current = []; setStatus('loading'); setRound(value => value + 1) }
   /** 찾은 강의실이 지금 보는 건물 안이면 그 방 */
@@ -110,11 +113,11 @@ export default function App() {
   useEffect(() => { engine.current?.setTime(time); save('mju-time', time) }, [time])
   useEffect(() => { engine.current?.setSeason(season); save('mju-season', season) }, [season])
   useEffect(() => { engine.current?.setDrag(turning ? 'turn' : 'pan') }, [turning, round])
-  const panel = Boolean(place) && mode === 'map', sheet = mode === 'route'
+  const panel = Boolean(place) && mode === 'map', sheet = mode === 'route', strip = mode === 'map' && kind === 'spot' && !listing && !(panel && shape !== 'wide')
   useEffect(() => { // 창이 가리는 만큼 비켜서 본다. 길이나 건물로 옮겨 가기 전에 정해 둔다
-    const [left, bottom, top] = shape === 'low' ? [panel || sheet ? 330 : 0, 0, 0] : shape === 'tall' ? [0, sheet ? trip.to ? 330 : 225 : panel ? 88 + Math.min(250, innerHeight * .4) : 0, sheet ? 68 : panel ? 114 : 0] : [panel ? 330 : 0, sheet ? 200 : 0, 0]
+    const [left, bottom, top] = shape === 'low' ? [panel || sheet || strip ? 330 : 0, strip ? 105 : 0, 0] : shape === 'tall' ? [0, sheet ? trip.to ? 330 : 290 : panel ? 88 + Math.min(250, innerHeight * .4) : strip ? 190 : 0, sheet ? 68 : panel ? 114 : 0] : [panel ? 330 : 0, sheet ? 200 : strip ? 200 : 0, 0]
     engine.current?.setInset(left, bottom, top)
-  }, [panel, sheet, mode, round, shape, trip.to])
+  }, [panel, sheet, strip, mode, round, shape, trip.to])
   useEffect(() => { if (status === 'ready') engine.current?.select(selected, true) }, [selected, status, mode])
   useEffect(() => { if (status === 'ready') engine.current?.setMarks(kind && mode === 'map' ? collect(kind, campus) : null) }, [kind, mode, status, campus])
   useEffect(() => {
@@ -130,7 +133,7 @@ export default function App() {
   }, [mode, status])
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 1500 + toast.length * 45); return () => clearTimeout(timer) }, [toast])
 
-  const change = useCallback((next: Mode, from?: string | Point, along: Path | null = null) => { walkFrom.current = from; walkPath.current = along; setMode(next); setListing(false); setMore(false); setFlat(false); setTouring(null); setWalked(false); setBig(false); setIntro(false); setLead(null); if (next !== 'map') { setSelected(null); setKind(null) } }, [])
+  const change = useCallback((next: Mode, from?: string | Point, along: Path | null = null) => { walkFrom.current = from; walkPath.current = along; setMode(next); setListing(false); setMore(false); setAiring(false); setFlat(false); setTouring(null); setWalked(false); setBig(false); setIntro(false); setLead(null); if (next !== 'map') { setSelected(null); setKind(null) } }, [])
   dropAt.current = at => change('walk', at)
   useEffect(() => { engine.current?.setDoors(mode === 'map') }, [mode, round])
   const go = (id: string, to: Room | null = null) => {
@@ -148,7 +151,7 @@ export default function App() {
   }
   const back = useCallback(() => change(walkPath.current ? 'route' : 'map'), [change])
   /** 아래 메뉴. 골라 둔 건물이 있으면 그리로 이어진다 */
-  const turnTo = (next: Mode) => { if (next === mode) return; const id = mode === 'map' && place?.name !== '정문' ? selected : null; if (id && next === 'route') setTrip({ from: 'gate', to: id }); change(next, id && next === 'walk' ? id : undefined) }
+  const turnTo = (next: Mode) => { if (next === mode) return; const id = mode === 'map' && place?.name !== '정문' ? selected : null; if (id && next === 'route') setTrip({ from: 'gate', to: id }); else if (mode === 'map' && next === 'route' && !trip.to && engine.current!.debug().view.distance < 150) engine.current!.home(); /* 갈 곳을 지도에서 고를 수 있게 물러선다 */ change(next, id && next === 'walk' ? id : undefined) }
   /** 걷다가 고른 곳까지 안내한다. 멈췄다 다시 누르면 선 자리에서 새로 찾는다 */
   const guideTo = (aim: Lead | Aim) => {
     const current = engine.current; if (!current) return
@@ -164,8 +167,8 @@ export default function App() {
     const link = document.createElement('a'), url = URL.createObjectURL(blob); link.href = url; link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); setToast('사진 저장됨')
   }
   const nearPlace = near ? byId.get(near)! : null, telling = mode === 'walk' && intro && !lead && nearPlace
-  const close = () => { if (help) setHelp(false); else if (big) setBig(false); else if (intro && nearPlace) setIntro(false); else if (listing) { setListing(false); field.current?.blur() } else if (mode === 'walk') back(); else if (mode !== 'map') change('map'); else if (selected) setSelected(null); else setKind(null) }
-  const eaten = useBack(touch, help || big || listing || mode !== 'map' || Boolean(selected || kind), close)
+  const close = () => { if (help) setHelp(false); else if (more || airing) { setMore(false); setAiring(false) } else if (big) setBig(false); else if (intro && nearPlace) setIntro(false); else if (listing) { setListing(false); field.current?.blur() } else if (mode === 'walk') back(); else if (mode !== 'map') change('map'); else if (selected) setSelected(null); else setKind(null) }
+  const eaten = useBack(touch, help || more || big || listing || mode !== 'map' || Boolean(selected || kind), close)
   useEffect(() => { // 열어 둔 채 주소의 # 뒤만 바꾼 때. 휴대폰에서 뒤로 가기로 무엇을 닫은 때는 아니다
     const visit = () => {
       setVisits(value => value + 1); if (eaten.current) return
@@ -184,11 +187,11 @@ export default function App() {
       if (event.key === 'Escape') close()
     }
     addEventListener('keydown', keys); return () => removeEventListener('keydown', keys)
-  }, [listing, mode, change, selected, back, help, big, intro, near])
+  }, [listing, mode, change, selected, back, help, big, intro, near, more, airing])
 
   const sorts = kinds.filter(item => ICONS[item.id] && collect(item.id, campus).size)
-  const now = SEASONS.findIndex(item => item[0] === season), [, seasonName, SeasonIcon] = SEASONS[now]
-  const at = TIMES.findIndex(item => item[0] === time), [, timeName, TimeIcon] = TIMES[at]
+  const TimeIcon = TIMES.find(item => item[0] === time)![2]
+  const item = (one: Place) => <button key={one.id} onClick={() => go(one.id)}><i>{one.no ?? (one.open ? <Landmark size={13} /> : <Building2 size={13} />)}</i><b>{one.name}</b><span>{(query && found(one)) || one.use}</span>{one.campus !== campus && <em>{campuses[one.campus].name.slice(0, 2)}</em>}</button>
   return <main className={`app mode-${mode} time-${time}${panel ? ' has-card' : ''}${telling ? ' has-guide' : ''}`} data-status={status}>
     <div className="stage" ref={host} aria-label={`${info.name} 3D 지도`} />
     <div className="labels" ref={layer} />
@@ -205,27 +208,30 @@ export default function App() {
 
     {mode === 'map' && !listing && <div className="chips" role="group" aria-label="모아 보기">{sorts.map(item => { const Icon = ICONS[item.id]; return <button key={item.id} aria-pressed={kind === item.id} onClick={() => { setSelected(null); setKind(kind === item.id ? null : item.id) }}><Icon size={15} aria-hidden />{item.name}</button> })}</div>}
 
-    {listing && <nav className="list" aria-label="건물 목록" onTouchMove={() => field.current?.blur()} onKeyDown={event => { const step = event.key === 'ArrowDown' ? 'nextElementSibling' : event.key === 'ArrowUp' ? 'previousElementSibling' : null; if (step) { event.preventDefault(); ((document.activeElement?.[step] as HTMLElement | null) ?? field.current)?.focus() } }}>
+    {listing && <nav className="list" aria-label="건물 목록" onTouchMove={() => field.current?.blur()} onKeyDown={event => { const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0; if (step) { event.preventDefault(); const all = [...event.currentTarget.querySelectorAll('button')], at = all.indexOf(document.activeElement as HTMLButtonElement) + step; if (at < 0) field.current?.focus(); else all[at]?.focus() } }}>
       {rooms?.hint && (rooms.list.length > 0 || !results.length) && <p>{rooms.hint}</p>}
       {rooms?.list.map(item => <button key={`${item.place.id}${item.floor}`} onClick={() => go(item.place.id, item)}><i>{item.place.no}</i><b>{item.place.name} {floorName(item)}</b><span>{codeOf(item) ?? item.place.use}</span>{item.place.campus !== campus && <em>{campuses[item.place.campus].name.slice(0, 2)}</em>}</button>)}
-      {results.length || rooms ? results.map(item => <button key={item.id} onClick={() => go(item.id)}><i>{item.no ?? <Building2 size={13} />}</i><b>{item.name}</b><span>{(query && found(item)) || item.use}</span>{item.campus !== campus && <em>{campuses[item.campus].name.slice(0, 2)}</em>}</button>) : <><p>찾는 곳이 없어요</p><div className="tries">{sorts.map(item => <button key={item.id} onClick={() => { change('map'); setQuery(''); setSelected(null); setKind(item.id) }}>{item.name}</button>)}</div></>}
+      {!query.trim() ? <><h3>건물</h3>{placesOf(campus).map(item)}<h3>명소</h3>{spotsOf(campus).map(item)}</> : results.length || rooms ? results.map(item) : <><p>찾는 곳이 없어요</p><div className="tries">{sorts.map(item => <button key={item.id} onClick={() => { change('map'); setQuery(''); setSelected(null); setKind(item.id) }}>{item.name}</button>)}</div></>}
     </nav>}
 
     {panel && place && <Card place={place} room={within} onClose={() => setSelected(null)} onShare={share} onWalk={() => change('walk', place.id)} onRoute={place.name === '정문' ? undefined : () => { setTrip({ from: 'gate', to: place.id }); change('route') }} />}
+
+    {strip && <Spots campus={campus} selected={selected} onPick={setSelected} />}
 
     <div className="tools" data-more={more}>
       {mode !== 'walk' && <>
         <button className="zoom" aria-label="확대" onClick={() => engine.current?.zoom(.7)}><Plus size={18} /></button>
         <button className="zoom" aria-label="축소" onClick={() => engine.current?.zoom(1.4)}><Minus size={18} /></button>
+        <i className="rule zoom" aria-hidden />
         {!touch && <button aria-label="끌어서 돌리기" aria-pressed={turning} onClick={() => setTurning(!turning)}><Rotate3d size={18} /></button>}
         <button aria-label="위에서 보기" aria-pressed={flat} onClick={() => { engine.current?.flat(!flat); setFlat(!flat) }}><Layers size={18} /></button>
         <button aria-label="북쪽을 위로" onClick={() => engine.current?.north()}><span ref={needle} className="needle"><Compass size={18} /></span></button>
         <button aria-label="처음 화면" onClick={() => { setFlat(false); setSelected(null); setKind(null); engine.current?.home() }}><Home size={17} /></button>
+        <i className="rule" aria-hidden />
       </>}
       <button className="more-tools" aria-label="더 보기" aria-expanded={more} onClick={() => setMore(!more)}>{more ? <X size={18} /> : <Ellipsis size={18} />}</button>
       <div className="extra">
-      <button aria-label={`${timeName}. 눌러서 바꾸기`} onClick={() => { const next = TIMES[(at + 1) % 3]; setTime(next[0]); setToast(next[1]) }}><TimeIcon size={18} /><span className="word">{timeName}</span></button>
-      <button aria-label={`${seasonName}. 눌러서 계절 바꾸기`} onClick={() => { const next = SEASONS[(now + 1) % 4]; setSeason(next[0]); setToast(next[1]) }}><SeasonIcon size={18} /><span className="word">{seasonName}</span></button>
+      <div className="air"><button className="air-open" aria-label="시간과 계절" aria-expanded={airing} onClick={() => setAiring(!airing)}><TimeIcon size={18} /></button>{(airing || shape !== 'wide') && <Scenery time={time} season={season} onTime={setTime} onSeason={setSeason} />}</div>
       <button aria-label="사진 저장" onClick={photo}><Camera size={18} /><span className="word">사진</span></button>
       <button aria-label="조작법" onClick={() => { setMore(false); setHelp(true) }}><CircleHelp size={18} /><span className="word">조작법</span></button>
       {inKakao && <button className="outside" onClick={openOutside}><ExternalLink size={17} /><span className="word">브라우저로 열기</span></button>}
@@ -256,7 +262,8 @@ export default function App() {
     <nav className="modes" aria-label="보기 방식">{MODES.map(([id, name, Icon]) => <button key={id} aria-pressed={mode === id} onClick={() => turnTo(id)}><Icon size={18} aria-hidden />{name}</button>)}</nav>
     <footer><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · <button onClick={() => setHelp(true)}>자료 출처</button> · 비공식</footer>
 
-    {status === 'loading' && (shown ? <div className="loading"><p role="status">{info.name} 불러오는 중</p><Bar done={built} /></div> : <div className="splash"><h2>명지대학교 3D 캠퍼스</h2><p role="status">{info.name} 불러오는 중</p><Bar done={built} /></div>)}
+    {status === 'loading' && shown && <div className="loading"><p role="status">{info.name} 불러오는 중</p><Bar done={built} /></div>}
+    {veil && status !== 'failed' && <div className="splash" data-gone={Boolean(shown)} aria-hidden={Boolean(shown)}><h2>명지대학교 3D 캠퍼스</h2><p role={shown ? undefined : 'status'}>{info.name} 불러오는 중</p><Bar done={shown ? 1 : built} /></div>}
     {status === 'failed' && <section className="fallback"><h2>{TROUBLE[why][0]}</h2><p>{TROUBLE[why][1]}</p><div className="ways">{inKakao && <button className="again" onClick={openOutside}>브라우저로 열기</button>}<button className="again" onClick={again}>{why === 'data' ? '새로고침' : '다시 시도'}</button></div><h3>건물 정보</h3>{placesOf(campus).map(item => <details key={item.id}><summary>{item.name}</summary><p>{[item.use, ...(item.inside ?? [])].join(' · ')}</p></details>)}</section>}
   </main>
 }

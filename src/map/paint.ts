@@ -140,7 +140,7 @@ export class Painter {
     /** 덮는 색이 어떤 바닥인지. 비치는 색은 밑의 결을 그대로 둔다 */
     const tag = (color: string, kind?: Grain) => { if (!tags || color.length > 7 || c.globalAlpha < 1) return false; tags.fillStyle = tags.strokeStyle = `rgb(${STAMP[GRAINS.indexOf(kind ?? KIND[color] ?? 'plain')]})`; return true }
     const fill = (ring: Point[], color: string, kind?: Grain) => { if (!seen(ring)) return; trace(ring, c); c.fillStyle = color; c.fill(); if (tag(color, kind)) { trace(ring, tags!); tags!.fill() } }
-    const line = (ring: Point[], width: number, color: string, close = false, kind?: Grain) => { trace(ring, c, close); c.lineWidth = width; c.strokeStyle = color; c.stroke(); if (tag(color, kind)) { const t = tags!; t.lineCap = c.lineCap; t.setLineDash(c.getLineDash()); trace(ring, t, close); t.lineWidth = width; t.stroke() } }
+    const line = (ring: Point[], width: number, color: string, close = false, kind?: Grain) => { if (!seen(ring, width)) return /* 조각 밖의 선이 대부분이다 */; trace(ring, c, close); c.lineWidth = width; c.strokeStyle = color; c.stroke(); if (tag(color, kind)) { const t = tags!; t.lineCap = c.lineCap; t.setLineDash(c.getLineDash()); trace(ring, t, close); t.lineWidth = width; t.stroke() } }
     const stone = FLAT.stone, brick = campus === 'nature' ? EARTH : FLAT.brick, pink = '#c9a79c'
     for (const a of data.areas) if (['wood', 'scrub'].includes(a.k)) fill(a.p, p.wood)
     const town = (at: Point) => { let far = this.outer.get(at); if (far === undefined) this.outer.set(at, far = campus === 'human' && !inRing(at[0], at[1], data.site)); return far }

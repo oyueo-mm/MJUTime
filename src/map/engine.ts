@@ -13,6 +13,8 @@ import { MOODS, Sky, type Time } from './sky'
 import { VIEWS } from './tour'
 import type { Season } from './trees'
 import { readStreet } from './street'
+import { onArrival } from './late'
+import { Warmer } from './warm'
 import { landTime, swoop, Walker } from './walker'
 import { buildWorld, type Model, type Spot as Ground, type World } from './world'
 
@@ -73,6 +75,8 @@ export class Engine {
   private readonly sky = new Sky()
   private readonly fill = new THREE.HemisphereLight()
   private readonly pmrem: THREE.PMREMGenerator
+  private warmer: Warmer | null = null
+  private readonly arrival = onArrival(() => { if (this.world) this.shadows() })
   private readonly airs = new Map<Time, THREE.WebGLRenderTarget>()
   private time: Time = 'day'
   private marks: Map<string, string> | null = null
@@ -92,7 +96,7 @@ export class Engine {
     this.light = lite || matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4
     this.renderer = new THREE.WebGLRenderer(lite ? { antialias: false } : { antialias: true, powerPreference: 'high-performance' })
     this.full = Math.min(devicePixelRatio, lite ? 1 : this.light ? 1.75 : 2); this.quick = this.ratio = Math.min(this.full, 1.5); this.renderer.setPixelRatio(this.full)
-    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap; this.renderer.shadowMap.autoUpdate = false
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV /* 셰이더마다 그래픽 장치에 되묻고 기다린다 */; this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap; this.renderer.shadowMap.autoUpdate = false
     this.renderer.toneMapping = THREE.NeutralToneMapping; this.pmrem = new THREE.PMREMGenerator(this.renderer)
     host.append(this.renderer.domElement)
     this.scene.fog = new THREE.Fog('#dcebf3', 800, 2500); this.spot.visible = false; this.spot.renderOrder = 5
@@ -112,10 +116,10 @@ export class Engine {
     const ticket = ++this.ticket; brew(this.light); const data = await loadMap(campus)
     if (ticket !== this.ticket) return false
     this.clear(); this.data = data
-    let steps = 0; const all = placesOf(campus).length + 12 /* 건물 말고 buildWorld가 쉬는 횟수 */
+    let steps = 0; const all = placesOf(campus).length + (campus === 'nature' ? 28 : 13) /* 건물 말고 buildWorld가 쉬는 횟수 */
     const pause = async () => { step(Math.min(.95, ++steps / all)); await breath(); if (ticket !== this.ticket) throw STALE }
     let world: World | null = null
-    try { world = await buildWorld(campus, data, this.light, pause, reduced()); await this.compile(world, pause) } catch (error) { if (world) { this.scene.remove(world.scene); world.dispose() } if (error === STALE) return false; throw error }
+    try { const warmer = this.warmer = new Warmer(this.renderer, this.camera, this.scene); world = await buildWorld(campus, data, this.light, pause, reduced(), roots => warmer.add(roots)); await this.compile(world, pause) } catch (error) { if (world) { this.scene.remove(world.scene); world.dispose() } if (error === STALE) return false; throw error }
     this.world = world; this.campus = campus // 다 지은 뒤에야 바뀐 캠퍼스다
     const [x0, z0, x1, z1] = data.box, x = (x0 + x1) / 2, z = (z0 + z1) / 2, y = world.ground.at(x, z)
     this.sun.target.position.set(x, y, z); this.patch = { x: 1e9, z: 0, size: 0, walking: false }; world.setSeason(this.season)
@@ -133,12 +137,14 @@ export class Engine {
   }
   /** 재질을 미리, 한꺼번에 옮긴다. 첫 화면을 그리며 하나씩 옮기면 그동안 굳는다 */
   private async compile(world: World, pause: () => Promise<void>) {
-    this.scene.add(world.scene); this.setTime(this.time); this.renderer.compile(this.scene, this.camera)
+    this.scene.add(world.scene); this.setTime(this.time)
+    world.scene.traverse(o => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined, map = m?.userData?.around as THREE.Texture | undefined; if (!map) return; const air = this.pmrem.fromEquirectangular(map); map.dispose(); delete m!.userData.around; m!.envMap = air.texture; m!.addEventListener('dispose', () => air.dispose()) })
+    this.warmer!.add([this.scene], true)
     for (const start = performance.now(); performance.now() - start < 20_000 && !this.renderer.info.programs!.every(program => (program as unknown as { isReady(): boolean }).isReady());) { await new Promise(done => setTimeout(done, 16)); await pause() }
   }
   private clear() {
     this.labels.forEach(label => label.remove()); this.labels.clear(); this.tags.clear(); this.trace(null); this.selected = null; this.marks = null; this.showRoute(null); this.setDoor(null)
-    if (this.world) { this.scene.remove(this.world.scene); this.world.dispose(); this.world = null; this.hush() }
+    if (this.world) { this.scene.remove(this.world.scene); this.world.dispose(); this.world = null; this.hush() } this.warmer?.dispose(); this.warmer = null
   }
   private shadows() { this.renderer.shadowMap.needsUpdate = true; this.dirty = true }
   /** 보는 곳에 맞춰 땅 그림과 그림자를 촘촘히 다시 만든다. */
@@ -212,13 +218,19 @@ export class Engine {
     const { at, distance, heading, tilt } = campuses[this.campus].view
     this.fly(this.pose(at, this.camera.aspect < 1 ? distance * 1.8 : distance, heading, tilt), instant)
   }
+  /** 처음 열었을 때: 조금 멀리서 돌아 들어오며 캠퍼스가 다가온다 */
+  arrive() {
+    if (reduced()) return
+    const { heading, tilt } = campuses[this.campus].view, { distance } = this.rig.now
+    this.rig.fly({ distance: distance * 1.45, heading: (heading - 26) * RAD, tilt: (tilt - 7) * RAD }, 0); this.rig.fly({ distance, heading: heading * RAD, tilt: tilt * RAD }, 2000); this.rig.hurry(3500); this.dirty = true
+  }
   private pose(at: Point, distance: number, heading: number, tilt: number, lift = 6): Pose { return { x: at[0], z: at[1], distance, heading: heading * RAD, tilt: tilt * RAD, lift } }
   private fly(to: Partial<Pose>, instant = false) { this.rig.fly(to, instant ? 0 : 1100); this.dirty = true }
   /** 장소의 앞모습이 보이는 낮은 자리로 간다. 테두리는 그리지 않는다 */
   private visit(id: string) {
     const view = VIEWS[id]; if (!view || !this.world) { this.select(id); return }
     this.paintSelection(this.selected, false); this.selected = null; this.trace(null); this.labels.forEach((label, key) => label.classList.toggle('is-selected', key === id)); this.spin = false; this.dirty = true; if (this.walking) return
-    const [x, z, distance, heading, tilt, lift] = view.look, now = this.rig.now, far = Math.hypot(x - now.x, z - now.z), long = this.camera.aspect < 1 ? 1.5 : 1
+    const [x, z, distance, heading, tilt, lift] = view.look, now = this.rig.now, far = Math.hypot(x - now.x, z - now.z), long = this.camera.aspect < 1 && distance > 30 ? 1.5 : 1 // 작은 곳은 물러서면 나무에 가린다
     this.rig.fly(this.pose([x, z], distance * long, heading, tilt, lift), Math.min(3200, 1300 + far * 6), now.distance > 250 ? 0 : Math.min(150, 30 + far * .5))
   }
   select(id: string | null, move = true, spin = false) {
@@ -521,7 +533,7 @@ export class Engine {
       if (marked && clash(x, y)) { const free = ASIDE.map(([dx, dy]) => [inside(aim + dx), stand + dy]).find(([x, y]) => y > top - 1 && y < h && !clash(x, y)); if (free) [x, y] = free }
       const far = tag.model ? this.walking ? this.walker.flying ? 700 : 170 : 2600 : this.walking ? this.walker.flying ? 450 : 110 : this.marks ? 2600 : 900 // 명소는 가까워져야 뜬다
       const box = [x - half, y - tall, x + half, y + 4]
-      const show = !behind && !this.pins.some(pin => pin.el.textContent === tag.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && (!tag.model || tag.model.group.visible) && distance < far && x > half && x < w - half && y > tall + this.roofline && y < h && !clash(x, y) && !((this.walking ? id !== this.near : id !== this.selected && !label.classList.contains('is-selected') && !this.marks && (!tag.model || this.rig.now.tilt < .52)) && this.hides(id, tag)) // 지도에서도 건물 뒤의 명소와, 낮게 볼 때 가린 건물은 이름을 감춘다
+      const show = !behind && !this.pins.some(pin => pin.el.textContent === tag.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && (!this.marks || this.walking || this.rig.now.distance > 40 || label.classList.contains('is-selected')) && /* 한 곳에 바짝 다가가면 먼 이름은 접는다 */ (!tag.model || tag.model.group.visible) && distance < far && x > half && x < w - half && y > tall + this.roofline && y < h && !clash(x, y) && !((this.walking ? id !== this.near : id !== this.selected && !label.classList.contains('is-selected') && !this.marks && (!tag.model || this.rig.now.tilt < .52)) && this.hides(id, tag)) // 지도에서도 건물 뒤의 명소와, 낮게 볼 때 가린 건물은 이름을 감춘다
       label.style.visibility = show ? 'visible' : 'hidden'; if (show) { used.push(box); label.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)` }
     }
   }
@@ -549,5 +561,5 @@ export class Engine {
     const w = this.walker, p = this.walking ? new THREE.Vector3(w.x, w.eye, w.z) : this.camera.position
     return { /** 화면에 보이는 고양이와 그 자리(px) */ cats: (this.world?.cats.where() ?? []).map(({ id, doing, at }) => { const v = at.project(this.camera); return { id, doing, x: (v.x + 1) / 2 * this.host.clientWidth, y: (1 - v.y) / 2 * this.host.clientHeight } }), campus: this.campus, models: [...this.world?.models ?? []].filter(([, m]) => m.group.visible).map(([id]) => id), missing: this.world ? placesOf(this.campus).filter(place => !this.world!.models.has(place.id)).map(place => place.id) : [], camera: [p.x, p.y, p.z], walking: this.walking, flying: this.rig.flying, yaw: w.yaw, level: w.level, air: w.air, soaring: w.flying, view: { ...this.rig.now }, season: this.season, near: this.near, touring: Boolean(this.tour), time: this.time, ratio: this.renderer.getPixelRatio(), pace: this.pace, route: this.line.children.length > 0, blocked: this.walking && this.world?.blocked(p.x, p.z, w.level), frames: this.renderer.info.render.frame, calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles }
   }
-  dispose() { cancelAnimationFrame(this.frame); this.ticket++; this.abort.abort(); this.observer.disconnect(); this.clear(); this.sky.dispose(); this.airs.forEach(air => air.dispose()); this.pmrem.dispose(); this.rig.dispose(); this.door.remove(); this.bubble.remove(); this.renderer.dispose(); this.renderer.domElement.remove() }
+  dispose() { cancelAnimationFrame(this.frame); this.arrival(); this.ticket++; this.abort.abort(); this.observer.disconnect(); this.clear(); this.sky.dispose(); this.airs.forEach(air => air.dispose()); this.pmrem.dispose(); this.rig.dispose(); this.door.remove(); this.bubble.remove(); this.renderer.dispose(); this.renderer.domElement.remove() }
 }

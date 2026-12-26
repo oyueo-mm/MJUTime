@@ -1,5 +1,6 @@
 import { SOFT } from './ink'
 import * as THREE from 'three'
+import { whenNear } from './late'
 import { fresh } from './pictures'
 import type { Point } from './campus'
 import { plate } from './plate'
@@ -28,7 +29,7 @@ function blank() { const g = new THREE.BufferGeometry(); for (const name of ['po
 function cast(k: Kit, name: Cast, material: THREE.Material, at: [number, number, number], yaw: number, reach: number, far?: Cast) {
   const mesh = (): THREE.Mesh => { const m = new THREE.Mesh(blank(), material); m.castShadow = m.receiveShadow = true; if (name === 'figure') m.onBeforeRender = dim; return m }, near = mesh(), lod = new THREE.LOD(), away = far ? mesh() : new THREE.Object3D()
   lod.addLevel(near, 0); lod.addLevel(away, reach, .08); if (far) lod.addLevel(new THREE.Object3D(), 170, .08); lod.position.set(...at); lod.rotation.y = yaw; k.out.push(lod)
-  if (typeof window !== 'undefined') void load().then(all => { near.geometry = all[name]; if (far) (away as THREE.Mesh).geometry = all[far] }).catch(() => { /* 못 받으면 받침만 보인다 */ })
+  whenNear(lod, () => load().then(all => { near.geometry = all[name]; if (far) (away as THREE.Mesh).geometry = all[far] })) // 못 받으면 받침만 보인다
 }
 const noise = (i: number, j: number) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v) }
 function sheet(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) { const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h; draw(canvas.getContext('2d', SOFT)!); const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; return map }
@@ -45,14 +46,14 @@ const brass = () => sheet(1536, BRASS * 6, c => LIFE.forEach((text, i) => {
 const LONG: number[] = []
 
 /** 금빛 겉에 비치는 둘레. 하늘만 비치면 얼굴이 밋밋해져서 밝은 하늘과 길, 어두운 가게와 처마를 그려 준다. 가운데가 동상의 앞(북동쪽) */
-const around = () => sheet(256, 128, c => {
+const around = () => sheet(1024, 512, c => { c.scale(4, 4) // 하늘 그림과 같은 크기라야 셰이더를 같이 쓴다
   const g = c.createLinearGradient(0, 0, 0, 128); for (const [at, tone] of [[0, '#c4c2be'], [.2, '#f8f5ef'], [.36, '#ffffff'], [.46, '#cfc4b2'], [.5, '#85786a'], [.62, '#4f4436'], [1, '#241b13']] as const) g.addColorStop(at, tone); c.fillStyle = g; c.fillRect(0, 0, 256, 128)
-  c.filter = 'blur(3px)'; for (const [x, y, w, h, tone] of [[2, 22, 54, 48, '#2b2826'], [138, 44, 50, 20, '#6d665d'], [196, 40, 44, 24, '#5d5750']] as const) { c.fillStyle = tone; c.fillRect(x, y, w, h) } // 가게와 처마, 길 건너 상가, 뒤쪽 건물
+  c.filter = 'blur(12px)'; for (const [x, y, w, h, tone] of [[2, 22, 54, 48, '#2b2826'], [138, 44, 50, 20, '#6d665d'], [196, 40, 44, 24, '#5d5750']] as const) { c.fillStyle = tone; c.fillRect(x, y, w, h) } // 가게와 처마, 길 건너 상가, 뒤쪽 건물
 })
 /** 금빛 칠을 한 청동. 둘레 그림은 낮 빛이라 밤낮에 맞춰 세기를 바꾼다 */
 function gold() {
   const m = new THREE.MeshStandardMaterial({ color: '#e8b562', vertexColors: true, roughness: .29, metalness: .76 })
-  if (typeof document !== 'undefined') { const map = around(); map.mapping = THREE.EquirectangularReflectionMapping; m.envMap = map }
+  if (typeof document !== 'undefined') { const map = around(); map.mapping = THREE.EquirectangularReflectionMapping; m.userData.around = map } // engine.ts가 하늘 그림을 만드는 도구로 바꿔 입힌다
   return m
 }
 const DAY = new THREE.Color('#dcebf3'), light = (c: THREE.Color) => c.r * .3 + c.g * .6 + c.b * .1

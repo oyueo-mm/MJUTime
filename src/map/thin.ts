@@ -5,18 +5,26 @@
  */
 export function thin(cols: number, tell: (k: number, a: number, b: number) => number): Uint32Array {
   let size = 1; while (size < cols - 1) size *= 2
-  const last = cols - 1, side = size + 1, worst = new Float32Array(side * side), own = new Float32Array(side * side).fill(-1), all = size * size * 2 - 2, least = all - size * size
-  // 작은 삼각형부터 거슬러 올라가며 자식의 어긋남을 부모에 물려준다
-  for (let i = all - 1; i >= 0; i--) {
-    let id = i + 2, ax = 0, ay = 0, bx = 0, by = 0, cx = 0, cy = 0
-    if (id & 1) bx = by = cx = size; else ax = ay = cy = size
-    while ((id >>= 1) > 1) { const mx = (ax + bx) >> 1, my = (ay + by) >> 1; if (id & 1) { bx = ax; by = ay; ax = cx; ay = cy } else { ax = bx; ay = by; bx = cx; by = cy } cx = mx; cy = my }
-    if (Math.min(ax, bx, cx) >= last || Math.min(ay, by, cy) >= last) continue
-    const mx = (ax + bx) >> 1, my = (ay + by) >> 1, mid = my * side + mx
-    let off = own[mid]; if (off < 0) off = Math.max(ax, bx) > last || Math.max(ay, by) > last ? Infinity : tell(my * cols + mx, ay * cols + ax, by * cols + bx) // 빗변을 맞댄 둘은 같은 값이라 한 번만 잰다
-    own[mid] = off; if (Math.max(ax, bx, cx) > last || Math.max(ay, by, cy) > last) off = Infinity
-    if (i < least) off = Math.max(off, worst[((ay + cy) >> 1) * side + ((ax + cx) >> 1)], worst[((by + cy) >> 1) * side + ((bx + cx) >> 1)])
+  const last = cols - 1, side = size + 1, worst = new Float32Array(side * side), own = new Float32Array(side * side).fill(-1)
+  /** 삼각형 하나: 빗변의 두 끝(a, b)과 직각(c). 자식의 어긋남을 물려받는다 */
+  const step = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number, leaf: boolean) => {
+    if (ax >= last && bx >= last && cx >= last || ay >= last && by >= last && cy >= last) return
+    const mid = ((ay + by) >> 1) * side + ((ax + bx) >> 1), wide = ax > last || bx > last || ay > last || by > last
+    let off = own[mid]; if (off < 0) off = own[mid] = wide ? Infinity : tell(((ay + by) >> 1) * cols + ((ax + bx) >> 1), ay * cols + ax, by * cols + bx) // 빗변을 맞댄 둘은 같은 값이라 한 번만 잰다
+    if (wide || cx > last || cy > last) off = Infinity
+    if (!leaf) { const p = worst[((ay + cy) >> 1) * side + ((ax + cx) >> 1)], q = worst[((by + cy) >> 1) * side + ((bx + cx) >> 1)]; if (p > off) off = p; if (q > off) off = q }
     if (off > worst[mid]) worst[mid] = off
+  }
+  // 작은 것부터: 한 변이 s인 칸의 변이 빗변인 것, 그 칸의 대각선이 빗변인 것. 대각선은 칸마다 엇갈린다
+  for (let s = 2; s <= size; s *= 2) {
+    const h = s / 2
+    for (let y = 0; y <= size; y += s) for (let x = 0; x < size; x += s) { // 칸의 변. 직각은 양옆 칸의 가운데
+      if (y > 0) { step(x, y, x + s, y, x + h, y - h, s === 2); step(y, x, y, x + s, y - h, x + h, s === 2) }
+      if (y < size) { step(x, y, x + s, y, x + h, y + h, s === 2); step(y, x, y, x + s, y + h, x + h, s === 2) }
+    }
+    for (let y = 0; y < size; y += s) for (let x = 0; x < size; x += s) {
+      if ((x + y) / s % 2 === 0) { step(x, y, x + s, y + s, x + s, y, false); step(x, y, x + s, y + s, x, y + s, false) } else { step(x + s, y, x, y + s, x, y, false); step(x + s, y, x, y + s, x + s, y + s, false) }
+    }
   }
   const out: number[] = []
   const cut = (ax: number, ay: number, bx: number, by: number, cx: number, cy: number) => {
