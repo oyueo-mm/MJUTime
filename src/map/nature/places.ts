@@ -3,7 +3,8 @@ import type { Point } from '../campus'
 import { slab } from '../works'
 import type { Kit, Yard } from '../yards'
 import { row } from './draw'
-import { curve, ribbon } from './myeongwon'
+import { curve } from './bend'
+import { ribbon } from './myeongwon'
 import { yews } from './topiary'
 
 /** 가는 철제 다리: 돌판 바닥, 옆 보, 네 줄 난간 */
@@ -28,7 +29,7 @@ function gangway(k: Kit, a: Point, c: Point, w: number, y0: number, y1: number) 
 }
 
 /** 방목기념관 뒤 벽돌 오솔길 둘: 언덕에서 내려오는 길과 산학협력관 마당으로 이어진 길 */
-const YARDWAYS: Point[][] = [curve([[20.6, 74], [29, 76], [38, 78], [46, 81], [52, 86], [56.4, 92], [61, 97]]), curve([[59, 97.6], [64, 97.6], [70, 95.4], [78, 92.2]])]
+const YARDWAYS: Point[][] = [curve([[26.8, 75.8], [31, 76.2], [38, 78], [46, 81], [52, 86], [56.4, 92], [61, 97]]), curve([[59, 97.6], [64, 97.6], [70, 95.4], [78, 92.2]])]
 
 export const places: Partial<Yard> = {
   floors: [
@@ -36,7 +37,8 @@ export const places: Partial<Yard> = {
     { ring: [[177, -38], [187, -37], [197, -30], [206, -20], [200, -12], [190, -8], [185, -13]], look: 'shade' },
     // 방목기념관 뒤 잔디 언덕의 오솔길과 뜰
 ...YARDWAYS.map(way => ({ ring: ribbon(way, 1.9), look: 'tan' as const })), { ring: [[69.4, 66], [72, 66], [82.6, 88.6], [84, 92.6], [76, 93.4]], look: 'tan' },
-    { ring: [[18, 52], [70, 23], [71.4, 30], [58, 38], [44, 45.4], [38.8, 47.8], [22, 58.6]], look: 'asphalt' }, { ring: [[20, 68], [26.6, 66], [31, 73.6], [28.6, 76.4], [21, 75]], look: 'brick' },
+    { ring: [[18, 52], [70, 23], [71.4, 30], [58, 38], [44, 45.4], [38.8, 47.8], [22, 58.6]], look: 'asphalt' }, // 건물 서쪽 길이 뒤뜰로 내려가는 계단(`works.ts`의 `STAIRS`)의 위아래 참
+    { ring: [[19, 53.6], [23.6, 57.4], [23, 60], [20.2, 60.8]], look: 'asphalt' }, { ring: [[25.6, 74.4], [28.6, 73.6], [30, 77], [26.4, 77.2]], look: 'tan' },
     
     
   ],

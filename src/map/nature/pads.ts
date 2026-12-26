@@ -1,4 +1,7 @@
+import type { Point } from '../campus'
 import type { Lift, Pad, Shape, Survey } from '../works'
+import { band, FIELDWAY } from './outer'
+import { GARDEN, LOOP } from './roads'
 import { hanokPads } from './hanok'
 import { hillPads } from './hill'
 import { lotPads } from './lot'
@@ -18,6 +21,12 @@ import { chapelPads } from './chapel'
 import { frontPad } from './eng'
 import { backRoad } from './backroad'
 
+/** 비탈에 걸친 길을 옆으로 평평하게 고른다. 길 한가운데 높이를 그대로 오른쪽 right m, 왼쪽 left m까지 펴서 턱이 물결치지 않는다 */
+const even = (line: Point[], right: number, left: number, soft: number): Shape => ({ ring: band(line, right, -left), from: line[0], soft, edge: line, shape: (x, z, tall) => {
+  let best = 1e9, y = 0
+  for (let i = 1; i < line.length; i++) { const [a, c] = [line[i - 1], line[i]], dx = c[0] - a[0], dz = c[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))), d = Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z); if (d < best) { best = d; y = tall[i - 1] + (tall[i] - tall[i - 1]) * t } }
+  return y
+} })
 /** 평평하게 고르는 마당. 높이는 거리뷰 자리에서 잰 길 높이에 맞춘다 */
 export const pads: (Pad | Survey | Lift | Shape)[] = [
   // 5공학관과 명진당 사이: 큰 주차장, 볕 마당, 잔디가 모두 앞길과 같은 높이다 (from 184.8)
@@ -81,6 +90,9 @@ export const pads: (Pad | Survey | Lift | Shape)[] = [
   // 명진당 테라스 옆면 밑: 땅이 바닥 위로 나오지 않는다
   { ring: [[160, -74], [164.6, -73], [166, -69], [165.4, -63.4], [161, -62]], from: [172, -67], soft: .6, spots: [[162, -68, 1]] },
   ...backRoad,
+  // 버스 주차장 동쪽 끝에서 밭 쪽으로 내려가는 찻길. 기울기는 양 끝에서 이은 어림
+  { ring: FIELDWAY, from: [470, -182], soft: 3, edge: [[495.5, -164.6]], shape: (x, z, [low]) => { const t = Math.max(0, Math.min(1, ((x - 476) * .774 + (z + 178.2) * .633) / 21.5)); return low * t * t * (3 - 2 * t) } },
   ...chapelPads, frontPad, ...streetPads,
   parkRise,
+  even(GARDEN, 3.5, 3.5, 1.5), even(LOOP.filter(([x], i) => x > 289 && i % 2 === 0), 0, 8.6, 5), even(LOOP.filter(([x], i) => x > 326 && x < 404 && i % 2 === 0), 6.4, 0, 1.5),
 ]
