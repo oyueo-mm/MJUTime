@@ -21,6 +21,8 @@ const inOaks = (p: Point) => { const [s] = local(p); return s > OAK_SPAN[0] && s
 const REACH = 115, FULL = 360, WIDE = 240, MID = 620, CELL = 200, PLAIN = [650, 950], FIRST = -1e4, EVERGREEN: Kind[] = [3, 4, 5, 6, 13, 14, 16, 17]
 /** 봄여름에도 선명하게 붉은 단풍나무(다른 단풍은 여름에 검붉다): 복지관 앞. 색은 거리뷰에서 */
 const CRIMSON: Point[] = [[5.1, -175.2]], BLAZE: Record<Season, [number, number, number]> = { spring: [.012, .74, .38], summer: [.02, .68, .33], autumn: [.004, .78, .36], winter: [.02, .74, .37] }
+/** 가벼운 모드에서 바꿔 그리는 수: 아주 자세한 나무, 그 바깥의 나무, 떨기. 떨기가 나무 몫을 차지하면 스무 걸음 앞에서 나무가 바뀌어 보인다 */
+const FEW = { near: 90, mid: 90, low: 50 }
 /** 먼 나무 모양 한 벌: 가까운 구역부터 */
 type Forms = [THREE.BufferGeometry, THREE.BufferGeometry, THREE.BufferGeometry]
 
@@ -52,7 +54,7 @@ export class Trees {
     // 먼 나무는 세 벌: 잎을 오려 쓰는 것, 더 멀면 오려 내지 않는 다섯모, 네모
     const pair = (kind: Kind, rough: boolean): Forms => [0, 5, 4].map(corners => shape(kind, false, rough, 1, false, corners)) as Forms, forms = KINDS.map(kind => pair(kind, false)), rough: Partial<Record<Kind, Forms>> = { 0: pair(0, true), 3: pair(3, true) }
     for (const items of cells.values()) { const { kind } = this.list[items[0]], set = bare[items[0]] ? rough[kind]! : forms[kind], mesh = make(kind, false, items.length, mid, set[0]); mesh.userData.forms = set; Object.assign(mesh.userData, spare); this.far.push(mesh); items.forEach((i, at) => { this.home[i] = mesh; this.index[i] = at; this.put(mesh, i, at, 1) }); mesh.computeBoundingSphere() }
-    this.full = KINDS.map(kind => make(kind, true, FULL, look, shape(kind, true))); this.half = light ? [] : KINDS.map(kind => make(kind, true, MID, mid, shape(kind, true, false, .3))); if (EARLY) { this.full.forEach(mesh => { mesh.renderOrder = FIRST * 3 }); this.half.forEach(mesh => { mesh.renderOrder = FIRST * 2 }) } this.crowds.push(...[...this.full, ...this.half].map((mesh): [Crowd, number] => [new Crowd(mesh), 0])); this.setSeason('summer')
+    this.full = KINDS.map(kind => make(kind, true, light ? FEW.near : FULL, look, shape(kind, true))); this.half = KINDS.map(kind => make(kind, true, light ? FEW.mid : MID, mid, shape(kind, true, false, .3))); if (EARLY) { this.full.forEach(mesh => { mesh.renderOrder = FIRST * 3 }); this.half.forEach(mesh => { mesh.renderOrder = FIRST * 2 }) } this.crowds.push(...[...this.full, ...this.half].map((mesh): [Crowd, number] => [new Crowd(mesh), 0])); this.setSeason('summer')
   }
   private put(mesh: THREE.InstancedMesh, i: number, at: number, on: number) { const t = this.list[i]; mesh.setMatrixAt(at, this.matrix.compose(new THREE.Vector3(t.x, t.y - .15, t.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(lean(t), t.turn, 0, 'XYZ')), t.kind === 17 ? new THREE.Vector3(t.s * on, t.s * t.h * on, t.s * on) : new THREE.Vector3(t.s * on * (.86 + t.hue * .3), t.s * t.h * on, t.s * on * (1.14 - t.hue * .28)))) }
   /** 자연캠 여름 잎: 2025년 거리뷰 열여섯 자리의 평균색에 맞춰 푸른 기를 더하고 노란 기를 뺀다 */
@@ -102,14 +104,15 @@ export class Trees {
     if (this.light && this.list.length > 4000 && !on) return
     if (this.last && on && Math.hypot(this.last[0] - x, this.last[1] - z) < 14) return
     const touched = new Set(this.hidden.map(i => this.home[i])); for (const i of this.hidden) this.put(this.home[i], i, this.index[i], 1); this.hidden = []; this.last = on ? [x, z] : null
-    const tiers = [{ meshes: this.full, cap: this.light ? 90 : FULL, reach: REACH, counts: KINDS.map(() => 0) }, { meshes: this.half, cap: this.light ? 0 : MID, reach: WIDE, counts: KINDS.map(() => 0) }]
-    // 낮은 풀은 순서를 뒤로 미뤄 나무가 먼저 자세해지게
+    const { light, full, half } = this, counts = new Map([full, half].map(meshes => [meshes, KINDS.map(() => 0)])), low = (i: number) => light && (this.list[i].kind === 4 || this.list[i].kind === 17)
+    const tiers = light ? [{ meshes: full, cap: FEW.near, reach: REACH, bush: false }, { meshes: half, cap: FEW.mid, reach: REACH, bush: false }, { meshes: half, cap: FEW.low, reach: REACH, bush: true }] : [{ meshes: full, cap: FULL, reach: REACH, bush: false }, { meshes: half, cap: MID, reach: WIDE, bush: false }]
     if (on) {
-      const near = this.list.map((t, i): [number, number] => [i, Math.hypot(t.x - x, t.z - z) * (t.kind === 4 ? t.s < .4 ? 2.5 : 1.4 : 1)]).filter(p => p[1] < WIDE).sort((a, b) => a[1] - b[1]); let done = 0
-      for (const { meshes, cap, reach, counts } of tiers) for (let k = 0; k < cap && done < near.length && near[done][1] < reach; k++, done++) { const i = near[done][0], { kind } = this.list[i]; this.put(this.home[i], i, this.index[i], 0); this.put(meshes[kind], i, counts[kind], 1); this.paint(meshes[kind], i, counts[kind]); counts[kind]++; this.hidden.push(i); touched.add(this.home[i]) }
+      // 낮은 풀은 순서를 뒤로 미뤄 나무가 먼저 자세해지게. 가벼운 모드에서는 숲속 나무도 길가 나무에 가리니 뒤로
+      const near = this.list.map((t, i): [number, number] => [i, Math.hypot(t.x - x, t.z - z) * (t.kind === 4 ? t.s < .4 ? 2.5 : 1.4 : light && t.deep ? 1.7 : 1)]).filter(p => p[1] < WIDE).sort((a, b) => a[1] - b[1]), rows = [near.filter(p => !low(p[0])), near.filter(p => low(p[0]))], done = [0, 0]
+      for (const { meshes, cap, reach, bush } of tiers) { const row = rows[+bush], many = counts.get(meshes)!; for (let k = 0; k < cap && done[+bush] < row.length && row[done[+bush]][1] < reach; k++, done[+bush]++) { const i = row[done[+bush]][0], { kind } = this.list[i]; this.put(this.home[i], i, this.index[i], 0); this.put(meshes[kind], i, many[kind], 1); this.paint(meshes[kind], i, many[kind]); many[kind]++; this.hidden.push(i); touched.add(this.home[i]) } }
     }
     for (const mesh of touched) mesh.instanceMatrix.needsUpdate = true
-    for (const { meshes, counts } of tiers) for (const kind of KINDS) { const mesh = meshes[kind]; if (!mesh) continue; const crowd = this.crowds.find(([c]) => c.mesh === mesh)!; if (!crowd[1] && !counts[kind]) continue; crowd[1] = mesh.count = counts[kind]; mesh.visible = mesh.count > 0; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true }
+    for (const [meshes, many] of counts) for (const kind of KINDS) { const mesh = meshes[kind], crowd = this.crowds.find(([c]) => c.mesh === mesh)!; if (!crowd[1] && !many[kind]) continue; crowd[1] = mesh.count = many[kind]; mesh.visible = mesh.count > 0; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true }
   }
   /** 줄기에 부딪히는지 */
   private stems: Map<number, number[]> | null = null
