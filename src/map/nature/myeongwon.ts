@@ -2,8 +2,13 @@ import type { Point } from '../campus'
 import type { Kit, Yard } from '../yards'
 import { Sheets } from '../library'
 import { masonry } from '../masonry'
+import { roster } from '../plate'
 import { grove, row, type Tree } from './draw'
 import { balustrade } from './myeongjin'
+
+/** 세거리 안내판 두 장의 줄. 실제 글은 읽지 못해 이 길에서 갈라지는 건물의 번호와 이름으로 채웠다(지음) */
+const NEAR_HERE: [string, string][] = [['1', '학생회관'], ['2', '창조예술관'], ['3', '명진당'], ['4', '제1공학관'], ['5', '제5공학관'], ['7', '체육관'], ['21', '학생복지관'], ['22', '60주년채플관']]
+const FARTHER: [string, string][] = [['6', '체육문화관'], ['8', '제2공학관'], ['9', '함박관'], ['12', '디자인조형센터'], ['13', '제4공학관'], ['16', '방목기념관'], ['17', '산학협력관'], ['18', '공동실험동'], ['19', '제3공학관'], ['23', '차세대과학관'], ['30', '명현관']]
 
 /** 명진당 앞 공원 명원과, 명진당을 두른 테라스 */
 /** 꺾인 점을 부드럽게 이은 가운데 줄 */
@@ -58,7 +63,7 @@ export const myeongwon: Partial<Yard> = {
   hedges: [{ line: disc(98.2, -161.6, 2.2).map(([x, z]): Point => [x, -161.6 + (z + 161.6) * .62]), size: .5 }, { line: [[84, -142], [88.6, -139.8]], size: .5 }, { line: [[93.4, -143.4], [92.4, -139.2]], size: 1 }, { line: [[98, -142.6], [96.8, -138.6]], size: 1 }, { line: [[101.6, -138.6], [102.6, -136]], size: .8 }, { line: [[84.4, -119.4], [87.6, -116.6], [91, -115]], size: .5 }, { line: [[113.6, -106.6], [119.4, -110.2]], size: .6 }, { line: [[81, -128.6], [76, -131.8]], size: .6 }, { line: [[80.4, -114.4], [85, -107.6]], size: .6 }],
   build: k => {
     // 세거리 모퉁이: 하늘색과 남색 안내판, 잔디의 돌
-    for (const [x, w, h, tone] of [[97.95, .68, 1.75, '#2f9fd6'], [97.25, .64, 2.05, '#1f58a8']] as [number, number, number, string][]) { const z = -186.9, y = k.y(x, z); k.b.box(w, .14, .34, x, y + .07, z, '#8e8f8c'); k.b.box(w, h, .16, x, y + .14 + h / 2, z, tone); for (let i = 0; i < Math.round(h / .13) - 3; i++) for (const s of [-.09, .09]) k.b.box(w * (.5 + (i * 3 % 5) * .07), .045, .01, x, y + h - .1 - i * .12, z + s, '#dfeaf3'); k.solid(x, z, w, .3, 0, y + h, y - 1) }
+    for (const [x, w, h, tone] of [[97.95, .68, 1.75, '#2f9fd6'], [97.25, .64, 2.05, '#1f58a8']] as [number, number, number, string][]) { const z = -186.9, y = k.y(x, z); k.b.box(w, .14, .34, x, y + .07, z, '#8e8f8c'); k.b.box(w, h, .16, x, y + .14 + h / 2, z, tone); for (const s of [1, -1]) { const face = roster(w > .66 ? NEAR_HERE : FARTHER, w - .04, h - .04, tone); face.position.set(x, y + .14 + h / 2, z + s * .105); if (s < 0) face.rotation.y = Math.PI; k.out.push(face) } k.solid(x, z, w, .3, 0, y + h, y - 1) }
     // 모퉁이에서 떨기 사이로 오르는 낮은 돌계단. 칸수는 어림
     for (let i = 0; i < 11; i++) k.box(92.2 - i * .09, -186 + i * .78, 2.5, .13, .5, i % 2 ? '#a69a86' : '#b3a893', .03)
     k.rocks([[98.4, -177.4], [99.4, -176.9]], .62, '#a3a39c')
