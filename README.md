@@ -115,6 +115,8 @@ npm run check -- --e2e     # 화면 테스트까지
 | TMI | 학교 누리집, 나무위키, 한국민족문화대백과사전 | 다른 곳과 맞춰 보지 못한 것도 있음 |
 | 겉모습 | 공개된 거리 사진과 영상을 보고 새로 그림 | 사진은 들어 있지 않음 |
 | 동상의 머리와 손 | [MakeHuman](http://www.makehumancommunity.org/) (CC0) 기본 모양을 고쳐 빚음 | 닮게 만든 것. 똑같지 않음 |
+| 고양이 울음 | [Baby Animals Sounds Pack](https://opengameart.org/content/baby-animals-sounds-pack), Technopeasant (CC0). [game-sound-effects](https://www.npmjs.com/package/game-sound-effects)를 거쳐 받음 | 진짜 녹음. 고양이마다 높이만 바꿈 |
+| 골골송 | [Cat Purr](https://bigsoundbank.com/cat-purr-s0436.html), Joseph SARDIN (CC0) | 진짜 녹음. 이어지게 자르고 고양이마다 높이를 조금 바꿈 |
 | 걷는 시간 | 계산값 | 평지 75m/분, 오르막 10m마다 1분 |
 
 </details>
