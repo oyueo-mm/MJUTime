@@ -28,7 +28,7 @@ export const WAYS: Way[] = ([
   // 남서쪽 찻길에서 들어와 가운데로, 둥근 언덕을 끼고 남쪽으로
   { way: [[75.4, -122.3], [77.4, -123.2], [80.6, -124.6], [82.6, -126.8], [86.6, -129.4], [90.6, -131.6], [94, -134.2]], w: 1.5, as: 'slab' }, { way: [[81.4, -125.2], [83.4, -121.8], [86.8, -118.8], [90.8, -117], [96, -115.4], [101, -113.4], [105.2, -112.2]], w: 1.1, as: 'step' },
   // 가운데에서 동쪽을 돌아 남쪽 찻길로
-  { way: [[100.8, -133], [102.4, -128.8], [106, -126.6], [108, -122.6], [107, -117], [105.2, -112], [104.4, -107.4], [100, -103.8], [95, -102], [90, -102.8], [86.6, -104], [83.2, -105.4]], w: 1.5, as: 'step' },
+  { way: [[100.8, -133], [102.4, -128.8], [106, -126.6], [108, -122.6], [107, -117], [105.2, -112], [104.4, -107.4], [100, -103.8], [95, -102], [90, -102.8], [87.6, -103.7], [85.7, -104.4]], w: 1.5, as: 'step' },
   // 소나무 사이
   { way: [[106, -126.6], [111, -124.4], [115.6, -121], [117.4, -116], [116, -110.4], [110, -105.2], [104, -106.6]], w: 1.2, as: 'bark' }, { way: [[112.6, -137.6], [116, -134.6], [119.8, -130.2], [121, -126], [118.6, -122.4], [116, -120.4]], w: 1.2, as: 'bark' },
 ] as Way[]).map(l => ({ ...l, way: curve(l.way) }))
@@ -90,18 +90,22 @@ export const myeongwon: Partial<Yard> = {
     // 둥근 생울타리 안의 흰 글자
     k.box(98.2, -161.9, 1.5, .8, .3, '#eeeeea', .5, .25, true); k.sign('明園', 98.12, -162.06, 1.3, .95, Math.PI + .5, '#f1f1ea'); k.sign('明園', 98.28, -161.74, 1.3, .95, .5, '#f1f1ea')
     // 큰길 보도에서 오르는 돌판 계단. 잔디 비탈에 한 장씩 깔렸다
-    const flags = (p: Point[], gap: number, deep: number, wide: number, high: number, tones: string[], loose = 0) => { let left = gap / 2, n = 0; for (let i = 1; i < p.length; i++) { const [a, c] = [p[i - 1], p[i]], d = Math.hypot(c[0] - a[0], c[1] - a[1]), t = -Math.atan2(c[1] - a[1], c[0] - a[0]); for (; left < d; left += gap, n++) { const f = left / d, w = Math.sin(n * 2.4) * loose; k.box(a[0] + (c[0] - a[0]) * f - (c[1] - a[1]) / d * w, a[1] + (c[1] - a[1]) * f + (c[0] - a[0]) / d * w, deep, high, wide, tones[n % tones.length], t + w * .5) } left -= d } }
+    // 디딤돌: 네 귀가 저마다 땅을 따라 누운 납작한 돌. 비탈에서도 쐐기처럼 서지 않는다
+    const stones = (p: Point[], gap: number, deep: number, wide: number, tones: string[], loose = 0) => { let left = gap / 2, n = 0; for (let i = 1; i < p.length; i++) { const [a, c] = [p[i - 1], p[i]], d = Math.hypot(c[0] - a[0], c[1] - a[1]), u: Point = [(c[0] - a[0]) / d, (c[1] - a[1]) / d]; for (; left < d; left += gap, n++) { const w = Math.sin(n * 2.4) * loose, tone = tones[n % tones.length], q = [[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([e, f], j): Point => { const r = Math.sin(n * 5.7 + j * 2.1) * loose * .7, m = left + e * deep / 2 + r * .6, o = w + f * wide / 2 + r; return [a[0] + u[0] * m - u[1] * o, a[1] + u[1] * m + u[0] * o] }), at = (j: number, up: number): [number, number, number] => [q[j % 4][0], k.y(...q[j % 4]) + up, q[j % 4][1]]
+      k.face([at(0, .055), at(1, .055), at(2, .055), at(3, .055)], tone); for (let j = 0; j < 4; j++) k.face([at(j, .055), at(j, -.08), at(j + 1, -.08), at(j + 1, .055)], '#8d897d') } left -= d } }
     // 아래는 잔디에 띄엄띄엄 놓인 판돌, 위 절반은 폭이 넓은 낮은 단
     const lie = (p: Point[], gap: number, deep: number, wide: number, tones: string[]) => { let left = gap / 2, n = 0; for (let i = 1; i < p.length; i++) { const [a, c] = [p[i - 1], p[i]], d = Math.hypot(c[0] - a[0], c[1] - a[1]), u: Point = [(c[0] - a[0]) / d, (c[1] - a[1]) / d]; for (; left < d; left += gap, n++) { const at = (m: number, o: number, up: number): [number, number, number] => { const x = a[0] + u[0] * (left + m) - u[1] * o, z = a[1] + u[1] * (left + m) + u[0] * o; return [x, k.y(x, z) + up, z] }, D = deep / 2, W = wide / 2; k.face([at(-D, -W, .1), at(-D, W, .1), at(D, W, .1), at(D, -W, .1)], tones[n % tones.length]); k.face([at(-D, -W, .1), at(-D, W, .1), at(-D, W, -.05), at(-D, -W, -.05)], '#6f6a5f') } left -= d } }
     const half = CLIMB.findIndex(p => p[0] < 121); lie(CLIMB.slice(0, half + 1), 1, .55, 1.9, ['#cfcabd', '#bdb8ab', '#d6d1c5']); lie(CLIMB.slice(half), .72, .46, 3, ['#bdb6a5', '#aea797', '#c6bfae'])
-    for (const { way, w, as } of WAYS) if (as === 'slab') flags(way, .82, .6, w - .1, .07, ['#c6c2b6', '#b8b4a8', '#cdc9be', '#bfbbae']); else if (as === 'step') flags(way, .72, .5, w * .72, .08, ['#bfbbaf', '#aeaa9e', '#c8c4b9'], .1)
+    for (const { way, w, as } of WAYS) if (as === 'slab') stones(way, .82, .6, w - .1, ['#c6c2b6', '#b8b4a8', '#cdc9be', '#bfbbae']); else if (as === 'step') stones(way, .72, .52, w * .72, ['#bfbbaf', '#aeaa9e', '#c8c4b9'], .1)
     // 둥근 자리에 둘러 놓은 돌 의자
     for (let i = 0; i < 14; i++) { const r = i < 9 ? 2.3 : 1.15, a = i < 9 ? i * .698 : i * 1.257, x = 87.6 + Math.cos(a) * r, z = -147 + Math.sin(a) * r; k.box(x, z, .42, .4, .42, i % 2 ? '#8b877c' : '#9c988c', a, 0, true) }
     for (const [x, z] of [[126.4, -139.6]]) k.box(x, z, .16, .7, .16, '#8f9391', .3, 0, true)
     k.wall([[86.4, -162], [90.6, -161.2]], .6, '#b9b5aa')
     // 돌 의자와 돌, 등
-    for (const [x, z, t] of [[90.4, -139.6, .5], [97.6, -136, 0], [99.6, -146.4, -1], [97, -150, 1], [101, -121, 1.3], [93, -105, .4]]) k.slab(x, z, t, 1.8)
-    for (const [x, z, t] of [[80.6, -110, 1], [82.4, -107, 1]]) k.bench(x, z, t)
+    for (const [x, z, t] of [[90.4, -139.6, .5], [97.6, -136, 0], [99.6, -146.4, -1], [97, -150, 1], [101, -121, 1.3]]) k.slab(x, z, t, 1.8)
+    // 찻길 옆 벤치 둘은 턱 안 풀밭에서 길을 본다. 나무 그늘에는 널을 깐 평상 둘(항공사진)
+    for (const [x, z, t] of [[85.6, -107.3, -1.02], [88.2, -101.7, -1.02]]) k.bench(x, z, t)
+    for (const [x, z, t] of [[92.8, -105, .35], [96.6, -105.8, .2]] as const) { const y = Math.max(k.y(x - .9, z), k.y(x + .9, z), k.y(x, z - .7), k.y(x, z + .7)), c = Math.cos(t), s = Math.sin(t); for (let i = 0; i < 9; i++) { const d = -.72 + i * .18; k.b.box(2.3, .05, .165, x + s * d, y + .4, z + c * d, i % 2 ? '#a67b52' : '#b0865c', t) } for (const d of [-.7, .7]) k.b.box(2.2, .1, .06, x + s * d, y + .33, z + c * d, '#7f5c3c', t); for (const a of [-1, 1]) for (const d of [-.6, .6]) k.b.box(.09, .75, .09, x + c * a + s * d, y, z - s * a + c * d, '#6d4e33', t); k.solid(x, z, 2.3, 1.6, t, y + .43, y - .6) }
     for (const [x, z] of [[69, -152.4], [84.4, -142.6], [101.6, -136], [107.6, -122], [97, -144.6], [80, -127]]) { const y = k.y(x, z); k.b.box(.22, .9, .22, x, y + .45, z, '#4a4d50'); k.b.box(.24, .14, .24, x, y + .78, z, '#e9e3cf') }
   },
 }
