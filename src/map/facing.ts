@@ -4,6 +4,7 @@ import type { Point } from './campus'
 import { side, type Side } from './nature/side'
 import { LIB_CORNER } from './park'
 import { plate } from './plate'
+import { rooftop } from './rooftops'
 
 /** 도서관 동쪽 길 건너 가게와 집 여덟 채. 자리는 지도 자료와 항공사진, 생김새와 간판은 골목 거리뷰, 높이는 층수로 어림. 뒷면은 어림.
  *  ring은 길 쪽 북쪽 모서리, 남쪽 모서리, 그 뒤로 한 바퀴 */
@@ -14,6 +15,11 @@ const STYLE: Point[] = [[-130.1, 193.6], [-129.6, 201.6], [-117.3, 200.6], [-117
 const MATH: Point[] = [[-127.5, 210.7], [-125.9, 222.7], [-115.6, 221.4], [-117.2, 209.6]]
 const TILED: Point[] = [[-125.9, 227.2], [-125.3, 234.2], [-114.7, 233.4], [-115.2, 226.4]]
 export const FACING: Point[][] = [HOKO, ROWS, TODAY, STYLE, MATH, TILED, LIB_CORNER]
+/** 투다리 옥상 마당의 화분: 앞벽을 따라간 자리, 길이 */
+export const ROOF_TUBS: [number, number][] = [[1.8, 2.2], [4.9, 2.2], [8, 2.2]]
+/** 그 화분에 심은 것과 시렁의 덩굴: x, 가게 바닥에서 높이, z, 종류, 크기 */
+export const ROOF_PLANTS: [number, number, number, 0 | 4, number][] = [...ROOF_TUBS.flatMap(([m]) => [-.75, 0, .75].map((d, i): [number, number, number, 0 | 4, number] => [-130.9, 3.55, 163.4 + m + d, 4, .62 + i % 2 * .16])), ...[.4, 1.9, 3.6, 5.2, 7, 8.8].map((m, i): [number, number, number, 0 | 4, number] => [-130.6 + i % 3 * .5, 5.5, 163.4 + m, 4, .7 + i % 2 * .2]), ...[[-129.6, 174.6], [-124, 176.6], [-121.6, 173.6]].map(([x, z], i): [number, number, number, 0 | 4, number] => [x, 3.3, z, 4, .8 + i * .12])]
+export const ROWS_FRONT: [Point, Point] = [ROWS[0], ROWS[1]]
 const GLASS = '#3d6167', DIM = '#2d3335', FRAME = '#d9dbd8', INK = '#23262a'
 
 export function buildFacing(b: Builder, foot: (p: Point) => number, each: (ring: Point[], top: number) => void, out: THREE.Object3D[]) {
@@ -23,6 +29,7 @@ export function buildFacing(b: Builder, foot: (p: Point) => number, each: (ring:
   const shell = (ring: Point[], y: number, h: number, wall: string, roof: string) => {
     b.volume(ring, Math.min(...ring.map(foot)) - 1, y + h, wall); const c: Point = [ring.reduce((s, p) => s + p[0], 0) / ring.length, ring.reduce((s, p) => s + p[1], 0) / ring.length]; b.volume(ring.map(([x, z]): Point => [c[0] + (x - c[0]) * .96, c[1] + (z - c[1]) * .96]), y + h, y + h + .03, roof)
     ring.forEach((_, i) => { const s = face(ring, i, y); s.box(b, 0, s.long, h, h + .55, 0, .18, wall) }); each(ring, y + h)
+    if (ring !== ROWS) rooftop(b, ring, y + h + .35, FACING.indexOf(ring) * 5 + 3, wall)
   }
   const text = (s: Side, words: string, m: number, h: number, size: number, tone: string, k = .3, back?: string) => { const mesh = plate(words, size, tone, back), [x, z] = s.at(m, -k); mesh.position.set(x, s.y0 + h, z); mesh.rotation.y = Math.atan2(-s.n[0], -s.n[1]); out.push(mesh) }
   /** 간판과 그 아래 유리문 */
@@ -44,9 +51,13 @@ export function buildFacing(b: Builder, foot: (p: Point) => number, each: (ring:
     for (const m of [.2, 7.7, L - 5.1]) w.box(b, m - .22, m + .22, 0, 3, -.16, 0, '#efeeea')
     s.box(b, .05, .55, 5, 9.4, -1, -.1, '#e6c02f'); text(s, '노래방', 5, 9.4, .9, '#b2392e', .06); plain(HOKO, 2, y, [4.9, 8])
   }
-  { // 낮은 가게 셋, 뒤에는 담쟁이로 덮인 집
-    const y = floor(ROWS), w = face(ROWS, 0, y), back: Point[] = [[-127, 163.4], [-127, 172], [-120.6, 172], [-120.6, 163.4]]; shell(ROWS, y, 3.2, '#55514c', '#6b6964'); b.volume(back, y, y + 6.4, '#46643a'); each(back, y + 6.4)
-    for (let i = 0; i < 26; i++) { const r = (n: number) => Math.abs(Math.sin(i * n + 1)); b.add(new THREE.DodecahedronGeometry(.7 + r(3.1) * .5, 0).scale(1, .7, 1).translate(-127 + (i % 3 ? 0 : r(5.3) * 6), y + 3.4 + (i % 3 ? r(2.7) * 3 : 3), 163.6 + (i % 3 ? r(7.7) * 8.2 : r(4.9) * 8)), ['#4d7038', '#5a7f42', '#3f5f30'][i % 3]) }
+  { // 낮은 가게 셋, 뒤에 2층집. 앞 지붕은 난간 두른 옥상 마당(화분 나무는 bookside.ts)
+    const y = floor(ROWS), w = face(ROWS, 0, y), back: Point[] = [[-126.6, 163.4], [-126.6, 172.4], [-120.6, 172.4], [-120.6, 163.4]], h = face(back, 0, y), over = '#4f927f'; shell(ROWS, y, 3.2, '#55514c', over)
+    b.volume(back, y, y + 6.3, '#d8d0c0'); for (let i = 0; i < 4; i++) { const f = face(back, i, y); f.box(b, -.15, f.long + .15, 6.2, 6.42, -.2, .2, '#a9a295') } b.volume([[-126.3, 163.7], [-126.3, 172.1], [-120.9, 172.1], [-120.9, 163.7]], y + 6.3, y + 6.44, over); each(back, y + 6.4)
+    h.window(b, 2.2, 4.1, 1.7, 1.4, { split: [.5], frame: '#5a4a40', glass: GLASS }); h.window(b, 6.9, 4.1, 1.7, 1.4, { split: [.5], frame: '#5a4a40', glass: GLASS }); h.window(b, 4.6, 3.3, .95, 2.1, { frame: '#6a4a38', glass: DIM }); for (const i of [1, 3]) { const f = face(back, i, y); panes(f, [4.2], [[1.6, 1.1], [4.4, 1.1]], 1.2) }
+    for (const m of [.3, 3.4, 6.5, 9.4]) { w.box(b, m - .05, m + .05, 3.2, 5.5, .25, .35, '#8a6844') } w.box(b, .1, 9.6, 5.42, 5.54, .22, .36, '#8a6844'); for (let m = .5; m < 9.5; m += .9) w.box(b, m, m + .08, 5.54, 5.62, 0, 4.9, '#9a7850') // 덩굴 시렁
+    for (const [m, long] of ROOF_TUBS) w.box(b, m - long / 2, m + long / 2, 3.2, 3.62, .4, .9, '#8a5a40'); w.box(b, 10, 14.4, 3.75, 3.82, .1, .16, '#8f9594'); for (let m = 10; m < 14.5; m += .55) w.box(b, m, m + .05, 3.2, 3.8, .1, .16, '#8f9594')
+    w.box(b, 11.2, 12.8, 3.62, 3.7, 2.2, 3, '#a67c50'); for (const k of [1.8, 3.2]) w.box(b, 11.3, 12.7, 3.42, 3.5, k, k + .3, '#8a6844'); for (const m of [11.4, 12.5]) w.box(b, m, m + .1, 3.2, 3.62, 2.3, 2.9, '#5a5d5c'); for (const m of [9.2, 10.2]) { w.box(b, m, m + .85, 3.3, 3.9, 9, 9.4, '#dcddd9') }
     store(w, .2, 5.2, 2.5, 1.15, '#d98672', '153 New Born Rabbit', '#4a2f2a', .5)
     w.box(b, 5.4, 10.4, 2.55, 3.9, -.3, 0, '#2a2424'); text(w, '투다리', 8.3, 3.35, .9, '#d8392f', .33); w.box(b, 5.4, 10.4, 2.55, 2.75, -.34, 0, '#b3262a'); w.box(b, 5.5, 10.3, 0, 2.5, -.06, 0, '#b9bcba'); for (let h = .2; h < 2.5; h += .2) w.box(b, 5.5, 10.3, h, h + .04, -.09, 0, '#8f9492')
     w.box(b, 10.6, 14.6, 2.6, 3.15, -.5, 0, '#4a3a38'); text(w, '정통중식', 12.8, 2.88, .46, '#e0584a', .53); w.box(b, 10.7, 12, 0, 2.55, -.1, 0, '#8a5a3c'); w.box(b, 12.1, 13.6, 0, 2.55, -.04, 0, '#1f2321'); w.box(b, 13.7, 14.6, 0, 2.55, -.1, 0, '#a03a33')
