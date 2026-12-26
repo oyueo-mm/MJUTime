@@ -18,6 +18,7 @@ import { furnish, lampMeshes, lampSpots, parkCars } from './props'
 import { Paths, type Path, type Target } from './route'
 import { gables } from './park'
 import { VIEWS } from './tour'
+import { clearSteps } from './ipark'
 import { hipped, rooftop } from './rooftops'
 import { buildRows, ROW_HOUSES } from './rows'
 import { buildShops, SHOP_LOTS } from './shops'
@@ -318,7 +319,7 @@ function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string
   const lots = (campus === 'human' ? SHOP_LOTS : []).map(lot => ({ lot, box: boxOf(lot) })), taken = (ring: Point[]) => { const [x0, z0, x1, z1] = boxOf(ring); return lots.some(({ lot, box }) => x1 >= box[0] && x0 <= box[2] && z1 >= box[1] && z0 <= box[3] && (inRing(...middle(ring), lot) || inRing(...middle(lot), ring) || ring.some(p => inRing(...p, lot)))) } // 정문 건너편은 shops.ts
   const human = campus === 'human'
   data.buildings.forEach((source, i) => {
-    const front = human ? ROW_HOUSES[source.id] : undefined, building = front ? { ...source, p: front.p ?? source.p, h: front.h, wall: front.wall, roof: front.roof } : source
+    const front = human ? ROW_HOUSES[source.id] : undefined, building = front ? { ...source, p: front.p ?? source.p, h: front.h, wall: front.wall, roof: front.roof } : human ? { ...source, p: clearSteps(source.p) } : source
     if (taken(building.p)) return
     if (named.has(building.id) || campus === 'nature' && Math.hypot(building.p[0][0] - 55, building.p[0][1] + 358) < 9) return // 정문 안내소는 yards.ts
     const levels = building.p.map(foot), base = levels.reduce((s, v) => s + v, 0) / levels.length, size = Math.abs(area(building.p)), close = inRing(...building.p[0], data.site) || edgeDistance(...building.p[0], data.site) < 150, low = campus === 'nature' ? LOW.find(([x, z]) => inRing(x, z, building.p)) : undefined, height = low?.[2] ?? building.h ?? (size < 40 ? 3.8 : 7.6 + i * 7 % 3 * 3.4), top = base + height, tall = height > 26
