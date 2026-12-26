@@ -37,11 +37,13 @@ export function buildExit(b: Builder, field: number, ground: (x: number, z: numb
   // 흙길과 화단
   b.volume(SAND, field - 3, field + .02, '#c2b292'); decks.push({ ring: SAND, at: () => field }, { ring: [[-280.9, 312.7], [-279.5, 312.7], [-279.5, 314.2], [-280.9, 314.2]], at: () => field }); // 뒤 네모는 비탈길과 흙길 사이 틈을 메운 발판
   solids.push({ ring: SAND, top: field - .05, bottom: field - 3 })
-  b.volume(BED, base, field + .12, '#7f9450'); solids.push({ ring: BED, top: field + 1.27, bottom: base })
+  b.volume(BED, base, field + .12, '#7f9450'); solids.push({ ring: BED, top: field + 1.27, bottom: base }); decks.push({ ring: BED, at: () => field + .12 })
   // 돌 붙인 벽과 갓돌, 그 위 살 난간
   for (let i = 1, run = 0; i <= BED.length; i++) { const p = BED[i - 1], q = BED[i % BED.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = (q[1] - p[1]) / d * .06, nz = (q[0] - p[0]) / d * -.06, h = field + .12
     if (i > 1) { const ux = (q[0] - p[0]) / d * .06, uz = (q[1] - p[1]) / d * .06, a = [p[0] + nx - ux, p[1] + nz - uz], c = [q[0] + nx + ux, q[1] + nz + uz], v = [[...a, base], [...c, base], [...c, h], [...a, h]].map(([x, z, y]) => [x, y, z]), u = [run, run + d, run + d, run].map((s, k) => [s / 1.9, (k < 2 ? 0 : h - base) / 1.9]), order = [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]; sheet(order.flatMap(k => v[k]), order.flatMap(k => u[k]), looks.stone); run += d }
     b.add(slab(p, q, .3, [h, h], [h + .1, h + .1]), '#a29d92') }
+  // 화단 돌벽과 계단 옆벽 사이 틈을 메운 돌
+  { const gap: Point[] = [[-281.8, 300.8], [-278.3, 300.8], [-277.7, 301.4], [-281.8, 301.6]]; b.volume(gap, base, field + .1, '#cdbb95'); solids.push({ ring: gap, top: field + 1.27, bottom: base }) }
   bars([...BED.slice(1), BED[0]].map(([x, z]): [number, number, number] => [x, z, field + .22]), 1.05, '#cbd0ce');
   for (let i = 0; i < 46; i++) { const f = i * 29 % 46 / 46, g = i * 17 % 46 / 46, z = 302.2 + f * 10.4, x0 = -281.4 + f * .9, x1 = -276.8 - f * 3.6; b.add(new THREE.IcosahedronGeometry(.3 + i % 4 * .05, 0).scale(1.2, .75, 1.1).rotateY(i).translate(x0 + (x1 - x0) * g, field + .25, z), ['#7f9a45', '#8fa850', '#6f8a3e'][i % 3]) }
   // 어린나무 버팀목
