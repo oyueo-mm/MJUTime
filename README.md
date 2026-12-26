@@ -1,85 +1,87 @@
-# MJUTime
+<div align="center">
 
-명지대학교의 역사를 3D 캠퍼스와 인터랙티브 타임라인으로 탐험하는 디지털 타임머신.
+# 명지대학교 3D 캠퍼스
 
-v0.2는 공식 외관 사진·안내도에 근거한 건물별 모델, 상대 배치, 경사지 지형과 건축 정보 카드를 추가했습니다. [건축 자료 조사](docs/BUILDING_REFERENCES.md) · [모델링·시각 검증·성능 보고](docs/MODELING_REPORT.md)
+인문캠퍼스와 자연캠퍼스를 웹에서 둘러보고, 걸어 보고, 길을 찾는 3D 지도
 
-배포 주소: https://oyueo-mm.github.io/MJUTime/
+### [▶ 캠퍼스 열기](https://oyueo-mm.github.io/mju-3d-campus/)
 
-![실제 WebGL 브라우저에서 실행한 MJUTime 인문캠퍼스](docs/preview.png)
+설치 없음 · 컴퓨터와 휴대폰 · 학교와 관계없는 비공식 프로젝트
 
-React 19 · TypeScript · Vite · Three.js · React Three Fiber · Drei · Tailwind CSS. 정적 사이트이며 계정, 서버, 데이터베이스를 사용하지 않습니다.
+<img src="docs/images/human.jpg" alt="위에서 내려다본 인문캠퍼스" width="100%">
 
-## 실행
+</div>
 
-Node.js 24 LTS와 npm을 사용합니다.
+| 인문 정문 | 해 질 녘 도서관 앞 |
+| --- | --- |
+| ![인문캠퍼스 정문 앞에서 걷기](docs/images/human-gate.jpg) | ![노을 진 방목학술정보관 앞 광장](docs/images/library-dusk.jpg) |
+| **밤의 인문캠퍼스** | **가을, 자연 정문 길** |
+| ![불 켜진 밤의 인문캠퍼스](docs/images/human-night.jpg) | ![단풍 든 자연캠퍼스 정문 길](docs/images/nature-autumn.jpg) |
+| **MCC관 앞 큰길** | **같은 자리, 밤** |
+| ![버스가 지나는 MCC관 앞 큰길과 가게](docs/images/street.jpg) | ![가게 불이 켜진 밤의 큰길](docs/images/street-night.jpg) |
+| **건물을 누르면** | **생활관 앞 띵냥이** |
+| ![종합관을 눌러 연 건물 정보](docs/images/card.jpg) | ![생활관 편의점 앞 마루에 엎드린 고양이 띵냥이](docs/images/cat.jpg) |
+
+![위에서 내려다본 자연캠퍼스](docs/images/nature.jpg)
+
+## 할 수 있는 것
+
+| | |
+| --- | --- |
+| **지도** | 인문 8동, 자연 30동. 건물, 명소, 식당, 카페, 편의점 찾기 |
+| **강의실 찾기** | 찾기에 `S4318`처럼 번호를 넣으면 건물과 층을 알려 줌 |
+| **건물 정보** | 건물을 누르면 식당, 카페, 편의점, 은행의 층과 여는 시간, 몰라도 되는 TMI |
+| **길찾기** | 거리, 걷는 시간, 오르막. 눈높이로 미리 걸어 보기, 링크로 보내기 |
+| **걷기** | 걷기, 달리기, 점프, 날기. 휴대폰은 화면 속 스틱 |
+| **움직이는 것** | 띵냥이와 자연캠 고양이들, 명지호수의 잉어, 까치와 비둘기, 셔틀버스, 학교 앞을 지나는 실제 노선 버스(실제보다 자주 옴) |
+| **시간과 계절** | 낮·노을·밤, 봄·여름·가을·겨울. 사진 저장 |
+
+## 직접 켜 보기
+
+Node.js 24.
 
 ```sh
 npm ci
-npm run dev
+npm run dev                # http://127.0.0.1:5173/mju-3d-campus/
+npm run check              # 타입, 단위 테스트, 빌드
+npm run check -- --e2e     # 화면 테스트까지
 ```
 
-http://127.0.0.1:5173/MJUTime/ 에서 실행됩니다.
+`main`에 올리면 확인을 거쳐 GitHub Pages에 배포된다.
 
-```sh
-npm run typecheck
-npm test
-npm run build
-npx playwright install chromium
-npm run test:e2e
-```
+## 만든 방식
 
-로컬에 설치된 Edge로 테스트하려면 PowerShell에서 `$env:PLAYWRIGHT_CHANNEL='msedge'`를 설정할 수 있습니다. Playwright는 개발 서버 대신 실제 빌드 결과를 `/MJUTime/` 하위 경로에서 테스트합니다.
+TypeScript, [Three.js](https://threejs.org/), React, Vite. 지도 서비스나 서버 없이 브라우저에서 모두 그린다. 건물, 계단, 나무는 코드로 짓고, 길찾기는 지은 땅 위에서 걸을 수 있는 자리를 직접 찾는다.
 
-## 체험
+| 자리 | 내용 |
+| --- | --- |
+| `src/App.tsx`, `src/ui/` | 화면 |
+| `src/map/` | 3D 지도. 건물, 땅, 나무, 걷기, 길찾기 |
+| `src/map/nature/` | 자연캠퍼스 장소 |
+| `src/map/data/` | 건물 윤곽, 길, 땅 높이 |
+| `scripts/map/` | 위 자료와 조각을 다시 만드는 도구 |
+| `tests/` | 화면 테스트 |
 
-- 한 손가락/마우스 드래그로 회전, 두 손가락/휠로 확대합니다. 오른쪽 버튼으로 확대·축소·시점 초기화·건물 이름 표시를 조작할 수 있습니다.
-- 하단 슬라이더는 1948년부터 한국 시간 기준 현재 연도까지 이동합니다. 이전/다음 사건 버튼과 자동 재생도 지원합니다. 현재에서 재생하면 1948년으로 돌아갑니다.
-- 2005 → 2006년에는 인문캠퍼스 생활관이, 2007 → 2008년에는 자연캠퍼스 차세대과학관과 60주년채플관이 등장합니다.
-- 노란 느낌표를 선택하면 카메라가 이동하고 공식 출처가 있는 사건 카드가 열립니다. 닫으면 이전 탐색 시점으로 돌아갑니다.
-- 역사 목록에서는 과거·미래의 사건을 모두 선택할 수 있습니다. 다른 캠퍼스의 사건은 해당 캠퍼스로 이동합니다. 캠퍼스 선택만 바꿀 때는 연도가 유지됩니다.
-- 모바일은 사건 카드를 하단 시트로 표시합니다. WebGL 2가 없으면 연도 슬라이더와 텍스트 목록으로 탐색할 수 있습니다.
-- 건물이나 이름표를 선택하면 외형 복원 등급 A/B/C, 확인한 특징·추정한 부분과 원본 자료를 볼 수 있습니다. 건축 정보 확인은 연도를 변경하지 않습니다.
+## 자료와 정확도
 
-## 사료와 표현 원칙
+실제와 다를 수 있다. 크기와 색은 대부분 어림이고, 나무, 차, 의자, 가게 간판은 꾸밈이다.
 
-**프로토타입: 건물 형태와 배치는 역사적 사실을 정확하게 복원한 것이 아닌 단순화된 시각화입니다.**
+| 무엇 | 어디서 | 참고 |
+| --- | --- | --- |
+| 건물 윤곽, 길, 운동장 | [OpenStreetMap](https://www.openstreetmap.org/copyright) 기여자 (ODbL 1.0) | 없는 건물과 어긋난 길은 손으로 고침 |
+| 빠진 주변 건물 | [East Asian Buildings](https://doi.org/10.5281/zenodo.8174931), Shi 외 (CC BY 4.0) | Overture Maps를 거쳐 받음. 높이는 어림 |
+| 그래도 빈 주택가 | 없음 | 골목 방향과 집 크기만 맞춘 어림. 진짜 윤곽이 아님 |
+| 땅 높이, 먼 산 | [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) (Mapzen, SRTM·GMTED2010 courtesy of the U.S. Geological Survey), [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) | © DLR e.V. 2010–2014, © Airbus Defence and Space GmbH 2014–2018, EU·ESA 제공. 실제와 몇 미터 다를 수 있음 |
+| 건물 이름, 층수, 시설 | 학교 누리집과 안내 책자, 나무위키 | 바뀔 수 있음. 모르면 "모름" |
+| 가게, 여는 시간, 버스 노선 | 학교 누리집, 카카오맵에서 확인 (2026년 12월) | 바뀔 수 있음. 가기 전에 확인 |
+| TMI | 학교 누리집, 나무위키, 한국민족문화대백과사전 | 다른 곳과 맞춰 보지 못한 것도 있음 |
+| 겉모습 | 공개된 거리 사진과 영상을 보고 새로 그림 | 사진은 들어 있지 않음 |
+| 동상의 머리와 손 | [MakeHuman](http://www.makehumancommunity.org/) (CC0) 기본 모양을 고쳐 빚음 | 닮게 만든 것. 똑같지 않음 |
+| 걷는 시간 | 계산값 | 평지 75m/분, 오르막 10m마다 1분 |
 
-각 연도는 해당 해의 확인된 사건을 모두 포함합니다. 월 정보는 카드에 제공하되 애니메이션은 연도 단위로 동작합니다. 2008년의 두 건물은 함께 표시되지만 실제 개관 월은 서로 다릅니다. 되감기는 실제 철거가 아니라 건물이 등장하기 전 시간 상태로의 이동입니다.
+## 권리
 
-검증된 개관 연도를 가진 다섯 건물과, 신축 연도를 모르는 주변 건물 군을 구분합니다. 주변 건물 군에는 연도를 부여하지 않고 **현재 연도에서만** 표시합니다. 외형 근거가 있는 건물은 B, 시연용 교육동은 C로 표시하며, 이 등급은 개관 연도 검증과 독립적입니다. 그 외 과거 시점에는 해당 연도까지 확인된 건물만 보여 줍니다. 1976년 이전 서울, 1979년 이전 용인에는 현존 캠퍼스 건물을 표시하지 않습니다. 지면, 나무, 도로, 광장은 시연용 환경이며 지형의 높이와 경계는 측량값이 아닙니다. 두 캠퍼스는 별도의 장면입니다.
-
-사건 11개는 요청된 아홉 역사 항목 중 1983년의 두 사건과 2008년의 두 건물 개관을 각각 분리한 것입니다. 행정 사건은 중앙 마커로 표시하며 건물 신축을 유발하지 않습니다. 1948년은 탐색 범위의 시작으로만 사용하고 검증되지 않은 사건을 추가하지 않았습니다.
-
-공식 출처:
-
-- [1963~1983 연혁](https://mjhistory.mju.ac.kr/mjukr/163/subview.do): 1976.01 본부 이전, 1979.07 착공, 1983.03 본부 이전
-- [1980~1999 연혁](https://mjhistory.mju.ac.kr/mjukr/162/subview.do): 1983.09 종합대학 승격, 1989.10 계열별 이원화
-- [2000~2009 연혁](https://mjhistory.mju.ac.kr/mjukr/161/subview.do): 2002.03 명칭 변경, 2006.02 생활관, 2008.10 과학관, 2008.12 채플관
-- [2010~2019 연혁](https://www.mju.ac.kr/mjukr/160/subview.do): 2010.03 방목학술정보관. 제공된 mjhistory 도메인 페이지의 응답이 불안정하여 같은 학교의 공식 www 도메인을 연결했습니다.
-- [2020~현재 연혁](https://emc.mju.ac.kr/mjukr/9418/subview.do): 2021.08 MCC관 신축 및 봉헌예배
-
-제공된 `news.mju.ac.kr/news/articleView.html?idxno=1357`은 확인 시 404였으므로 출처 링크에 사용하지 않았습니다. 사진은 조사 목적으로만 열람했으며 프로젝트 자산으로 재배포하지 않습니다. 외부 3D 모델 없이 Geometry로 직접 구성했습니다. 차세대과학관은 고해상도 정면 사진을 확보하지 못해 입면 세부가 추정인 B 모델입니다.
-
-## 코드 구조
-
-- `src/data/history.ts`: 기존 사건·개관 연도와 건물 ID 연결.
-- `src/data/architecture.ts`: 모델 종류·좌표·회전·치수·재료·출처·외형 신뢰도. 위치와 치수는 실측 값이 아닌 장면 단위입니다.
-- `src/components/models/`: 방목관·MCC·생활관·채플·과학관 독립 모델 및 인스턴싱 부품.
-- `src/components/CampusLandscape.tsx`: 캠퍼스별 지형·도로·녹지.
-- `src/lib/time.ts`: 연도에 따른 순수 상태 계산. 애니메이션과 분리되어 빠른 역방향 이동에도 최종 상태가 결정론적입니다.
-- `src/components/CampusScene.tsx`: 지형·건축물·창문 인스턴싱·마커·카메라. 같은 건물 객체를 유지하고 목표 가시성으로 보간하므로 타임라인 드래그 중 중복 생성이 없습니다. 향후 건물별 GLB 컴포넌트로 교체할 수 있습니다.
-- `src/App.tsx`: 타임라인·캠퍼스·재생·이벤트 카드·WebGL 대체 목록.
-- `src/lib/time.test.ts`: 개관 경계, 자료 미상, 조기 용인, 반복 이동, 이벤트·출처 무결성.
-- `tests/explorer.spec.ts`: 실제 WebGL 장면 상태, A~F 시나리오, 카메라, 출처, 재생, 반응형, 대체 목록을 데스크톱·모바일에서 확인합니다.
-- `tests/architecture.spec.ts`: 배치·모델 식별자·건물 정보·이름표 없는 캡처와 실제 렌더링 계측.
-
-작은 화면 또는 CPU 코어 수가 적은 기기에서는 그림자를 끄고 DPR을 제한합니다. OS의 동작 줄이기 설정을 존중합니다. 창문은 건물별 InstancedMesh로 렌더링합니다. R3F 언마운트가 Geometry·Material을 해제하고 효과의 타이머·이벤트 구독도 정리합니다. `window.__MJUTIME_DEBUG__()`는 테스트용 읽기 전용 장면 스냅샷을 제공합니다.
-
-[실행·검증 기록](docs/verification.md)을 참고하세요. 모바일 검증은 Chromium 기기 에뮬레이션과 실제 터치 입력 이벤트로 수행했으며, 실물 iOS·Android 기기 테스트는 포함하지 않습니다.
-
-## GitHub Pages
-
-`vite.config.ts`의 `base`는 `/MJUTime/`입니다. `.github/workflows/deploy.yml`이 main push마다 타입 검사 → Vitest → 빌드 → Chromium 데스크톱/모바일 테스트 → Pages 배포를 수행합니다. PR에서는 검증만 수행합니다.
-
-저장소 **Settings → Pages → Build and deployment → Source → GitHub Actions**를 선택해야 합니다. 관리자 권한이 있는 기존 Git Credential Manager 인증이 있다면 `node scripts/github.mjs configure`로 설명·Topics·Pages 소스를 설정할 수 있습니다. `node scripts/github.mjs status`로 실행 결과를 확인할 수 있습니다. 이 도우미는 인증 정보를 메모리에서만 사용하며 파일이나 출력에 기록하지 않습니다.
+- `src/map/data/`의 지도 자료는 OpenStreetMap에서 만든 파생 데이터라 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)을 따른다. 위 표의 다른 출처도 함께 표시한다.
+- 코드에는 아직 이용 허락을 붙이지 않았다.
+- 학교 이름, 교표, 가게 이름과 상표는 각 주인의 것이고, 실제 장소를 나타내려고만 쓴다.
+- 틀린 곳이나 빼야 할 것은 [Issues](https://github.com/oyueo-mm/mju-3d-campus/issues)로.
