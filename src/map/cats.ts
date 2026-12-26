@@ -248,7 +248,7 @@ export class Cats {
   thank(): Hello | null { if (!this.pal) return null; const { who, x, y, z } = this.pal.mind; return { id: who.id, say: CRIES[who.trick], at: new THREE.Vector3(x, y + .52, z) } }
   get busy() { return Boolean(this.pal?.mind.trick) }
   /** 지도에서 찾아가 볼 자리 */
-  find(id: string) { const m = this.cats.find(cat => cat.mind.who.id === id)?.mind; return m ? { x: m.x, y: m.y, z: m.z, yaw: m.yaw, roofed: m.who.roofed } : null }
+  find(id: string) { const m = this.cats.find(cat => cat.mind.who.id === id)?.mind; return m ? { x: m.x, y: m.y, z: m.z, yaw: m.yaw, roofed: m.who.roofed, up: m.who.haunts.find(h => h.up && Math.hypot(h.at[0] - m.x, h.at[1] - m.z) < .5)?.up ?? 0 } : null }
   /** 화면에 든 고양이의 가운데 */
   where() { return this.cats.filter(c => c.seen).map(({ mind: m }) => ({ id: m.who.id, doing: m.walking ? 'walk' : m.now, at: new THREE.Vector3(m.x, m.y + .18, m.z) })) }
   dispose() { this.group.removeFromParent(); this.cats.forEach(c => c.puppet?.dispose()); this.skin.dispose(); this.wet.dispose(); this.shade.geometry.dispose(); this.shade.material.dispose() }

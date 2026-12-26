@@ -530,8 +530,8 @@ export class Engine {
   private beside(id: string) {
     const cat = this.world!.cats.find(id); if (!cat) return null; const { floor, blocked } = this.world!
     for (const tight of [false, true]) /* 되도록 의자나 탁자에서 떨어져 */ for (const r of this.met.has(id) ? [4, 3.2, 5, 6, 2.4] : [11, 9, 7, 5, 3.5]) for (const by of [0, .4, -.4, .8, -.8, 1.3, -1.3, 2, -2, 3.1]) {
-      const at = (d: number): Point => [cat.x + Math.sin(cat.yaw + by) * d, cat.z + Math.cos(cat.yaw + by) * d]; let level = floor(cat.x, cat.z, cat.y), open = true
-      for (let d = .9; d <= r && open; d += .4) { const p = at(Math.min(d, r)), next = floor(...p, level + .4); open = !blocked(...p, next) && Math.abs(next - level) < .5; level = next }
+      const at = (d: number): Point => [cat.x + Math.sin(cat.yaw + by) * d, cat.z + Math.cos(cat.yaw + by) * d]; let level = floor(cat.x, cat.z, cat.y) - cat.up, open = true
+      for (let d = cat.up ? 1.4 /* 올라앉은 탁자나 선반을 벗어난 데서부터 */ : .9; d <= r && open; d += .12 /* 얇은 난간도 넘지 않게 */) { const p = at(Math.min(d, r)), next = floor(...p, level + .4); open = !blocked(...p, next) && Math.abs(next - level) < .5; level = next }
       const wide = (d: number, room: number) => { const [x, z] = at(d), y = floor(x, z, cat.y + .4); return Array.from({ length: 8 }, (_, k) => k * Math.PI / 4).every(a => !blocked(x + Math.cos(a) * room, z + Math.sin(a) * room, y)) }
       if (open && (tight || wide(r, .7) && wide(r - 1, .8))) return { at: at(r), level: floor(...at(r), level + .3), look: [cat.x, cat.z] as Point }
     }
