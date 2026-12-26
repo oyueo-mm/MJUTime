@@ -14,6 +14,7 @@ import { VIEWS } from './tour'
 import type { Season } from './trees'
 import { readStreet } from './street'
 import { onArrival } from './late'
+import { within } from './ways'
 import { Warmer } from './warm'
 import { landTime, swoop, Walker } from './walker'
 import { buildWorld, type Model, type Spot as Ground, type World } from './world'
@@ -506,14 +507,24 @@ export class Engine {
   /** 지도에서 고양이를 찾아간다. 만난 적이 없으면 사는 곳 둘레까지만 */
   seek(id: string) {
     const cat = this.world?.cats.find(id); if (!cat || this.walking) return
-    const known = this.met.has(id), far = Math.hypot(cat.x - this.rig.now.x, cat.z - this.rig.now.z), distance = known ? 6 : 44, { yaw, tilt } = this.vista(cat, distance, known ? 16 : 34); this.spin = false
-    this.rig.fly({ x: cat.x, z: cat.z, distance, heading: yaw, tilt: tilt * RAD, lift: cat.y - this.world!.ground.at(cat.x, cat.z) + (known && this.camera.aspect >= 1 ? .8 : .2) /* 단추가 위의 모아 보기 줄에 안 가리게 */ }, Math.min(3000, 1300 + far * 6), this.rig.now.distance > 250 ? 0 : Math.min(150, 30 + far * .5)); this.setDoor(new THREE.Vector3(cat.x, cat.y + (known ? .6 : 3), cat.z), id)
+    const known = this.met.has(id), far = Math.hypot(cat.x - this.rig.now.x, cat.z - this.rig.now.z), lift = known && this.camera.aspect >= 1 ? .8 : .2 /* 단추가 위의 모아 보기 줄에 안 가리게 */, { yaw, tilt, distance } = cat.roofed ? this.under(cat, id) : this.vista(cat, known, lift); this.spin = false
+    this.rig.fly({ x: cat.x, z: cat.z, distance, heading: yaw, tilt: tilt * RAD, lift: cat.y - this.world!.floor(cat.x, cat.z) + lift }, Math.min(3000, 1300 + far * 6), this.rig.now.distance > 250 ? 0 : Math.min(150, 30 + far * .5)); this.setDoor(new THREE.Vector3(cat.x, cat.y + Math.max(.6, distance * .068), cat.z), id)
   }
-  /** 고양이의 얼굴 쪽부터 돌아가며 벽과 나무에 안 가리는 쪽을 찾는다 */
-  private vista(cat: { x: number; y: number; z: number; yaw: number }, distance: number, tilt: number) {
-    const from = new THREE.Vector3(cat.x, cat.y + .3, cat.z), things = [this.world!.land, ...[...this.world!.models.values()].map(m => m.group)], near = this.world!.plants.filter(t => Math.hypot(t.x - cat.x, t.z - cat.z) < distance + 4), ray = new THREE.Raycaster(); let best = { yaw: cat.yaw, tilt, open: -1 }
-    for (const up of [tilt, tilt + 14, tilt + 28, tilt + 40]) for (const by of [0, .4, -.4, .8, -.8, 1.3, -1.3, 2, -2, 3.1]) { const yaw = cat.yaw + by, flat = Math.cos(up * RAD); ray.set(from, new THREE.Vector3(Math.sin(yaw) * flat, Math.sin(up * RAD), Math.cos(yaw) * flat)); ray.far = distance; const wall = ray.intersectObjects(things, true)[0]?.distance ?? distance, end = ray.ray.at(distance, new THREE.Vector3()), tree = near.find(t => { const k = Math.max(0, Math.min(1, ((t.x - from.x) * (end.x - from.x) + (t.z - from.z) * (end.z - from.z)) / ((end.x - from.x) ** 2 + (end.z - from.z) ** 2))), y = from.y + (end.y - from.y) * k; return y < t.y + t.h + .5 && Math.hypot(from.x + (end.x - from.x) * k - t.x, from.z + (end.z - from.z) * k - t.z) < Math.min(3.5, t.h * .4) }), open = tree ? Math.min(wall, distance * .8, Math.hypot(tree.x - from.x, tree.z - from.z)) : wall; if (open >= distance) return { yaw, tilt: up }; if (open > best.open) best = { yaw, tilt: up, open } }
-    return best
+  private under(cat: { x: number; z: number }, id: string) { const { at: [x, z] } = this.beside(id)!, dx = x - cat.x, dz = z - cat.z; return { yaw: Math.atan2(dx, dz), tilt: 11, distance: Math.max(4, Math.hypot(dx, dz)) } }
+  /** 고양이의 얼굴 쪽부터 돌아가며 벽과 잎에 안 가리는 쪽을 찾는다. 가운데는 꼭 트이고, 좌우와 앞도 되도록 트인 곳 */
+  private vista(cat: { x: number; y: number; z: number; yaw: number }, known: boolean, lift: number) {
+    const { floor, roof, land, models, plants } = this.world!, from = new THREE.Vector3(cat.x, cat.y + .3, cat.z), eye = new THREE.Vector3(), to = new THREE.Vector3(), p = new THREE.Vector3(), ray = new THREE.Raycaster(), near = plants.filter(t => Math.hypot(t.x - cat.x, t.z - cat.z) < 60)
+    /** 눈에서 그 점까지 가운데 트인 몫 0~1 */
+    const open = (to: THREE.Vector3) => { const long = eye.distanceTo(to), n = Math.ceil(long / (known ? .35 : .9)); let clear = 0; for (let i = 0; i < n; i++) { p.lerpVectors(eye, to, i / n); if (near.some(t => within(t, p.x, p.y, p.z) > -.25) || long * (1 - i / n) > 1.5 && p.y < (roof(p.x, p.z) ?? -1e9)) continue; clear++ } return clear / n }
+    const all = (known ? [6, 4.8, 4] : [44, 34, 26, 18, 12]).flatMap((distance, far) => (known ? [12, 20, 30, 42] : [34, 44, 54, 22]).flatMap((tilt, high) => [0, .4, -.4, .8, -.8, 1.3, -1.3, 2, -2, 2.6, -2.6, 3.1].map(by => {
+      const yaw = cat.yaw + by, flat = Math.cos(tilt * RAD) * distance, sin = Math.sin(yaw), cos = Math.cos(yaw), wide = distance * .3; eye.set(cat.x + sin * flat, cat.y + lift + Math.sin(tilt * RAD) * distance, cat.z + cos * flat)
+      const low = eye.y; eye.y = Math.max(eye.y, floor(eye.x, eye.z) + 2.2, (roof(eye.x, eye.z) ?? -1e9) + 3) // 지도 카메라가 땅과 지붕 위로 비키는 만큼(controls.ts의 place)
+      const side = [[wide, 0], [-wide, 0], [0, wide]].map(([u, v]) => { const x = cat.x + cos * u + sin * v, z = cat.z - sin * u + cos * v; return open(to.set(x, Math.max(cat.y - 2, floor(x, z, cat.y + 1)) + .3, z)) }), middle = open(from)
+      return { yaw, tilt, distance, clear: middle === 1, eye: eye.clone(), score: (middle === 1 ? 4 : middle * 2) + side.reduce((sum, v) => sum + (v === 1 ? 1 : v * .6), 0) - Math.abs(by) * .12 - high * .15 - far * .2 - (eye.y > low + .3 ? 2 : 0) }
+    }))).sort((a, b) => b.score - a.score)
+    const things = [land, ...[...models.values()].map(m => m.group)]
+    const good = all.filter(one => one.clear).slice(0, 24).find(one => [0, -.3, .3].every(by => { p.set(from.x + Math.cos(one.yaw) * by, from.y, from.z - Math.sin(one.yaw) * by).sub(one.eye); ray.set(one.eye, p.clone().normalize()); ray.far = p.length() - .6; return !ray.intersectObjects(things, true).length })) // 난간 틈으로 겨우 보이는 곳은 뺀다
+    return good ?? all[0]
   }
   /** 고양이가 보이는, 걷기 시작할 자리 */
   private beside(id: string) {
