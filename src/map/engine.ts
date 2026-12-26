@@ -194,10 +194,10 @@ export class Engine {
     if (!frame || this.walking) return
     this.fit(path.points, 52)
   }
-  /** 점들이 모두 들어오게 본다. 세로 화면에서는 가장 가까이 볼 수 있는 방향으로 돌린다. */
+  /** 점들이 모두 들어오게 본다. 휴대폰에서는 가장 가까이 볼 수 있는 방향으로 돌린다. */
   private fit(points: Point[], tilt: number) {
     const now = this.rig.now.heading, wide = Math.tan(21 * Math.PI / 180), free = 1 - (this.inset.bottom + this.inset.top) / this.host.clientHeight, open = 1 - this.inset.left / this.host.clientWidth
-    const views = (this.camera.aspect < 1 ? Array.from({ length: 24 }, (_, i) => now + i * Math.PI / 12) : [now]).map(heading => {
+    const views = (this.camera.aspect < 1 || this.host.clientHeight < 500 ? Array.from({ length: 24 }, (_, i) => now + i * Math.PI / 12) : [now]).map(heading => {
       const sin = Math.sin(heading), cos = Math.cos(heading), span = (v: number[]) => [(Math.min(...v) + Math.max(...v)) / 2, (Math.max(...v) - Math.min(...v)) / 2 + 35], [u, across] = span(points.map(([x, z]) => x * cos - z * sin)), [w, along] = span(points.map(([x, z]) => x * sin + z * cos))
       return { heading, at: [u * cos + w * sin, w * cos - u * sin] as Point, distance: Math.max(across / (wide * this.camera.aspect * open) + along * .5, along / (wide * free) * 1.1) }
     })
@@ -213,15 +213,17 @@ export class Engine {
   afoot() { const { x, z, yaw } = this.walker; return { x, z, yaw } }
 
   /** 정보창이 가리는 만큼 화면 중심을 옮긴다. */
-  setInset(left: number, bottom: number, top = 0) { this.inset = { left, bottom, top }; this.resize() }
+  setInset(left: number, bottom: number, top = 0) { this.inset = { left, bottom, top }; this.resize(); this.remeasure() }
+  /** 처음 보는 자리. 세로 화면이 유난히 길쭉하면 그만큼 물러선다 */
+  private get start() { const { view, tall } = campuses[this.campus], { aspect } = this.camera; return aspect < 1 ? { ...tall, distance: tall.distance * Math.max(1, .48 / aspect) } : view }
   home(instant = false) {
-    const { at, distance, heading, tilt } = campuses[this.campus].view
-    this.fly(this.pose(at, this.camera.aspect < 1 ? distance * 1.8 : distance, heading, tilt), instant)
+    const { at, distance, heading, tilt } = this.start
+    this.fly(this.pose(at, distance, heading, tilt), instant)
   }
   /** 처음 열었을 때: 조금 멀리서 돌아 들어오며 캠퍼스가 다가온다 */
   arrive() {
     if (reduced()) return
-    const { heading, tilt } = campuses[this.campus].view, { distance } = this.rig.now
+    const { heading, tilt } = this.start, { distance } = this.rig.now
     this.rig.fly({ distance: distance * 1.45, heading: (heading - 26) * RAD, tilt: (tilt - 7) * RAD }, 0); this.rig.fly({ distance, heading: heading * RAD, tilt: tilt * RAD }, 2000); this.rig.hurry(3500); this.dirty = true
   }
   private pose(at: Point, distance: number, heading: number, tilt: number, lift = 6): Pose { return { x: at[0], z: at[1], distance, heading: heading * RAD, tilt: tilt * RAD, lift } }
@@ -260,7 +262,7 @@ export class Engine {
   }
   zoom(factor: number) { this.spin = false; this.rig.zoom(factor, undefined, undefined, true) }
   /** 위에서 보기 ↔ 비스듬히 보기 */
-  flat(on: boolean) { this.fly({ tilt: (on ? 89.5 : 38) * RAD, heading: on ? 0 : campuses[this.campus].view.heading * RAD }) }
+  flat(on: boolean) { this.fly({ tilt: (on ? 89.5 : 38) * RAD, heading: on ? 0 : this.start.heading * RAD }) }
   north() { this.fly({ heading: 0 }) }
   /** 왼쪽 끌기로 옮기기 또는 돌리기 */
   setDrag(drag: 'pan' | 'turn') { this.rig.drag = drag }
@@ -310,7 +312,7 @@ export class Engine {
     this.drop = null; this.stop(); this.settle(x, z)
   }
   /** 처음 화면에서 옮겨 다녔는지. 그러면 보던 곳에서 걷기를 시작한다 */
-  private strayed() { const { at, distance } = campuses[this.campus].view, { x, z, distance: d } = this.rig.want; return Math.hypot(x - at[0], z - at[1]) > 25 || d < distance * .75 }
+  private strayed() { const { at, distance } = this.start, { x, z, distance: d } = this.rig.want; return Math.hypot(x - at[0], z - at[1]) > 25 || d < distance * .75 }
   private settle(x: number, z: number) {
     const { blocked } = this.world!, around = Array.from({ length: 12 }, (_, k) => k * Math.PI / 6)
     const spot = [4, 0].flatMap(room => { for (let r = 0; r < 60; r += 2) for (const k of r ? around : [0]) { const p: Point = [x + Math.cos(k) * r, z + Math.sin(k) * r]; if (!blocked(...p) && (!room || around.every(a => !blocked(p[0] + Math.cos(a) * room, p[1] + Math.sin(a) * room)))) return [p] } return [] })[0]
@@ -509,13 +511,18 @@ export class Engine {
   private readonly tags = new Map<string, Tag>()
   /** 오른쪽 단추 줄이 차지한 자리. 크기를 자주 재면 느려져 1초마다 다시 본다 */
   private shade() {
-    const now = performance.now(); if (this.shadeWalk !== this.walking) { this.shadeWalk = this.walking; this.shadeAt = -1e9; window.setTimeout(() => { this.shadeAt = -1e9; this.dirty = true }, 400) } // 걷기로 바뀐 뒤 단추가 새로 놓이면 한 번 더 잰다
+    const now = performance.now(); if (this.shadeWalk !== this.walking) { this.shadeWalk = this.walking; this.remeasure() } // 걷기로 바뀐 뒤 단추가 새로 놓이면 한 번 더 잰다
     if (now - this.shadeAt < 1000) return this.shadeBox
     const box = this.host.ownerDocument.querySelector('.tools')?.getBoundingClientRect(), own = this.host.getBoundingClientRect(); this.shadeAt = now
     const page = this.host.ownerDocument, top = (page.querySelector('.chips') ?? page.querySelector('.top'))?.getBoundingClientRect(); this.roofline = top && top.width > own.width * .8 ? top.bottom - own.top : 0 // 세로 휴대폰은 찾기와 모아 보기 줄이 위를 다 가린다
+    this.panels = [...page.querySelectorAll('.top, .chips, .modes, .card, .sheet, .spots, .near, .mini, .guide, .hint')].map(el => el.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - own.left, r.top - own.top, r.right - own.left, r.bottom - own.top])
     return this.shadeBox = box?.width ? [box.left - own.left, box.top - own.top, box.right - own.left, box.bottom - own.top] : [1e9, 0, 1e9, 0]
   }
+  /** 창이 열리고 닫힌 뒤에 가리는 자리를 다시 잰다 */
+  private remeasure() { this.shadeAt = -1e9; window.setTimeout(() => { this.shadeAt = -1e9; this.dirty = true }, 400) }
   private shadeAt = -1e9; private shadeWalk = false; private roofline = 0
+  /** 찾기, 메뉴, 창이 차지한 자리. 반쯤 가려진 이름표는 읽을 수 없으니 감춘다 */
+  private panels: number[][] = []
   private shadeBox = [1e9, 0, 1e9, 0]
   private placeLabels() {
     const { clientWidth: w, clientHeight: h } = this.host, used: number[][] = [], v = new THREE.Vector3(), shade = this.shade()
@@ -529,11 +536,12 @@ export class Engine {
     for (const { id, label, tag, x: aim, half, tall, y: spot, distance, behind, marked } of items) {
       const top = tall + this.roofline + 1, stand = marked && spot > top - 90 ? Math.max(spot, top) : spot // 모아 볼 때는 하나도 빠지지 않게, 화면 가장자리와 먼저 놓인 이름표를 비켜 놓는다
       const clash = (x: number, y: number) => used.some(u => x - half < u[2] && x + half > u[0] && y - tall < u[3] && y + 4 > u[1]), inside = (x: number) => Math.min(Math.max(x, half + 1), w - half - 1)
+      const under = (x: number, y: number) => this.panels.some(p => x - half < p[2] - 3 && x + half > p[0] + 3 && y - tall < p[3] - 3 && y > p[1] + 3)
       let x = marked ? inside(aim) : aim, y = stand
-      if (marked && clash(x, y)) { const free = ASIDE.map(([dx, dy]) => [inside(aim + dx), stand + dy]).find(([x, y]) => y > top - 1 && y < h && !clash(x, y)); if (free) [x, y] = free }
+      if (marked && (clash(x, y) || under(x, y))) { const free = ASIDE.map(([dx, dy]) => [inside(aim + dx), stand + dy]).find(([x, y]) => y > top - 1 && y < h && !clash(x, y) && !under(x, y)); if (free) [x, y] = free }
       const far = tag.model ? this.walking ? this.walker.flying ? 700 : 170 : 2600 : this.walking ? this.walker.flying ? 450 : 110 : this.marks ? 2600 : 900 // 명소는 가까워져야 뜬다
       const box = [x - half, y - tall, x + half, y + 4]
-      const show = !behind && !this.pins.some(pin => pin.el.textContent === tag.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && (!this.marks || this.walking || this.rig.now.distance > 40 || label.classList.contains('is-selected')) && /* 한 곳에 바짝 다가가면 먼 이름은 접는다 */ (!tag.model || tag.model.group.visible) && distance < far && x > half && x < w - half && y > tall + this.roofline && y < h && !clash(x, y) && !((this.walking ? id !== this.near : id !== this.selected && !label.classList.contains('is-selected') && !this.marks && (!tag.model || this.rig.now.tilt < .52)) && this.hides(id, tag)) // 지도에서도 건물 뒤의 명소와, 낮게 볼 때 가린 건물은 이름을 감춘다
+      const show = !behind && !this.pins.some(pin => pin.el.textContent === tag.place.name) && (!this.marks || this.marks.has(id) || id === this.selected) && (!this.marks || this.walking || this.rig.now.distance > 40 || label.classList.contains('is-selected')) && /* 한 곳에 바짝 다가가면 먼 이름은 접는다 */ (!tag.model || tag.model.group.visible) && distance < far && x > half && x < w - half && y > tall + this.roofline && y < h && !clash(x, y) && (marked || id === this.selected || !under(x, y)) && !((this.walking ? id !== this.near : id !== this.selected && !label.classList.contains('is-selected') && !this.marks && (!tag.model || this.rig.now.tilt < .52)) && this.hides(id, tag)) // 지도에서도 건물 뒤의 명소와, 낮게 볼 때 가린 건물은 이름을 감춘다
       label.style.visibility = show ? 'visible' : 'hidden'; if (show) { used.push(box); label.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)` }
     }
   }

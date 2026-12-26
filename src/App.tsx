@@ -115,7 +115,7 @@ export default function App() {
   useEffect(() => { engine.current?.setDrag(turning ? 'turn' : 'pan') }, [turning, round])
   const panel = Boolean(place) && mode === 'map', sheet = mode === 'route', strip = mode === 'map' && kind === 'spot' && !listing && !(panel && shape !== 'wide')
   useEffect(() => { // 창이 가리는 만큼 비켜서 본다. 길이나 건물로 옮겨 가기 전에 정해 둔다
-    const [left, bottom, top] = shape === 'low' ? [panel || sheet || strip ? 330 : 0, strip ? 105 : 0, 0] : shape === 'tall' ? [0, sheet ? trip.to ? 330 : 290 : panel ? 88 + Math.min(250, innerHeight * .4) : strip ? 190 : 0, sheet ? 68 : panel ? 114 : 0] : [panel ? 330 : 0, sheet ? 200 : strip ? 200 : 0, 0]
+    const [left, bottom, top] = shape === 'low' ? [panel || sheet ? 330 : 0, strip ? 105 : 0, 0] : shape === 'tall' ? [0, sheet ? trip.to ? 330 : 290 : panel ? 88 + Math.min(250, innerHeight * .4) : strip ? 190 : 0, sheet ? 68 : panel ? 114 : 0] : [panel ? 330 : 0, sheet ? 200 : strip ? 200 : 0, 0]
     engine.current?.setInset(left, bottom, top)
   }, [panel, sheet, strip, mode, round, shape, trip.to])
   useEffect(() => { if (status === 'ready') engine.current?.select(selected, true) }, [selected, status, mode])
@@ -131,6 +131,7 @@ export default function App() {
     if (mode === 'walk' && walkPath.current) { engine.current?.follow(walkPath.current); engine.current?.showRoute(walkPath.current, ['', leadNow.current?.name ?? ''], false) }
     const spot = spotBack.current; spotBack.current = null; if (spot?.campus === campusNow.current) engine.current?.back(spot.at)
   }, [mode, status])
+  const said = useRef(''); if (toast) said.current = toast // 사라지는 동안에도 글이 남아 빈 상자가 보이지 않는다
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 1500 + toast.length * 45); return () => clearTimeout(timer) }, [toast])
 
   const change = useCallback((next: Mode, from?: string | Point, along: Path | null = null) => { walkFrom.current = from; walkPath.current = along; setMode(next); setListing(false); setMore(false); setAiring(false); setFlat(false); setTouring(null); setWalked(false); setBig(false); setIntro(false); setLead(null); if (next !== 'map') { setSelected(null); setKind(null) } }, [])
@@ -191,6 +192,8 @@ export default function App() {
 
   const sorts = kinds.filter(item => ICONS[item.id] && collect(item.id, campus).size)
   const TimeIcon = TIMES.find(item => item[0] === time)![2]
+  /** 시간과 계절. 휴대폰에서는 접지 않고 단추 줄 맨 위에 둔다 */
+  const air = <div className="air"><button className="air-open" data-look={time} aria-label="시간과 계절" aria-expanded={airing} onClick={() => { setAiring(!airing); setMore(false) }}><TimeIcon size={18} /></button>{airing && <Scenery time={time} season={season} onTime={setTime} onSeason={setSeason} />}</div>
   const item = (one: Place) => <button key={one.id} onClick={() => go(one.id)}><i>{one.no ?? (one.open ? <Landmark size={13} /> : <Building2 size={13} />)}</i><b>{one.name}</b><span>{(query && found(one)) || one.use}</span>{one.campus !== campus && <em>{campuses[one.campus].name.slice(0, 2)}</em>}</button>
   return <main className={`app mode-${mode} time-${time}${panel ? ' has-card' : ''}${telling ? ' has-guide' : ''}`} data-status={status}>
     <div className="stage" ref={host} aria-label={`${info.name} 3D 지도`} />
@@ -201,12 +204,12 @@ export default function App() {
       <div className="switch" role="group" aria-label="캠퍼스">{Object.values(campuses).map(item => <button key={item.id} aria-pressed={item.id === campus} onClick={() => switchTo(item.id)}>{item.name.slice(0, 2)}<span>{item.city}</span></button>)}</div>
       <div className="search">
         <Search size={17} aria-hidden />
-        <input ref={field} value={query} placeholder="건물, 강의실 번호" aria-label="건물 찾기" enterKeyHint="search" autoComplete="off" onFocus={() => setListing(true)} onChange={event => { setQuery(event.target.value); setListing(true) }} onKeyDown={event => { if (event.nativeEvent.isComposing) return; if (event.key === 'Enter') { const first = rooms?.list[0]; if (first) go(first.place.id, first); else if (results[0]) go(results[0].id); if (first || results[0]) event.currentTarget.blur() } if (event.key === 'ArrowDown') { event.preventDefault(); document.querySelector<HTMLButtonElement>('.list button')?.focus() } }} />
+        <input ref={field} value={query} placeholder="건물·강의실" aria-label="건물 찾기" enterKeyHint="search" autoComplete="off" onFocus={() => setListing(true)} onChange={event => { setQuery(event.target.value); setListing(true) }} onKeyDown={event => { if (event.nativeEvent.isComposing) return; if (event.key === 'Enter') { const first = rooms?.list[0]; if (first) go(first.place.id, first); else if (results[0]) go(results[0].id); if (first || results[0]) event.currentTarget.blur() } if (event.key === 'ArrowDown') { event.preventDefault(); document.querySelector<HTMLButtonElement>('.list button')?.focus() } }} />
         {listing ? <button aria-label="목록 닫기" onClick={() => { setListing(false); setQuery('') }}><X size={16} /></button> : <kbd aria-hidden>/</kbd>}
       </div>
     </header>
 
-    {mode === 'map' && !listing && <div className="chips" role="group" aria-label="모아 보기">{sorts.map(item => { const Icon = ICONS[item.id]; return <button key={item.id} aria-pressed={kind === item.id} onClick={() => { setSelected(null); setKind(kind === item.id ? null : item.id) }}><Icon size={15} aria-hidden />{item.name}</button> })}</div>}
+    {mode === 'map' && !listing && <div className="chips" role="group" aria-label="모아 보기">{sorts.map(item => { const Icon = ICONS[item.id]; return <button key={item.id} aria-pressed={kind === item.id} onClick={() => { setSelected(null); setAiring(false); setMore(false); setKind(kind === item.id ? null : item.id) }}><Icon size={15} aria-hidden />{item.name}</button> })}</div>}
 
     {listing && <nav className="list" aria-label="건물 목록" onTouchMove={() => field.current?.blur()} onKeyDown={event => { const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0; if (step) { event.preventDefault(); const all = [...event.currentTarget.querySelectorAll('button')], at = all.indexOf(document.activeElement as HTMLButtonElement) + step; if (at < 0) field.current?.focus(); else all[at]?.focus() } }}>
       {rooms?.hint && (rooms.list.length > 0 || !results.length) && <p>{rooms.hint}</p>}
@@ -214,11 +217,12 @@ export default function App() {
       {!query.trim() ? <><h3>건물</h3>{placesOf(campus).map(item)}<h3>명소</h3>{spotsOf(campus).map(item)}</> : results.length || rooms ? results.map(item) : <><p>찾는 곳이 없어요</p><div className="tries">{sorts.map(item => <button key={item.id} onClick={() => { change('map'); setQuery(''); setSelected(null); setKind(item.id) }}>{item.name}</button>)}</div></>}
     </nav>}
 
-    {panel && place && <Card place={place} room={within} onClose={() => setSelected(null)} onShare={share} onWalk={() => change('walk', place.id)} onRoute={place.name === '정문' ? undefined : () => { setTrip({ from: 'gate', to: place.id }); change('route') }} />}
+    {panel && place && !(listing && shape !== 'wide') && <Card place={place} room={within} onClose={() => setSelected(null)} onShare={share} onWalk={() => change('walk', place.id)} onRoute={place.name === '정문' ? undefined : () => { setTrip({ from: 'gate', to: place.id }); change('route') }} />}
 
     {strip && <Spots campus={campus} selected={selected} onPick={setSelected} />}
 
     <div className="tools" data-more={more}>
+      {shape !== 'wide' && air}
       {mode !== 'walk' && <>
         <button className="zoom" aria-label="확대" onClick={() => engine.current?.zoom(.7)}><Plus size={18} /></button>
         <button className="zoom" aria-label="축소" onClick={() => engine.current?.zoom(1.4)}><Minus size={18} /></button>
@@ -229,9 +233,9 @@ export default function App() {
         <button aria-label="처음 화면" onClick={() => { setFlat(false); setSelected(null); setKind(null); engine.current?.home() }}><Home size={17} /></button>
         <i className="rule" aria-hidden />
       </>}
-      <button className="more-tools" aria-label="더 보기" aria-expanded={more} onClick={() => setMore(!more)}>{more ? <X size={18} /> : <Ellipsis size={18} />}</button>
+      <button className="more-tools" aria-label="더 보기" aria-expanded={more} onClick={() => { setMore(!more); setAiring(false) }}>{more ? <X size={18} /> : <Ellipsis size={18} />}</button>
       <div className="extra">
-      <div className="air"><button className="air-open" aria-label="시간과 계절" aria-expanded={airing} onClick={() => setAiring(!airing)}><TimeIcon size={18} /></button>{(airing || shape !== 'wide') && <Scenery time={time} season={season} onTime={setTime} onSeason={setSeason} />}</div>
+      {shape === 'wide' && air}
       <button aria-label="사진 저장" onClick={photo}><Camera size={18} /><span className="word">사진</span></button>
       <button aria-label="조작법" onClick={() => { setMore(false); setHelp(true) }}><CircleHelp size={18} /><span className="word">조작법</span></button>
       {inKakao && <button className="outside" onClick={openOutside}><ExternalLink size={17} /><span className="word">브라우저로 열기</span></button>}
@@ -256,7 +260,7 @@ export default function App() {
     {guide && !kind && !listing && mode === 'map' && status === 'ready' && !panel && <p className="hint">{touch ? '한 손가락 이동 · 두 손가락 확대 · 땅을 누르면 걷기' : '끌어서 이동 · 오른쪽 버튼으로 돌리기 · 휠로 확대 · 땅을 누르면 거기서 걷기'}</p>}
     {big && mode === 'walk' && status === 'ready' && engine.current && <BigMap engine={engine.current} name={info.name} path={lead?.path ?? null} onWalk={guideTo} onJump={leap} onClose={() => setBig(false)} />}
     {help && <Help touch={touch} onClose={() => setHelp(false)} />}
-    <p className="toast" role="status" data-on={Boolean(toast)}>{toast}</p>
+    <p className="toast" role="status" data-on={Boolean(toast)}>{said.current}</p>
     {renewed && <button className="fresh" onClick={() => reopen(engine.current && status === 'ready' && (mode === 'map' || mode === 'walk') ? { campus, walk: mode === 'walk', at: engine.current.where() } : null)}><RefreshCw size={15} aria-hidden />새 지도 열기</button>}
 
     <nav className="modes" aria-label="보기 방식">{MODES.map(([id, name, Icon]) => <button key={id} aria-pressed={mode === id} onClick={() => turnTo(id)}><Icon size={18} aria-hidden />{name}</button>)}</nav>

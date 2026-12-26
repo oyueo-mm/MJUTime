@@ -5,8 +5,7 @@ const mode = (page: Page, name: string) => page.getByRole('navigation', { name: 
 async function open(page: Page, hash = '') { await page.goto(`./${hash}`); await expect(page.locator('main')).toHaveAttribute('data-status', 'ready', { timeout: 40_000 }) }
 /** 휴대폰에서는 접혀 있는 단추 */
 const tool = async (page: Page, name: RegExp | string) => { const more = page.getByRole('button', { name: '더 보기' }); if (await more.isVisible() && await more.getAttribute('aria-expanded') === 'false') await more.click(); await page.getByRole('button', { name }).click() }
-/** 하늘과 계절. 휴대폰에서는 더 보기 안에 펼쳐져 있다 */
-const look = async (page: Page, name: string) => { const more = page.getByRole('button', { name: '더 보기' }), small = await more.isVisible(), open = small ? more : page.getByRole('button', { name: '시간과 계절' }); if (await open.getAttribute('aria-expanded') === 'false') await open.click(); await page.locator('.scenery').getByRole('button', { name, exact: true }).click() }
+const look = async (page: Page, name: string) => { const open = page.getByRole('button', { name: '시간과 계절' }); if (await open.getAttribute('aria-expanded') === 'false') await open.click(); await page.locator('.scenery').getByRole('button', { name, exact: true }).click() }
 let errors: string[] = []
 test.beforeEach(({ page }) => { errors = []; page.on('pageerror', error => errors.push(error.message)) })
 test.afterEach(() => expect(errors).toEqual([]))
