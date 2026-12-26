@@ -24,7 +24,7 @@ import { sketched } from './sketch'
 import { readStreet } from './street'
 import { Trees, type Season } from './trees'
 import { Tufts } from './tuft'
-import { Litter, LITTER, snow, snowHead } from './weather'
+import { HILLS_TURN, Litter, LITTER, snow, snowHead, tinted } from './weather'
 import { groundwork } from './works'
 import { Birds } from './birds'
 import { Drift } from './drift'
@@ -60,6 +60,8 @@ export interface World {
   /** 걷는 중 이름표가 다른 건물 뒤에 가리는지 */
   covered: (eye: THREE.Vector3, target: { center: Point; top: number }, /** 그 이름표의 건물이나 밑에 깔린 건물 */ own?: Model) => boolean
   /** 보는 곳을 자세히 그린다 */
+  /** 나무가 모양을 바꾸는 중이면 참 */
+  grow: (now: number) => boolean
   focus: (x: number, z: number, size: number, walking: boolean) => void
   /** 눈에서 먼 것을 가볍게 바꾸고, 화면(view)과 그림자(sun)에 안 드는 것을 뺀다. 그리기 직전에 부른다 */
   thin: (eye: THREE.Vector3, view?: THREE.Frustum, sun?: THREE.Frustum) => void
@@ -283,6 +285,7 @@ diffuseColor.rgb=snowed(diffuseColor.rgb,vSpot,mix(cover,1.,smoothstep(.2,.4,gre
     settle: renderer => painter.release(renderer, Math.ceil(data.box[2] - data.box[0])),
     busy: () => painter.busy, advance(renderer, count) { const done = painter.advance(renderer, count); if (done) regrow = true; return done },
     thin(eye, view, sun) { if (view && tufts) { tufts.move(eye.x, eye.z, eye.y, afoot && eye.y - floor(eye.x, eye.z) < 4, regrow); regrow = false } skim(view ? eye : null); trees.thin(eye); trees.cull(view ?? null, sun ?? null); cars?.cull(eye, close, view ?? null, sun ?? null) },
+    grow: now => trees.tick(now),
     focus(x, z, size, walking) { painter.focus(x, z, size); afoot = walking; close = walking || size < 400; trees.focus(x, z, close) },
     route(from, to) {
       paths ??= new Paths({ box: data.box, floor, soil: (x, z) => ground.at(x, z), push, clear, cost: footing() }); let best: Path | null = null
@@ -295,7 +298,7 @@ diffuseColor.rgb=snowed(diffuseColor.rgb,vSpot,mix(cover,1.,smoothstep(.2,.4,gre
       for (let m = 1; m <= e.back; m++) { const p: Point = [e.front[0] + dx / d * m, e.front[1] + dz / d * m], y = floor(...p, level), q = push(...p, .6, y); if (Math.abs(y - level) > .75 || Math.hypot(q[0] - p[0], q[1] - p[1]) > .02) break; at = p; level = y }
       return { at: push(...at, .6, level), level, look: e.door }
     },
-    setSeason(season) { trees.setSeason(season); setBloom(season); drift.setSeason(season); litter.set(season, trees.list); snow.value = season === 'winter' ? 1 : 0; const [r, g, b, dry] = ({ spring: [1.2, 1.1, .86, .3], summer: [1, .97, 1, .08], autumn: [1.18, 1, .78, .25], winter: [1.3, 1.1, .8, .8] })[season]; grass.value.set(r, g, b, dry) },
+    setSeason(season) { trees.setSeason(season); setBloom(season); drift.setSeason(season); litter.set(season, trees.list); snow.value = season === 'winter' ? 1 : 0; tinted.value = season === 'autumn' ? 1 : 0; const [r, g, b, dry] = ({ spring: [1.2, 1.1, .86, .3], summer: [1, .97, 1, .08], autumn: [1.18, 1, .78, .25], winter: [1.3, 1.1, .8, .8] })[season]; grass.value.set(r, g, b, dry) },
     setLights(level) {
       lamp.value = level; trees.setLights(level); buses.setLights(level); birds.setNight(level > .5); drift.setLights(level); landMaterial.emissiveIntensity = level * .95; bulbs.material.color.set(level ? '#ffe2ad' : '#dfe3e4')
       scene.traverse(object => { if (object instanceof THREE.Mesh && (object.userData.glass || object.userData.lamplit)) (object.material as THREE.MeshStandardMaterial).emissiveIntensity = level * (object.userData.lamplit ?? .3); object.userData.lamp?.(level) })
@@ -345,7 +348,7 @@ function rim(data: MapData, ground: Ground, color: string, campus: CampusId) {
   const n = ground.cols, line: number[] = [], [cx, cz] = [(data.box[0] + data.box[2]) / 2, (data.box[1] + data.box[3]) / 2], mean = ground.heights.reduce((s, v) => s + v, 0) / ground.heights.length
   for (let i = 0; i < n - 1; i++) line.push(i); for (let j = 0; j < n - 1; j++) line.push(j * n + n - 1); for (let i = n - 1; i > 0; i--) line.push((n - 1) * n + i); for (let j = n - 1; j > 0; j--) line.push(j * n)
   const rows = far[campus], turns = rows[0].length, spots: number[] = [], tones: number[] = [], haze: number[] = [], index: number[] = [], tone = new THREE.Color(), plain = new THREE.Color(color), low = new THREE.Color(campus === 'human' ? '#b4b3a8' : '#8fa673'), wood = new THREE.Color(campus === 'human' ? '#3c5a33' : '#2f4d2a')
-  const put = (x: number, y: number, z: number, away: number, wooded: number, seam: number) => { spots.push(x, y, z); tone.copy(plain).lerp(low, 1 - seam).lerp(wood, wooded).toArray(tones, tones.length); haze.push(.04 + .84 * (1 - Math.exp(-away / 11500)), seam); return spots.length / 3 - 1 }
+  const put = (x: number, y: number, z: number, away: number, wooded: number, seam: number) => { spots.push(x, y, z); tone.copy(plain).lerp(low, 1 - seam).lerp(wood, wooded).toArray(tones, tones.length); haze.push(.04 + .84 * (1 - Math.exp(-away / 11500)), seam, wooded); return spots.length / 3 - 1 }
   const ring = rows.map((row, i) => row.map((y, t) => {
     const r = far.rings[i], at = r > 2800 ? 2800 + (r - 2800) * .08 : r, a = t / turns * Math.PI * 2, floor = Math.min(...[-9, -6, -3, 0, 3, 6, 9].map(d => row[(t + d + turns) % turns]))
     return put(cx + Math.sin(a) * at, mean + (y - mean) * at / r, cz - Math.cos(a) * at, r, Math.min(1, Math.max(0, (y - floor - (campus === 'human' ? 12 : 5)) / (campus === 'human' ? 35 : 20))), Math.max(0, 1 - (r - 1100) / 700))
@@ -353,11 +356,12 @@ function rim(data: MapData, ground: Ground, color: string, campus: CampusId) {
   const edge = line.map(k => put(ground.point(k % n, 0)[0], ground.heights[k] - .3, ground.point(0, Math.floor(k / n))[1], 0, 0, 1)), near = (k: number) => { const a = Math.atan2(spots[edge[k] * 3] - cx, cz - spots[edge[k] * 3 + 2]); return Math.round(a / Math.PI / 2 * turns + turns) % turns }
   edge.forEach((k, i) => { const next = (i + 1) % edge.length, a = near(i), c = near(next); index.push(k, ring[0][a], edge[next]); if (a !== c) index.push(ring[0][a], ring[0][c], edge[next]) })
   for (let i = 0; i < ring.length - 1; i++) for (let t = 0; t < turns; t++) { const m = (t + 1) % turns; index.push(ring[i][t], ring[i + 1][t], ring[i][m], ring[i][m], ring[i + 1][t], ring[i + 1][m]) }
-  const shape = new THREE.BufferGeometry(); shape.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3)); shape.setAttribute('color', new THREE.Float32BufferAttribute(tones, 3)); shape.setAttribute('haze', new THREE.Float32BufferAttribute(haze, 2)); shape.setIndex(index); shape.computeVertexNormals()
+  const shape = new THREE.BufferGeometry(); shape.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3)); shape.setAttribute('color', new THREE.Float32BufferAttribute(tones, 3)); shape.setAttribute('haze', new THREE.Float32BufferAttribute(haze, 3)); shape.setIndex(index); shape.computeVertexNormals()
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide })
   material.onBeforeCompile = shader => { // 안개 대신 거리마다 옅어진다. 지도와 닿는 곳은 지도와 같은 안개
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 haze;varying vec2 vHaze;varying vec2 vSpot;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHaze=haze;vSpot=position.xz;')
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vHaze;varying vec2 vSpot;float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=.72+.36*ns(vSpot*.011)+.2*ns(vSpot*.06);').replace('#include <fog_fragment>', 'gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,max(vHaze.x,vHaze.y*smoothstep(fogNear,fogFar,vFogDepth)));')
+    shader.uniforms.kTurn = tinted; shader.uniforms.kSnow = snow
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 haze;varying vec3 vHaze;varying vec2 vSpot;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHaze=haze;vSpot=position.xz;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float kTurn,kSnow;varying vec3 vHaze;varying vec2 vSpot;float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=.72+.36*ns(vSpot*.011)+.2*ns(vSpot*.06);\n{vec2 at=vSpot;float wood=vHaze.z;' + HILLS_TURN + '}').replace('#include <fog_fragment>', 'gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,max(vHaze.x,vHaze.y*smoothstep(fogNear,fogFar,vFogDepth)));')
   }
   return new THREE.Mesh(shape, material)
 }

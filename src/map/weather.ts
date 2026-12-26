@@ -6,6 +6,13 @@ import { low, type Stand } from './ways'
 /** 철마다 바닥에 앉는 것: 겨울 눈, 봄 벚꽃잎, 가을 낙엽. 실제 설경·벚꽃·단풍 사진을 보고 맞췄고 쌓인 자리와 두께는 어림이다.
  *  눈은 땅·바닥·지붕·나무가 같은 값을 보고 저마다 셰이더에서 덮고, 꽃잎과 낙엽은 나무 밑을 칠한 그림 한 장을 땅만 읽는다 */
 export const snow = { value: 0 }
+/** 먼 산이 물든 정도. 가을에만 1 */
+export const tinted = { value: 0 }
+/** 먼 산과 둘레 들판의 가을과 겨울. wood는 숲인 정도(0~1), at은 자리, ns는 그 셰이더의 얼룩 함수. 솔숲은 덩어리로 남아 늘 푸르다. 빛깔은 지도 안의 물든 나무를 멀리서 본 색에 맞춘 어림 */
+export const HILLS_TURN = `float pine=smoothstep(.5,.66,ns(at*.0125+40.)*.7+ns(at*.05+7.)*.3),patch_=ns(at*.024+11.)*.6+ns(at*.08+3.)*.4;
+if(kTurn>.5){vec3 leaf=mix(mix(vec3(.125,.046,.018),vec3(.2,.088,.022),smoothstep(.25,.5,patch_)),vec3(.25,.15,.032),smoothstep(.5,.78,patch_))*(.7+.6*ns(at*.13+5.));
+diffuseColor.rgb=mix(diffuseColor.rgb*mix(vec3(1.),vec3(1.18,1.,.78),(1.-wood)*smoothstep(1.02,1.2,diffuseColor.g/diffuseColor.r)),leaf,wood*(1.-pine*.85));}
+if(kSnow>.5){vec3 bare=mix(vec3(.2,.185,.18)*(.75+.5*patch_),diffuseColor.rgb*.9,pine);diffuseColor.rgb=mix(mix(diffuseColor.rgb,bare,wood),vec3(.7,.74,.8),mix(.86,.5-.22*pine,wood)*(.72+.4*ns(at*.03+21.)));}`
 /** 눈빛. 그늘은 하늘빛을 받아 푸르다 */
 const WHITE = 'vec3(.7,.74,.8)'
 /** 셰이더 토막. noise는 그 셰이더에 있는 얼룩 함수. cover는 덮는 정도(0~1): 풀밭은 다 덮이고 쓸어 낸 길에는 얼룩으로 남는다 */

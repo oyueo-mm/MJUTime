@@ -108,7 +108,7 @@ export class Crowd {
       for (let c = 0; c < 16; c++) { const v = matrices[i * 16 + c]; matrices[i * 16 + c] = matrices[j * 16 + c]; matrices[j * 16 + c] = v }
       if (colors) for (let c = 0; c < 3; c++) { const v = colors[i * 3 + c]; colors[i * 3 + c] = colors[j * 3 + c]; colors[j * 3 + c] = v }
     }
-    const gather = (from: number, frustum: THREE.Frustum | null) => { let end = from; for (let i = from; i < all; i++) { ball.copy(sphere).applyMatrix4(place.fromArray(matrices, i * 16)); if ((!use || use(ball)) && (!frustum || frustum.intersectsSphere(ball))) swap(i, end++) } return end }
+    const gather = (from: number, frustum: THREE.Frustum | null) => { let end = from; for (let i = from; i < all; i++) { place.fromArray(matrices, i * 16); place.elements[3] = 0; /* 나무가 나고 드는 때를 적어 두는 칸(plants.ts의 SPAN) */ ball.copy(sphere).applyMatrix4(place); if ((!use || use(ball)) && (!frustum || frustum.intersectsSphere(ball))) swap(i, end++) } return end }
     this.seen = gather(0, view); this.cast = view ? gather(this.seen, sun) : this.seen; mesh.count = this.seen; mesh.visible = this.cast > 0
     if (high >= 0) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true }
   }
