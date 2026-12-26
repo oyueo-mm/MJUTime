@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { Point } from '../campus'
 import type { Shape } from '../works'
 import type { Kit, Yard } from '../yards'
+import { HALL } from './bridge15'
 import { nearby } from './near'
 import { side } from './side'
 import { area, at, SIX } from './steps'
@@ -18,13 +19,11 @@ export const courtPads: Shape[] = [
   { ring: area(-21, -15.2, L - .4, 17.2), from: WEST, soft: .2, shape: () => 0 },
   { ring: area(-15.2, BACK + .2, L - .4, 17.2), from: at(18, 6), soft: .2, shape: () => FLOOR - .35 },
 ]
-/** 열린 복도 밑에 깔린 네모. 5공학관 다리(eng.ts)와 같은 자리 */
-const HALL: Point[] = [[27.4, -104.4], [36.6, -88], [30.6, -84], [22.4, -101.2]]
 
 function build(k: Kit) {
   const { b } = k, base = k.y(...at(18, 6)), floor = base + FLOOR, west = k.y(...WEST), f = side(HALL[0], HALL[1], HALL[2], floor), rise = west - floor, top = rise + 3.1
   const group = new THREE.Group(), { fine, close } = nearby(group, at(-11, 6), floor + 2, 140), stone = '#8b8f90', pale = '#c9c8c1', dark = '#3b4347'
-  k.platform(area(EDGE - .4, BACK + .02, L, R), floor, 'granite', stone, 1.2)
+  k.platform(area(EDGE - .8, BACK + .02, L, R), floor, 'granite', stone, 1.2)
   // 벽 밑 화단 두 줄: 낮은 돌 턱 안에 떨기
   for (const [m0, m1] of [[L, -.7], [14.5, R]] as const) {
     const ring = area(EDGE + .5, BACK - .05, m0, m1); b.volume(ring, floor - .2, floor + .22, '#b9bab6'); const inner = area(EDGE + .68, BACK - .23, m0 + .18, m1 - .18); b.volume(inner, floor, floor + .25, '#5a4a39'); k.blocks.push({ ring, top: floor + .25, bottom: floor - 1 })
