@@ -5,6 +5,8 @@ const mode = (page: Page, name: string) => page.getByRole('navigation', { name: 
 async function open(page: Page, hash = '') { await page.goto(`./${hash}`); await expect(page.locator('main')).toHaveAttribute('data-status', 'ready', { timeout: 40_000 }) }
 /** 휴대폰에서는 접혀 있는 단추 */
 const tool = async (page: Page, name: RegExp | string) => { const more = page.getByRole('button', { name: '더 보기' }); if (await more.isVisible() && await more.getAttribute('aria-expanded') === 'false') await more.click(); await page.getByRole('button', { name }).click() }
+/** 하늘과 계절. 휴대폰에서는 더 보기 안에 펼쳐져 있다 */
+const look = async (page: Page, name: string) => { const more = page.getByRole('button', { name: '더 보기' }), small = await more.isVisible(), open = small ? more : page.getByRole('button', { name: '시간과 계절' }); if (await open.getAttribute('aria-expanded') === 'false') await open.click(); await page.locator('.scenery').getByRole('button', { name, exact: true }).click() }
 let errors: string[] = []
 test.beforeEach(({ page }) => { errors = []; page.on('pageerror', error => errors.push(error.message)) })
 test.afterEach(() => expect(errors).toEqual([]))
@@ -130,7 +132,7 @@ for (const [campus, least] of [['human', 200], ['nature', 500]] as const) test(`
   expect(fails.filter(f => !KNOWN[campus].some(([x, z]) => Math.hypot(f.at[0] - x, f.at[1] - z) < 2)).map(f => `${f.at.map(v => v.toFixed(1))} ${f.way}`)).toEqual([])
 })
 test('계절과 조작법', async ({ page }) => {
-  await open(page); await tool(page, /^여름/); expect((await state(page)).season).toBe('autumn')
+  await open(page); await look(page, '가을'); expect((await state(page)).season).toBe('autumn'); await page.keyboard.press('Escape'); await expect(page.locator('.scenery:visible')).toHaveCount(0)
   await tool(page, '조작법'); const help = page.getByRole('dialog', { name: '조작법' }); await expect(help.getByText('East Asian Buildings')).toBeVisible()
   await page.keyboard.press('Escape'); await expect(help).toHaveCount(0)
 })
@@ -144,6 +146,12 @@ test('끌면 옮겨지고 휠로 확대된다', async ({ page }) => {
 test('명소를 모아 본다', async ({ page }) => {
   await open(page); await page.getByRole('button', { name: '명소' }).click(); await expect(page.locator('.map-label.is-mark')).toHaveCount(8); await expect(page.locator('.map-label.is-mark', { hasText: '명지호수' })).toBeVisible()
   await expect(page.locator('.map-label:not(.is-mark):visible')).toHaveCount(0)
+  const strip = page.getByRole('group', { name: '명소 고르기' }), pictures = strip.locator('img'); await expect(pictures).toHaveCount(8); await expect.poll(() => pictures.first().evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  await strip.getByRole('button', { name: '명지호수' }).click(); await expect(page.getByRole('complementary', { name: '명지호수' })).toBeVisible(); await page.getByRole('complementary').getByRole('button', { name: '닫기' }).click(); await expect(strip).toBeVisible()
+})
+test('명소마다 카드에 쓸 그림이 있다', async ({ page }) => {
+  await open(page, '#nature'); await page.getByRole('button', { name: '명소' }).click(); const pictures = page.getByRole('group', { name: '명소 고르기' }).locator('img'); await expect(pictures).toHaveCount(15)
+  for (const src of await pictures.evaluateAll(all => all.map(img => (img as HTMLImageElement).src))) expect((await page.request.get(src)).headers()['content-type'], src).toContain('image/jpeg')
 })
 test('모아 본 가게는 이름표가 하나도 빠지지 않고, 누르면 가게와 시간이 나온다', async ({ page }) => {
   await open(page); const marks = page.locator('.map-label.is-mark')
@@ -153,7 +161,7 @@ test('모아 본 가게는 이름표가 하나도 빠지지 않고, 누르면 �
 })
 test('모아 보기와 밤 화면', async ({ page }) => {
   await open(page, '#nature'); await page.getByRole('button', { name: '카페' }).click(); await expect(page.locator('.map-label.is-mark')).toHaveCount(6); await expect(page.locator('.map-label', { hasText: '파리바게뜨 4층' })).toBeVisible()
-  for (const name of [/^낮/, /^노을/]) await tool(page, name); expect((await state(page)).time).toBe('night')
+  await look(page, '노을'); await look(page, '밤'); expect((await state(page)).time).toBe('night')
   await page.reload(); await expect(page.locator('main')).toHaveAttribute('data-status', 'ready', { timeout: 40_000 }); expect((await state(page)).time).toBe('night')
 })
 test('3D가 끊기면 보던 캠퍼스로 스스로 되살아나고, 지도 파일이 없으면 알맞게 알린다', async ({ page }) => {
@@ -189,7 +197,8 @@ for (const [name, width, height] of [['세로', 360, 640], ['눕힘', 740, 340],
     return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight ? [`${label} 잘림`] : top && (el.contains(top) || top.closest('label')?.contains(el)) ? [] : [`${label} 가림: ${top?.className}`]
   }))
   expect(await hidden()).toEqual([]); await page.getByRole('button', { name: '더 보기' }).click(); expect(await hidden()).toEqual([])
-  for (const next of ['길찾기', '걷기']) { await mode(page, next); if (next === '길찾기') { await page.getByLabel('도착', { exact: true }).selectOption('h-main'); await expect(page.getByRole('button', { name: '걸어서 가기' })).toBeVisible() } expect(await hidden(), next).toEqual([]) }
+  await page.getByRole('button', { name: '더 보기' }).click(); await page.getByRole('button', { name: '명소' }).click(); await expect(page.getByRole('group', { name: '명소 고르기' })).toBeVisible(); await page.getByRole('button', { name: '명소' }).click()
+  for (const next of ['길찾기', '걷기']) { await mode(page, next); if (next === '길찾기') { expect(await hidden(), '갈 곳 고르기 전').toEqual([]); await page.getByLabel('도착', { exact: true }).selectOption('h-main'); await expect(page.getByRole('button', { name: '걸어서 가기' })).toBeVisible() } expect(await hidden(), next).toEqual([]) }
   await page.getByRole('button', { name: '큰 지도 펼치기' }).click(); const map = page.getByRole('img', { name: '캠퍼스 전체' }); await map.click(); expect(await page.evaluate(() => [...document.querySelectorAll('.big button')].filter(el => { const r = el.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight }).length)).toBe(0); await page.getByRole('button', { name: '큰 지도 닫기' }).click()
   await page.getByRole('button', { name: '날기' }).dispatchEvent('pointerdown', { pointerId: 1 }); await expect(page.getByRole('button', { name: '내려가기' })).toBeVisible(); expect(await hidden(), '날기').toEqual([])
 })

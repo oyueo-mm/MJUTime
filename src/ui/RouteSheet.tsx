@@ -1,7 +1,9 @@
 import { ArrowUpDown, Footprints, Link } from 'lucide-react'
-import { placesOf, spotsOf, type CampusId } from '../map/campus'
+import { byId, placesOf, spotsOf, type CampusId } from '../map/campus'
 import type { Path } from '../map/route'
 
+/** 처음 온 사람이 많이 찾는 곳 */
+const OFTEN: Record<CampusId, string[]> = { human: ['h-main', 'h-student', 'h-library'], nature: ['n-student', 'n-myeongjin', 'n-create', 'n-gym'] }
 export interface Trip { from: string; to: string }
 export function RouteSheet({ campus, trip, path, room, onChange, onFollow, onShare }: { campus: CampusId; trip: Trip; path: Path | null; /** 도착한 건물 안에서 갈 곳 */ room: string | null; onChange: (trip: Trip) => void; onFollow: () => void; onShare: () => void }) {
   const options = [...placesOf(campus), ...spotsOf(campus).filter(spot => spot.name !== '정문')].map(place => <option key={place.id} value={place.id}>{place.name}</option>)
@@ -13,7 +15,7 @@ export function RouteSheet({ campus, trip, path, room, onChange, onFollow, onSha
       <div className="actions"><button className="primary" onClick={onFollow}><Footprints size={16} />걸어서 가기</button>
         <button className="second" onClick={onShare}><Link size={16} />공유</button></div>
       {room && <p className="goal">도착하면 <b>{room}</b></p>}
-    </> : <p className="empty">{!trip.to ? `지도에서 눌러도 돼요` : trip.from === trip.to ? '출발과 도착이 같아요' : '이어진 길을 못 찾았어요'}</p>}
+    </> : !trip.to ? <div className="often"><p>어디로 갈까요? 지도에서 골라도 돼요</p>{OFTEN[campus].map(id => <button key={id} onClick={() => onChange({ ...trip, to: id })}>{byId.get(id)!.name}</button>)}</div> : <p className="empty">{ trip.from === trip.to ? '출발과 도착이 같아요' : '이어진 길을 못 찾았어요'}</p>}
   </section>
 }
 /** 길의 높낮이 */

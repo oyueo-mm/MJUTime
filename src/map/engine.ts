@@ -212,13 +212,19 @@ export class Engine {
     const { at, distance, heading, tilt } = campuses[this.campus].view
     this.fly(this.pose(at, this.camera.aspect < 1 ? distance * 1.8 : distance, heading, tilt), instant)
   }
+  /** 처음 열었을 때: 조금 멀리서 돌아 들어오며 캠퍼스가 다가온다 */
+  arrive() {
+    if (reduced()) return
+    const { heading, tilt } = campuses[this.campus].view, { distance } = this.rig.now
+    this.rig.fly({ distance: distance * 1.45, heading: (heading - 26) * RAD, tilt: (tilt - 7) * RAD }, 0); this.rig.fly({ distance, heading: heading * RAD, tilt: tilt * RAD }, 2000); this.rig.hurry(3500); this.dirty = true
+  }
   private pose(at: Point, distance: number, heading: number, tilt: number, lift = 6): Pose { return { x: at[0], z: at[1], distance, heading: heading * RAD, tilt: tilt * RAD, lift } }
   private fly(to: Partial<Pose>, instant = false) { this.rig.fly(to, instant ? 0 : 1100); this.dirty = true }
   /** 장소의 앞모습이 보이는 낮은 자리로 간다. 테두리는 그리지 않는다 */
   private visit(id: string) {
     const view = VIEWS[id]; if (!view || !this.world) { this.select(id); return }
     this.paintSelection(this.selected, false); this.selected = null; this.trace(null); this.labels.forEach((label, key) => label.classList.toggle('is-selected', key === id)); this.spin = false; this.dirty = true; if (this.walking) return
-    const [x, z, distance, heading, tilt, lift] = view.look, now = this.rig.now, far = Math.hypot(x - now.x, z - now.z), long = this.camera.aspect < 1 ? 1.5 : 1
+    const [x, z, distance, heading, tilt, lift] = view.look, now = this.rig.now, far = Math.hypot(x - now.x, z - now.z), long = this.camera.aspect < 1 && distance > 30 ? 1.5 : 1 // 작은 곳은 물러서면 나무에 가린다
     this.rig.fly(this.pose([x, z], distance * long, heading, tilt, lift), Math.min(3200, 1300 + far * 6), now.distance > 250 ? 0 : Math.min(150, 30 + far * .5))
   }
   select(id: string | null, move = true, spin = false) {
