@@ -151,7 +151,7 @@ export default function App() {
   }
   const back = useCallback(() => change(walkPath.current ? 'route' : 'map'), [change])
   /** 아래 메뉴. 골라 둔 건물이 있으면 그리로 이어진다 */
-  const turnTo = (next: Mode) => { if (next === mode) return; const id = mode === 'map' && place?.name !== '정문' ? selected : null; if (id && next === 'route') setTrip({ from: 'gate', to: id }); change(next, id && next === 'walk' ? id : undefined) }
+  const turnTo = (next: Mode) => { if (next === mode) return; const id = mode === 'map' && place?.name !== '정문' ? selected : null; if (id && next === 'route') setTrip({ from: 'gate', to: id }); else if (mode === 'map' && next === 'route' && !trip.to && engine.current!.debug().view.distance < 150) engine.current!.home(); /* 갈 곳을 지도에서 고를 수 있게 물러선다 */ change(next, id && next === 'walk' ? id : undefined) }
   /** 걷다가 고른 곳까지 안내한다. 멈췄다 다시 누르면 선 자리에서 새로 찾는다 */
   const guideTo = (aim: Lead | Aim) => {
     const current = engine.current; if (!current) return
