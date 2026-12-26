@@ -19,8 +19,8 @@ const P0 = N * 6, P1 = N * 14, OPEN = N * 2, BACK = 2.4, DEEP = 3.6, LOW = 2.9, 
 export const DOOR = west.long - W * 5, GATE = west.at(DOOR, -3.83)
 const CORE: Point[] = [north.at(0, .3), north.at(OPEN, .3), north.at(OPEN, BACK), north.at(P0, BACK), north.at(P0, DEEP), north.at(P1, DEEP), north.at(P1, BACK), west.at(BACK, BACK), west.at(W * 2, BACK), west.at(W * 2, .3)]
 const LOGGIA: Point[] = [north.at(OPEN), north.at(OPEN, BACK), north.at(P0, BACK), north.at(P0, DEEP), north.at(P1, DEEP), north.at(P1, BACK), west.at(BACK, BACK), west.at(W * 2, BACK), west.at(W * 2), NW]
-/** 모퉁이에서 문 앞까지 이어지는 돌바닥이 벽을 따라간 거리 */
-const WALK = [3.4, 17.4]
+/** 셋째 칸 문 앞 들머리: 보도에서 한 단 올라 두 담 사이로 들어간다. 벽을 따라간 거리와 벽에서 나온 거리 */
+const COURT = [8.3, 12.6, 3.7]
 const TOWER = [west.long - 34.7, west.long - 20.3]
 
 /** 검은 곡선 다리에 나무 살을 얹은 긴 의자 */
@@ -51,7 +51,7 @@ export function myeongjinFront(o: { b: Builder; fine: Builder; group: THREE.Grou
   for (const [a, c] of [[OPEN, P0], [P1, n.long - BACK]] as const) { const t = Math.max(1, Math.round((c - a) / (N * 2))); for (let i = 0; i < t; i++) glazing(n, a + (c - a) * i / t, a + (c - a) * (i + 1) / t, BACK - .06) } glazing(w, BACK, W * 2, BACK - .06)
   // 둘째 칸은 박물관 현수막, 셋째 칸은 한 짝이 열린 유리문
   for (const i of [1, 3]) glazing(w, i * W * 2 + .45, (i + 1) * W * 2 - .45, .24)
-  { const a = W * 4 + .45, c = W * 6 - .45, d = a + 1.15, e = d + 1.1, sash = '#b9bfc0', k = .24; w.box(b, a, c, .05, LOW - .02, k, k + .06, '#1d2326'); const pane = (m0: number, m1: number, h0: number, h1: number, tone = '#5d7278') => w.window(b, (m0 + m1) / 2, h0, m1 - m0 - .1, h1 - h0, { k, frame: sash, glass: tone, edge: .05 })
+  { const a = W * 4 + .45, c = W * 6 - .45, d = a + 1.15, e = d + 1.1, sash = '#cfd4d4', k = .24; w.box(b, a, c, .05, LOW - .02, k, k + .06, '#1d2326'); w.box(b, d + .04, e - .04, .1, 2.1, k - .02, k, '#39403f'); for (const h of [1.62, 1.86]) w.box(fine, d + .2, e - .2, h, h + .05, k - .05, k - .02, '#f6f3e4'); w.box(fine, d + .04, e - .04, .1, .3, k - .05, k - .02, '#8f8c84'); const pane = (m0: number, m1: number, h0: number, h1: number, tone = '#5d7278') => w.window(b, (m0 + m1) / 2, h0, m1 - m0 - .1, h1 - h0, { k, frame: sash, glass: tone, edge: .05 })
     pane(a, d, .12, 2.12); pane(e, c, .12, 2.12); pane(a, d, 2.22, LOW - .08); pane(d, e, 2.22, LOW - .08); pane(e, c, 2.22, LOW - .08); w.box(b, d, e, .02, .07, k - .1, k + .1, '#9fa3a2')
     // 밖으로 연 문짝, 손잡이, 붙임종이
     w.box(b, e - .05, e - .01, .1, 2.12, k - 1.05, k, 'glass#8fa3a6'); for (const [h0, h1, k0, k1] of [[.08, .18, k - 1.08, k], [2.06, 2.14, k - 1.08, k], [.08, 2.14, k - 1.1, k - 1.04], [.08, 2.14, k - .06, k]] as const) w.box(b, e - .06, e, h0, h1, k0, k1, sash); w.box(fine, e - .1, e + .04, .85, 1.4, k - .96, k - .92, '#e3e6e6'); for (const [m, h, tone] of [[a + .4, 1.4, '#eef0ee'], [a + .8, 1.45, '#cf4336'], [e + .45, 1.4, '#e8e4d8']] as const) w.box(fine, m - .13, m + .13, h, h + .3, k - .1, k - .075, tone) }
@@ -81,7 +81,7 @@ export function myeongjinFront(o: { b: Builder; fine: Builder; group: THREE.Grou
 
 /** 구멍 뚫린 쇠 탁자와 팔걸이 의자 넷 */
 function cafe(b: Builder, y: (x: number, z: number) => number, x: number, z: number, turn: number) {
-  const g = y(x, z), mesh = '#4b4038', leg = '#2f2b28'; b.add(new THREE.CylinderGeometry(.55, .55, .035, 16).translate(x, g + .73, z), mesh); b.add(new THREE.CylinderGeometry(.04, .04, .7, 6).translate(x, g + .36, z), leg); for (let i = 0; i < 2; i++) b.box(.8, .04, .06, x, g + .03, z, leg, turn + i * Math.PI / 2)
+  const g = y(x, z), mesh = '#77716a', leg = '#a3a5a2'; b.add(new THREE.CylinderGeometry(.55, .55, .035, 16).translate(x, g + .73, z), mesh); b.add(new THREE.CylinderGeometry(.04, .04, .7, 6).translate(x, g + .36, z), leg); for (let i = 0; i < 2; i++) b.box(.8, .04, .06, x, g + .03, z, leg, turn + i * Math.PI / 2)
   for (let i = 0; i < 4; i++) { const a = turn + .4 + i * Math.PI / 2 + Math.sin(x * 3 + i) * .16, s = Math.sin(a), c = Math.cos(a), r = .95 + Math.sin(z * 2 + i * 2) * .1, at = (p: number, q: number): Point => [x + s * (r + q) + c * p, z + c * (r + q) - s * p], put = (p: number, q: number, w: number, h: number, d: number, up: number, tone: string) => { const [px, pz] = at(p, q); b.box(w, h, d, px, g + up, pz, tone, a) }
     put(0, 0, .48, .035, .46, .43, mesh); put(0, .23, .46, .42, .035, .7, mesh); for (const p of [-.25, .25]) { put(p, 0, .035, .035, .46, .64, leg); put(p, -.21, .03, .64, .03, .32, leg); put(p, .22, .03, .9, .03, .45, leg) } }
 }
@@ -91,12 +91,18 @@ function bike(b: Builder, y: number, x: number, z: number, yaw: number, tone: st
   for (const q of [-.62, .62]) b.add(new THREE.TorusGeometry(.24, .065, 6, 12).rotateY(yaw + Math.PI / 2).translate(x + s * q, y + .3, z + c * q), '#1d1f20')
   put(0, .36, .3, .12, .8, tone); put(-.38, .6, .34, .36, .72, tone); put(-.34, .81, .3, .1, .78, '#232425'); put(.42, .66, .4, .62, .1, tone); put(.5, 1, .22, .2, .2, tone); put(.46, 1.08, .66, .04, .05, '#232425'); if (tone !== '#2f3d57') put(-.82, 1, .4, .34, .36, '#33373a')
 }
-/** 폭 w짜리 자갈 띠: 희고 푸른 돌 사이로 풀포기 */
+/** 희고 푸른 잔돌을 둔덕지게 쌓은 화단 가장자리. 잔돌 뒤(동쪽)로 풀이 자란다. a에서 c로 w는 잔돌 폭 */
 function pebbles(k: Kit, fine: Builder, a: Point, c: Point, w: number) {
-  const t = -Math.atan2(c[1] - a[1], c[0] - a[0]), d = Math.hypot(c[0] - a[0], c[1] - a[1]), x = (a[0] + c[0]) / 2, z = (a[1] + c[1]) / 2, at = (m: number, e: number): Point => [x + Math.cos(t) * m + Math.sin(t) * e, z - Math.sin(t) * m + Math.cos(t) * e]
-  for (let i = 0; i < Math.ceil(d / 3); i++) { const n = Math.ceil(d / 3), [px, pz] = at((i + .5) / n * d - d / 2, 0); k.box(px, pz, d / n, .06, w, '#dfe3e2', t) } for (const e of [-w / 2, w / 2]) for (let i = 0; i < Math.ceil(d / 3); i++) { const n = Math.ceil(d / 3), [px, pz] = at((i + .5) / n * d - d / 2, e); k.box(px, pz, d / n, .13, .1, '#8d8c86', t) }
-  for (let i = 0; i < d * 9; i++) { const m = (i + .5) / (d * 9) * d - d / 2, [px, pz] = at(m, Math.sin(i * 5.7) * (w / 2 - .14)); fine.box(.2 + i % 3 * .04, .13, .17, px, k.y(px, pz) + .09, pz, ['#f0f2ef', '#c3d2db', '#e3e9ec', '#f6f6f2', '#9fb6c6'][i % 5], i) }
-  for (let m = 1; m < d; m += 1.9) { const [px, pz] = at(m - d / 2, Math.sin(m * 3) * .2); k.grow(px, k.y(px, pz), pz, 4, .28 + Math.sin(m * 7) * .06) }
+  const d = Math.hypot(c[0] - a[0], c[1] - a[1]), u: Point = [(c[0] - a[0]) / d, (c[1] - a[1]) / d], n: Point = [u[1], -u[0]], at = (m: number, e: number): Point => [a[0] + u[0] * m + n[0] * e, a[1] + u[1] * m + n[1] * e]
+  const S = 256, canvas = document.createElement('canvas'); canvas.width = canvas.height = S; const g = canvas.getContext('2d')!; g.fillStyle = '#98a1a8'; g.fillRect(0, 0, S, S); let seed = 41; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }
+  for (let i = 0; i < 620; i++) { const x = random() * S, y = random() * S, r = 5 + random() * 5, t = random() * 3, tone = ['#f4f5f2', '#eef0ee', '#e6eaeb', '#fbfbf8', '#f6f6f3', '#c3d3df', '#eef1f1', '#8fabc4', '#5f7f9f'][Math.floor(random() * 9)]; for (const X of [-S, 0, S]) for (const Y of [-S, 0, S]) { g.fillStyle = '#5c666f66'; g.beginPath(); g.ellipse(x + X + 1, y + Y + 1.5, r, r * .72, t, 0, 7); g.fill(); g.fillStyle = tone; g.beginPath(); g.ellipse(x + X, y + Y, r, r * .7, t, 0, 7); g.fill() } }
+  const map = new THREE.CanvasTexture(canvas); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8
+  const pos: number[] = [], uv: number[] = [], index: number[] = [], side = 8, rows = Math.ceil(d / .5)
+  for (let i = 0; i <= rows; i++) for (let j = 0; j <= side; j++) { const m = d * i / rows, f = j / side, end = Math.min(1, Math.min(m, d - m) / .35 + .15), [x, z] = at(m, (f - .5) * w), h = Math.sin(f * Math.PI) ** .7 * .27 * end * (1 + .12 * Math.sin(m * 5 + j)); pos.push(x, k.y(x, z) + h - (j % side ? 0 : .05), z); uv.push(m / 1.1, f * w * 1.25 / 1.1); if (i < rows && j < side) { const o = i * (side + 1) + j; index.push(o, o + 1, o + side + 1, o + 1, o + side + 2, o + side + 1) } }
+  const shape = new THREE.BufferGeometry(); shape.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); shape.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); shape.setIndex(index); shape.computeVertexNormals(); const mesh = new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ map, roughness: .8, side: THREE.DoubleSide })); mesh.receiveShadow = true; k.out.push(mesh)
+  for (let i = 0; i < d * 5; i++) { const m = random() * d, e = (random() - .5) * w * .94, [x, z] = at(m, e); fine.box(.09, .06, .07, x, k.y(x, z) + Math.sin((e / w + .5) * Math.PI) ** .7 * .27 + .01, z, ['#f6f7f4', '#a9c0d3', '#e8ecec', '#6687a8'][i % 4], i) }
+  // 풀포기: 가는 잎
+  for (let i = 0; i < d * 7; i++) { const m = random() * d, e = w / 2 + .06 + random() * .55, [x, z] = at(m, e), y = k.y(x, z), h = .2 + random() * .26; for (let j = 0; j < 3; j++) { const t = i * 2.4 + j * 2.1; fine.add(new THREE.ConeGeometry(.05, h, 3, 1, true).rotateZ(-.32).rotateY(-t).translate(x + Math.cos(t) * .06, y + h * .46, z + Math.sin(t) * .06), ['#6f9142', '#84a552', '#5d7f38'][(i + j) % 3]) } }
 }
 /** 나무껍질 무늬 둥근 휴지통. 은빛 봉투가 테두리로 나온다 */
 function barkBin(k: Kit, fine: Builder, x: number, z: number) {
@@ -110,25 +116,30 @@ const TABLES: [number, number, number][] = [[91, -61.2, 0], [95.6, -62.6, .7], [
 export function myeongjinYard(k: Kit, low: number) {
   const group = new THREE.Group(), { fine, close } = nearby(group, [110, -62], low + 2, 150)
   for (const [x, z, t] of TABLES) { cafe(fine, k.y, x, z, t); k.solid(x, z, 1, 1, 0, k.y(x, z) + .75, k.y(x, z) - .5) }
-  pebbles(k, fine, [98.3, -62], [106.9, -48.2], 1.25); pebbles(k, fine, [116.9, -32], [121.3, -25.8], 1.25)
+  pebbles(k, fine, [98.3, -62], [107.4, -47.9], .85); pebbles(k, fine, [116.7, -31.8], [121.1, -25.4], .85)
   // 처마 밑 둘째 칸 벽에 건 박물관 현수막
   { const [x, z] = west.at(W * 3, .06); k.banner('museum', x, z, W * 2 - 1.3, 1.7, 2.12, Math.atan2(-west.n[0], -west.n[1]), { base: low, back: 0, sag: .03 }) }
   // 맷돌 같은 큰 돌 화분, 5공학관 쪽 다리 달린 돌 그릇
   k.box(109.4, -31.6, 1.9, .18, 1.6, '#9b978c', .5, 0, true); { const y = k.y(109.4, -31.6); k.b.add(new THREE.CylinderGeometry(.74, .6, .6, 16).translate(109.4, y + .48, -31.6), '#aaa79c'); k.b.add(new THREE.CylinderGeometry(.58, .58, .03, 16).translate(109.4, y + .78, -31.6), '#5f5c53'); k.solid(109.4, -31.6, 1.3, 1.3, .5, y + .78, y - .5) }
   { const [x, z] = [89.4, -64.2], y = k.y(x, z); for (let i = 0; i < 3; i++) k.b.box(.18, .4, .18, x + Math.sin(i * 2.1) * .34, y + .2, z + Math.cos(i * 2.1) * .34, '#8f8b80', i * 2.1); k.b.add(new THREE.CylinderGeometry(.62, .42, .42, 14).translate(x, y + .6, z), '#a5a196'); k.b.add(new THREE.CylinderGeometry(.5, .5, .02, 14).translate(x, y + .815, z), '#5b5a50'); k.solid(x, z, 1, 1, 0, y + .8, y - .5) }
-  barkBin(k, fine, 96.6, -67.6); barkBin(k, fine, 121.4, -20); { const y = k.y(97.6, -68.2); k.b.box(.55, .85, .5, 97.6, y + .47, -68.2, '#2b62ad', .55); k.b.box(.6, .08, .55, 97.6, y + .93, -68.2, '#1f4a86', .55); k.solid(97.6, -68.2, .55, .5, .55, y + .95, y - .5) }
+  barkBin(k, fine, 91.2, -69.9); barkBin(k, fine, 121.4, -20)
+  // 서쪽 길가 나무 옆의 파란 플라스틱 통: 흰 봉투가 테두리로 나온다
+  { const [x, z] = [95.6, -55], y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.33, .27, .78, 14).translate(x, y + .39, z), '#3f8fd0'); k.b.add(new THREE.CylinderGeometry(.35, .35, .09, 14).translate(x, y + .77, z), '#dbe5ec'); k.b.add(new THREE.CylinderGeometry(.29, .29, .02, 14).translate(x, y + .82, z), '#31404c'); k.solid(x, z, .55, .55, 0, y + .8, y - .5) }
   // 테라스 계단 옆 잔디의 넓적한 돌
   for (const [x, z, r] of [[109, -101.6, .8], [107.7, -100.9, .6], [110.2, -102.6, .5]] as const) k.rock(x, z, r, '#8e918f')
-  // 북서쪽 모퉁이: 처마 밑에서 벽을 따라 문 앞까지 돌바닥이 이어지고, 판을 댄 낮은 담 두 줄이 그 바깥에서 뾰족하게 만난다
-  const w = side(NW, SW, IN, 0), top = low + .95, [p0, p1] = WALK, screen = (a: Point, c: Point) => { k.lean(a, c, .28, top, top, PANEL, undefined, { cap: PALE, from: low - 1 }); const d = Math.hypot(c[0] - a[0], c[1] - a[1]), t = -Math.atan2(c[1] - a[1], c[0] - a[0]); for (let m = .45; m < d - .1; m += .45) fine.box(.025, .86, .3, a[0] + (c[0] - a[0]) * m / d, top - .5, a[1] + (c[1] - a[1]) * m / d, '#8f8e88', t) }
-  screen(w.at(p0, -1.9), w.at(4.1, -3.9)); for (let i = 0; i < 4; i++) screen(w.at(p0 + (p1 - p0) * i / 4, -1.9), w.at(p0 + (p1 - p0) * (i + 1) / 4, -1.9)); screen(w.at(p1, -2.04), w.at(p1, .1))
-  k.platform([w.at(p0 + .9, .4), w.at(p0 + .1, -1.8), w.at(p1, -1.8), w.at(p1, .4)], low + .05, 'granite', PALE, 1)
-  { const [x, z] = w.at(6.3, -3.5), y = k.y(x, z), t = Math.PI / 2 + w.yaw + .5; k.b.box(.62, 2.3, .2, x, y + 1.15, z, '#eceff0', t); k.b.box(.5, 1.5, .24, x, y + .95, z, '#3f8cc9', t); for (let i = 0; i < 5; i++) fine.box(.34 - i % 3 * .05, .05, .26, x, y + (i < 2 ? 2.08 - i * .15 : 1.45 - (i - 2) * .2), z, i < 2 ? '#2c5f97' : '#e6eef4', t); k.solid(x, z, .62, .24, t, y + 2.2, y - 1) }
+  // 북서쪽 모퉁이: 판을 댄 낮은 담이 모퉁이 기둥 옆에서 갈라져, 한 줄은 찻길 쪽으로, 한 줄은 벽을 따라간다. 셋째 칸 앞에서 두 담 사이가 트여 문으로 들어간다
+  const w = side(NW, SW, IN, 0), top = low + .95, [c0, c1, out] = COURT, screen = (a: Point, c: Point) => { k.lean(a, c, .28, top, top, PANEL, undefined, { cap: PALE, from: low - 1 }); const d = Math.hypot(c[0] - a[0], c[1] - a[1]), t = -Math.atan2(c[1] - a[1], c[0] - a[0]); for (let m = .45; m < d - .1; m += .45) fine.box(.025, .86, .3, a[0] + (c[0] - a[0]) * m / d, top - .5, a[1] + (c[1] - a[1]) * m / d, '#8f8e88', t) }
+  screen(w.at(1.1, -1.5), w.at(1.7, -3.8)); screen(w.at(1.1, -1.5), w.at(c0 - .14, -2.2)); screen(w.at(c0 - .14, -2.2), w.at(c0 - .14, -out)); screen(w.at(c1 + .14, .1), w.at(c1 + .14, -out + .1))
+  k.platform([w.at(.95, .4), w.at(1.2, -1.45), w.at(c0, -2.1), w.at(c0, .4)], low + .05, 'granite', PALE, 1); k.platform([w.at(c0, .4), w.at(c0, -out), w.at(c1, -out), w.at(c1, .4)], low + .13, 'granite', '#a7a59d', 1)
+  // 담 아래 환기 살창, 넷째 칸의 실외기와 흰 물받이
+  { const [x, z] = w.at(5.4, -2.12), t = w.yaw - .1; k.b.box(1.7, .42, .06, x, low + .22, z, '#3c4042', t); for (let i = 0; i < 6; i++) { const [px, pz] = w.at(4.7 + i * .28, -2.16 - i * .02); fine.box(.05, .42, .05, px, low + .22, pz, '#7b7e7c', t) } }
+  { const [x, z] = w.at(15, -.12); k.b.box(.85, .62, .34, x, low + .95, z, '#d5d4cc', w.yaw); const [fx, fz] = w.at(14.86, -.3); k.b.add(new THREE.CylinderGeometry(.23, .23, .03, 14).rotateX(Math.PI / 2).rotateY(w.yaw).translate(fx, low + .95, fz), '#6d706e'); const [px, pz] = w.at(17.75, -.05); k.b.add(new THREE.CylinderGeometry(.06, .06, 5.6, 8).translate(px, low + 2.8, pz), '#e4e4de') }
+  { const [x, z] = w.at(6.2, -3.05), y = k.y(x, z), t = Math.PI / 2 + w.yaw + .5; k.b.box(.62, 2.3, .2, x, y + 1.15, z, '#eceff0', t); k.b.box(.5, 1.5, .24, x, y + .95, z, '#3f8cc9', t); for (let i = 0; i < 5; i++) fine.box(.34 - i % 3 * .05, .05, .26, x, y + (i < 2 ? 2.08 - i * .15 : 1.45 - (i - 2) * .2), z, i < 2 ? '#2c5f97' : '#e6eef4', t); k.solid(x, z, .62, .24, t, y + 2.2, y - 1) }
   // 서쪽 문 옆: 왼쪽 둥근 떨기, 오른쪽 긴 돌 그릇과 오토바이
-  for (const [m, o, s] of [[39.6, 1.7, .62], [38.2, 1.5, .55], [36.9, 1.8, .6]] as const) { const p = w.at(m, -o); k.grow(p[0], k.y(...p), p[1], 4, s) }
+  for (const [m, o, s] of [[39.6, 1.7, .62], [38.2, 1.5, .55], [36.9, 1.8, .6], [20.4, 1.7, .6], [21.9, 1.5, .66], [23.3, 1.7, .56]] as const) { const p = w.at(m, -o); k.grow(p[0], k.y(...p), p[1], 4, s) }
   { const p = w.at(46.2, -1.7), y = k.y(...p); k.b.box(1.5, .5, .62, p[0], y + .25, p[1], '#a29e92', w.yaw); k.b.box(1.26, .02, .4, p[0], y + .505, p[1], '#5d5b52', w.yaw); k.solid(...p, 1.5, .62, w.yaw, y + .5, y - .5) }
   const tones = ['#2b2d2f', '#c8cccd', '#9b2f2a', '#2f3d57', '#e3e4e0', '#3a3d3f'], park = (p: Point, yaw: number, i: number) => { bike(fine, k.y(...p), p[0], p[1], yaw, tones[i % tones.length]); k.solid(p[0], p[1], .5, 1.6, yaw, k.y(...p) + .9, k.y(...p) - .5) }
-  for (let i = 0; i < 3; i++) park(w.at(48.4 + i * 1.05, -2.1), w.yaw + .12 * i, i); park(w.at(12.4, -3.2), w.yaw + Math.PI / 2, 4)
+  for (let i = 0; i < 3; i++) park(w.at(48.4 + i * 1.05, -2.1), w.yaw + .12 * i, i);
   // 찻길 북쪽 오토바이 칸
   for (const [i, tone] of [[0, 1], [1, 0], [3, 2], [4, 5], [6, 3], [7, 4]] as const) { park([86.9 + i * .86, -99.9 + i * 1.3], .98, tone) }
   // 북서쪽 돌바닥: 찻길 쪽에 주황·검정 띠를 두른 쇠 말뚝 넷과 바닥의 주차 금지 딱지
