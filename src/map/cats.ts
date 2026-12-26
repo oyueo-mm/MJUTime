@@ -17,12 +17,12 @@ export type Touch = 'ear' | 'chin' | 'body'
 export interface Resident { id: string; name: string; coat: CoatId; shy: number; where: string; look: string; likes: Touch; trick: Trick; haunts: Haunt[]; /** 차양과 큰 나무 밑에 산다. 지도에서도 걸어갈 수 있는 쪽에서 낮게 본다 */ roofed?: boolean }
 export const RESIDENTS: Record<CampusId, Resident[]> = {
   human: [
-    // 사진에 나온 곳: 편의점 앞 나무 마루, 마루 앞 돌바닥, 쌓아 둔 초록 상자 안, 난간 옆 탁자 위
+    // 사진에 나온 곳: 편의점 앞 나무 마루, 마루 앞 돌바닥, 배달 선반 위, 난간 옆 탁자 위
     { id: 'dding', name: '띵냥이', coat: 'dding', shy: 1.35, where: '인문 생활관 편의점 앞', look: '통통한 삼색이', likes: 'ear', trick: 'flop', roofed: true, haunts: [
-      { at: dormFront(.75, 1.35), yaw: 70, rest: ['bask', 'lick', 'curl'] },
+      { at: dormFront(.1, 2.4), yaw: 70, rest: ['bask', 'lick', 'curl'] },
       { at: dormFront(2.75, 1.5), yaw: 120, rest: ['flop', 'sit'] },
       { at: dormFront(4.5, 1.5), yaw: 100, rest: [] },
-      { at: dormFront(6.2, .62), yaw: 80, up: 1.2, rest: ['loaf', 'curl'] },
+      { at: dormFront(5.7, .44), yaw: 80, up: 1.03, rest: ['loaf', 'curl'] },
       { at: dormFront(5.6, 2.9), yaw: 100, rest: [] },
       { at: [-297.65, 232.2], yaw: 140, up: .76, rest: ['flop', 'loaf'] },
     ] },

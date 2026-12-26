@@ -15,12 +15,12 @@ import { crackle } from './paint'
 import { carve, skyBridge, walls } from './skybridge'
 import { stones } from './stones'
 import { lamp } from './skin'
-import { northSide, slab } from './works'
+import { GATE_DIP, northSide, slab } from './works'
 import type { Kit } from './yards'
 
 /** 국제관·도서관·생활관 사이. 자리는 항공사진, 높이는 거리뷰 여섯 자리에서 같은 점을 재서 맞췄다(오차 30~80cm). 거리뷰가 없는 도서관 앞은 탐방 영상을 보고 어림 */
 export const TERRACE: Point = [-250, 254]
-export const terrace = (y: (x: number, z: number) => number) => y(...TERRACE) + .04
+export const terrace = (y: (x: number, z: number) => number) => y(...TERRACE) + GATE_DIP + .04
 
 export type Look = 'cedar' | 'milk' | 'front' | 'granite' | 'pale' | 'channel' | 'curtain' | 'slats' | 'louvre' | 'rubble' | 'cobble' | 'ashlar' | 'field' | 'brick' | 'block' | 'mud' | 'redbrick' | 'split' | 'tile' | 'panel' | 'speck' | 'cement' | 'chisel' | 'diamond' | 'rose' | 'peach' | 'ivory' | 'brownbrick'
 /** 벽지 한 장이 덮는 너비와 높이(m) */
@@ -208,8 +208,13 @@ export function humanMiddle(k: Kit) {
   const brow = curve([[-212.6, 251.35], [-210.6, 251.1], [-209.75, 250.3], [-209.7, 248.7], [-210.5, 247.2], [-212.1, 246.2], [-213.2, 244.8], [-213.35, 243], [-212.9, 236], [-212.4, 229], [-212, 223.6]], 34, false)
   const outline = curve(EDGE, 150), yard: Point[] = [[-248.7, 251.5], ...brow, ...walls(outline).back, [-195.6, S], [-248.4, S]]
   { const u = new THREE.ShapeGeometry(toShape(yard)).rotateX(-Math.PI / 2).translate(0, D - 1, 0), low = new THREE.Mesh(u, new THREE.MeshStandardMaterial({ color: '#4b484a', emissive: '#1d1c1e', roughness: .8, side: THREE.DoubleSide })); k.out.push(low) }
+  // 광장 처마 밑 등. 2026년 12월 사진, 간격은 어림
+  { const lamps = new Builder(); for (const [x, z] of [[-216, 254.6], [-212.2, 253], [-208.2, 251.6], [-205, 254.6], [-201.4, 255.6], [-193.6, 256], [-189.6, 256], [-185.6, 256]]) lamps.add(new THREE.CylinderGeometry(.17, .17, .05, 16).translate(x, D - (x > -196 ? 1.14 : 1.03), z), '#ffffff')
+    const glow = new THREE.MeshBasicMaterial({ color: '#cfd2cc' }), mesh = new THREE.Mesh(lamps.finish()[0].geometry, glow); mesh.userData.lamp = (level: number) => glow.color.set(level ? '#f7fbe6' : '#cfd2cc'); k.out.push(mesh) }
   const bridge: Point[] = [[-248.4, S], [-233, S]], rust: Point[] = Array.from({ length: 7 }, (_, i): Point => [-233 + i * 12.7 / 6, S]), front: Point[] = [[-220.3, S], [-196, S]], back: Point[] = [[-248.6, 251.4], ...brow], hang = ([x]: Point) => D - 1.45 - Math.max(0, (-220.3 - x) * .1), rise = ([x]: Point) => D + .85 + Math.max(0, (-220.3 - x) * .045)
-  for (const line of [bridge, front, back.slice(0, 2)]) { s.band(line.map(([x, z]): Point => [x, z + (line[0][1] < 252 ? -.12 : .12)]), D - 1.05, D + .62, 'louvre'); for (let i = 1; i < line.length; i++) k.b.add(slab(line[i - 1], line[i], .22, [D - 1, D - 1], [D + .6, D + .6]), LOUVRE) }
+  // 다리 북쪽은 낮은 시멘트 턱만 있고 난간이 바닥에서 바로 선다. 남쪽 난간 밑 턱도 낮다
+  for (let i = 1; i < 2; i++) k.b.add(slab(back[0], back[1], .26, [D - 1.02, D - 1.02], [D + .1, D + .1]), '#a9a59c'); s.band(bridge.map(([x, z]): Point => [x, z + .12]), D - 1.05, D + .3, 'louvre'); k.b.add(slab(bridge[0], bridge[1], .22, [D - 1, D - 1], [D + .28, D + .28]), '#c4c1b9')
+  for (const line of [front]) { s.band(line.map(([x, z]): Point => [x, z + (line[0][1] < 252 ? -.12 : .12)]), D - 1.05, D + .62, 'louvre'); for (let i = 1; i < line.length; i++) k.b.add(slab(line[i - 1], line[i], .22, [D - 1, D - 1], [D + .6, D + .6]), LOUVRE) }
   // 둥근 턱: 꺾이는 데마다 물려 한 덩어리로 만든다
   const roll = (t: number, y0: number, y1: number, tone: string) => k.b.volume(strap(brow, t), y0, y1, tone)
   roll(.34, D - .46, D + .16, '#c3bdae'); roll(.14, D - .56, D - .46, '#5d5a53'); roll(.28, D - 1.06, D - .56, '#b7b1a2')
@@ -217,7 +222,7 @@ export function humanMiddle(k: Kit) {
   s.band(rust.map(([x, z]): Point => [x, z + .13]), hang, rise, 'slats'); s.band(rust.map(([x, z]): Point => [x, z - .13]), D, rise, 'slats')
   // 붉은 벽 끝이 난간 안쪽으로 휘어 들어가 천장 밑에 걸린다
   { const tail: Point[] = [[-220.3, S], [-218.6, 256.3], [-217.2, 255.95], [-215.9, 255.7], [-214.1, 255.6]]; for (let i = 1; i < tail.length; i++) k.b.add(slab(tail[i - 1], tail[i], .1, [D - 1.5, D - 1.5], [D - 1, D - 1]), '#6b433c'); k.b.volume([...tail, [-214.1, S], [-220.3, S]], D - 1.12, D - 1.02, '#d9d5c9') }
-  rail([[-248.4, S], [-233.2, S]], D + .6, .75); rail(front, D + .6, .6); rail(back, D + .14, 1.05); thin([[-248.4, S], [-196, S]], D + 1.4, D - 1); thin(back, D + 1.4, D - 1)
+  rail([[-247.6, S], [-233.2, S]], D + .28, 1.05); rail(front, D + .6, .6); rail(back, D + .1, 1.08); thin([[-248.4, S], [-196, S]], D + 1.4, D - 1); thin(back, D + 1.4, D - 1)
   skyBridge(k, D, outline, brow, s, rail, thin)
   for (const [x, z] of [[-230.4, 255.2], [-219.4, 255.5], [-208.9, 253.7]]) column(x, z, D - .95, .33); for (const [x, z] of [[-220.8, 256], [-218.1, 255.3], [-218.8, 257]]) { const y = k.soil(x, z); k.b.add(new THREE.CylinderGeometry(.27, .27, .47, 18).translate(x, y + .23, z), '#c9c5b9'); k.blocks.push({ ring: rect(x - .25, z - .25, x + .25, z + .25), top: y + .47, bottom: y - .5 }) } // 다리 밑이라 k.y는 윗판 높이다. 맨땅은 k.soil
   // 다리 밑: 기둥을 두른 노란 동그라미, 돌 말뚝의 띠, 비탈의 맨흙, 세워 둔 배달 오토바이. 2020·2023년 탐방 영상, 오토바이 자리는 어림
@@ -250,7 +255,9 @@ export function humanMiddle(k: Kit) {
     for (const [a, w] of [[-1.25, 1.58], [1.275, 1.53]]) { put(a, 1.02, w, 2.04, .04, .14, LEAF); put(a, 2.09, w, .12, .2, .16, '#b4b8b0'); for (const y of [2.26, 2.4]) put(a, y, w, .02, .05, .15, '#59615f'); for (const e of [-w / 2 + .03, -.03, .03, w / 2 - .03]) put(a + e, 1.02, .035, 2, .05, .17, '#99a09c'); put(a, 1.02, w, .035, .06, .19, '#c4c8c2'); put(a, .06, w, .1, .05, .17, '#99a09c'); put(a - .3, 1.42, .2, .28, .02, .17, '#e8ece9') } put(1.45, .75, .36, .56, .02, .18, '#bfe0ea'); put(-.1, 1.5, .3, .34, .02, .14, '#e8ece9'); put(.2, 1.3, .36, .26, .02, .14, '#3f6fae')
     for (const [a, w, tone] of [[-4.15, 1.12, '#dcdedb'], [-2.85, .68, '#e4e6e3']] as const) { put(a, 1.2, w, 2, .1, .7, tone); if (w > 1) { put(a + .02, 1.62, .78, .2, .02, .76, '#b8332f'); for (let i = 0; i < 6; i++) put(a - .05, 1.3 - i * .1, .62, .02, .02, .76, '#a7abaa') } else put(a, 1.5, .4, .02, .02, .76, '#a7abaa'); put(a, .12, w, .24, .12, .7, '#2c3350'); const [px, pz] = at(a, .7); k.solid(px, pz, w, .2, yaw, gy + 2.3, gy - 1) } put(-3.42, 1.1, .2, 2.1, .06, .55, '#4c332f')
     // 무인 반납 기계, 빨간 배너, 파란 발판과 노란 점자 띠, 둘째 문과 안내판
-    put(.1, .62, .46, 1.24, .36, .62, '#c9cbc6'); put(.1, 1.02, .3, .26, .06, .8, '#3a4a55'); put(-.6, .95, .26, 1.3, .2, .02, '#8f2a27'); put(.1, .012, 6.4, .024, 1.1, 1.05, '#666b75'); put(.1, .014, 6.4, .028, .16, 1.68, '#a05a54'); put(.1, .013, 7.4, .026, .34, 2.1, '#cfb15a')
+    put(.1, .62, .46, 1.24, .36, .62, '#c9cbc6'); put(.1, 1.02, .3, .26, .06, .8, '#3a4a55'); put(-.6, .95, .26, 1.3, .2, .02, '#8f2a27'); // 문 앞 넓고 낮은 두 단. 모서리가 둥글다(2026년 12월 사진)
+    for (const [far, up, tone] of [[3.3, .08, '#aaa79f'], [2.85, .16, '#b9b6ad']] as const) { const left = -6.3 - (far - 2.85), right = 4.1 + (far - 2.85), step: Point[] = [at(left, -.6), at(left, far - 1.1), at(left + .3, far - .35), at(left + 1.1, far), at(right - 1.1, far), at(right - .3, far - .35), at(right, far - 1.1), at(right, -.6)]; k.b.volume(step, gy - .4, gy + up, tone); k.deck(step, () => gy + up); for (let i = 1; i < step.length - 2; i++) k.b.add(slab(step[i], step[i + 1], .05, [gy + up, gy + up], [gy + up + .004, gy + up + .004]), '#7d7a73') }
+    put(.1, .172, 6.4, .024, 1.1, 1.05, '#666b75'); put(.1, .174, 6.4, .028, .16, 1.68, '#a05a54'); put(.1, .173, 7.4, .026, .34, 2.1, '#cfb15a')
     for (const [a, w] of [[-4.15, 1.12], [-2.85, .68]] as const) put(a + w / 2 + .05, 1.15, .1, 2.1, .18, .7, '#232a52')
     { const X = -184.2, Z = 254.52; k.b.box(2.3, 2.75, .14, X, gy + 1.38, Z, '#33414a'); for (const u of [-1.15, 0, 1.15]) k.b.box(.09, 2.8, .2, X + u, gy + 1.4, Z + .03, '#aab2ae'); k.b.box(2.4, .12, .2, X, gy + 2.4, Z + .03, '#aab2ae'); for (const u of [-.16, .16]) k.b.box(.04, 1, .08, X + u, gy + 1.2, Z + .16, '#dfe3e1')
       for (const [x, w] of [[-188.3, .95], [-187.4, .6]] as const) { k.b.box(w, 2.1, .12, x, gy + 1.1, 255.3, '#dcdedb'); k.b.box(.1, 2.1, .18, x + w / 2, gy + 1.1, 255.3, '#232a52'); if (w > .8) k.b.box(.6, .24, .03, x, gy + 1.65, 255.38, '#b8332f'); k.solid(x, 255.3, w, .2, 0, gy + 2.1, gy - 1) } }
@@ -270,8 +277,7 @@ export function humanMiddle(k: Kit) {
     const lean = (p: Point, q: Point, yp: number, yq: number) => k.lean(p, q, .22, yp, yq, white, undefined, { cap: '#fafaf8' }); lean(out[0], out[1], y0 + .95, D + 2.25); lean(out[1], [-246.9, 247.7], D + 2.25, D + 2.1); lean(back[0], back[1], y0 + 1.05, D + 2.25); lean(back[1], [-246, 246], D + 2.25, D + 2.25)
     { const p: Point = [-253.1, 243.1], q: Point = [-248, 246.5]; k.b.add(slab(p, q, .045, [y0 + .82, D + 1.98], [y0 + .87, D + 2.03]), '#8d9698') }; lean([-248.7, 249.6], [-246.8, 249.6], T - .86, T + .14); lean([-246.8, 249.6], [-246, 249.6], T + .14, T + .14)
     rail([[-248.7, 249.58], [-246.8, 249.58], [-246.1, 249.58]], ([x]) => T + .14 - Math.max(0, -246.8 - x) * .526, .82, '#6f93a0'); k.lean([-249.6, 249.4], [-248.8, 251.4], .25, D + .42, D + .42, white); rail([[-249.6, 249.4], [-248.8, 251.4]], D + .42, .7, '#6f93a0', 1)
-    k.b.box(.05, .05, .3, -249.75, D + 2.05, 247.2, '#8d9396', -.588); k.b.add(new THREE.CylinderGeometry(.36, .36, .06, 24).rotateX(Math.PI / 2).rotateY(-.588).translate(-249.84, D + 2.05, 247.34), '#a9b7bd')
-    k.b.add(new THREE.CylinderGeometry(.42, .42, 1.1, 18, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).translate(-247.4, D + .85, 255.4), '#b9bec0'); k.b.box(1.1, .85, .84, -247.4, D + .43, 255.4, '#a4abad'); k.b.box(.9, .5, .86, -247.4, D + .7, 255.4, '#34393b'); k.blocks.push({ ring: rect(-248, 255, -246.8, 255.8), top: D + 1.2, bottom: D - 1 }) }
+    k.b.box(.05, .05, .3, -249.75, D + 2.05, 247.2, '#8d9396', -.588); k.b.add(new THREE.CylinderGeometry(.36, .36, .06, 24).rotateX(Math.PI / 2).rotateY(-.588).translate(-249.84, D + 2.05, 247.34), '#a9b7bd') }
   // 숲을 두른 돌담. 모퉁이에서 오르막을 따라 돈다
   const nose = curve([[-260.6, 234.2], [-261.4, 235.2], [-262.4, 236.2], [-265.4, 239], [-269.4, 241.4], [-272.4, 243.1], [-276.2, 244.6], [-278.6, 244.7], [-279.8, 243.4], [-280.3, 240.6], [-280.2, 236.6], [-279.2, 231.6], [-277.2, 226], [-274, 219]], 44, false)
   for (let i = 1; i < nose.length; i++) { const [a, c] = [nose[i - 1], nose[i]], h = c[0] < -270 && c[1] < 226 ? .7 : .95; k.lean(a, c, .4, g(a) + h, g(c) + h, '#a89c86', undefined, { cap: '#aaa595' }) }
