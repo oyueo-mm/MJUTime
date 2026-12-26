@@ -76,7 +76,14 @@ export const field: Partial<Yard> = {
     for (const [x, z] of [[-65.4, 216.6], [-74.6, 229]] as Point[]) tower(k, x, z, .95, 11.5, 2.6)
     for (const [u, w] of [[-17.6, .8], [-20.4, .55]]) { const [x, z] = small(u, -30.9); k.box(x, z, w, 1.3, .5, '#b9b29c', .944, .12, true); k.box(x, z, w + .2, .14, .7, '#a7a49a', .944) }
     // 주차장의 흰 가건물 두 채와 버스
-    k.box(47.6, 198.8, 6.4, 2.7, 4.4, '#e9ebe9', -.73, 0, true); k.box(47.6, 198.8, 6.8, .16, 4.8, '#c9cecd', -.73, 2.7); k.box(39.8, 206.4, 13, 2.6, 2.9, '#dfe5e1', .91, 0, true); k.box(39.8, 206.4, 13.2, .12, 3.1, '#c3cbc7', .91, 2.6)
+    { // 골판 벽 가건물: 주차장 쪽에 창 하나와 문 하나
+      const [x, z, w, d] = [47.6, 198.8, 6.4, 4.4], put = (m: number, o: number, wide: number, tall: number, deep: number, tone: string, up: number) => k.box(x + Math.cos(.73) * m + Math.sin(.73) * o, z + Math.sin(.73) * m - Math.cos(.73) * o, wide, tall, deep, tone, -.73, up)
+      k.box(x, z, w, 2.7, d, '#c9ccca', -.73, 0, true); k.box(x, z, w + .24, .2, d + .24, '#8e9496', -.73, 2.66); for (const e of [-1, 1]) for (let m = -w / 2 + .1; m < w / 2; m += .2) put(m, e * (d / 2 + .02), .08, 2.6, .05, '#b4b8b7', .04)
+      const o = d / 2, hole = '#3d484c', white = '#eceeed'
+      put(2.2, o + .03, 1, 2.12, .1, white, .04); put(2.2, o + .05, .84, .9, .1, hole, 1.14); put(2.2, o + .07, .05, .9, .1, white, 1.14)
+      put(.5, o + .03, 1.7, 1, .1, white, 1.06); for (const m of [.1, .9]) put(m, o + .05, .7, .84, .1, hole, 1.14)
+      put(-1.9, o + .03, 1, 2.05, .1, '#59605f', .04); put(-1.9, o + .05, .86, 1.95, .1, '#2c3335', .06); put(-.6, o + .35, 4.1, .06, .7, '#9fc0ba', 2.28)
+    }  k.box(39.8, 206.4, 13, 2.6, 2.9, '#dfe5e1', .91, 0, true); k.box(39.8, 206.4, 13.2, .12, 3.1, '#c3cbc7', .91, 2.6)
     bus(k, 65, 188.6, -1.84, '#eceeee', '#3f6fa8')
   },
 }
