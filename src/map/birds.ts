@@ -94,7 +94,7 @@ export class Swarm {
       if (b.doing === 'perch') { if ((b.left -= dt) < 0) { const all = this.spots[this.yard], to = all[Math.floor(dice() * all.length)]; if (guest && gap(to[0], to[2], guest.x, guest.z) < wary + 4) b.left = 4 + dice() * 5; else this.leave(b, to, false) } else this.glance(b, dt); continue }
       if (b.goal) {
         const dx = b.goal[0] - b.x, dz = b.goal[1] - b.z, d = Math.hypot(dx, dz), off = turn(b.yaw, Math.atan2(dx, dz)); b.yaw += Math.max(-4 * dt, Math.min(4 * dt, off)); b.peck = Math.max(0, b.peck - dt * 5)
-        if (Math.abs(off) < .7) { const go = Math.min(d, walk * dt * (guest && afar(b) < scary + 3 ? 1.7 : 1)), x = b.x + Math.sin(b.yaw) * go, z = b.z + Math.cos(b.yaw) * go, y = land.floor(x, z, b.y); if (d < .06 || Math.abs(y - b.y) > .11 || land.blocked(x, z, y)) { b.goal = null; b.stride = 0; continue } b.x = x; b.z = z; b.y = y; b.stride = (b.stride + go * step) % 6.283 + .001; b.nod = (b.stride % 3.1416 < 1.2 ? b.stride % 3.1416 / 1.2 : 1 - (b.stride % 3.1416 - 1.2) / 1.94) * .024 - .008 }
+        if (Math.abs(off) < .7) { const go = Math.min(d, walk * dt * (guest && afar(b) < scary + 3 ? 1.7 : 1)), x = b.x + Math.sin(b.yaw) * go, z = b.z + Math.cos(b.yaw) * go, y = land.floor(x, z, b.y + .5); if (d < .06 || Math.abs(y - b.y) > .11 || land.blocked(x, z, y)) { b.goal = null; b.stride = 0; continue } b.x = x; b.z = z; b.y = y; b.stride = (b.stride + go * step) % 6.283 + .001; b.nod = (b.stride % 3.1416 < 1.2 ? b.stride % 3.1416 / 1.2 : 1 - (b.stride % 3.1416 - 1.2) / 1.94) * .024 - .008 }
         b.look *= 1 - Math.min(1, dt * 6); continue
       }
       b.doing = 'feed'; b.stride = 0; b.nod *= 1 - Math.min(1, dt * 5)
