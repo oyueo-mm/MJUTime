@@ -13,6 +13,8 @@ import { MOODS, Sky, type Time } from './sky'
 import { VIEWS } from './tour'
 import type { Season } from './trees'
 import { readStreet } from './street'
+import { onArrival } from './late'
+import { Warmer } from './warm'
 import { landTime, swoop, Walker } from './walker'
 import { buildWorld, type Model, type Spot as Ground, type World } from './world'
 
@@ -73,6 +75,8 @@ export class Engine {
   private readonly sky = new Sky()
   private readonly fill = new THREE.HemisphereLight()
   private readonly pmrem: THREE.PMREMGenerator
+  private warmer: Warmer | null = null
+  private readonly arrival = onArrival(() => { if (this.world) this.shadows() })
   private readonly airs = new Map<Time, THREE.WebGLRenderTarget>()
   private time: Time = 'day'
   private marks: Map<string, string> | null = null
@@ -92,7 +96,7 @@ export class Engine {
     this.light = lite || matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4
     this.renderer = new THREE.WebGLRenderer(lite ? { antialias: false } : { antialias: true, powerPreference: 'high-performance' })
     this.full = Math.min(devicePixelRatio, lite ? 1 : this.light ? 1.75 : 2); this.quick = this.ratio = Math.min(this.full, 1.5); this.renderer.setPixelRatio(this.full)
-    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap; this.renderer.shadowMap.autoUpdate = false
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV /* 셰이더마다 그래픽 장치에 되묻고 기다린다 */; this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap; this.renderer.shadowMap.autoUpdate = false
     this.renderer.toneMapping = THREE.NeutralToneMapping; this.pmrem = new THREE.PMREMGenerator(this.renderer)
     host.append(this.renderer.domElement)
     this.scene.fog = new THREE.Fog('#dcebf3', 800, 2500); this.spot.visible = false; this.spot.renderOrder = 5
@@ -112,10 +116,10 @@ export class Engine {
     const ticket = ++this.ticket; brew(this.light); const data = await loadMap(campus)
     if (ticket !== this.ticket) return false
     this.clear(); this.data = data
-    let steps = 0; const all = placesOf(campus).length + 12 /* 건물 말고 buildWorld가 쉬는 횟수 */
+    let steps = 0; const all = placesOf(campus).length + (campus === 'nature' ? 28 : 13) /* 건물 말고 buildWorld가 쉬는 횟수 */
     const pause = async () => { step(Math.min(.95, ++steps / all)); await breath(); if (ticket !== this.ticket) throw STALE }
     let world: World | null = null
-    try { world = await buildWorld(campus, data, this.light, pause, reduced()); await this.compile(world, pause) } catch (error) { if (world) { this.scene.remove(world.scene); world.dispose() } if (error === STALE) return false; throw error }
+    try { const warmer = this.warmer = new Warmer(this.renderer, this.camera, this.scene); world = await buildWorld(campus, data, this.light, pause, reduced(), roots => warmer.add(roots)); await this.compile(world, pause) } catch (error) { if (world) { this.scene.remove(world.scene); world.dispose() } if (error === STALE) return false; throw error }
     this.world = world; this.campus = campus // 다 지은 뒤에야 바뀐 캠퍼스다
     const [x0, z0, x1, z1] = data.box, x = (x0 + x1) / 2, z = (z0 + z1) / 2, y = world.ground.at(x, z)
     this.sun.target.position.set(x, y, z); this.patch = { x: 1e9, z: 0, size: 0, walking: false }; world.setSeason(this.season)
@@ -133,12 +137,14 @@ export class Engine {
   }
   /** 재질을 미리, 한꺼번에 옮긴다. 첫 화면을 그리며 하나씩 옮기면 그동안 굳는다 */
   private async compile(world: World, pause: () => Promise<void>) {
-    this.scene.add(world.scene); this.setTime(this.time); this.renderer.compile(this.scene, this.camera)
+    this.scene.add(world.scene); this.setTime(this.time)
+    world.scene.traverse(o => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined, map = m?.userData?.around as THREE.Texture | undefined; if (!map) return; const air = this.pmrem.fromEquirectangular(map); map.dispose(); delete m!.userData.around; m!.envMap = air.texture; m!.addEventListener('dispose', () => air.dispose()) })
+    this.warmer!.add([this.scene], true)
     for (const start = performance.now(); performance.now() - start < 20_000 && !this.renderer.info.programs!.every(program => (program as unknown as { isReady(): boolean }).isReady());) { await new Promise(done => setTimeout(done, 16)); await pause() }
   }
   private clear() {
     this.labels.forEach(label => label.remove()); this.labels.clear(); this.tags.clear(); this.trace(null); this.selected = null; this.marks = null; this.showRoute(null); this.setDoor(null)
-    if (this.world) { this.scene.remove(this.world.scene); this.world.dispose(); this.world = null; this.hush() }
+    if (this.world) { this.scene.remove(this.world.scene); this.world.dispose(); this.world = null; this.hush() } this.warmer?.dispose(); this.warmer = null
   }
   private shadows() { this.renderer.shadowMap.needsUpdate = true; this.dirty = true }
   /** 보는 곳에 맞춰 땅 그림과 그림자를 촘촘히 다시 만든다. */
@@ -549,5 +555,5 @@ export class Engine {
     const w = this.walker, p = this.walking ? new THREE.Vector3(w.x, w.eye, w.z) : this.camera.position
     return { /** 화면에 보이는 고양이와 그 자리(px) */ cats: (this.world?.cats.where() ?? []).map(({ id, doing, at }) => { const v = at.project(this.camera); return { id, doing, x: (v.x + 1) / 2 * this.host.clientWidth, y: (1 - v.y) / 2 * this.host.clientHeight } }), campus: this.campus, models: [...this.world?.models ?? []].filter(([, m]) => m.group.visible).map(([id]) => id), missing: this.world ? placesOf(this.campus).filter(place => !this.world!.models.has(place.id)).map(place => place.id) : [], camera: [p.x, p.y, p.z], walking: this.walking, flying: this.rig.flying, yaw: w.yaw, level: w.level, air: w.air, soaring: w.flying, view: { ...this.rig.now }, season: this.season, near: this.near, touring: Boolean(this.tour), time: this.time, ratio: this.renderer.getPixelRatio(), pace: this.pace, route: this.line.children.length > 0, blocked: this.walking && this.world?.blocked(p.x, p.z, w.level), frames: this.renderer.info.render.frame, calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles }
   }
-  dispose() { cancelAnimationFrame(this.frame); this.ticket++; this.abort.abort(); this.observer.disconnect(); this.clear(); this.sky.dispose(); this.airs.forEach(air => air.dispose()); this.pmrem.dispose(); this.rig.dispose(); this.door.remove(); this.bubble.remove(); this.renderer.dispose(); this.renderer.domElement.remove() }
+  dispose() { cancelAnimationFrame(this.frame); this.arrival(); this.ticket++; this.abort.abort(); this.observer.disconnect(); this.clear(); this.sky.dispose(); this.airs.forEach(air => air.dispose()); this.pmrem.dispose(); this.rig.dispose(); this.door.remove(); this.bubble.remove(); this.renderer.dispose(); this.renderer.domElement.remove() }
 }

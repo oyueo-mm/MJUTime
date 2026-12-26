@@ -81,8 +81,9 @@ const within = (x: number, z: number, b: number[], m = 0) => x > b[0] - m && x <
 /** 가장자리가 흐트러지는 바닥 */
 const SOFT = `\n#define SOFT(k) (${['grass', 'loose', 'ivy', 'litter'].map(name => `(k)==${GRAINS.indexOf(name as 'grass')}`).join('||')})\n`
 /** pause는 화면에 틈을 준다: 다 지을 때까지 붙잡고 있으면 휴대폰에서는 몇 초씩 굳는다. 그만둘 때는 pause가 던진다 */
-export async function buildWorld(campus: CampusId, data: MapData, light: boolean, pause: () => Promise<void>, calm = false): Promise<World> {
+export async function buildWorld(campus: CampusId, data: MapData, light: boolean, rest: () => Promise<void>, calm = false, /** 새로 놓은 것의 셰이더를 미리 맡긴다 */ warm: (roots: THREE.Object3D[]) => void = () => undefined): Promise<World> {
   const sheets = grains(light)
+  let warmed = 0; const pause = () => { warm(scene.children.slice(warmed)); warmed = scene.children.length; return rest() }
   const scene = new THREE.Group(), ground = new Ground(data), models = new Map<string, Model>(), named = new Set<string>(campus === 'nature' ? SPLIT : []), blocks: Block[] = [], decks: (Deck & { box: number[]; model?: Model })[] = [], outlines: Point[][] = [], street = readStreet(campus, data)
   const works = groundwork(campus, ground, street, data.buildings.map(q => q.p)) // 축대와 바깥 계단. 땅을 먼저 고른다
   for (const w of works.blocks) blocks.push({ ...w, box: boxOf(w.ring) })
@@ -166,7 +167,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
   }
 
   const level = (x: number, z: number) => { let best = ground.at(x, z); for (const d of decks) if (within(x, z, d.box) && inRing(x, z, d.ring)) best = Math.max(best, d.at(x, z)); return best }
-  const yard = furnishYards(campus, level, (ring, at) => { decks.push({ ring, at, box: boxOf(ring) }) }, (x, z) => ground.at(x, z)); scene.add(...yard.objects); for (const b of yard.blocks) blocks.push({ ...b, box: boxOf(b.ring) })
+  const yard = await furnishYards(campus, level, (ring, at) => { decks.push({ ring, at, box: boxOf(ring) }) }, (x, z) => ground.at(x, z), pause); scene.add(...yard.objects); for (const b of yard.blocks) blocks.push({ ...b, box: boxOf(b.ring) })
   painter.shine(yard.lights); await pause()
   if (yard.lids.length) { // 판 땅을 덮는 판: 땅과 같은 그림
     const at: number[] = [], paint: number[] = []; for (const [x0, x1, z0, z1, y0, y1] of yard.lids) for (const [x, z, y] of [[x0, z0, y0], [x0, z1, y1], [x1, z1, y1], [x0, z0, y0], [x1, z1, y1], [x1, z0, y0]]) { at.push(x, y, z); paint.push((x - data.box[0]) / span, (z - data.box[1]) / span) }

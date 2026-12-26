@@ -10,7 +10,7 @@ const mix = (a: Point, c: Point, f: number): Point => [a[0] + (c[0] - a[0]) * f,
 /** 여러 장소를 하나로 합친다 */
 export function gather(...parts: Partial<Yard>[]): Yard {
   const all = <K extends 'floors' | 'clear' | 'trees' | 'hedges' | 'cross' | 'words'>(key: K) => parts.flatMap(part => (part[key] ?? []) as Yard[K][number][]) as Yard[K]
-  return { floors: all('floors'), clear: all('clear'), trees: all('trees'), hedges: all('hedges'), cross: all('cross'), words: all('words'), lines: parts.flatMap(part => part.lines ?? []), build: kit => parts.forEach(part => part.build?.(kit)) }
+  return { floors: all('floors'), clear: all('clear'), trees: all('trees'), hedges: all('hedges'), cross: all('cross'), words: all('words'), lines: parts.flatMap(part => part.lines ?? []), build: async (kit, rest) => { let from = performance.now(); for (const part of parts) { await part.build?.(kit); if (rest && performance.now() - from > 40) { await rest(); from = performance.now() } } } }
 }
 export const line = (p: Point[], w = .14, tone = WHITE): Line => ({ p, w, tone })
 export const kerb = (...p: Point[]): Line => ({ p, w: .28, tone: KERB })
