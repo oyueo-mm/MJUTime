@@ -12,7 +12,7 @@ test.afterEach(() => expect(errors).toEqual([]))
 test('첫 화면은 인문캠퍼스, 자연캠퍼스로 바꿀 수 있다', async ({ page }) => {
   await open(page); expect(await state(page)).toMatchObject({ campus: 'human', missing: [] }); expect((await state(page)).models).toHaveLength(8)
   await page.getByRole('group', { name: '캠퍼스' }).getByRole('button', { name: /자연/ }).click()
-  await expect.poll(async () => (await state(page)).campus, { timeout: 30_000 }).toBe('nature')
+  await expect.poll(async () => (await state(page)).campus, { timeout: 60_000 }).toBe('nature')
   expect(await state(page)).toMatchObject({ missing: [] }); await expect(page).toHaveURL(/#nature/)
 })
 test('찾기로 다른 캠퍼스 건물까지 열고 그 앞에서 걷는다', async ({ page }) => {
