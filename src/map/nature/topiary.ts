@@ -29,7 +29,7 @@ export function boxed(k: Kit, rows: { line: Point[]; w: number; h: number }[], t
     const lump = (x: number, y: number, z: number) => Math.sin(x * 2.1 + y * 3) * .035 + Math.sin(z * 2.9 - y * 2 + x) * .03
     for (const { p, n, m } of spine) { let girth = 0; side.forEach(([s, t], i) => { const x = p[0] + n[0] * s * w, z = p[1] + n[1] * s * w, y = k.y(x, z), e = lump(x, t, z); at.push(x + n[0] * Math.sign(s) * e, y + t * h + (t > .5 ? e : 0), z + n[1] * Math.sign(s) * e); if (i) girth += Math.hypot((s - side[i - 1][0]) * w, (t - side[i - 1][1]) * h); uv.push(m / 1.6, girth / 1.6) }) }
     const N = side.length; for (let i = 1; i < spine.length; i++) for (let j = 1; j < N; j++) { const a = (i - 1) * N + j - 1, c = i * N + j - 1; index.push(a, a + 1, c, c, a + 1, c + 1) }
-    for (const [e, flip] of [[0, true], [spine.length - 1, false]] as const) for (let j = 2; j < N; j++) { const a = e * N; index.push(...(flip ? [a, a + j, a + j - 1] : [a, a + j - 1, a + j])) }
+    for (const [e, flip] of [[0, true], [spine.length - 1, false]] as const) { const o = at.length / 3; for (let j = 0; j < N; j++) { const a = (e * N + j) * 3; at.push(at[a], at[a + 1], at[a + 2]); uv.push(side[j][0] * w / 1.6, side[j][1] * h / 1.6) } for (let j = 2; j < N; j++) index.push(...(flip ? [o, o + j, o + j - 1] : [o, o + j - 1, o + j])) }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); g.computeVertexNormals(); return g })
   put(k, parts, tone, bright)
 }
