@@ -198,6 +198,7 @@ test('첫 방문: 코드를 받는 동안과 못 받았을 때도 빈 화면이 
 test('첫 방문: 카카오톡 안에서는 브라우저로 열 수 있고, 3D가 안 되면 먼저 권한다', async ({ browser }, info) => {
   test.skip(info.project.name !== 'mobile', '손가락 화면만')
   const context = await browser.newContext({ ...info.project.use, userAgent: 'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36 KAKAOTALK/25.10.0 (INAPP)' }), page = await context.newPage()
+  await page.addInitScript(() => { Reflect.deleteProperty(Navigator.prototype, 'canShare') }) // 안드로이드 카톡에는 없다. 윈도우 크롬에는 있어 공유 창으로 빠진다
   await open(page); await page.getByRole('button', { name: '더 보기' }).click(); await expect(page.getByRole('button', { name: '브라우저로 열기' })).toBeVisible(); await page.getByRole('button', { name: '사진 저장' }).click(); await expect(page.locator('.toast')).toContainText('카톡 안에서는')
   await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null }); await page.reload(); await expect(page.locator('main')).toHaveAttribute('data-status', 'failed'); await expect(page.locator('.fallback .ways button').first()).toHaveText('브라우저로 열기'); await context.close()
 })
