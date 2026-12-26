@@ -45,6 +45,13 @@ export function drape(k: Kit, p: Point, q: Point, [yp, yq]: [number, number], ou
   mesh(k, at, uv, 'drape')
 }
 
+/** 잎이 빈틈없이 덮은 세운 면. out은 보이는 쪽 */
+export function leafWall(k: Kit, p: Point, q: Point, [yp, yq]: [number, number], low: number, out: Point) {
+  const [a, c, ya, yc] = (q[0] - p[0]) * out[1] - (q[1] - p[1]) * out[0] > 0 ? [p, q, yp, yq] : [q, p, yq, yp], d = Math.hypot(c[0] - a[0], c[1] - a[1]) / 2.6, at: number[] = [], uv: number[] = []
+  for (const [e, y, u] of [[a, low, 0], [c, low, d], [c, yc, d], [a, low, 0], [c, yc, d], [a, ya, 0]] as const) { at.push(e[0], y, e[1]); uv.push(u, y / 2.6) }
+  mesh(k, at, uv, 'sheet')
+}
+
 /** 마름모로 비스듬히 쌓은 축대 돌. 한 장이 3m */
 export function diamonds() {
   const N = 512, canvas = document.createElement('canvas'), c = canvas.getContext('2d', SOFT)!; canvas.width = canvas.height = N; c.fillStyle = '#3d3830'; c.fillRect(0, 0, N, N); const n = 8, w = N / n, tones = ['#ab9c86', '#9b8d77', '#b8aa92', '#8c7f6b', '#a4977f']

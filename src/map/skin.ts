@@ -87,7 +87,7 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   chapeldrum: { ...punch, wall: '#e2dbd1', band: '#e2dbd1', glass: sky, roof: '#cfd1cd', surface: 'plain', wide: 0 },
   chapelbrick: { ...punch, wall: '#85837a', band: '#85837a', glass: sky, roof: '#c9c6bb', surface: 'brick', wide: 0 },
   chapelrock: { ...punch, wall: '#c6c0b0', band: '#d2ccbc', glass: sky, roof: '#c9ccc4', surface: 'rubble', wide: 0 },
-  welfare: { ...punch, wall: '#d3d0c8', band: '#dedbd4', glass: sky, roof: '#c9ccc4', surface: 'panel', wide: 0 },
+  welfare: { ...punch, wall: '#d3cbc3', band: '#dcd5cd', glass: sky, roof: '#c9ccc4', surface: 'panel', wide: 0 },
   greyslit: { ...punch, wall: '#a3a6a6', band: '#b3b6b5', glass: '#4a5a64', roof: '#cfd1cd', surface: 'panel', wide: 0, floor: 3.25 },
   redblank: { ...punch, wall: '#a25c48', band: '#8b5140', glass: sky, roof: '#c9c6bb', surface: 'brick', bay: 7, wide: .4, sill: .8, tall: 2.2, deep: .3, split: [3, 1], floor: 4 },
   ivorytile: { ...punch, wall: '#dcdbc8', band: '#dcdbc8', glass: sky, roof: '#58b594', surface: 'stack', wide: 0 },
