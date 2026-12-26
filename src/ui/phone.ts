@@ -10,18 +10,20 @@ export function useShape() {
   return shape
 }
 
-/** 휴대폰의 뒤로 가기: 열린 것이 있으면 사이트를 나가지 않고 그것부터 닫는다. 기록은 한 칸만 쓴다 */
+/** 휴대폰의 뒤로 가기: 열린 것이 있으면 사이트를 나가지 않고 그것부터 닫는다. 기록은 한 칸만 쓴다.
+ * 주소의 # 뒤를 손으로 바꿔도 popstate가 온다. 우리가 쓴 칸에는 here를 적어 두고 가린다. 돌려주는 값은 방금 것이 닫기였는지 */
 export function useBack(on: boolean, open: boolean, close: () => void) {
   const now = useRef({ open, close }), armed = useRef(Boolean(history.state?.held)); now.current = { open, close }
-  const [turn, setTurn] = useState(0)
-  useEffect(() => { if (on && open && !armed.current) { history.pushState({ held: true }, '', location.href); armed.current = true } }, [on, open, turn])
+  const [turn, setTurn] = useState(0), eaten = useRef(false)
+  useEffect(() => { if (on && open && !armed.current) { history.pushState({ held: true, here: true }, '', location.href); armed.current = true } }, [on, open, turn])
   useEffect(() => {
     if (!on) return
     const pop = () => {
-      if (!armed.current) return
-      armed.current = false
+      const held = armed.current; armed.current = false; eaten.current = held && Boolean(history.state?.here)
+      if (!eaten.current) return
       if (now.current.open) { now.current.close(); setTurn(value => value + 1) } else history.back() // 닫을 것이 없으면 그대로 나간다
     }
     addEventListener('popstate', pop); return () => removeEventListener('popstate', pop)
   }, [on])
+  return eaten
 }
