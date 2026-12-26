@@ -1,4 +1,5 @@
 import { SOFT } from './ink'
+import { snow, snowHead } from './weather'
 import * as THREE from 'three'
 import { kept } from './pictures'
 import type { Point } from './campus'
@@ -20,7 +21,14 @@ function leaves(name: 'sheet' | 'drape') {
 const mesh = (k: Kit, at: number[], uv: number[], name: 'sheet' | 'drape') => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); const m = new THREE.Mesh(g, leaves(name)); m.castShadow = name === 'sheet'; m.receiveShadow = true; k.out.push(m) }
 
 /** 빈틈없는 잎 그림에 빛깔을 입힌 재질. 다듬은 나무에 쓴다 */
-export function clipped(tone: string, bright = 1) { const key = 'clip' + tone + bright, have = looks.get(key); if (have) return have; const made = leaves('sheet').clone(); made.color.set(tone).multiplyScalar(bright); looks.set(key, made); return made }
+/** 깎은 산울타리의 윗면에 앉는 눈. 옆면은 위쪽 잎에만 성기게 */
+const snowy = (shader: THREE.WebGLProgramParametersWithUniforms) => {
+  shader.uniforms.kSnow = snow
+  shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt=(modelMatrix*vec4(position,1.)).xyz;vUp=normal.y;')
+  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt;varying float vUp;float in1(vec2 p){p=fract(p*vec2(.1031,.103));p+=dot(p,p.yx+33.3);return fract((p.x+p.y)*p.x);}float in2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(in1(i),in1(i+vec2(1,0)),f.x),mix(in1(i+vec2(0,1)),in1(i+vec2(1,1)),f.x),f.y);}\n${snowHead('in2')}`)
+    .replace('#include <map_fragment>', '#include <map_fragment>\nif(kSnow>0.)diffuseColor.rgb=snowed(diffuseColor.rgb,vAt.xz+vec2(0.,vAt.y),mix(.3,1.,smoothstep(.2,.7,vUp)),length(fwidth(vAt.xz)));')
+}
+export function clipped(tone: string, bright = 1) { const key = 'clip' + tone + bright, have = looks.get(key); if (have) return have; const made = leaves('sheet').clone(); made.color.set(tone).multiplyScalar(bright); made.onBeforeCompile = snowy; looks.set(key, made); return made }
 
 /** 가파른 비탈을 덮은 덩굴. 상자 안에서 기울기가 steep보다 큰 자리에만 깔고, 울퉁불퉁하게 부풀린다 */
 export function ivySheet(k: Kit, [x0, z0, x1, z1]: number[], steep: number, keep: (x: number, z: number) => boolean = () => true) {

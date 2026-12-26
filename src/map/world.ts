@@ -9,7 +9,7 @@ import { Buses } from './bus'
 import { buildPlace, walls, type Deck, type Model } from './buildings'
 import far from './far.json'
 import { area, edgeDistance, Ground, inRing, middle, outside, type MapData } from './geo'
-import { dropGrains, GRAIN_HEAD, GRAINS, grains, grainUniforms } from './grain'
+import { dropGrains, GRAIN_HEAD, grained, GRAINS, grains, grainUniforms } from './grain'
 import { Painter } from './paint'
 import { drop, release } from './pictures'
 import { entryOf, otherFronts } from './doors'
@@ -22,6 +22,7 @@ import { lamp, skin, SKINS } from './skin'
 import { readStreet } from './street'
 import { Trees, type Season } from './trees'
 import { Tufts } from './tuft'
+import { Litter, LITTER, snow, snowHead } from './weather'
 import { groundwork } from './works'
 import { Birds } from './birds'
 import { Drift } from './drift'
@@ -139,13 +140,13 @@ export async function buildWorld(campus: CampusId, data: MapData, light: boolean
     }
   }
   const lamps = lampSpots(data, street, (x, z) => built(x, z) || onRoad(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))), dugRings = decks.map(d => d.ring), painter = new Painter(campus, data, street, dugRings, outlines, lamps, light ? 2048 : 3072, light ? 2048 : 2560); await pause()
-  const grass = { value: new THREE.Vector4(1, 1, 1, 0) }
+  const grass = { value: new THREE.Vector4(1, 1, 1, 0) }, litter = new Litter(data.box, light)
   const landMaterial = new THREE.MeshStandardMaterial({ map: painter.map, emissiveMap: painter.glow, emissive: '#ffcf94', emissiveIntensity: 0, roughness: 1 })
   landMaterial.onBeforeCompile = shader => { // 보는 곳은 촘촘한 그림으로 바꾸고, 가까이서도 밋밋하지 않게 잔 얼룩을 넣는다
-    shader.uniforms.kNear = painter.near; shader.uniforms.kSpot = { value: painter.spot }; shader.uniforms.kScale = painter.scale; shader.uniforms.kGrass = grass; Object.assign(shader.uniforms, grainUniforms())
+    shader.uniforms.kNear = painter.near; shader.uniforms.kSpot = { value: painter.spot }; shader.uniforms.kScale = painter.scale; shader.uniforms.kGrass = grass; Object.assign(shader.uniforms, grainUniforms(), { kLitter: { value: litter.map }, kFall: litter.on, kSnow: snow })
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSpot;varying float vUp;varying vec3 vSide;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot=position.xz;vUp=normal.y;vSide=vec3(normal.x,position.y,normal.z);')
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + GRAIN_HEAD + SOFT + 'uniform sampler2D kNear;uniform float kScale;uniform vec4 kSpot,kGrass;varying vec2 vSpot;varying float vUp;varying vec3 vSide;float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}'
-      + 'float leafy(vec2 p,float c){float a=ns(p*1.3)*.5+ns(p*4.1+7.)*.5,fine=(ns(p*vec2(15.,13.)+3.)*.6+ns(p*31.)*.4-.5)*(1.-smoothstep(.03,.16,c));return .42+.95*a+1.15*fine;}')
+      + snowHead('ns') + '\nuniform sampler2D kLitter;uniform float kFall;float leafy(vec2 p,float c){float a=ns(p*1.3)*.5+ns(p*4.1+7.)*.5,fine=(ns(p*vec2(15.,13.)+3.)*.6+ns(p*31.)*.4-.5)*(1.-smoothstep(.03,.16,c));return .42+.95*a+1.15*fine;}')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=diffuseColor.rgb*2.8;') // 등불도 바닥 결을 따라 비친다
       .replace('#include <map_fragment>', `#include <map_fragment>
 vec4 kc=texture2D(kNear,vSpot*kScale);vec2 ke=min(vSpot-kSpot.xy,kSpot.zw-vSpot)*kScale,kdx=dFdx(vSpot),kdy=dFdy(vSpot);float inside=smoothstep(0.,.06,min(ke.x,ke.y)),coarse=max(length(kdx),length(kdy));int kind=0;
@@ -162,7 +163,10 @@ diffuseColor.rgb*=1.+(ns(vSpot*.07)-.5)*.2*green+(ns(vSpot*.9)-.5)*(.05+.14*gree
 float steep=smoothstep(.78,.6,vUp);if(steep>0.){ // 비탈은 덩굴이 덮었다. 위에서 본 무늬는 늘어지니 옆에서 본 무늬를 섞는다
 vec3 face=vec3(vSide.x,vUp,vSide.z);face*=face;face/=face.x+face.y+face.z;float far=max(coarse,fwidth(vSide.y));
 float leaf=leafy(vec2(vSpot.y,vSide.y),far)*face.x+leafy(vSpot,far)*face.y+leafy(vec2(vSpot.x,vSide.y),far)*face.z;
-diffuseColor.rgb=mix(diffuseColor.rgb,${campus === 'nature' ? 'vec3(.17,.23,.1)' : 'vec3(.27,.31,.17)'}*max(leaf,.12),steep*.96);}`) // 비탈은 덩굴이 덮었다
+diffuseColor.rgb=mix(diffuseColor.rgb,${campus === 'nature' ? 'vec3(.17,.23,.1)' : 'vec3(.27,.31,.17)'}*max(leaf,.12),steep*.96);}
+${LITTER}
+if(kSnow>0.){float gray=dot(diffuseColor.rgb,vec3(.3,.6,.1)),dull=1.-smoothstep(.02,.07,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)));bool soil=green>.3||SOFT(kind);
+diffuseColor.rgb=snowed(diffuseColor.rgb,vSpot,soil?1.:kind==1||kind==0&&dull>.5&&gray<.2?.34:kind==11?.9:.58,coarse);}`) // 눈: 풀밭은 다 덮고, 쓸어 낸 보도와 찻길에는 얼룩으로
   }
   scene.add(land, rim(data, ground, painter.land, campus))
   for (const a of data.areas) if (a.k === 'water') {
@@ -180,7 +184,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,${campus === 'nature' ? 'vec3(.17,.23,.1)'
   lay(ground.heights); await pause()
   // 문 앞 한 걸음 폭도 비운다
   const doorways: Way[] = placesOf(campus).flatMap(({ id }) => { const e = entryOf(id); if (!e) return []; const dx = e.front[0] - e.door[0], dz = e.front[1] - e.door[1], d = Math.hypot(dx, dz) || 1, u: Point = [dx / d, dz / d], long = d + e.back, at = (s: number, o: number): Point => [e.door[0] + u[0] * s - u[1] * o, e.door[1] + u[1] * s + u[0] * o]; return [{ ring: [at(0, -.7), at(long, -.7), at(long, .7), at(0, .7)], at: e.low ? (x: number, z: number) => ground.at(x, z) : level }] })
-  const ways = [...yard.ways, ...works.decks, ...doorways], trees = new Trees(campus, data, street, ground, outlines, built, light, level, yard.plants, ways), { bulbs, poles } = lampMeshes(lamps, ground)
+  const ways = [...yard.ways, ...works.decks, ...doorways], trees = new Trees(campus, data, street, ground, outlines, built, light, level, yard.plants, ways, { map: painter.glow, box: new THREE.Vector3(data.box[0], data.box[1], span) }), { bulbs, poles } = lampMeshes(lamps, ground)
   const cars = parkCars(campus, data, ground, built, (x, z) => campus === 'nature' && YARDS.nature.clear.some(ring => inRing(x, z, ring))); if (cars) { scene.add(cars.group)
     for (const { x, y, z, yaw } of cars.spots) { const c = Math.cos(yaw), s = Math.sin(yaw), ring = [[-.88, -2.15], [.88, -2.15], [.88, 2.15], [-.88, 2.15]].map(([a, d]): Point => [x + a * c + d * s, z - a * s + d * c]); blocks.push({ ring, box: boxOf(ring), top: y + 1.45, bottom: y - .5 }) } } // 세운 차는 뚫고 지나가지 않는다
   await pause()
@@ -286,13 +290,13 @@ diffuseColor.rgb=mix(diffuseColor.rgb,${campus === 'nature' ? 'vec3(.17,.23,.1)'
       for (let m = 1; m <= e.back; m++) { const p: Point = [e.front[0] + dx / d * m, e.front[1] + dz / d * m], y = floor(...p, level), q = push(...p, .6, y); if (Math.abs(y - level) > .75 || Math.hypot(q[0] - p[0], q[1] - p[1]) > .02) break; at = p; level = y }
       return { at: push(...at, .6, level), level, look: e.door }
     },
-    setSeason(season) { trees.setSeason(season); drift.setSeason(season); const [r, g, b, dry] = ({ spring: [1.02, 1.03, .95, .05], summer: [1, 1, 1, 0], autumn: [1.18, 1, .78, .25], winter: [1.3, 1.1, .8, .8] })[season]; grass.value.set(r, g, b, dry) },
+    setSeason(season) { trees.setSeason(season); drift.setSeason(season); litter.set(season, trees.list); snow.value = season === 'winter' ? 1 : 0; const [r, g, b, dry] = ({ spring: [1.2, 1.1, .86, .3], summer: [1, .97, 1, .08], autumn: [1.18, 1, .78, .25], winter: [1.3, 1.1, .8, .8] })[season]; grass.value.set(r, g, b, dry) },
     setLights(level) {
-      lamp.value = level; buses.setLights(level); birds.setNight(level > .5); drift.setLights(level); landMaterial.emissiveIntensity = level * .62; bulbs.material.color.set(level ? '#ffe2ad' : '#dfe3e4')
+      lamp.value = level; trees.setLights(level); buses.setLights(level); birds.setNight(level > .5); drift.setLights(level); landMaterial.emissiveIntensity = level * .95; bulbs.material.color.set(level ? '#ffe2ad' : '#dfe3e4')
       scene.traverse(object => { if (object instanceof THREE.Mesh && (object.userData.glass || object.userData.lamplit)) (object.material as THREE.MeshStandardMaterial).emissiveIntensity = level * (object.userData.lamplit ?? .3); object.userData.lamp?.(level) })
     },
     dispose() {
-      painter.dispose(); dropGrains(sheets.map); buses.dispose(); cats.dispose(); drop(scene)
+      painter.dispose(); litter.dispose(); dropGrains(sheets.map); buses.dispose(); cats.dispose(); drop(scene)
       scene.traverse(object => { if (object instanceof THREE.Mesh || object instanceof THREE.Points) { object.geometry.dispose(); (object.material as THREE.Material).dispose(); if (object instanceof THREE.InstancedMesh) object.dispose() } })
     },
   }
@@ -327,7 +331,7 @@ function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string
     const m = middle(building.p); if (size > 75 && inRing(...m, building.p)) { const a = -Math.atan2(building.p[1][1] - building.p[0][1], building.p[1][0] - building.p[0][0]), k = tall ? 1.7 : 1; b.box(3.4 * k, 2.5 * k, 3 * k, m[0], top + 1.1 * k, m[1], park ? '#dfe1e2' : wall, a); if (!tall && i % 2) b.add(new THREE.CylinderGeometry(.75, .8, 1.3, 9).translate(m[0] + 2.6, top + .4, m[1] + 1), ['#e0c14c', '#5d8fc0'][i % 4 >> 1]) }
     each(building.p, top)
   })
-  const meshes = [new THREE.Mesh(mergeGeometries(sides), skin('around')), ...(towers.length ? [new THREE.Mesh(mergeGeometries(towers), skin('tower'))] : []), new THREE.Mesh(mergeGeometries(roofs), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 })), ...b.finish()], row = lots.length ? buildShops(foot, each) : []
+  const meshes = [new THREE.Mesh(mergeGeometries(sides), skin('around')), ...(towers.length ? [new THREE.Mesh(mergeGeometries(towers), skin('tower'))] : []), new THREE.Mesh(mergeGeometries(roofs), grained(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }))), ...b.finish()], row = lots.length ? buildShops(foot, each) : []
   ;[...sides, ...towers, ...roofs].forEach(g => g.dispose()); meshes.forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); return [...meshes, ...row as THREE.Mesh[]]
 }
 

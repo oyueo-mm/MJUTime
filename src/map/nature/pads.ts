@@ -16,6 +16,7 @@ import { grounds } from './ground'
 import { parkRise } from './rise'
 import { chapelPads } from './chapel'
 import { frontPad } from './eng'
+import { backRoad } from './backroad'
 
 /** 평평하게 고르는 마당. 높이는 거리뷰 자리에서 잰 길 높이에 맞춘다 */
 export const pads: (Pad | Survey | Lift | Shape)[] = [
@@ -79,6 +80,7 @@ export const pads: (Pad | Survey | Lift | Shape)[] = [
   { ring: [[-98, 250], [-90, 250], [-87, 262], [-88, 268], [-93, 268], [-94.4, 262]], from: [-86, 262], soft: 1, spots: [[-98, 250, .1], [-88, 252, -.3], [-94, 262, .1], [-87, 262, 0], [-90, 268, .2]] },
   // 명진당 테라스 옆면 밑: 땅이 바닥 위로 나오지 않는다
   { ring: [[160, -74], [164.6, -73], [166, -69], [165.4, -63.4], [161, -62]], from: [172, -67], soft: .6, spots: [[162, -68, 1]] },
+  ...backRoad,
   ...chapelPads, frontPad, ...streetPads,
   parkRise,
 ]

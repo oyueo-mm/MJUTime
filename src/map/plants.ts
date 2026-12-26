@@ -179,11 +179,17 @@ float lit=saturate(dot(normal,directionalLights[0].direction));
 #if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0
 if(receiveShadow&&lit>0.)lit*=getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowIntensity,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]);
 #endif
+vec3 toSun=directionalLights[0].direction;if(vLeaf.x>.5)lit+=pow(saturate(dot(-normalize(vViewPosition),toSun)),4.)*.34*saturate(.6+dot(normal,toSun)); // 해를 마주 보면 잎이 비쳐 빛난다
 direct=directionalLights[0].color*lit;
 #endif
-vec3 through=vec3(1.),warm=vec3(1.);if(vLeaf.x>.5){float green=smoothstep(1.,1.25,vColor.g/max(vColor.r,vColor.b));through=mix(1.05+vColor*1.5,vec3(1.3,1.45,1.),green);warm=mix(warm,vec3(1.02,1.08,.88),green);}
-reflectedLight.indirectDiffuse=RECIPROCAL_PI*around*(diffuseColor.rgb*through+.018);reflectedLight.directDiffuse=RECIPROCAL_PI*direct*(diffuseColor.rgb*warm+.015);`
+float white=0.;if(thin>.5){float up=dot(normal,viewMatrix[1].xyz),bump=vLeaf.x>1.5?cutout.r-.55:tn(vP*7.)-.5; // 눈이 위쪽에 앉는다
+float s=vLeaf.x>8.5?.3+.45*smoothstep(-.5,.6,up):smoothstep(.28,.85,up+bump*.8);white=s*(vLeaf.x>.5?.88:.7);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.7,.74,.8),white);}
+vec3 through=vec3(1.),warm=vec3(1.);if(vLeaf.x>.5){float green=smoothstep(1.,1.25,vColor.g/max(vColor.r,vColor.b));through=mix(1.05+vColor*1.5,vec3(1.3,1.45,1.),green*(1.-white));warm=mix(warm,vec3(1.02,1.08,.88),green*(1.-white));through=mix(through,vec3(1.),white);}
+reflectedLight.indirectDiffuse=RECIPROCAL_PI*around*(diffuseColor.rgb*through+.018)+vNight*(diffuseColor.rgb+.02);reflectedLight.directDiffuse=RECIPROCAL_PI*direct*(diffuseColor.rgb*warm+.015);`
 const HEAD = '#include <common>\nattribute vec2 leaf;attribute vec2 card;uniform float thin;varying vec2 vLeaf;varying vec3 vP;'
+/** 밤에 나무를 비추는 길가 등: 땅에 번진 등불 그림을 잎이 선 자리에서 읽는다. 높이 올라가면 약해진다 */
+export interface Lamps { map: THREE.Texture; box: THREE.Vector3; level: { value: number } }
+const LANTERN = '\nvNight=vec3(0.);if(kLit>0.)vNight=texture2D(kGlow,(spot.xz-kBox.xy)/kBox.z).rgb*vec3(1.,.74,.44)*kLit*smoothstep(8.5,2.5,spot.y-instanceMatrix[3].y);'
 /** 그림자. 겨울에는 잔가지만 남는다 */
 export function shadow(thin: { value: number }, solid = false) {
   const material = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: sprig() })
@@ -195,15 +201,15 @@ export function shadow(thin: { value: number }, solid = false) {
   material.customProgramCacheKey = () => solid ? 'shade-solid' : 'shade'; return material
 }
 /** 잎: 그림을 오려 쓰고 나무마다 얼룩을 준다. 잎이 지는 나무는 겨울에 잔가지 그림으로, 벚꽃은 잔잎 그림으로 바꾼다 */
-export function leaves(tier: 'near' | 'mid' | 'far' = 'near', thin = { value: 0 }) {
+export function leaves(tier: 'near' | 'mid' | 'far' = 'near', thin = { value: 0 }, lamps?: Lamps) {
   const material = new THREE.MeshStandardMaterial({ roughness: 1, map: sprig(), shadowSide: THREE.FrontSide }); material.userData.thin = thin // 잎 다발은 해를 마주 보게 서므로 앞면으로 그림자를 만든다. 정하지 않으면 뒷면만 써서 줄기 그림자만 남는다
   const hash = 'float th(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float tn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(th(i),th(i+vec3(1,0,0)),f.x),mix(th(i+vec3(0,1,0)),th(i+vec3(1,1,0)),f.x),f.y),mix(mix(th(i+vec3(0,0,1)),th(i+vec3(1,0,1)),f.x),mix(th(i+vec3(0,1,1)),th(i+vec3(1,1,1)),f.x),f.y),f.z);}'
   material.onBeforeCompile = shader => {
-    shader.uniforms.thin = thin
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', HEAD + hash)
+    shader.uniforms.thin = thin; Object.assign(shader.uniforms, { kGlow: { value: lamps?.map ?? null }, kBox: { value: lamps?.box ?? new THREE.Vector3(0, 0, 1) }, kLit: lamps?.level ?? { value: 0 } })
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', HEAD + '\nuniform sampler2D kGlow;uniform vec3 kBox;uniform float kLit;varying vec3 vNight;' + hash)
       .replace('#include <color_vertex>', '#include <color_vertex>\nvP=position+vec3(instanceMatrix[3].xz*.37,0.);vLeaf=leaf;if(leaf.x>1.5){if(thin>.5&&vColor.g<max(vColor.r,vColor.b)*1.1)vLeaf.x=9.;else if(vColor.b>vColor.g&&vColor.g>.5)vLeaf.x=5.;}\nvColor=mix(leaf.y>3.5?vec3(.74,.725,.68):leaf.y>2.5?vec3(.5,.45,.385):leaf.y>1.5?vec3(.15,.108,.082):vec3(.15,.124,.1),vColor*(vColor.b>vColor.g&&vColor.g>.5?mix(leaf.y,1.25,.65):leaf.y),min(leaf.x,1.));if(leaf.x>.5)vColor*=.78+tn(vP*1.3)*.44;')
-      .replace('#include <project_vertex>', SPREAD).replace('#include <worldpos_vertex>', 'vec4 worldPosition=spot;')
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vLeaf;varying vec3 vP;${hash}`).replace('#include <map_fragment>', tier === 'far' ? WHOLE : CUT)
+      .replace('#include <project_vertex>', SPREAD + LANTERN).replace('#include <worldpos_vertex>', 'vec4 worldPosition=spot;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nuniform float thin;varying vec2 vLeaf;varying vec3 vP;varying vec3 vNight;${hash}`).replace('#include <map_fragment>', tier === 'far' ? WHOLE : CUT)
       .replace('#include <color_fragment>', '#include <color_fragment>\nif(vLeaf.x<.5){float q=tn(vP*vec3(9.,4.5,9.));if(vLeaf.y>3.5)diffuseColor.rgb*=mix(.3,1.,smoothstep(.2,.36,tn(vP*vec3(3.,15.,3.))));else if(vLeaf.y>2.5)diffuseColor.rgb*=mix(vec3(.5,.52,.48),vec3(1.12),smoothstep(.34,.52,q));else diffuseColor.rgb*=.62+.5*tn(vP*vec3(22.,2.6,22.));}\nelse{if(kind>-.5)diffuseColor.rgb*=cutout.rgb*1.25;else{vec4 t=texture2D(map,(vec2(3.,1.)+.22+fract(vec2(vP.x+vP.z*.7,vP.y+vP.z*.3)*1.15)*.56)/vec2(4.,2.));diffuseColor.rgb*=mix(.35,1.15*t.r,t.a);}}')
       .replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       // 잎은 빛이 비쳐 그늘 쪽도 노란 초록으로 밝다
