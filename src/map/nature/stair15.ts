@@ -45,7 +45,7 @@ function build(k: Kit) {
   close(); k.out.push(group)
 }
 export const steps: Partial<Yard> = {
-  floors: [{ ring: area(15.8, 26.6, -1.4, BED), look: 'granite' }, { ring: area(-.6, 19.8, BED, 16.6), look: 'grass' }, { ring: area(-10, 2.6, -7, -1), look: 'grass' }, { ring: area(17, 18.7, 9.5, 11), look: 'grass' }, { ring: area(19.6, 21.2, 8.2, 9.6), look: 'grass' }],
+  floors: [{ ring: area(15.8, 26.6, -1.4, BED), look: 'granite' }, { ring: area(-.6, 19.8, BED, 16.6), look: 'grass' }, { ring: area(-9, 2.6, -7, -1), look: 'grass' }, { ring: area(17, 18.7, 9.5, 11), look: 'grass' }, { ring: area(19.6, 21.2, 8.2, 9.6), look: 'grass' }],
   // 참의 큰 나무, 길가의 어린 나무 둘, 벽 밑 떨기, 5공학관 쪽 잔디의 어린 나무들
   trees: [[...at(18, 10.2), 0, .5], [...at(20.4, 8.9), 0, .46], ...[[1.6, 14.4, .62], [3.4, 13.9, .7], [4.9, 14.8, .6], [8.2, 13.9, .5], [9.8, 14.3, .6], [11.6, 13.8, .5], [14.2, 14.4, .55], [16, 13.8, .5], [17.6, 14.6, .45], [2, -1.75, .42], [1.1, -2.1, .46], [.3, -1.8, .4]].map(([o, m, s]): [number, number, 4, number] => [...at(o, m), 4, s]),
     [...at(7.6, -4.4), 15, .62], [...at(4.4, -3.4), 15, .55], [...at(9.4, -7.4), 11, .5], [...at(16.8, -2.6), 15, .6], [...at(18.2, -3.2), 15, .5], [...at(20.6, -2.4), 0, .4]],

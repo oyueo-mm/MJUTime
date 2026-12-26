@@ -8,6 +8,7 @@ import { eng3Pad } from './eng3'
 import { fieldPads } from './field'
 import { slopes } from './slopes'
 import { streetPads } from './village'
+import { courtPads } from './court15'
 import { bedPad, stepPad } from './steps'
 import { theatrePads } from './theatre'
 import { grounds } from './ground'
@@ -52,7 +53,7 @@ export const pads: (Pad | Survey | Lift | Shape)[] = [
   { ring: [[112.6, 111.8], [123, 109.6], [143, 105.8], [163, 101.8], [182, 98], [180, 93], [163, 89], [143, 87], [126, 92], [113, 103]], from: [124, 117], soft: 4, spots: [[112.6, 111.8, -.2], [123, 109.6, .2], [143, 105.8, 1.1], [163, 101.8, 2], [182, 98, 2.6], [180, 93, 3.3], [163, 89, 3], [143, 87, 2.5], [126, 92, 1.7], [113, 103, .7]] }, // 과학관 아래 잔디
   { ring: [[86, 109], [97, 104.6], [106, 109], [112, 112.6], [108, 121], [99, 125], [92, 129], [84, 124]], from: [124, 117], soft: 1.5, spots: [[100, 123, -.6], [92, 122, -.4], [86, 114, -.1], [106, 110, -.1], [97, 105, .1], [109, 118, -.35], [92, 129, -.4]] }, // 함박관 주차장 들머리
   eng3Pad, ...grounds,
-  stepPad, bedPad, ...hillPads, ...lotPads, ...hanokPads, ...theatrePads,
+  stepPad, bedPad, ...courtPads, ...hillPads, ...lotPads, ...hanokPads, ...theatrePads,
   designPad, climbPad, ...fieldPads, ...slopes,
   // 정류장 옆 화단과 돌길: 거리뷰에서 찻길 턱과 같은 높이로 이어진다
   { ring: [[112.5, -193], [116, -187], [121, -179], [126, -169], [134, -164], [150, -172], [146, -178], [138, -186], [131, -194], [120, -199]], from: [112.2, -175.8], soft: 7, spots: [[112.5, -193, -.8], [116, -187, -.35], [121, -179, .2], [126, -169, .65], [134, -164, .85], [120, -199, -1.2], [131, -193, -.9], [138, -186, -.3], [146, -178, .3], [150, -172, .9], [128, -182, .1], [140, -170, .75]] },
