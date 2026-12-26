@@ -119,9 +119,9 @@ export const student: Partial<Yard> = {
     const cyl = (x: number, z: number, r: number, h: number, from: number, tone: string, top = r) => k.b.add(new THREE.CylinderGeometry(top, r, h, 16).translate(x, from + h / 2, z), tone)
     // 명원 둘레와 맞은편, 가운데 띠의 돌 턱
     curb(k, [[51.4, -163.6], at(58, 7), at(98, 7.3)], [[52, -163.4], at(60, 7), at(97, 7.3)]); curb(k, [at(4, 7.9), at(40, 7.8)], [at(40, 7.8)]); curb(k, [at(-20, -7.8), at(36, -7.8)], [at(36, -7.8)]); curb(k, [at(54, -7.3), at(97, -7)], [at(55, -7.3), at(96, -7)]); { const m = bed(56, 97); curb(k, [...m, m[0]], []) }
-    // 흰 기둥 등과 깃발
-    for (const s of [-4.6, 35.6, 57.4, 79, 96]) { const [x, z] = at(s, 0), y = k.y(x, z)
-      if (x < 60) { cyl(x, z, .09, 4.4, y, '#2a2c2e', .06); cyl(x, z, .2, .4, y, '#2a2c2e'); cyl(x, z, .17, .4, y + 4.4, '#efe9d6', .3); cyl(x, z, .42, .3, y + 4.8, '#26282a', .08) } // 서쪽은 네모갓 검은 등
+    // 흰 기둥 등과 깃발. 2025년 7월 거리뷰의 여섯 자리(잰 값에서 3m 안, 화단 안으로 맞춤)
+    for (const s of [-4.6, 15, 35.6, 57.4, 75.8, 94]) { const [x, z] = at(s, 0), y = k.y(x, z)
+      if (s === 57.4) { cyl(x, z, .09, 4.4, y, '#2a2c2e', .06); cyl(x, z, .2, .4, y, '#2a2c2e'); cyl(x, z, .17, .4, y + 4.4, '#efe9d6', .3); cyl(x, z, .42, .3, y + 4.8, '#26282a', .08) } // 건널목 옆 하나만 네모갓 검은 등
       else { cyl(x, z, .1, 5.2, y, '#dfe2e1', .07); cyl(x, z, .2, .08, y, '#aeb2b1'); cyl(x, z, .15, .5, y + 5.2, '#f3f2ec'); cyl(x, z, .16, .1, y + 5.7, '#55595b') }
       k.flags(x, z, .56); k.solid(x, z, .3, .3, 0, y + 5, y - 1) }
     // 쉼터 안쪽 돌담: 앞길 쪽 비탈을 받친다
