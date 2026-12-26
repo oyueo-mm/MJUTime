@@ -194,12 +194,12 @@ export class Engine {
     if (!frame || this.walking) return
     this.fit(path.points, 52)
   }
-  /** 점들이 모두 들어오게 본다. 휴대폰에서는 가장 가까이 볼 수 있는 방향으로 돌린다. */
+  /** 점들이 모두 들어오게 본다. 세로 화면에서는 가장 가까이 볼 수 있는 방향으로 돌린다. 눕힌 휴대폰은 낮아서 앞뒤 여유를 줄인다. */
   private fit(points: Point[], tilt: number) {
     const now = this.rig.now.heading, wide = Math.tan(21 * Math.PI / 180), free = 1 - (this.inset.bottom + this.inset.top) / this.host.clientHeight, open = 1 - this.inset.left / this.host.clientWidth
-    const views = (this.camera.aspect < 1 || this.host.clientHeight < 500 ? Array.from({ length: 24 }, (_, i) => now + i * Math.PI / 12) : [now]).map(heading => {
+    const views = (this.camera.aspect < 1 ? Array.from({ length: 24 }, (_, i) => now + i * Math.PI / 12) : [now]).map(heading => {
       const sin = Math.sin(heading), cos = Math.cos(heading), span = (v: number[]) => [(Math.min(...v) + Math.max(...v)) / 2, (Math.max(...v) - Math.min(...v)) / 2 + 35], [u, across] = span(points.map(([x, z]) => x * cos - z * sin)), [w, along] = span(points.map(([x, z]) => x * sin + z * cos))
-      return { heading, at: [u * cos + w * sin, w * cos - u * sin] as Point, distance: Math.max(across / (wide * this.camera.aspect * open) + along * .5, along / (wide * free) * 1.1) }
+      return { heading, at: [u * cos + w * sin, w * cos - u * sin] as Point, distance: Math.max(across / (wide * this.camera.aspect * open) + along * .5, along / (wide * free) * (this.host.clientHeight < 500 ? .72 : 1.1)) }
     })
     const best = views.reduce((a, b) => b.distance < a.distance * .97 ? b : a)
     this.fly(this.pose(best.at, Math.min(FAR, Math.max(200, best.distance * 1.1)), best.heading / RAD, tilt))

@@ -115,7 +115,7 @@ export default function App() {
   useEffect(() => { engine.current?.setDrag(turning ? 'turn' : 'pan') }, [turning, round])
   const panel = Boolean(place) && mode === 'map', sheet = mode === 'route', strip = mode === 'map' && kind === 'spot' && !listing && !(panel && shape !== 'wide')
   useEffect(() => { // 창이 가리는 만큼 비켜서 본다. 길이나 건물로 옮겨 가기 전에 정해 둔다
-    const [left, bottom, top] = shape === 'low' ? [panel || sheet ? 330 : 0, strip ? 105 : 0, 0] : shape === 'tall' ? [0, sheet ? trip.to ? 330 : 290 : panel ? 88 + Math.min(250, innerHeight * .4) : strip ? 190 : 0, sheet ? 68 : panel ? 114 : 0] : [panel ? 330 : 0, sheet ? 200 : strip ? 200 : 0, 0]
+    const [left, bottom, top] = shape === 'low' ? [panel || sheet ? 330 : 0, strip ? 105 : 0, strip ? 60 : 0] : shape === 'tall' ? [0, sheet ? trip.to ? 330 : 290 : panel ? 88 + Math.min(250, innerHeight * .4) : strip ? 190 : 0, sheet ? 68 : panel ? 114 : 0] : [panel ? 330 : 0, sheet ? 200 : strip ? 200 : 0, 0]
     engine.current?.setInset(left, bottom, top)
   }, [panel, sheet, strip, mode, round, shape, trip.to])
   useEffect(() => { if (status === 'ready') engine.current?.select(selected, true) }, [selected, status, mode])
