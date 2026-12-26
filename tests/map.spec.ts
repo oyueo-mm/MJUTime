@@ -12,7 +12,7 @@ test.afterEach(() => expect(errors).toEqual([]))
 test('첫 화면은 인문캠퍼스, 자연캠퍼스로 바꿀 수 있다', async ({ page }) => {
   await open(page); expect(await state(page)).toMatchObject({ campus: 'human', missing: [] }); expect((await state(page)).models).toHaveLength(8)
   await page.getByRole('group', { name: '캠퍼스' }).getByRole('button', { name: /자연/ }).click()
-  await expect.poll(async () => (await state(page)).campus, { timeout: 30_000 }).toBe('nature')
+  await expect.poll(async () => (await state(page)).campus, { timeout: 60_000 }).toBe('nature')
   expect(await state(page)).toMatchObject({ missing: [] }); await expect(page).toHaveURL(/#nature/)
 })
 test('찾기로 다른 캠퍼스 건물까지 열고 그 앞에서 걷는다', async ({ page }) => {
@@ -27,11 +27,11 @@ test('찾기로 다른 캠퍼스 건물까지 열고 그 앞에서 걷는다', a
   await page.keyboard.press('Escape'); await expect.poll(async () => (await state(page)).walking).toBe(false)
 })
 test('열어 둔 채 주소를 바꾸면 그 캠퍼스와 건물, 길로 가고, 뒤로 가면 돌아온다', async ({ page }) => {
-  const main = page.locator('main'), ready = () => expect(main).toHaveAttribute('data-status', 'ready', { timeout: 40_000 }), shown = (campus: string) => expect.poll(async () => (await state(page)).campus, { timeout: 40_000 }).toBe(campus)
+  test.slow(Boolean(process.env.SOFTWARE_GL), '캠퍼스를 네 번 연다'); const main = page.locator('main'), ready = () => expect(main).toHaveAttribute('data-status', 'ready', { timeout: 60_000 }), shown = (campus: string) => expect.poll(async () => (await state(page)).campus, { timeout: 60_000 }).toBe(campus)
   await open(page, '#human/h-main'); await page.evaluate(() => { location.hash = '#nature' }); await shown('nature'); await ready(); await expect(page.getByRole('complementary')).toHaveCount(0); await expect(page).toHaveURL(/#nature$/)
   await page.evaluate(() => { location.hash = '#nature/n-create' }); await expect(page.getByRole('complementary', { name: '창조예술관' })).toBeVisible()
   await page.evaluate(() => { location.hash = '#human/gate>h-main' }); await shown('human'); await ready(); await expect(page.getByRole('region', { name: '길찾기' }).getByText(/^\d+분$/)).toBeVisible()
-  await page.goBack(); await expect(page.getByRole('complementary', { name: '창조예술관' })).toBeVisible({ timeout: 40_000 }); await expect(page).toHaveURL(/#nature\/n-create$/)
+  await page.goBack(); await expect(page.getByRole('complementary', { name: '창조예술관' })).toBeVisible({ timeout: 60_000 }); await expect(page).toHaveURL(/#nature\/n-create$/)
 })
 test('메뉴는 셋이다', async ({ page }) => {
   await open(page); await expect(page.getByRole('navigation', { name: '보기 방식' }).getByRole('button')).toHaveText(['지도', '길찾기', '걷기'])

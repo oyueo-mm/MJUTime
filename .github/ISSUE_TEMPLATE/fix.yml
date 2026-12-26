@@ -1,0 +1,23 @@
+name: 틀린 곳 알려 주기
+description: 건물 모양, 이름, 가게, 길이 실제와 다를 때
+title: "[틀린 곳] "
+body:
+  - type: dropdown
+    id: campus
+    attributes:
+      label: 캠퍼스
+      options: [인문캠퍼스, 자연캠퍼스]
+    validations: { required: true }
+  - type: input
+    id: place
+    attributes:
+      label: 어디
+      placeholder: 학생회관 정문 앞
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: 무엇이 다른지
+      placeholder: 지도에는 카페가 2층인데 지금은 1층이에요
+      description: 사진을 끌어다 놓아도 돼요. 직접 찍은 사진만 올려 주세요.
+    validations: { required: true }

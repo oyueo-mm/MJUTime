@@ -1,0 +1,9 @@
+name: 바라는 것
+description: 있으면 좋겠는 기능이나 장소
+title: "[바라는 것] "
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: 무엇이 있으면 좋을까요
+    validations: { required: true }

@@ -11,7 +11,7 @@ const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer
 /** 시간여행과 동네 변화 지도. 서비스에서 이미 빠졌다 */
 const OLD = ['src/history', 'experiments', 'tests/history', 'history.html', 'geography.html', 'restoration.html', 'docs/v02', 'docs/preview.png', 'docs/HISTORY_APP.md', 'docs/MODELING_REPORT.md', 'docs/BUILDING_REFERENCES.md', 'docs/verification.md', 'scripts/github.mjs']
 /** 만드는 사람만 보는 것 */
-const NOTES = ['docs/HANDOFF.md', 'docs/DECISIONS.md', 'docs/PLACE-SOURCES.md', 'CLAUDE.md', 'scripts/survey', '.claude', 'scripts/release/publish.mjs']
+const NOTES = ['docs/HANDOFF.md', 'docs/DECISIONS.md', 'docs/PLACE-SOURCES.md', 'CLAUDE.md', 'scripts/survey', 'scripts/readme', '.claude', 'scripts/release/publish.mjs']
 /** 작업 가지에서 쓰는 이름과 공개 저장소의 이름 */
 const [WAS, NOW] = ['MJUTime', 'mju-3d-campus'], TITLE = '공개판'
 

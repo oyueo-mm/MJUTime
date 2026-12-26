@@ -7,7 +7,7 @@ export default defineConfig({
   testIgnore: 'history/**', // 예전 화면은 tests/history/playwright.config.ts
   fullyParallel: false,
   workers: 1,
-  timeout: 60_000,
+  timeout: process.env.SOFTWARE_GL ? 150_000 : 60_000, // 그래픽 장치가 없는 기계는 두 캠퍼스를 여는 데만 1분 가까이 걸린다
   expect: { timeout: 12_000 },
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
