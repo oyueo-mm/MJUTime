@@ -189,3 +189,15 @@ test('휴대폰: 뒤로 가기는 열린 것부터 닫고, 두 번 누르면 가
   await Promise.all([0, 1, 2, 3].map(i => cdp.send('Input.dispatchTouchEvent', { type: i % 2 ? 'touchEnd' : 'touchStart', touchPoints: i % 2 ? [] : [{ x: width * .3, y: height * .72 }], timestamp: at + i * .05 }))); await expect.poll(async () => (await state(page)).view.distance).toBeLessThan(far * .5); await expect(page.getByRole('complementary')).toHaveCount(0)
   await page.getByLabel('건물 찾기').fill('종합관'); await page.getByRole('navigation', { name: '건물 목록' }).getByRole('button').first().click(); await expect(page.getByRole('complementary')).toBeVisible(); await page.goBack(); await expect(page.getByRole('complementary')).toHaveCount(0)
 })
+test('첫 방문: 코드를 받는 동안과 못 받았을 때도 빈 화면이 아니다', async ({ page }) => {
+  let go = () => {}; const held = new Promise<void>(done => { go = done }); await page.route('**/assets/index-*.js', async route => { await held; await route.continue() })
+  await page.goto('./', { waitUntil: 'commit' }); await expect(page.getByRole('heading', { name: '명지대학교 3D 캠퍼스' })).toBeVisible(); await expect(page.getByText('지도를 불러오는 중')).toBeVisible()
+  go(); await expect(page.locator('main')).toHaveAttribute('data-status', 'ready', { timeout: 40_000 }); await expect(page.locator('.splash')).toHaveCount(0)
+  await page.unrouteAll(); await page.route('**/assets/index-*.js', route => route.abort()); await page.goto('about:blank'); await page.goto('./'); await expect(page.getByText('인터넷이 끊겨')).toBeVisible(); await expect(page.getByRole('button', { name: '다시 시도' })).toBeVisible()
+})
+test('첫 방문: 카카오톡 안에서는 브라우저로 열 수 있고, 3D가 안 되면 먼저 권한다', async ({ browser }, info) => {
+  test.skip(info.project.name !== 'mobile', '손가락 화면만')
+  const context = await browser.newContext({ ...info.project.use, userAgent: 'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36 KAKAOTALK/25.10.0 (INAPP)' }), page = await context.newPage()
+  await open(page); await page.getByRole('button', { name: '더 보기' }).click(); await expect(page.getByRole('button', { name: '브라우저로 열기' })).toBeVisible(); await page.getByRole('button', { name: '사진 저장' }).click(); await expect(page.locator('.toast')).toContainText('카톡 안에서는')
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null }); await page.reload(); await expect(page.locator('main')).toHaveAttribute('data-status', 'failed'); await expect(page.locator('.fallback .ways button').first()).toHaveText('브라우저로 열기'); await context.close()
+})

@@ -107,11 +107,13 @@ export class Engine {
     this.frame = requestAnimationFrame(this.tick)
   }
 
-  async load(campus: CampusId) {
+  /** step에는 얼마나 지었는지 0~1로 알린다 */
+  async load(campus: CampusId, step: (done: number) => void = () => undefined) {
     const ticket = ++this.ticket; brew(this.light); const data = await loadMap(campus)
     if (ticket !== this.ticket) return false
     this.clear(); this.data = data
-    const pause = async () => { await breath(); if (ticket !== this.ticket) throw STALE }
+    let steps = 0; const all = placesOf(campus).length + 12 /* 건물 말고 buildWorld가 쉬는 횟수 */
+    const pause = async () => { step(Math.min(.95, ++steps / all)); await breath(); if (ticket !== this.ticket) throw STALE }
     let world: World | null = null
     try { world = await buildWorld(campus, data, this.light, pause, reduced()); await this.compile(world, pause) } catch (error) { if (world) { this.scene.remove(world.scene); world.dispose() } if (error === STALE) return false; throw error }
     this.world = world; this.campus = campus // 다 지은 뒤에야 바뀐 캠퍼스다
