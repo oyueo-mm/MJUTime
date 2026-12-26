@@ -387,7 +387,7 @@ export class Engine {
     canvas.addEventListener('pointermove', event => {
       if (this.locked) { if (this.walking) look(event.movementX, event.movementY, false); return }
       if (!down || down.id !== event.pointerId) return
-      if (this.petting) { const far = Math.hypot(event.clientX - down.x, event.clientY - down.y); down.moved += far; down.x = event.clientX; down.y = event.clientY; this.rub(event, far / this.host.clientHeight); return }
+      if (this.petting) { const far = Math.hypot(event.clientX - down.x, event.clientY - down.y); down.moved += far; down.x = event.clientX; down.y = event.clientY; this.rub(event, far / Math.min(this.host.clientWidth, this.host.clientHeight)); return }
       const dx = event.clientX - down.x, dy = event.clientY - down.y; down.moved += Math.abs(dx) + Math.abs(dy); down.x = event.clientX; down.y = event.clientY
       if (this.walking && down.moved > 4) look(dx, dy, true) // 끄는 쪽을 바라본다. F로 고정했을 때와 같은 방향
     }, { signal })
@@ -499,7 +499,7 @@ export class Engine {
   private crouch(dt: number) {
     const want = this.petting ? 1 : 0; if (this.kneel !== want) { this.kneel = reduced() ? want : want ? Math.min(1, this.kneel + dt / .7) : Math.max(0, this.kneel - dt / .45); this.setFov(); this.seen() }
     if (!this.petting) return; const face = this.world!.cats.face; if (!face || Math.hypot(face.at.x - this.walker.x, face.at.z - this.walker.z) > 4.5) { this.unpet(); return }
-    const { position: eye } = this.camera, dx = face.at.x - eye.x, dz = face.at.z - eye.z; this.gaze = { yaw: Math.atan2(-dx, -dz), pitch: Math.max(-1.2, Math.atan2(face.at.y - eye.y, Math.hypot(dx, dz)) - (this.camera.aspect < 1 ? .1 : .06)) } // 아래 창에 안 가리게 조금 위에 둔다
+    const { position: eye } = this.camera, dx = face.at.x - eye.x, dz = face.at.z - eye.z; this.gaze = { yaw: Math.atan2(-dx, -dz), pitch: Math.max(-1.2, Math.atan2(face.at.y - eye.y, Math.hypot(dx, dz)) - (this.camera.aspect < 1 ? .1 : .15)) } // 아래 창에 안 가리게 조금 위에 둔다
     if (this.auto > 0) { this.auto -= dt; this.rub(null, dt * 1.3) } else if (this.told?.joy && performance.now() - this.pops > 1500) this.tell({ ...this.told, joy: false })
     if (this.told?.trick && !this.world!.cats.busy) this.tell({ id: this.petting, love: 0, joy: false, trick: false })
   }
@@ -507,7 +507,7 @@ export class Engine {
   seek(id: string) {
     const cat = this.world?.cats.find(id); if (!cat || this.walking) return
     const known = this.met.has(id), far = Math.hypot(cat.x - this.rig.now.x, cat.z - this.rig.now.z), distance = known ? 6 : 44, { yaw, tilt } = this.vista(cat, distance, known ? 16 : 34); this.spin = false
-    this.rig.fly({ x: cat.x, z: cat.z, distance, heading: yaw, tilt: tilt * RAD, lift: cat.y - this.world!.ground.at(cat.x, cat.z) + .2 }, Math.min(3000, 1300 + far * 6), this.rig.now.distance > 250 ? 0 : Math.min(150, 30 + far * .5)); this.setDoor(new THREE.Vector3(cat.x, cat.y + (known ? .6 : 3), cat.z), id)
+    this.rig.fly({ x: cat.x, z: cat.z, distance, heading: yaw, tilt: tilt * RAD, lift: cat.y - this.world!.ground.at(cat.x, cat.z) + (known && this.camera.aspect >= 1 ? .8 : .2) /* 단추가 위의 모아 보기 줄에 안 가리게 */ }, Math.min(3000, 1300 + far * 6), this.rig.now.distance > 250 ? 0 : Math.min(150, 30 + far * .5)); this.setDoor(new THREE.Vector3(cat.x, cat.y + (known ? .6 : 3), cat.z), id)
   }
   /** 고양이의 얼굴 쪽부터 돌아가며 벽과 나무에 안 가리는 쪽을 찾는다 */
   private vista(cat: { x: number; y: number; z: number; yaw: number }, distance: number, tilt: number) {
@@ -518,10 +518,11 @@ export class Engine {
   /** 고양이가 보이는, 걷기 시작할 자리 */
   private beside(id: string) {
     const cat = this.world!.cats.find(id); if (!cat) return null; const { floor, blocked } = this.world!
-    for (const r of this.met.has(id) ? [4, 3.2, 5, 6, 2.4] : [11, 9, 7, 5, 3.5]) for (const by of [0, .4, -.4, .8, -.8, 1.3, -1.3, 2, -2, 3.1]) {
+    for (const tight of [false, true]) /* 되도록 의자나 탁자에서 떨어져 */ for (const r of this.met.has(id) ? [4, 3.2, 5, 6, 2.4] : [11, 9, 7, 5, 3.5]) for (const by of [0, .4, -.4, .8, -.8, 1.3, -1.3, 2, -2, 3.1]) {
       const at = (d: number): Point => [cat.x + Math.sin(cat.yaw + by) * d, cat.z + Math.cos(cat.yaw + by) * d]; let level = floor(cat.x, cat.z, cat.y), open = true
       for (let d = .9; d <= r && open; d += .4) { const p = at(Math.min(d, r)), next = floor(...p, level + .4); open = !blocked(...p, next) && Math.abs(next - level) < .5; level = next }
-      if (open) return { at: at(r), level: floor(...at(r), level + .3), look: [cat.x, cat.z] as Point }
+      const wide = (d: number, room: number) => { const [x, z] = at(d), y = floor(x, z, cat.y + .4); return Array.from({ length: 8 }, (_, k) => k * Math.PI / 4).every(a => !blocked(x + Math.cos(a) * room, z + Math.sin(a) * room, y)) }
+      if (open && (tight || wide(r, .7) && wide(r - 1, .8))) return { at: at(r), level: floor(...at(r), level + .3), look: [cat.x, cat.z] as Point }
     }
     return { at: [cat.x, cat.z] as Point, level: undefined, look: [cat.x + Math.sin(cat.yaw), cat.z + Math.cos(cat.yaw)] as Point }
   }

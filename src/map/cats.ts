@@ -233,7 +233,7 @@ export class Cats {
   }
   /** 쓰다듬는 고양이의 얼굴 높이 자리와 발밑 높이 */
   get face() { const m = this.pal?.mind; return m ? { at: new THREE.Vector3(m.x, m.y + (m.now === 'sit' || m.now === 'stand' || m.now === 'lick' ? .27 : .15), m.z), foot: m.y } : null }
-  /** 손이 고양이를 스쳤다. ray가 없으면 이마를 쓰다듬는다. amount는 화면 높이로 잰 손의 길이 */
+  /** 손이 고양이를 스쳤다. ray가 없으면 이마를 쓰다듬는다. amount는 화면의 짧은 쪽으로 잰 손의 길이 */
   stroke(ray: THREE.Ray | null, amount: number, guest: Guest): Stroke | null {
     const cat = this.pal; if (!cat?.puppet) return null; const { mind: m, group } = cat, { neck } = cat.puppet, mid = this.ball.center.set(m.x, m.y + .17, m.z); let touch: Touch = 'ear'
     if (ray) {
@@ -241,7 +241,7 @@ export class Cats {
       ray.closestPointToPoint(on ? head : mid, this.hand); touch = !on ? 'body' : this.hand.y > head.y ? 'ear' : 'chin'; group.updateMatrixWorld(); group.worldToLocal(this.hand)
     } else this.hand.set(Math.sin(cat.clock * 5) * .05, .4, .1)
     this.rub = .45; const joy = touch === m.who.likes, at = new THREE.Vector3(m.x, m.y + .44, m.z); if (m.trick) return { id: m.who.id, love: 1, joy, done: false, at }
-    this.love = Math.min(1, this.love + Math.min(.08, amount) * (joy ? .3 : .18)); const done = this.love === 1; if (done) { m.friend = true; m.perform(guest); this.love = 0 }
+    this.love = Math.min(1, this.love + Math.min(.08, amount) * (joy ? .55 : .36)); const done = this.love === 1; if (done) { m.friend = true; m.perform(guest); this.love = 0 }
     return { id: m.who.id, love: done ? 1 : this.love, joy, done, at }
   }
   /** 친해진 고양이가 장기를 보이며 하는 말 */
