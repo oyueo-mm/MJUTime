@@ -55,8 +55,8 @@ export function lampMeshes(spots: Point[], ground: Ground) {
   const bulbs = new THREE.InstancedMesh(new THREE.CylinderGeometry(.26, .2, .22, 10).translate(0, 4.5, 0), new THREE.MeshBasicMaterial({ color: '#dfe3e4' }), spots.length), matrix = new THREE.Matrix4(), poles = scatter([[rod(.05, 4.4, 0, 0, 0, .08), '#474e53'], [rod(.34, .08, 0, 4.62), '#474e53'], [rod(.14, .5), '#3c4246']], spots.map(([x, z]) => ({ x, y: ground.at(x, z), z })))
   spots.forEach(([x, z], i) => bulbs.setMatrixAt(i, matrix.makeTranslation(x, ground.at(x, z), z))); return { bulbs, poles }
 }
-/** 자연캠퍼스 주차장에서 거리뷰에 비어 있던 자리: 체육관 앞, 방목기념관 뒤 정원 앞줄. 끝의 하나는 산학협력관 주차장에서 차가 서기에는 기운 칸 */
-const BARE = [[257, -82, 15], [66, 98, 9.5], [50.7, 121.7, 1.6]]
+/** 자연캠퍼스 주차장에서 거리뷰에 비어 있던 자리: 체육관 앞, 방목기념관 뒤 정원 앞줄. 셋째는 산학협력관 주차장에서 차가 서기에는 기운 칸 */
+const BARE = [[257, -82, 15], [66, 98, 9.5], [50.7, 121.7, 1.6], [12, -220.5, 4] /* 학생회관 뒷문 앞 */]
 /** 주차장에 세운 차. 장식. */
 /** 비탈에 선 차: 네 바퀴가 닿는 땅에 맞춰 기울인다. 바퀴마다 높이가 너무 다른 자리(주차장 가장자리의 비탈)에는 세우지 않는다 */
 export function park(ground: Pick<Ground, 'at'>, x: number, z: number, yaw: number) {
