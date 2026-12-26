@@ -10,6 +10,7 @@ import { brew } from './grain'
 import type { Path } from './route'
 import { nearness, SITES } from './spots'
 import { MOODS, Sky, type Time } from './sky'
+import { rest, sharpen } from './sketch'
 import { VIEWS } from './tour'
 import type { Season } from './trees'
 import { readStreet } from './street'
@@ -116,11 +117,11 @@ export class Engine {
 
   /** step에는 얼마나 지었는지 0~1로 알린다 */
   async load(campus: CampusId, step: (done: number) => void = () => undefined) {
-    const ticket = ++this.ticket; brew(this.light); const data = await loadMap(campus)
+    const ticket = ++this.ticket; brew(this.light); sharpen(); const data = await loadMap(campus)
     if (ticket !== this.ticket) return false
     this.clear(); this.data = data
     let steps = 0; const all = placesOf(campus).length + (campus === 'nature' ? 28 : 13) /* 건물 말고 buildWorld가 쉬는 횟수 */
-    const pause = async () => { step(Math.min(.95, ++steps / all)); await breath(); if (ticket !== this.ticket) throw STALE }
+    let told = 0; const pause = async () => { ++steps; const now = performance.now(); if (now - told > 90) { told = now; step(Math.min(.95, steps / all)) } await breath(); if (ticket !== this.ticket) throw STALE }
     let world: World | null = null
     try { const warmer = this.warmer = new Warmer(this.renderer, this.camera, this.scene); world = await buildWorld(campus, data, this.light, pause, reduced(), roots => warmer.add(roots)); await this.compile(world, pause) } catch (error) { if (world) { this.scene.remove(world.scene); world.dispose() } if (error === STALE) return false; throw error }
     this.world = world; world.cats.know(this.met, this.pals); this.campus = campus // 다 지은 뒤에야 바뀐 캠퍼스다
@@ -136,7 +137,7 @@ export class Engine {
       const label = document.createElement('button'); label.type = 'button'; label.className = model ? 'map-label' : 'map-label is-spot'; label.textContent = place.name; label.tabIndex = -1
       label.addEventListener('click', () => { if (!this.walking) this.events.onSelect(id) }); this.grab(label, id); this.layer.append(label); this.labels.set(id, label)
     }
-    this.setTime(this.time); this.walk(false) /* 걷다가 캠퍼스를 바꿨으면 앞 캠퍼스에서 걷던 자리로 떠오르지 않게 여기서 먼저 멈춘다 */; this.home(true); setTimeout(() => { if (this.world === world) world.settle(this.renderer) }, 1500); return true
+    this.setTime(this.time); this.walk(false) /* 걷다가 캠퍼스를 바꿨으면 앞 캠퍼스에서 걷던 자리로 떠오르지 않게 여기서 먼저 멈춘다 */; this.home(true); setTimeout(() => { if (this.world === world) world.settle(this.renderer); rest() }, 1500); return true
   }
   /** 재질을 미리, 한꺼번에 옮긴다. 첫 화면을 그리며 하나씩 옮기면 그동안 굳는다 */
   private async compile(world: World, pause: () => Promise<void>) {

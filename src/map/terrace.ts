@@ -1,5 +1,5 @@
-import { SOFT } from './ink'
 import * as THREE from 'three'
+import { easel } from './sketch'
 import { fresh } from './pictures'
 import type { Builder } from './builder'
 import type { Point } from './campus'
@@ -39,19 +39,19 @@ export const TERRACE_TREES: [number, number, 8, number][] = UPPER.flatMap(([s, n
 const CON = '#a5a197', CAP = '#b7b3a8', SOIL = '#6e6a4c', STEP = ['#b3afa5', '#bebab0'], WALK = '#cbc6ba', WHITE = '#e4e2dc', RAIL = '#a3a9a8'
 let looks: { sand: THREE.Material; cobble: THREE.Material } | null = null
 fresh(() => { looks = null })
-const cloth = (canvas: HTMLCanvasElement) => { const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12; return new THREE.MeshStandardMaterial({ map, roughness: .95 }) }
+const cloth = (map: THREE.Texture) => { map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 12; return new THREE.MeshStandardMaterial({ map, roughness: .95 }) }
 /** 다져진 마사토. 한 장이 6m */
 function earth() {
-  const N = 512, canvas = document.createElement('canvas'), c = canvas.getContext('2d', SOFT)!; canvas.width = canvas.height = N; let s = 37; const r = () => (s = s * 16807 % 2147483647) / 2147483647; c.fillStyle = '#b8a588'; c.fillRect(0, 0, N, N)
+  const N = 512, { c, done } = easel(N, N); let s = 37; const r = () => (s = s * 16807 % 2147483647) / 2147483647; c.fillStyle = '#b8a588'; c.fillRect(0, 0, N, N)
   for (let i = 0; i < 70; i++) { const x = r() * N, y = r() * N, a = 20 + r() * 60, tone = i % 2 ? '#d8c9ae' : '#8f7d62'; for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) { const g = c.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, a); g.addColorStop(0, tone + '30'); g.addColorStop(1, tone + '00'); c.fillStyle = g; c.fillRect(x + dx - a, y + dy - a, a * 2, a * 2) } }
   for (let i = 0; i < 16000; i++) { c.fillStyle = ['#efe4cc30', '#6b5c4530', '#8a765a30'][i % 3]; const k = 1 + r() * 1.6; c.fillRect(r() * N, r() * N, k, k) }
-  return canvas
+  return done()
 }
 /** 도랑에 깐 강자갈. 한 장이 3m */
 function pebbles() {
-  const N = 512, canvas = document.createElement('canvas'), c = canvas.getContext('2d', SOFT)!; canvas.width = canvas.height = N; let s = 91; const r = () => (s = s * 16807 % 2147483647) / 2147483647; c.fillStyle = '#565248'; c.fillRect(0, 0, N, N)
+  const N = 512, { c, done } = easel(N, N); let s = 91; const r = () => (s = s * 16807 % 2147483647) / 2147483647; c.fillStyle = '#565248'; c.fillRect(0, 0, N, N)
   for (let i = 0; i < 900; i++) { const x = r() * N, y = r() * N, a = 9 + r() * 13, q = a * (.6 + r() * .3), turn = r() * 3, tone = ['#a39d90', '#8d887d', '#b9b2a2', '#77736b', '#9a8f7c'][i % 5]; for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) { if (x + dx < -a || x + dx > N + a || y + dy < -a || y + dy > N + a) continue; c.fillStyle = '#3f3c35'; c.beginPath(); c.ellipse(x + dx + 1.5, y + dy + 2, a, q, turn, 0, 7); c.fill(); c.fillStyle = tone; c.beginPath(); c.ellipse(x + dx, y + dy, a - 1, q - 1, turn, 0, 7); c.fill(); c.fillStyle = '#ffffff26'; c.beginPath(); c.ellipse(x + dx - a * .2, y + dy - q * .25, a * .5, q * .4, turn, 0, 7); c.fill() } }
-  return canvas
+  return done()
 }
 
 type Bars = (line: [number, number, number][], up?: number, tone?: string) => void
