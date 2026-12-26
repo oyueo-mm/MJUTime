@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { pylon } from './mirae'
 import type { Point } from './campus'
+import { ROOF_PLANTS, ROWS_FRONT } from './facing'
 import { Sheets } from './library'
 import { masonry } from './masonry'
 import { laid } from './paint'
@@ -87,6 +88,8 @@ function backPath(k: Kit, plaza: number) {
 export function humanBookside(k: Kit) {
   const s = new Sheets(), walk = k.y, foot = walk(...FOOT), plaza = foot + RISE * STEPS, mix = (a: Point, c: Point, f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f]
   const { stone, soil } = masonry(k, s, 'pale', true)
+
+  { const y = Math.min(k.y(...ROWS_FRONT[0]), k.y(...ROWS_FRONT[1])); for (const [x, h, z, kind, size] of ROOF_PLANTS) k.grow(x, y + h, z, kind, size) } // 길 건너 옥상 마당
 
   // 남쪽: 높은 한 단이 두 단으로 갈라진다
   const top = plaza + .25, bench = (p: Point) => walk(...p) + .85
