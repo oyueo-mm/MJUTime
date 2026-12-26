@@ -69,7 +69,7 @@ if(length(vec2(abs(vFish.x)-.062,vFish.z-.43))<.014)koi=vec3(.02);diffuseColor.r
   }
   /** 보이는 잉어가 움직였으면 true */
   advance(dt: number, eye: THREE.Vector3, view: THREE.Frustum, guest: { x: number; z: number } | null, still: boolean) {
-    const seen = this.schools.some(({ pool: p }) => { this.ball.center.set((p.x0 + p.x1) / 2, p.y, (p.z0 + p.z1) / 2); this.ball.radius = 2.8; return eye.distanceTo(this.ball.center) < SEEN && view.intersectsSphere(this.ball) }), was = this.woke
+    const seen = this.schools.some(({ pool: p }) => { this.ball.center.set((p.x0 + p.x1) / 2, p.y, (p.z0 + p.z1) / 2); this.ball.radius = Math.hypot(p.x1 - p.x0, p.z1 - p.z0) / 2; return eye.distanceTo(this.ball.center) < SEEN && view.intersectsSphere(this.ball) }), was = this.woke
     this.woke = this.mesh.visible = seen; if (!seen || still) return seen !== was
     for (const s of this.schools) s.step(dt, guest); this.place(); return true
   }

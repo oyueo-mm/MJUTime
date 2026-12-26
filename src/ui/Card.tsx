@@ -22,13 +22,13 @@ export function Details({ place, children }: { place: Place; children?: React.Re
 }
 export function Card({ place, room, onClose, onWalk, onRoute, onShare }: { place: Place; room: Room | null; onClose: () => void; onWalk: () => void; onRoute?: () => void; onShare: () => void }) {
   const alias = (place.alias ?? []).filter(name => name !== place.use)
+  const actions = <div className="actions"><button className="primary" onClick={onWalk}><Footprints size={16} />여기서 걷기</button>{onRoute && <button className="second" onClick={onRoute}><Navigation size={16} />길찾기</button>}</div>
   return <aside className="card" aria-label={place.name} key={place.id}>
     <div className="corner"><button aria-label="링크 복사" onClick={onShare}><Link size={17} /></button><button aria-label="닫기" onClick={onClose}><X size={18} /></button></div>
     <p className="kind">{place.no && <i>{place.no}</i>}{place.use}</p>
     <h2>{place.name}</h2>
     {alias.length > 0 && <p className="alias">{alias.join(' · ')}</p>}
-    {room && <Where room={room} />}
-    <Details place={place}><div className="actions"><button className="primary" onClick={onWalk}><Footprints size={16} />여기서 걷기</button>{onRoute && <button className="second" onClick={onRoute}><Navigation size={16} />길찾기</button>}</div></Details>
+    {room ? <><Where room={room} />{actions}<Details place={place} /></> : <Details place={place}>{actions}</Details>}
   </aside>
 }
 /** 찾은 강의실이 몇 층인지. 막대는 아래가 1층 */

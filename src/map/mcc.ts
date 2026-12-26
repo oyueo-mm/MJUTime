@@ -131,14 +131,26 @@ export function buildCourt(b: Builder, h: { field: number; deck: number; roof: n
   { const z = Z + 1.45; b.box(.1, tall, 1.1, X + .03, (y0 + y1) / 2, z, w); b.box(.06, 2.1, .9, X + .1, y0 + 1.06, z, '#474e52'); b.box(.08, .05, .14, X + .16, y0 + 1.05, z + .33, '#c9cecf') }
   for (const z of [343.5, 347.5, 351.5, 355.5]) b.add(new THREE.CylinderGeometry(.1, .1, .03, 12).translate(X + .6, y1 - .005, z), '#f0eee2')
   // 윗마당 뒤 4층 벽: 접힌 잿빛 철판 사이로 좁은 창
-  folds(b, [-378.4, 310.8], [-377, 361.6], h.deck, h.roof - 1.7, 1.35, .94)
+  folds(b, [-378.4, 310.8], [-377, 361.6], h.deck, h.roof - 1.7, 1.35, .94, [7.5, 11.3])
+  // 그 벽 가운데, 가로지르는 길 맞은편의 유리 입구: 두 짝 문과 옆 유리, 위 고정창. 2025년 거리뷰에서 잰 자리
+  glassDoors(b, [-378.15, 318.4], [-378.05, 322], [0, 3.6], h.deck, h.roof - 1.7, 1, 1.08)
+}
+/** 벽 한 면의 유리 문간. p에서 q로 갈 때 바깥은 [uz, -ux] 쪽. [s0, s1]은 p에서 잰 자리, pairs는 두 짝 문의 수, at은 문 가운데(없으면 문간 가운데).
+ *  위는 고정창, 문 사이는 붙박이 유리. 유리 색과 은빛 틀, 붙은 종이는 거리뷰. 짝 수는 어림 */
+export function glassDoors(b: Builder, p: Point, q: Point, [s0, s1]: [number, number], y0: number, y1: number, pairs: number, at = (s0 + s1) / 2) {
+  const d = Math.hypot(q[0] - p[0], q[1] - p[1]), u: Point = [(q[0] - p[0]) / d, (q[1] - p[1]) / d], n: Point = [u[1], -u[0]], yaw = Math.atan2(n[0], n[1]), head = 2.24, w = .94, gap = pairs > 1 ? Math.min(.85, (s1 - s0 - pairs * w * 2) / pairs) : 0, tone = '#aeb5b6'
+  const put = (a: number, c: number, out: number, thick: number, v0: number, v1: number, color: string) => { const m = (a + c) / 2; b.box(Math.abs(c - a), v1 - v0, thick, p[0] + u[0] * m + n[0] * out, (v0 + v1) / 2, p[1] + u[1] * m + n[1] * out, color, yaw) }
+  put(s0, s1, .04, .1, y0 - .1, y1, '#33454a'); for (const v of [y0 + head, y1 - .05]) put(s0, s1, .13, .12, v, v + .08, tone); put(s0, s1, .13, .12, y0, y0 + .1, tone)
+  const posts = [s0 + .04, s1 - .04]; for (let i = 0; i < pairs; i++) { const m = at + (i - (pairs - 1) / 2) * (w * 2 + gap); posts.push(m - w - .05, m + w + .05); put(m, m + .06, .13, .1, y0 + head, y1, tone) }
+  for (const s of posts) put(s - .04, s + .04, .14, .14, y0, y1, tone)
+  leaves(b, [p[0] + u[0] * at + n[0] * .1, p[1] + u[1] * at + n[1] * .1], y0, yaw, { pairs, w, h: 2.14, gap })
 }
 /** 4층 벽: 잿빛 판 사이로 바닥부터 처마까지 선 유리. p에서 q로 갈 때 왼쪽이 바깥. pitch 간격, plate 판 너비 */
-function folds(b: Builder, p: Point, q: Point, y0: number, y1: number, pitch: number, plate: number) {
+function folds(b: Builder, p: Point, q: Point, y0: number, y1: number, pitch: number, plate: number, /** 비울 자리 */ hole?: [number, number]) {
   const d = Math.hypot(q[0] - p[0], q[1] - p[1]), u: Point = [(q[0] - p[0]) / d, (q[1] - p[1]) / d], yaw = -Math.atan2(u[1], u[0]), n = Math.round(d / pitch), step = d / n
   const put = (s: number, out: number, long: number, thick: number, tone: string) => b.box(long, y1 - y0, thick, p[0] + u[0] * s + u[1] * out, (y0 + y1) / 2, p[1] + u[1] * s - u[0] * out, tone, yaw)
   put(d / 2, .04, d, .06, GLASS)
-  for (let i = 0; i < n; i++) { const s = i * step; put(s + plate / 2, .12, plate, .16, '#8b9296'); for (const e of [.04, plate - .04]) put(s + e, .24, .08, .2, '#a0a6a8') }
+  for (let i = 0; i < n; i++) { const s = i * step; if (hole && s + plate > hole[0] && s < hole[1]) continue; put(s + plate / 2, .12, plate, .16, '#8b9296'); for (const e of [.04, plate - .04]) put(s + e, .24, .08, .2, '#a0a6a8') }
 }
 /** 4층의 주차장 쪽 벽과 북쪽 벽. 2025년 거리뷰. 돌벽 사이 유리문 한 곳(위 고정창, 아래 두 짝), 좁은 창 둘, 남쪽으로 촘촘한 세로 판 */
 export function buildUpper(b: Builder, y: number, top: number) {
