@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Point } from '../campus'
+import type { Shape } from '../works'
 import type { Kit } from '../yards'
 import type { Tools } from './buildings'
 import { nearby } from './near'
@@ -18,12 +19,16 @@ export const INNER: Point[] = [[8, -10.2], [19.4, -10.2], [19.4, -3.4], [70, -3.
 const at = (m: number, d: number): Point => [211.8 + .8332 * m + .5529 * d, -113.2 - .5529 * m + .8332 * d]
 const STONE = '#7b7f81', FRAME = '#b39a78', DARK = '#33373a'
 
+/** 큰 돌계단 참 밑의 땅은 참 위로 솟지 않게 낮춘다. 높이는 광장 땅에서 잰다 */
+const LEVEL: Point = [221, -71]
+export const landingPad: Shape = { ring: [at(5.7, .1), at(10, .1), at(10, 12), at(5.7, 12)], from: LEVEL, soft: .3, shape: (x, z) => -.42 - Math.max(0, (x - 211.8) * .8332 - (z + 113.2) * .5529 - 7.6) * .7 }
+
 /** 바닥판, 남쪽 살 난간 */
 export function lobbyFloor(k: Kit) {
   const top = k.y(221, -80) + FLOOR, quad = (m0: number, m1: number, d0: number, d1: number): Point[] => [at(m0, d0), at(m1, d0), at(m1, d1), at(m0, d1)]
   k.platform([at(1.5, -.1), at(20.4, -.1), at(20.4, -W + 3), at(20.4, -W - 3.7), at(1.5, -W - 3.7)], top, 'granite', '#a3a6a4', 1); k.b.volume(quad(8.2, 20.4, -W + 6, -.12), top - 7, top - .9, '#8d9192')
   // 큰 돌계단 윗단 앞의 평평한 참
-  { const y = k.y(...at(5, 6)) + .05; k.platform(quad(4.6, 8.02, -.1, 12.2), y, 'granite', '#b9bab6', 1.2) }
+  { const y = k.y(...LEVEL) - .25; k.platform(quad(4.6, 8.02, -.1, 12.2), y, 'granite', '#b9bab6', 1.2) }
   const { fine, close } = nearby({ add: (o: THREE.Object3D) => { k.out.push(o) } } as unknown as THREE.Group, at(14, -1), top + 1, 150)
   for (const [m0, m1, d0, d1] of [[8, 20, -.4, -.4], [20, 20, -.4, -3.2]]) { const a = at(m0, d0), c = at(m1, d1), long = Math.hypot(c[0] - a[0], c[1] - a[1]), yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]), x = (a[0] + c[0]) / 2, z = (a[1] + c[1]) / 2, n = Math.round(long / .14)
     for (const h of [.1, 1.08]) k.b.box(long, .05, .05, x, top + h, z, '#6d7478', yaw); for (let i = 0; i <= n; i++) fine.box(.018, .98, .018, a[0] + (c[0] - a[0]) * i / n, top + .59, a[1] + (c[1] - a[1]) * i / n, '#6d7478', yaw); k.solid(x, z, long, .1, yaw, top + 1.1, top - 1) }
