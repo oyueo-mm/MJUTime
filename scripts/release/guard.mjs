@@ -16,9 +16,12 @@ for (const [campus, want] of Object.entries(GROUND)) {
 const KNOWN = new Set(['scripts/map/statue_head.npz'])
 const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean)
 for (const file of files) if (!KNOWN.has(file) && (/\.(tif|npy|npz|shp|dxf|gpkg|mp4|webm)$/i.test(file) || /(^|\/)(topo|positions|views)[^/]*\.json$/i.test(file))) wrong.push(`원본 자료로 보임: ${file}`)
+/** 확인한 녹음 둘(`src/ui/purr.mp3`, `meow.mp3`)의 지문. 모두 CC0, 출처는 README. 소리를 바꾸면 허락을 다시 확인하고 고친다 */
+const SOUNDS = new Set(['0370cd66f420d963372829e3cfb4663dee151274', '1b5a9af98f3a36a920fd7028133bb9bb335f4632'])
 const dist = process.argv[2]
 if (dist) for (const name of readdirSync(dist, { recursive: true })) {
   const path = join(dist, name); if (!statSync(path).isFile()) continue
+  if (path.endsWith('.mp3') && SOUNDS.has(createHash('sha1').update(readFileSync(path)).digest('hex'))) continue
   if (!/\.(html|js|css|bin|svg|png|jpg|webmanifest|json|txt)$/.test(path)) wrong.push(`모르는 파일: ${path}`)
 }
 if (wrong.length) { console.error(wrong.map(line => `FAIL ${line}`).join('\n')); process.exit(1) }
