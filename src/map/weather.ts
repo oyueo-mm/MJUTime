@@ -42,7 +42,7 @@ export class Litter {
   dispose() { this.map.dispose() }
 }
 /** 땅 셰이더에서 꽃잎과 낙엽을 한 장씩 흩는다. 멀면 빛깔만 옅게 섞는다. hs는 땅 셰이더의 난수 */
-export const LITTER = `if(kFall>.5){vec4 fall=texture2D(kLitter,vMapUv);if(fall.a>.03){vec3 tone=pow(fall.rgb/fall.a,vec3(2.2));float much=fall.a*(kind==1?.4:kind==2||kind==12?.95:.7),cover=0.,shade=1.;
+export const LITTER = `if(kFall>.5){vec4 fall=texture2D(kLitter,vMapUv);if(fall.a>.03){vec3 tone=pow(fall.rgb/fall.a,vec3(2.2));float much=fall.a*(kind==1?.4:kind==2||kind==12?.95:.7)*smoothstep(.74,.92,vUp),cover=0.,shade=1.;
 if(coarse<.05){for(int i=0;i<3;i++){float f=float(i);vec2 g=vSpot*(15.-f*1.9)+f*vec2(3.7,8.1),cell=floor(g);float h=hs(cell+f*31.);if(h<much){vec2 q=fract(g)-.5-(vec2(hs(cell+f+5.),hs(cell+f+13.))-.5)*.5;float a=h*61.;q=mat2(cos(a),-sin(a),sin(a),cos(a))*q;float e=1.-smoothstep(.27,.27+coarse*14.,length(q*vec2(1.,1.55)));cover=max(cover,e);shade=mix(shade,.72+.5*hs(cell+f+29.),e);}}
-cover=mix(cover,much*.62,smoothstep(.02,.05,coarse));shade=mix(shade,.93,smoothstep(.02,.05,coarse));}else{cover=much*.62;shade=.93;}
+cover=mix(cover,much*.36,smoothstep(.02,.05,coarse));shade=mix(shade,.93,smoothstep(.02,.05,coarse));}else{cover=much*.36;shade=.93;}
 diffuseColor.rgb=mix(diffuseColor.rgb,tone*shade,cover*.94);}}`
