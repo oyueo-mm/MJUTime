@@ -20,13 +20,13 @@
 
 <p align="center"><img src="docs/readme/screens.svg" width="100%" alt="컴퓨터의 건물 정보와 길찾기 화면, 휴대폰의 걷기와 강의실 찾기 화면"></p>
 
-| | |
-| --- | --- |
-| 🗺️ **지도** | 인문 8동, 자연 30동. 건물, 명소, 식당, 카페, 편의점 찾기 |
-| 🏫 **건물 정보** | 건물을 누르면 식당, 카페, 편의점, 은행의 층과 여는 시간, 몰라도 되는 TMI |
-| 🧭 **길찾기** | 거리, 걷는 시간, 오르막. 눈높이로 미리 걸어 보기, 링크로 보내기 |
-| 👟 **걷기** | 걷기, 달리기, 점프, 날기 |
-| 📷 **사진** | 낮·노을·밤, 봄·여름·가을·겨울을 골라 찍어서 저장 |
+<table>
+<tr><td nowrap>🗺️ <b>지도</b></td><td>인문 8동, 자연 30동. 건물, 명소, 식당, 카페, 편의점 찾기</td></tr>
+<tr><td nowrap>🏫 <b>건물 정보</b></td><td>건물을 누르면 식당, 카페, 편의점, 은행의 층과 여는 시간, 몰라도 되는 TMI</td></tr>
+<tr><td nowrap>🧭 <b>길찾기</b></td><td>거리, 걷는 시간, 오르막. 눈높이로 미리 걸어 보기, 링크로 보내기</td></tr>
+<tr><td nowrap>👟 <b>걷기</b></td><td>걷기, 달리기, 점프, 날기</td></tr>
+<tr><td nowrap>📷 <b>사진</b></td><td>낮·노을·밤, 봄·여름·가을·겨울을 골라 찍어서 저장</td></tr>
+</table>
 
 ### 강의실 번호만 알아도
 
@@ -42,9 +42,16 @@
 
 ## 캠퍼스에서 만나는 친구들
 
-| <img src="docs/readme/cat.webp" width="220" alt="생활관 앞 마루에 앉은 삼색 고양이 띵냥이"> | <img src="docs/readme/koi.webp" width="220" alt="연못에서 헤엄치는 잉어들"> | <img src="docs/readme/pigeon.webp" width="220" alt="도서관 앞을 걸어 다니는 비둘기들"> | <img src="docs/readme/shuttle.webp" width="220" alt="자연캠퍼스를 지나는 셔틀버스"> |
-| :---: | :---: | :---: | :---: |
-| **띵냥이**<br><sub>인문 생활관 앞. 가만히 서면 다가와요</sub> | **잉어**<br><sub>명지호수. 물가에 서면 모여들어요</sub> | **비둘기와 까치**<br><sub>가까이 가면 날아올라요</sub> | **셔틀버스**<br><sub>자연캠 한 바퀴. 학교 앞엔 노선 버스도</sub> |
+<table>
+<tr>
+<td width="50%" align="center"><img src="docs/readme/cat.webp" width="100%" alt="생활관 앞 마루에 앉은 삼색 고양이 띵냥이"><br><b>띵냥이</b><br><sub>인문 생활관 앞. 가만히 서면 다가와요</sub></td>
+<td width="50%" align="center"><img src="docs/readme/koi.webp" width="100%" alt="연못에서 헤엄치는 잉어들"><br><b>잉어</b><br><sub>명지호수. 물가에 서면 모여들어요</sub></td>
+</tr>
+<tr>
+<td width="50%" align="center"><img src="docs/readme/pigeon.webp" width="100%" alt="도서관 앞을 걸어 다니는 비둘기들"><br><b>비둘기와 까치</b><br><sub>가까이 가면 날아올라요</sub></td>
+<td width="50%" align="center"><img src="docs/readme/shuttle.webp" width="100%" alt="자연캠퍼스를 지나는 셔틀버스"><br><b>셔틀버스</b><br><sub>자연캠을 한 바퀴 돌아요</sub></td>
+</tr>
+</table>
 
 ## 코드로 짓는 캠퍼스
 

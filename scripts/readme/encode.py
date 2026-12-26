@@ -11,8 +11,8 @@ for k in range(1,5): w(f'st/stage-{k}.jpg',f'bg/stage-{k}.webp',(1600,800),74)
 for k in('card','route'): w(f'st/ui-{k}.png',f'bg/ui-{k}.webp',(1600,950),80)
 w('st/ui-w-n-garden.png','bg/ui-walk.webp',(585,1266),80); w('st/ui-room.png','bg/ui-room.webp',(585,1266),80)
 w('st/ui-room.png','bg/roomcard.webp',(780,528),84,(0,828,780,1356))
-def anim(pat,out,size,q,fade,a=0,z=None):
-    fs=sorted(glob.glob(pat))[a:z];ims=[Image.open(f).convert('RGB').resize(size,Image.LANCZOS) for f in fs]
+def anim(pat,out,size,q,fade,a=0,z=None,box=None):
+    fs=sorted(glob.glob(pat))[a:z];ims=[Image.open(f).convert('RGB').resize(size,Image.LANCZOS,box) for f in fs]
     if fade: # 끝 fade장이 처음 fade장으로 녹아들며 이어진다
         n=len(ims)-fade; ims=[Image.blend(ims[n+i],ims[i],(i+1)/(fade+1)) for i in range(fade)]+ims[fade:n]
     d='frm/'+os.path.basename(out)[:-5];os.makedirs(d,exist_ok=True)
@@ -20,8 +20,8 @@ def anim(pat,out,size,q,fade,a=0,z=None):
     for i,m in enumerate(ims):m.save(f'{d}/{i:03d}.jpg',quality=95)
     subprocess.run(['ffmpeg','-y','-loglevel','error','-framerate','12','-i',d+'/%03d.jpg','-c:v','libwebp_anim','-q:v',str(q),'-compression_level','4','-loop','0','-pix_fmt','yuv420p',out],check=True)
     print(out,len(ims),os.path.getsize(out)//1024,'KB')
-anim('fr/w-*.jpg','out/walk.webp',(960,480),50,9)
-anim('cl/cat-*.jpg','out/cat.webp',(440,440),78,8)
-anim('cl/koi-*.jpg','out/koi.webp',(440,440),78,8)
-anim('cl/pig-*.jpg','out/pigeon.webp',(440,440),78,8)
-anim('cl/bus-*.jpg','out/shuttle.webp',(440,440),78,8,0,32)
+anim('fr/w-*.jpg','out/walk.webp',(960,480),60,9)
+anim('cl/cat-*.jpg','out/cat.webp',(600,506),72,8,box=(0,70,640,610))
+anim('cl/koi-*.jpg','out/koi.webp',(600,506),72,8,box=(0,70,640,610))
+anim('cl/pig-*.jpg','out/pigeon.webp',(600,506),72,8,box=(0,70,640,610))
+anim('cl/bus-*.jpg','out/shuttle.webp',(600,506),72,8,0,32,box=(0,70,640,610))
