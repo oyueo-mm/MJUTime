@@ -1,3 +1,4 @@
+import { bike, BIKES } from './bike'
 import * as THREE from 'three'
 import type { Builder } from '../builder'
 import type { Point } from '../campus'
@@ -86,12 +87,6 @@ function cafe(b: Builder, y: (x: number, z: number) => number, x: number, z: num
   for (let i = 0; i < 4; i++) { const a = turn + .4 + i * Math.PI / 2 + Math.sin(x * 3 + i) * .16, s = Math.sin(a), c = Math.cos(a), r = .95 + Math.sin(z * 2 + i * 2) * .1, at = (p: number, q: number): Point => [x + s * (r + q) + c * p, z + c * (r + q) - s * p], put = (p: number, q: number, w: number, h: number, d: number, up: number, tone: string) => { const [px, pz] = at(p, q); b.box(w, h, d, px, g + up, pz, tone, a) }
     put(0, 0, .48, .035, .46, .43, mesh); put(0, .23, .46, .42, .035, .7, mesh); for (const p of [-.25, .25]) { put(p, 0, .035, .035, .46, .64, leg); put(p, -.21, .03, .64, .03, .32, leg); put(p, .22, .03, .9, .03, .45, leg) } }
 }
-/** 세워 둔 오토바이. 앞은 yaw 방향 */
-function bike(b: Builder, y: number, x: number, z: number, yaw: number, tone: string) {
-  const s = Math.sin(yaw), c = Math.cos(yaw), put = (q: number, h: number, w: number, high: number, d: number, t: string) => b.box(w, high, d, x + s * q, y + h, z + c * q, t, yaw)
-  for (const q of [-.62, .62]) b.add(new THREE.TorusGeometry(.24, .065, 6, 12).rotateY(yaw + Math.PI / 2).translate(x + s * q, y + .3, z + c * q), '#1d1f20')
-  put(0, .36, .3, .12, .8, tone); put(-.38, .6, .34, .36, .72, tone); put(-.34, .81, .3, .1, .78, '#232425'); put(.42, .66, .4, .62, .1, tone); put(.5, 1, .22, .2, .2, tone); put(.46, 1.08, .66, .04, .05, '#232425'); if (tone !== '#2f3d57') put(-.82, 1, .4, .34, .36, '#33373a')
-}
 /** 희고 푸른 잔돌을 둔덕지게 쌓은 화단 가장자리. 잔돌 뒤(동쪽)로 풀이 자란다. a에서 c로 w는 잔돌 폭 */
 function pebbles(k: Kit, fine: Builder, a: Point, c: Point, w: number) {
   const d = Math.hypot(c[0] - a[0], c[1] - a[1]), u: Point = [(c[0] - a[0]) / d, (c[1] - a[1]) / d], n: Point = [u[1], -u[0]], at = (m: number, e: number): Point => [a[0] + u[0] * m + n[0] * e, a[1] + u[1] * m + n[1] * e]
@@ -139,10 +134,10 @@ export function myeongjinYard(k: Kit, low: number) {
   // 서쪽 문 옆: 왼쪽 둥근 떨기, 오른쪽 긴 돌 그릇과 오토바이
   for (const [m, o, s] of [[39.6, 1.7, .62], [38.2, 1.5, .55], [36.9, 1.8, .6], [20.4, 1.7, .6], [21.9, 1.5, .66], [23.3, 1.7, .56]] as const) { const p = w.at(m, -o); k.grow(p[0], k.y(...p), p[1], 4, s) }
   { const p = w.at(46.2, -1.7), y = k.y(...p); k.b.box(1.5, .5, .62, p[0], y + .25, p[1], '#a29e92', w.yaw); k.b.box(1.26, .02, .4, p[0], y + .505, p[1], '#5d5b52', w.yaw); k.solid(...p, 1.5, .62, w.yaw, y + .5, y - .5) }
-  const tones = ['#2b2d2f', '#c8cccd', '#9b2f2a', '#2f3d57', '#e3e4e0', '#3a3d3f'], park = (p: Point, yaw: number, i: number) => { bike(fine, k.y(...p), p[0], p[1], yaw, tones[i % tones.length]); k.solid(p[0], p[1], .5, 1.6, yaw, k.y(...p) + .9, k.y(...p) - .5) }
+  const park = (p: Point, yaw: number, i: number) => { bike(fine, k.y(...p), p[0], p[1], yaw, BIKES[i % BIKES.length], i % 6 !== 3); k.solid(p[0], p[1], .5, 1.6, yaw, k.y(...p) + .9, k.y(...p) - .5) }
   for (let i = 0; i < 3; i++) park(w.at(48.4 + i * 1.05, -2.1), w.yaw + .12 * i, i);
   // 찻길 북쪽 오토바이 칸
-  for (const [i, tone] of [[0, 1], [1, 0], [3, 2], [4, 5], [6, 3], [7, 4]] as const) { park([86.9 + i * .86, -99.9 + i * 1.3], .98, tone) }
+  for (const [i, tone] of [[0, 1], [1, 0], [3, 2], [4, 5], [6, 3], [7, 4]] as const) { park([86.03 + i * .86, -99.45 + i * 1.3], 2.16, tone) }
   // 북서쪽 돌바닥: 찻길 쪽에 주황·검정 띠를 두른 쇠 말뚝 넷과 바닥의 주차 금지 딱지
   for (let i = 0; i < 4; i++) { const x = 98 + i * .98, z = -82.9 + i * 1.44, y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.055, .055, .8, 8).translate(x, y + .4, z), '#aeb4b6'); for (const [h, c] of [[.62, '#e77a27'], [.5, '#26282a'], [.38, '#e77a27']] as const) k.b.add(new THREE.CylinderGeometry(.06, .06, .1, 8).translate(x, y + h, z), c); k.solid(x, z, .2, .2, 0, y + .8, y - .5) }
   // 쇠 말뚝 안쪽 바닥의 주차 금지 딱지

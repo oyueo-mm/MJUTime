@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BookOpen, Building2, ExternalLink, RefreshCw, Camera, CircleHelp, MousePointer2, Plane, Rotate3d, ChevronDown, Coffee, Ellipsis, Compass, Footprints, Home, Landmark, Layers, Map as MapIcon, Minus, Navigation, Plus, BedDouble, Search, Store, type LucideIcon, Utensils, X } from 'lucide-react'
+import { BookOpen, Cat, Building2, ExternalLink, RefreshCw, Camera, CircleHelp, MousePointer2, Plane, Rotate3d, ChevronDown, Coffee, Ellipsis, Compass, Footprints, Home, Landmark, Layers, Map as MapIcon, Minus, Navigation, Plus, BedDouble, Search, Store, type LucideIcon, Utensils, X } from 'lucide-react'
 import { byId, campuses, collect, kinds, offers, placesOf, search, spotsOf, type CampusId, type Place, type Point } from './map/campus'
-import { RESIDENTS } from './map/cats'
-import { Engine, type Spot } from './map/engine'
+import { ALL } from './map/cats'
+import { Engine, type Petting, type Spot } from './map/engine'
 import { codeOf, findRooms, floorName, roomAt, type Room } from './map/rooms'
 import type { Path } from './map/route'
 import type { Time } from './map/sky'
 import type { Season } from './map/trees'
 import { BigMap, type Aim } from './ui/BigMap'
+import { CatStrip, PetDock } from './ui/Cats'
+import { hush, purr } from './ui/purr'
 import { Card, Details, gist } from './ui/Card'
 import { Help } from './ui/Help'
 import { heldSpot, reopen, useFresh } from './ui/fresh'
@@ -27,6 +29,7 @@ declare global { interface Window { __MAP__?: () => ReturnType<Engine['debug']>;
 
 const saved = (key: string) => { try { return localStorage.getItem(key) } catch { return null } }
 const save = (key: string, value: string) => { try { localStorage.setItem(key, value) } catch { /* 저장이 막힌 브라우저 */ } }
+const list = (key: string) => new Set((saved(key) ?? '').split(',').filter(id => ALL.some(cat => cat.id === id)))
 /** #nature/n-gym 건물, #human/S4318 강의실, #nature/gate>n-gym 길 */
 function readHash(): { campus: CampusId; place: string | null; trip: Trip | null; room: Room | null } {
   const [name, rest = ''] = decodeURIComponent(location.hash.slice(1)).split('/'), [a, b] = rest.split('>'), room = roomAt(b ?? a), place = (!b && room?.place) || byId.get(a), end = b ? room?.place ?? byId.get(b) : undefined
@@ -60,9 +63,9 @@ export default function App() {
   const [trip, setTrip] = useState<Trip>(start.trip ?? { from: 'gate', to: '' }), [path, setPath] = useState<Path | null>(null), [room, setRoom] = useState(start.room)
   const [season, setSeason] = useState<Season>(() => SEASONS.find(item => item[0] === saved('mju-season'))?.[0] ?? 'summer'), [help, setHelp] = useState(false), [locked, setLocked] = useState(false), [running, setRunning] = useState(false), [soaring, setSoaring] = useState(false), [turning, setTurning] = useState(false), [walked, setWalked] = useState(false), [more, setMore] = useState(false), [airing, setAiring] = useState(false), [veil, setVeil] = useState(true), shape = useShape()
   const status = open === 'ready' && shown !== campus ? 'loading' : open // 캠퍼스를 막 바꾼 때는 아직 앞의 지도다
-  const [big, setBig] = useState(false), [intro, setIntro] = useState(false), [lead, setLead] = useState<Lead | null>(null), leadNow = useRef(lead); leadNow.current = lead
+  const [big, setBig] = useState(false), [intro, setIntro] = useState(false), [lead, setLead] = useState<Lead | null>(null), [met, setMet] = useState(() => list('mju-cats')), [friends, setFriends] = useState(() => list('mju-cat-friends')), [catNear, setCatNear] = useState<string | null>(null), [pet, setPet] = useState<Petting | null>(null), [purring, setPurring] = useState(() => saved('mju-purr') !== 'off'), [catPicked, setCatPicked] = useState<string | null>(null), purrNow = useRef(purring), catWait = useRef<string | null>(null), leadNow = useRef(lead); leadNow.current = lead; purrNow.current = purring
   const info = campuses[campus], place = selected ? byId.get(selected) ?? null : null, rooms = useMemo(() => findRooms(query, campus), [query, campus]), results = useMemo(() => query.trim() ? search(query, campus).filter(item => !rooms?.list.some(room => room.place === item)) : [...placesOf(campus), ...spotsOf(campus)], [query, campus, rooms])
-  const walkFrom = useRef<string | Point | undefined>(undefined), dropAt = useRef<(at: Point) => void>(() => undefined), walkPath = useRef<Path | null>(null), pending = useRef<string | null>(start.place), modeNow = useRef(mode), drawMini = useRef<((pose: Pose) => void) | null>(null)
+  const walkFrom = useRef<string | Point | undefined>(undefined), dropAt = useRef<(at: Point | string) => void>(() => undefined), walkPath = useRef<Path | null>(null), pending = useRef<string | null>(start.place), modeNow = useRef(mode), drawMini = useRef<((pose: Pose) => void) | null>(null)
   modeNow.current = mode; const campusNow = useRef(campus), timeNow = useRef(time), seasonNow = useRef(season); campusNow.current = campus; timeNow.current = time; seasonNow.current = season
   const listen = useCallback((draw: ((pose: Pose) => void) | null) => { drawMini.current = draw }, [])
 
@@ -72,7 +75,10 @@ export default function App() {
     const open = (light: boolean): Engine => {
       const created: Engine = new Engine(host.current!, layer.current!, {
         onSelect: id => { if (modeNow.current === 'route') { if (id) setTrip(value => ({ ...value, to: id })) } else if (modeNow.current !== 'walk') setSelected(id) },
-        onCat: id => { const met = new Set((saved('mju-cats') ?? '').split(',').filter(Boolean)), all = RESIDENTS[campusNow.current], cat = all.find(one => one.id === id)!; if (met.has(id)) return; met.add(id); save('mju-cats', [...met].join()); const n = all.filter(one => met.has(one.id)).length; setToast(`${cat.name}를 만났어요${all.length > 1 ? ` ${n}/${all.length}` : ''}`) },
+        onCat: id => { const met = list('mju-cats'), cat = ALL.find(one => one.id === id)!; if (met.has(id)) return; met.add(id); save('mju-cats', [...met].join()); setMet(met); setToast(`${cat.name}를 만났어요 ${met.size}/${ALL.length}`) },
+        onHear: () => setToast('가까이서 고양이 소리가 나요'), onCatNear: setCatNear,
+        onPet: state => { setPet(state); if (!state) hush(); else if (state.love && purrNow.current) purr(state.love) },
+        onFriend: id => { const friends = list('mju-cat-friends'), cat = ALL.find(one => one.id === id)!; if (friends.has(id)) return; friends.add(id); save('mju-cat-friends', [...friends].join()); setFriends(friends); setToast(friends.size === ALL.length ? '여덟 마리 모두 친구! 고양이 목록에 단체 사진이 열렸어요' : `${cat.name}와 친구가 됐어요 ${friends.size}/${ALL.length}`) },
         onNear: setNear, onHeading: degrees => { if (needle.current) needle.current.style.transform = `rotate(${-degrees}deg)` },
         onPose: (x, z, yaw) => drawMini.current?.({ x, z, yaw }), onTour: left => { setTouring(left === null ? null : Math.ceil(left / 10) * 10) }, onArrive: () => { const to = leadNow.current; if (to) { setLead(null); setToast(`${to.name} 도착${to.room ? ` · ${to.room}` : ''}`); if (to.id) created.glance(to.id) } }, onTouch: () => { setMore(false); setAiring(false); if (touch) { setListing(false); field.current?.blur() } if (modeNow.current === 'walk') setWalked(true); else { setGuide(false); save('mju-guide', '1') } }, onLock: setLocked, onRun: setRunning, onFly: setSoaring, onDrop: at => dropAt.current(at),
         onLost: () => { // 끊기면 보던 자리를 기억해 두고 가볍게 다시 연다
@@ -86,7 +92,7 @@ export default function App() {
     }
     let created: Engine
     try { created = open(lite.current) } catch (error) { if (lite.current) { fail(error); return } try { lite.current = true; created = open(true) } catch (again) { fail(again); return } }
-    engine.current = created; created.setTime(timeNow.current); created.setSeason(seasonNow.current)
+    engine.current = created; created.setTime(timeNow.current); created.setSeason(seasonNow.current); created.knowCats(list('mju-cats'), list('mju-cat-friends'))
     window.__MAP__ = () => created.debug(); window.__CLIMB__ = () => created.climb(); window.__TANGLE__ = () => created.tangled(); if (import.meta.env.DEV) Object.assign(window, { __ENGINE__: created })
     return () => { clearTimeout(timer); created.dispose(); engine.current = null; delete window.__MAP__ }
   }, [round])
@@ -97,7 +103,7 @@ export default function App() {
     setBuilt(0); current.load(campus, done => { if (live) setBuilt(done) }).then(done => {
       if (!live || !done) return
       if (first.current && !pending.current && !start.trip && !spotBack.current && modeNow.current === 'map') current.arrive(); first.current = false
-      setShown(campus); setStatus('ready'); if (pending.current) { current.select(pending.current); pending.current = null }
+      setShown(campus); setStatus('ready'); if (pending.current) { current.select(pending.current); pending.current = null } if (catWait.current) { const id = catWait.current; catWait.current = null; setTimeout(() => current.seek(id)) }
     }).catch(error => { console.error(error); if (live) { setWhy('data'); setStatus('failed') } })
     return () => { live = false }
   }, [campus, round])
@@ -113,13 +119,13 @@ export default function App() {
   useEffect(() => { engine.current?.setTime(time); save('mju-time', time) }, [time])
   useEffect(() => { engine.current?.setSeason(season); save('mju-season', season) }, [season])
   useEffect(() => { engine.current?.setDrag(turning ? 'turn' : 'pan') }, [turning, round])
-  const panel = Boolean(place) && mode === 'map', sheet = mode === 'route', strip = mode === 'map' && kind === 'spot' && !listing && !(panel && shape !== 'wide')
+  const panel = Boolean(place) && mode === 'map', sheet = mode === 'route', strip = mode === 'map' && (kind === 'spot' || kind === 'cat') && !listing && !(panel && shape !== 'wide')
   useEffect(() => { // 창이 가리는 만큼 비켜서 본다. 길이나 건물로 옮겨 가기 전에 정해 둔다
     const [left, bottom, top] = shape === 'low' ? [panel || sheet || strip ? 330 : 0, strip ? 105 : 0, 0] : shape === 'tall' ? [0, sheet ? trip.to ? 330 : 290 : panel ? 88 + Math.min(250, innerHeight * .4) : strip ? 190 : 0, sheet ? 68 : panel ? 114 : 0] : [panel ? 330 : 0, sheet ? 200 : strip ? 200 : 0, 0]
     engine.current?.setInset(left, bottom, top)
   }, [panel, sheet, strip, mode, round, shape, trip.to])
   useEffect(() => { if (status === 'ready') engine.current?.select(selected, true) }, [selected, status, mode])
-  useEffect(() => { if (status === 'ready') engine.current?.setMarks(kind && mode === 'map' ? collect(kind, campus) : null) }, [kind, mode, status, campus])
+  useEffect(() => { if (status === 'ready') engine.current?.setMarks(kind && kind !== 'cat' && mode === 'map' ? collect(kind, campus) : null) }, [kind, mode, status, campus])
   useEffect(() => {
     const current = engine.current; if (status !== 'ready' || !current || mode === 'walk') return
     if (mode === 'route') { const found = trip.to && trip.to !== trip.from ? current.route(trip.from, trip.to) : null; setPath(found); current.showRoute(found, [nameOf(trip.from), trip.to ? nameOf(trip.to) : '']) }
@@ -133,9 +139,11 @@ export default function App() {
   }, [mode, status])
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 1500 + toast.length * 45); return () => clearTimeout(timer) }, [toast])
 
-  const change = useCallback((next: Mode, from?: string | Point, along: Path | null = null) => { walkFrom.current = from; walkPath.current = along; setMode(next); setListing(false); setMore(false); setAiring(false); setFlat(false); setTouring(null); setWalked(false); setBig(false); setIntro(false); setLead(null); if (next !== 'map') { setSelected(null); setKind(null) } }, [])
+  const change = useCallback((next: Mode, from?: string | Point, along: Path | null = null) => { walkFrom.current = from; walkPath.current = along; setMode(next); setListing(false); setMore(false); setAiring(false); setFlat(false); setTouring(null); setWalked(false); setBig(false); setIntro(false); setLead(null); setCatPicked(null); if (next !== 'map') { setSelected(null); setKind(null) } }, [])
   dropAt.current = at => change('walk', at)
   useEffect(() => { engine.current?.setDoors(mode === 'map') }, [mode, round])
+  /** 고양이 목록에서 고르면 사는 곳으로 간다. 다른 캠퍼스면 그리로 옮겨서 */
+  const meet = (id: string, at: CampusId) => { setSelected(null); setCatPicked(id); if (at === campus) engine.current?.seek(id); else { catWait.current = id; setCampus(at); setTrip({ from: 'gate', to: '' }) } }
   const go = (id: string, to: Room | null = null) => {
     const target = byId.get(id)!; setListing(false); setQuery('')
     if (mode !== 'map') change('map')
@@ -167,7 +175,7 @@ export default function App() {
     const link = document.createElement('a'), url = URL.createObjectURL(blob); link.href = url; link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); setToast('사진 저장됨')
   }
   const nearPlace = near ? byId.get(near)! : null, telling = mode === 'walk' && intro && !lead && nearPlace
-  const close = () => { if (help) setHelp(false); else if (more || airing) { setMore(false); setAiring(false) } else if (big) setBig(false); else if (intro && nearPlace) setIntro(false); else if (listing) { setListing(false); field.current?.blur() } else if (mode === 'walk') back(); else if (mode !== 'map') change('map'); else if (selected) setSelected(null); else setKind(null) }
+  const close = () => { if (help) setHelp(false); else if (pet) engine.current?.unpet(); else if (more || airing) { setMore(false); setAiring(false) } else if (big) setBig(false); else if (intro && nearPlace) setIntro(false); else if (listing) { setListing(false); field.current?.blur() } else if (mode === 'walk') back(); else if (mode !== 'map') change('map'); else if (selected) setSelected(null); else setKind(null) }
   const eaten = useBack(touch, help || more || big || listing || mode !== 'map' || Boolean(selected || kind), close)
   useEffect(() => { // 열어 둔 채 주소의 # 뒤만 바꾼 때. 휴대폰에서 뒤로 가기로 무엇을 닫은 때는 아니다
     const visit = () => {
@@ -181,18 +189,19 @@ export default function App() {
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
       if (event.key === '?' && !(event.target instanceof HTMLInputElement)) setHelp(value => !value)
+      if (event.code === 'KeyG' && mode === 'walk' && !event.ctrlKey && !event.metaKey) { if (pet) engine.current?.stroke(); else if (!event.repeat) engine.current?.pet() }
       if (event.code === 'KeyF' && mode === 'walk' && !event.repeat) engine.current?.lock()
       if (event.code === 'KeyM' && mode === 'walk' && !event.repeat && !event.ctrlKey && !event.metaKey) { if (engine.current?.locked) document.exitPointerLock(); setBig(value => !value) }
       if (event.key === '/' && !(event.target instanceof HTMLInputElement) && field.current?.offsetParent) { event.preventDefault(); field.current.focus() }
       if (event.key === 'Escape') close()
     }
     addEventListener('keydown', keys); return () => removeEventListener('keydown', keys)
-  }, [listing, mode, change, selected, back, help, big, intro, near, more, airing])
+  }, [listing, mode, change, selected, back, help, big, intro, near, more, airing, pet])
 
   const sorts = kinds.filter(item => ICONS[item.id] && collect(item.id, campus).size)
   const TimeIcon = TIMES.find(item => item[0] === time)![2]
   const item = (one: Place) => <button key={one.id} onClick={() => go(one.id)}><i>{one.no ?? (one.open ? <Landmark size={13} /> : <Building2 size={13} />)}</i><b>{one.name}</b><span>{(query && found(one)) || one.use}</span>{one.campus !== campus && <em>{campuses[one.campus].name.slice(0, 2)}</em>}</button>
-  return <main className={`app mode-${mode} time-${time}${panel ? ' has-card' : ''}${telling ? ' has-guide' : ''}`} data-status={status}>
+  return <main className={`app mode-${mode} time-${time}${panel ? ' has-card' : ''}${telling ? ' has-guide' : ''}${pet ? ' is-petting' : catNear && mode === 'walk' ? ' has-cat' : ''}`} data-status={status}>
     <div className="stage" ref={host} aria-label={`${info.name} 3D 지도`} />
     <div className="labels" ref={layer} />
 
@@ -206,7 +215,7 @@ export default function App() {
       </div>
     </header>
 
-    {mode === 'map' && !listing && <div className="chips" role="group" aria-label="모아 보기">{sorts.map(item => { const Icon = ICONS[item.id]; return <button key={item.id} aria-pressed={kind === item.id} onClick={() => { setSelected(null); setKind(kind === item.id ? null : item.id) }}><Icon size={15} aria-hidden />{item.name}</button> })}</div>}
+    {mode === 'map' && !listing && <div className="chips" role="group" aria-label="모아 보기">{sorts.map(item => { const Icon = ICONS[item.id]; return <button key={item.id} aria-pressed={kind === item.id} onClick={() => { setSelected(null); setKind(kind === item.id ? null : item.id) }}><Icon size={15} aria-hidden />{item.name}</button> })}<button aria-pressed={kind === 'cat'} onClick={() => { setSelected(null); setCatPicked(null); setKind(kind === 'cat' ? null : 'cat') }}><Cat size={15} aria-hidden />고양이{friends.size > 0 && <small>{friends.size}/{ALL.length}</small>}</button></div>}
 
     {listing && <nav className="list" aria-label="건물 목록" onTouchMove={() => field.current?.blur()} onKeyDown={event => { const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0; if (step) { event.preventDefault(); const all = [...event.currentTarget.querySelectorAll('button')], at = all.indexOf(document.activeElement as HTMLButtonElement) + step; if (at < 0) field.current?.focus(); else all[at]?.focus() } }}>
       {rooms?.hint && (rooms.list.length > 0 || !results.length) && <p>{rooms.hint}</p>}
@@ -216,7 +225,8 @@ export default function App() {
 
     {panel && place && <Card place={place} room={within} onClose={() => setSelected(null)} onShare={share} onWalk={() => change('walk', place.id)} onRoute={place.name === '정문' ? undefined : () => { setTrip({ from: 'gate', to: place.id }); change('route') }} />}
 
-    {strip && <Spots campus={campus} selected={selected} onPick={setSelected} />}
+    {strip && kind === 'cat' && <CatStrip campus={campus} met={met} friends={friends} picked={catPicked} onPick={meet} />}
+    {strip && kind === 'spot' && <Spots campus={campus} selected={selected} onPick={setSelected} />}
 
     <div className="tools" data-more={more}>
       {mode !== 'walk' && <>
@@ -247,6 +257,7 @@ export default function App() {
         {walked && soaring && !touch && <p className="hint">Space·E 위로 · C·Q 아래로 · R 내려앉기</p>}
         {!touch && <div className="looks"><button className="look" onClick={() => engine.current?.lock()}><MousePointer2 size={15} />마우스로 둘러보기<kbd>F</kbd></button><button className="look" aria-pressed={running} onClick={event => { event.currentTarget.blur(); engine.current?.setRun() }}><Footprints size={15} />{soaring ? '더 빠르게' : '달리기'}<kbd>Shift</kbd></button><button className="look" aria-pressed={soaring} onClick={event => { event.currentTarget.blur(); engine.current?.setFly() }}><Plane size={15} />날기<kbd>R</kbd></button></div>}
       </>}
+      <PetDock near={catNear} pet={pet} friend={friends.has(pet?.id ?? '')} sound={purring} onStart={() => engine.current?.pet()} onStroke={() => engine.current?.stroke()} onSound={() => { save('mju-purr', purring ? 'off' : 'on'); setPurring(!purring); if (purring) hush() }} onEnd={() => engine.current?.unpet()} />
       <Stick onMove={(x, y) => { if (x || y) setWalked(true); engine.current?.setStick(x, y) }} />
       {touch && <Moves run={running} fly={soaring} onJump={on => engine.current?.holdJump(on)} onSink={on => engine.current?.holdSink(on)} onFly={() => engine.current?.setFly()} onRun={() => engine.current?.setRun()} />}
     </>}

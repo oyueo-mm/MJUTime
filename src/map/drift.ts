@@ -26,7 +26,7 @@ mat3 spin(float a,float b){float s=sin(a),c=cos(a),t=sin(b),d=cos(b);return mat3
 mat3 m=spin(r*.7,snow>.5?0.:sin(r)*.9+seed.y*2.);vec3 objectNormal=m*normal;`)
         .replace('#include <begin_vertex>', `vec3 transformed;if(snow>.5){vec3 size=vec3(${BOX.map(v => v.toFixed(1)).join()}),q=seed*size;q.y-=clock*(.75+seed.x*.5);q.x+=clock*.35+sin(clock*.6+seed.z*9.)*.5;q.z+=sin(clock*.5+seed.y*9.)*.5;q=mod(q-eyeAt,size)-size*.5;
  vec4 v=viewMatrix*vec4(q+eyeAt,1.);float d=-v.z;v.xy+=position.xy*(.03+seed.y*.034)*min(1.,d*.28)*smoothstep(.5,1.6,d)*smoothstep(11.,9.,d);transformed=(inverse(viewMatrix)*v).xyz;}
-else{float open=smoothstep(0.,.05,t)*(1.-smoothstep(.95,1.,t))*way.x;transformed=m*position*open*way.z;transformed+=from.xyz+vec3(way.w>.5?.9:1.6,0.,.5)*t*(1.+seed.y)+vec3(sin(r*.8)*.28,-fell,cos(r*.66)*.28);}`)
+else{float open=smoothstep(0.,.05,t)*(1.-smoothstep(.95,1.,t))*way.x;vec3 spot=from.xyz+vec3(way.w>.5?.9:1.6,0.,.5)*t*(1.+seed.y)+vec3(sin(r*.8)*.28,-fell,cos(r*.66)*.28);transformed=m*position*open*way.z*smoothstep(.7,1.9,distance(spot,eyeAt))+spot;}`)
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vAt;varying float vShape;uniform float day;').replace('#include <color_fragment>', `#include <color_fragment>
 {vec2 p=vAt;float a=atan(p.x,p.y+.9),l=length(vec2(p.x,p.y+.9));if(vShape>2.5){if(dot(p,p)>.8)discard;}
 else if(vShape<.5){if(length(p*vec2(1.35-p.y*.3,1.))>.95||p.y>.72&&abs(p.x)<(p.y-.72)*.7)discard;diffuseColor.rgb=mix(vec3(.93,.5,.62),diffuseColor.rgb,smoothstep(-1.,-.1,p.y));}

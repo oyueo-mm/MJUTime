@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { turned } from './weather'
 import { campuses, type CampusId, type Point } from './campus'
 import { edgeDistance, inRing, type Ground, type MapData } from './geo'
 import { trace } from './paint'
@@ -40,11 +41,11 @@ export class Trees {
   private hidden: number[] = []
   private readonly matrix = new THREE.Matrix4()
   private season: Season = 'summer'
-  constructor(campus: CampusId, data: MapData, street: Street, private readonly ground: Ground, buildings: Point[][], private readonly blocked: (x: number, z: number) => boolean, private readonly light: boolean, private readonly level: (x: number, z: number) => number, plants: Plant[] = [], ways: Way[] = []) {
+  constructor(campus: CampusId, data: MapData, street: Street, private readonly ground: Ground, buildings: Point[][], private readonly blocked: (x: number, z: number) => boolean, private readonly light: boolean, private readonly level: (x: number, z: number) => number, plants: Plant[] = [], ways: Way[] = [], glow?: { map: THREE.Texture; box: THREE.Vector3 }) {
     this.summer = campus === 'nature'; this.plant(campus, data, street, buildings)
     plants.forEach(([x, y, z, kind, s], i) => { const hue = (i * .618 + .3) % 1; this.list.push({ x, y: y + .15, z, s: s * (.94 + hue * .12), h: .95 + hue * .1, turn: i * 2.4, kind, hue }) }); this.list = clearWays(this.list, ways, level, (x, z) => !blocked(x, z))
     const make = (kind: Kind, detail: boolean, count: number, look: THREE.Material, form: THREE.BufferGeometry) => { const mesh = new THREE.InstancedMesh(form, look, count); mesh.castShadow = detail || !light; mesh.receiveShadow = true; mesh.count = detail ? 0 : count; mesh.frustumCulled = !detail; mesh.userData.kind = kind; mesh.setColorAt(0, new THREE.Color()); mesh.customDepthMaterial = depths[EVERGREEN.includes(kind) ? 1 : 0]; this.group.add(mesh); return mesh }
-    const look = leaves(), thin = look.userData.thin, mid = leaves('mid', thin), flat = SOLID ? leaves('far', thin) : mid, depths = [shadow(thin), shadow(EVER), shadow(EVER, true)]; this.coats = { mid, flat, depths }; const spare = { looks: [mid, flat], shades: depths }
+    const lamps = glow && { ...glow, level: this.lit }, look = leaves('near', { value: 0 }, lamps), thin = look.userData.thin, mid = leaves('mid', thin, lamps), flat = SOLID ? leaves('far', thin, lamps) : mid, depths = [shadow(thin), shadow(EVER), shadow(EVER, true)]; this.coats = { mid, flat, depths }; const spare = { looks: [mid, flat], shades: depths }
     const cells = new Map<string, number[]>(), wide = (kind: Kind) => kind > (campus === 'human' ? 10 : 4) ? CELL * 2 : CELL; // 드문 종류는 구역을 넓게 잡아 그리는 횟수를 줄인다
     const bare = this.list.map(t => (t.kind === 0 || t.kind === 3) && (t.deep || !inRing(t.x, t.z, data.site) && edgeDistance(t.x, t.z, data.site) > 90)) // 숲속과 캠퍼스에서 먼 숲은 줄기 없이
     this.list.forEach((t, i) => { const key = [t.kind, bare[i] ? 1 : 0, Math.floor(t.x / wide(t.kind)), Math.floor(t.z / wide(t.kind))].join(), have = cells.get(key); if (have) have.push(i); else cells.set(key, [i]) })
@@ -60,9 +61,9 @@ export class Trees {
     const t = this.list[i], c = new THREE.Color(), h = t.hue, season = this.season
     if (t.kind === 4 || t.kind === 17) c.setHSL(.268 + h * .05, .34, .16 + h * .065); else if (t.kind === 14) c.setHSL(.3 + h * .03, .33, .19 + h * .05); else if (t.kind === 13 && t.s > 1.5) c.setHSL(.27 + h * .04, .34, .2 + h * .06); /* 크게 자란 향나무는 누런 풀빛 */ else if (t.kind === 13) c.setHSL(.39 + h * .05, .15, .27 + h * .06); else if (t.kind === 5) c.setHSL(.33 + h * .05, .28, .165 + h * .05); else if (t.kind === 3 || t.kind === 6 || t.kind === 16) c.setHSL(.275 + h * .05, .27, .155 + h * .06); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
     else if (t.kind === 11 && CRIMSON.some(([x, z]) => Math.hypot(t.x - x, t.z - z) < 1)) c.setHSL(...BLAZE[season])
-    else if (t.kind === 11) season === 'autumn' ? c.setHSL(.985 + h * .055, .66, .36 + h * .06) : c.setHSL(h < .25 ? .04 + h * .1 : .085 + h * .045, .34, .185 + h * .05)
-    else if (season === 'spring') { if (t.kind === 1) c.setHSL(.95 + h * .02, .62, .84 + h * .06); else c.setHSL(.23 + h * .04, .42, .4 + h * .08) }
-    else if (season === 'autumn') { if (t.kind === 2 || t.kind === 9 || t.kind === 18) c.setHSL(.125 + h * .02, .8, .47 + h * .06); else if (t.kind === 1) c.setHSL(.02 + h * .05, .6, .36 + h * .08); else c.setHSL(.04 + h * .13, .52, .34 + h * .08) }
+    else if (t.kind === 11) season === 'autumn' ? c.setHSL(...turned(t.kind, h)) : c.setHSL(h < .25 ? .04 + h * .1 : .085 + h * .045, .34, .185 + h * .05)
+    else if (season === 'spring') { if (t.kind === 1) c.setHSL(.952 + h * .02, .86, .87 + h * .05); else c.setHSL(.205 + h * .045, .48, .44 + h * .1) }
+    else if (season === 'autumn') c.setHSL(...turned(t.kind, h))
     else if (t.kind === 8 || t.kind === 12 || t.kind === 15 || t.kind === 18) c.setHSL(.25 + h * .04, .46, .37 + h * .09)
     else if (t.kind === 9) c.setHSL(.248 + h * .035, .48, .32 + h * .09)
     else c.setHSL((t.kind === 2 ? .262 : t.kind === 7 ? .262 : .25) + h * .055, t.kind === 7 ? .34 : .39, (t.kind === 2 ? .185 : t.kind === 7 ? .205 : .205) + h * .085)
@@ -70,6 +71,9 @@ export class Trees {
     else if (!this.summer && season === 'summer' && (t.kind === 0 || t.kind === 2 || t.kind === 10)) c.multiplyScalar(t.kind === 10 ? 1.3 : .8 + (h * 7.3 % 1) * .22) // 인문캠 큰 나무는 거리뷰에서 더 짙다
     mesh.setColorAt(at, c)
   }
+  private readonly lit = { value: 0 }
+  /** 밤에 길가 등이 나무를 비추는 세기 */
+  setLights(level: number) { this.lit.value = level * 2.2 }
   setSeason(season: Season) {
     this.season = season; for (const mesh of this.far) this.dress(mesh, mesh.geometry === (mesh.userData.forms as Forms)[0])
     this.list.forEach((_, i) => this.paint(this.home[i], i, this.index[i])); this.far.forEach(mesh => { if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true })

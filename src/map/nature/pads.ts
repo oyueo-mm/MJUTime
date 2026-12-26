@@ -16,6 +16,8 @@ import { grounds } from './ground'
 import { parkRise } from './rise'
 import { chapelPads } from './chapel'
 import { frontPad } from './eng'
+import { backRoad } from './backroad'
+import { labPads } from './labs'
 
 /** 평평하게 고르는 마당. 높이는 거리뷰 자리에서 잰 길 높이에 맞춘다 */
 export const pads: (Pad | Survey | Lift | Shape)[] = [
@@ -55,7 +57,7 @@ export const pads: (Pad | Survey | Lift | Shape)[] = [
   { ring: [[86, 109], [97, 104.6], [106, 109], [112, 112.6], [108, 121], [99, 125], [92, 129], [84, 124]], from: [124, 117], soft: 1.5, spots: [[100, 123, -.6], [92, 122, -.4], [86, 114, -.1], [106, 110, -.1], [97, 105, .1], [109, 118, -.35], [92, 129, -.4]] }, // 함박관 주차장 들머리
   eng3Pad, ...grounds,
   stepPad, bedPad, landingPad, ...courtPads, ...hillPads, ...lotPads, ...hanokPads, ...theatrePads,
-  designPad, climbPad, ...fieldPads, ...slopes,
+  ...labPads, designPad, climbPad, ...fieldPads, ...slopes,
   // 정류장 옆 화단과 돌길: 거리뷰에서 찻길 턱과 같은 높이로 이어진다
   { ring: [[112.5, -193], [116, -187], [121, -179], [126, -169], [134, -164], [150, -172], [146, -178], [138, -186], [131, -194], [120, -199]], from: [112.2, -175.8], soft: 7, spots: [[112.5, -193, -.8], [116, -187, -.35], [121, -179, .2], [126, -169, .65], [134, -164, .85], [120, -199, -1.2], [131, -193, -.9], [138, -186, -.3], [146, -178, .3], [150, -172, .9], [128, -182, .1], [140, -170, .75]] },
   // 창조예술관 광장 길가: 턱이 물결치지 않게 찻길을 따라 고르게 오른다
@@ -79,6 +81,7 @@ export const pads: (Pad | Survey | Lift | Shape)[] = [
   { ring: [[-98, 250], [-90, 250], [-87, 262], [-88, 268], [-93, 268], [-94.4, 262]], from: [-86, 262], soft: 1, spots: [[-98, 250, .1], [-88, 252, -.3], [-94, 262, .1], [-87, 262, 0], [-90, 268, .2]] },
   // 명진당 테라스 옆면 밑: 땅이 바닥 위로 나오지 않는다
   { ring: [[160, -74], [164.6, -73], [166, -69], [165.4, -63.4], [161, -62]], from: [172, -67], soft: .6, spots: [[162, -68, 1]] },
+  ...backRoad,
   ...chapelPads, frontPad, ...streetPads,
   parkRise,
 ]

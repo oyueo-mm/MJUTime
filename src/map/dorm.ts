@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import type { Builder } from './builder'
+import { Builder } from './builder'
+import { cooled } from './shade'
 import type { Deck, Solid } from './buildings'
 import type { Point, SkinId } from './campus'
 import { plate } from './plate'
@@ -39,7 +40,9 @@ const front = new Track(OUT, true), rear = new Track(IN, true), ZERO = front.nea
 /** 정면 칸의 경계. 0은 유리 기둥 오른쪽 끝에서 80cm 왼쪽 */
 const SHAFT = [-5.6, .8] as const, HOLE = [12, 16.1] as const, DEEP = 6.6
 const EDGES = [-ZERO, -11.1, -6.7, SHAFT[0], -2.4, SHAFT[1], ...Array.from({ length: 14 }, (_, i) => FIRST + BAY * i), front.length - ZERO - 1.7, front.length - ZERO]
-const LOW = [...EDGES, ...HOLE].sort((a, b) => a - b)
+/** 1층 앞에서 안이 들여다보이는 곳: 휴게실 큰 창, 유리문. 안쪽은 `dormdoor.ts`. 5.78은 벽 무늬가 넓은 칸에 창을 그리지 않게 나눈 자리 */
+export const LOOK = [2.3, 4.6, 6.96, 10.8] as const
+const LOW = [...EDGES, ...HOLE, LOOK[0], LOOK[1], 5.78, LOOK[3]].sort((a, b) => a - b)
 const spot = (s: number): Point => front.at(s + ZERO)
 /** 정면 벽에서 옆으로 s, 앞으로 out 나간 자리. 벽면이 칸마다 꺾인 것을 그대로 따른다 */
 export function dormFront(s: number, out = 0, edges = EDGES): Point {
@@ -55,14 +58,14 @@ const TOWER: Point[] = [mix(WING[3], WING[2], -.03), mix(WING[2], WING[3], -.03)
 
 interface Tools { b: Builder; T: number; wall: (parts: Point[][], from: number, to: number, name: SkinId, o?: { only?: (i: number) => boolean }) => void; roof: (parts: Point[][], to: number, tone: string, edge: string, h: number) => void }
 export function buildDorm({ b, T, wall, roof }: Tools): { base: number; top: number; meshes: THREE.Mesh[]; solids: Solid[]; decks: Deck[] } {
-  const S = T + DORM_UP.stone, H = T + DORM_UP.brick, R = T + DORM_UP.roof, W = H + .95, P = STOREY.brick, PALE = '#d5d0c4', DARK = '#33393a', seam = EAST.length - 1, hole = LOW.indexOf(HOLE[0])
+  const S = T + DORM_UP.stone, H = T + DORM_UP.brick, R = T + DORM_UP.roof, W = H + .95, P = STOREY.brick, PALE = '#d5d0c4', DARK = '#33393a', seam = EAST.length - 1, hole = LOW.indexOf(HOLE[0]), last = EAST_LOW.length - 1, bare = (i: number) => { const m = (LOW[i] + LOW[i + 1]) / 2; return m > LOOK[0] && m < LOOK[1] || m > LOOK[2] && m < LOOK[3] }
   const angle = (a: Point, c: Point) => -Math.atan2(c[1] - a[1], c[0] - a[0])
   /** 두 점을 잇는 벽면에 붙이는 판. f0~f1은 거리, out은 벽에서 나온 만큼 */
   const on = (a: Point, c: Point, f0: number, f1: number, y0: number, y1: number, tone: string, out: number, t = .12) => { const d = long(a, c), [x, z] = mix(a, c, (f0 + f1) / 2 / d); b.box(f1 - f0, y1 - y0, t, x - (c[1] - a[1]) / d * (out - t / 2), (y0 + y1) / 2, z + (c[0] - a[0]) / d * (out - t / 2), tone, angle(a, c)) }
   /** 정면에서 s0~s1 구간. 꺾이는 데서 나눈다 */
   const face = (s0: number, s1: number, y0: number, y1: number, tone: string, out: number, t = .12) => { for (let i = 1; i < EDGES.length; i++) { const a = EDGES[i - 1], c = EDGES[i], from = Math.max(a, s0), to = Math.min(c, s1); if (to - from > .02) { const p = spot(a), q = spot(c), k = long(p, q) / (c - a); on(p, q, (from - a) * k, (to - a) * k, y0, y1, tone, out, t) } } }
 
-  wall([EAST_LOW], T - 7, T, 'mainend', { only: i => i !== seam + 4 }); wall([EAST_LOW], T, S, 'dormwhite', { only: i => i < hole || i > hole + 2 && i !== seam + 4 }); const behind = (i: number) => i >= seam - REAR_BAYS && i < seam, M = S + P * 2; wall([EAST], S, H, 'h-dorm', { only: i => i !== seam && !behind(i) }); wall([EAST], S, M, 'dormwhite', { only: behind }); wall([EAST], M, H, 'h-dorm', { only: behind }); // 뒤쪽은 4층까지 옅은 돌
+  wall([EAST_LOW], T - 7, T, 'mainend', { only: i => i !== last }); wall([EAST_LOW], T, S, 'dormwhite', { only: i => i < hole && !bare(i) || i > hole + 2 && i !== last }); wall([EAST_LOW], T + 2.75, S, 'dormwhite', { only: bare }); const behind = (i: number) => i >= seam - REAR_BAYS && i < seam, M = S + P * 2; wall([EAST], S, H, 'h-dorm', { only: i => i !== seam && !behind(i) }); wall([EAST], S, M, 'dormwhite', { only: behind }); wall([EAST], M, H, 'h-dorm', { only: behind }); // 뒤쪽은 4층까지 옅은 돌
   wall([EAST], H, R, 'dormwhite', { only: i => i !== seam }); wall([EAST], R, R + .5, 'mainend')
   const seen = (i: number) => i < 5 || i === 6; wall([WEST], T - 7, T, 'mainend', { only: seen }); wall([WEST], T, S, 'dormwhite', { only: i => i < 5 }); wall([WEST], T, T + 3.4, 'mainend', { only: i => i === 6 }); wall([WEST], T + 3.4, S, 'h-dorm', { only: i => i === 6 }); wall([WEST], S, H, 'h-dorm', { only: seen }); wall([WEST], H, W, 'redblankwall', { only: seen })
   roof([EAST], R, '#d8d6cf', '#cfcabf', 0); roof([WEST], H, '#d3d1ca', '#a59c90', 0)
@@ -81,27 +84,25 @@ export function buildDorm({ b, T, wall, roof }: Tools): { base: number; top: num
   for (const [i, [a, c]] of bays.entries()) { const d = long(a, c), y = i < bays.length - REAR_BAYS ? S : M; on(a, c, 0, d, y - .14, y + .1, '#dcd8ce', .1, .16) } face(HOLE[1], EDGES[EDGES.length - 1], T + 3.3, T + 3.52, '#a3a39e', .025, .05); face(FIRST, EDGES[EDGES.length - 1], S - .62, S - .42, '#a3a39e', .025, .05)
 
   // 세로 유리 기둥: 층마다 얇은 돌 선, 유리는 층의 위아래로 나뉜다
-  { const [s0, s1] = SHAFT, y1 = H - .5; face(s0, s1, T, y1, '#40696a', .1, .2); const floors = [T, T + 3.4, ...[0, 1, 2, 3, 4, 5].map(i => S + i * P), H - .5], n = 6, w = (s1 - s0 - .3) / n
+  { const [s0, s1] = SHAFT, y1 = H - .5; face(s0, s1, T + 3.35, y1, '#40696a', .1, .2); const floors = [T + 3.4, ...[0, 1, 2, 3, 4, 5].map(i => S + i * P), H - .5], n = 6, w = (s1 - s0 - .3) / n
     for (let k = 1; k < floors.length; k++) { const lo = floors[k - 1], hi = floors[k]; for (let i = 0; i < n; i++) { const x = s0 + .15 + i * w; face(x + .05, x + w - .05, lo + .95, hi - .3, (i * 5 + k * 3) % 7 < 4 ? '#78b3ae' : '#8cc4be', .14); face(x + .05, x + w - .05, lo + .14, lo + .85, '#4c8683', .14) } if (k > 1) face(s0 - .05, s1 + .05, lo - .1, lo + .06, '#c9c8c0', .36, .4) }
-    for (const s of [s0, s1]) face(s - .12, s + .12, T, y1 + .1, '#a5745f', .3, .3); face(s0 - .1, s1 + .1, y1, y1 + .2, '#d9d5cb', .3, .3) }
+    for (const s of [s0, s1]) face(s - .12, s + .12, T + 3.35, y1 + .1, '#a5745f', .3, .3); face(s0 - .1, s1 + .1, y1, y1 + .2, '#d9d5cb', .3, .3) }
   // 4층 가로 유리 띠: 네 칸
   { const s0 = FIRST + .75, s1 = FIRST + BAY * 4 - .75, y = S + P; face(s0 - .25, s1 + .25, y + .22, y + .48, PALE, .16, .2); face(s0 - .25, s1 + .25, y + 2.72, y + 2.98, PALE, .16, .2); face(s0, s1, y + .48, y + 2.72, '#40696a', .1); const n = 14, w = (s1 - s0) / n; for (let i = 0; i < n; i++) { face(s0 + i * w + .05, s0 + (i + 1) * w - .05, y + 1.12, y + 2.66, i % 5 === 2 ? '#8cc4be' : '#78b3ae', .13); face(s0 + i * w + .05, s0 + (i + 1) * w - .05, y + .54, y + 1.04, '#4c8683', .13) } }
   // 현관 둘레의 큰 검은 틀 창
   const big = (s: number, y0: number, y1: number) => { face(s - 1.25, s + 1.25, y0, y1, DARK, .1); for (const i of [0, 1, 2]) { const x = s - 1.17 + i * .8; face(x, x + .74, y0 + .62, y1 - .08, '#5f868c', .13); face(x, x + .74, y0 + .08, y0 + .55, '#3d6167', .13) } }
   const bay = (k: number) => FIRST + BAY * (k + .5); for (const k of [0, 1, 3]) big(bay(k), T + 4.1, T + 6.3); big(bay(3), T + .85, T + 2.95)
-  face(FIRST - .2, HOLE[0] - .5, T, T + 2.85, DARK, .1); { const s0 = FIRST, n = 9, w = (HOLE[0] - .7 - s0) / n; for (let i = 0; i < n; i++) face(s0 + i * w + .04, s0 + (i + 1) * w - .04, T + (i === 5 || i === 6 ? .06 : .5), T + 2.3, i === 5 || i === 6 ? '#5f868c' : '#3d6167', .13); face(s0, HOLE[0] - .7, T + 2.38, T + 2.78, '#5f868c', .13); face(s0 + 5 * w - .03, s0 + 7 * w + .03, T + 2.28, T + 2.4, '#c9cecd', .17); for (const i of [5, 6, 7]) face(s0 + i * w - .03, s0 + i * w + .03, T, T + 2.3, '#c9cecd', .17); face(s0 + 6 * w - .14, s0 + 6 * w - .1, T + .8, T + 1.5, '#e4e6e4', .24); face(s0 + 6 * w + .1, s0 + 6 * w + .14, T + .8, T + 1.5, '#e4e6e4', .24) }
-  // 흰 봉 셋으로 매단 얇은 차양
-  face(1.1, HOLE[0] - .3, T + 3.02, T + 3.22, '#d9d7cf', 2.5, 2.5); face(1.1, HOLE[0] - .3, T + 2.98, T + 3.03, '#b7b5ad', 2.4, 2.3)
+  // 차양을 매단 옅은 봉 셋. 차양은 `dormdoor.ts`
   for (const s of [1.6, 6.5, 11.3]) { const p = dormFront(s, 2.25), q = dormFront(s, .12), rod = new THREE.Vector3(p[0] - q[0], -2.85, p[1] - q[1]), g = new THREE.CylinderGeometry(.045, .045, rod.length(), 6); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), rod.clone().normalize())); b.add(g.translate((p[0] + q[0]) / 2, T + 4.62, (p[1] + q[1]) / 2), '#eef0ee') }
   // 짙은 밤색 물받이 관
-  for (const s of [1.25, 1.75, FIRST + BAY * 5 - .16, FIRST + BAY * 5 + .16, FIRST + BAY * 10 - .16, FIRST + BAY * 10 + .16]) face(s - .055, s + .055, T + .2, R + .2, '#6a4a3d', .18, .11)
+  for (const s of [1.25, 1.75, FIRST + BAY * 5 - .16, FIRST + BAY * 5 + .16, FIRST + BAY * 10 - .16, FIRST + BAY * 10 + .16]) face(s - .055, s + .055, s < 2 ? T + 3.75 : T + .2, R + .2, s < 2 ? '#5b4a43' : '#6a4a3d', .18, .11) // 앞의 둘은 차양 위에서 끝난다
 
   // 1층에서 2층 유리문으로 오르는 넓은 돌계단
-  const sides: Solid[] = [], decks: Deck[] = [], A = dormFront(HOLE[0]), C = dormFront(HOLE[1]), wide = long(A, C), u: Point = [(C[0] - A[0]) / wide, (C[1] - A[1]) / wide], n: Point = [-u[1], u[0]], yaw = angle(A, C), O = mix(A, C, .5), at = (v: number, out: number): Point => [O[0] + u[0] * v + n[0] * out, O[1] + u[1] * v + n[1] * out], w = wide - .5
+  const stone = new Builder(), sides: Solid[] = [], decks: Deck[] = [], A = dormFront(HOLE[0]), C = dormFront(HOLE[1]), wide = long(A, C), u: Point = [(C[0] - A[0]) / wide, (C[1] - A[1]) / wide], n: Point = [-u[1], u[0]], yaw = angle(A, C), O = mix(A, C, .5), at = (v: number, out: number): Point => [O[0] + u[0] * v + n[0] * out, O[1] + u[1] * v + n[1] * out], w = wide - .5
   { const steps = 20, run = .3, start = 2.6, rise = 3.4 / steps, end = start - steps * run
     for (let i = 0; i < steps; i++) { const [x, z] = at(0, start - (i + .5) * run), y = T + rise * (i + 1); b.box(w, y - T + .5, run + .01, x, (y + T - .5) / 2, z, i % 2 ? '#a9a49a' : '#b1aca1', yaw); const [ex, ez] = at(0, start - i * run - .02); b.box(w, .025, .05, ex, y + .004, ez, '#7d786f', yaw) }
     const land = [at(-wide / 2, end), at(wide / 2, end), at(wide / 2, -DEEP), at(-wide / 2, -DEEP)]; b.volume(land, T - .5, T + 3.4, '#a9a49a'); decks.push({ ring: land, at: () => T + 3.4 }, { ring: [at(-wide / 2, start), at(wide / 2, start), at(wide / 2, end - .1), at(-wide / 2, end - .1)], at: (x, z) => T + 3.4 * Math.max(0, Math.min(1, (start - ((x - O[0]) * n[0] + (z - O[1]) * n[1])) / (steps * run))) })
-    for (const s of [-1, 1]) { const v = s * wide / 2; sides.push({ ring: [at(v - .12, start + .25), at(v + .12, start + .25), at(v + .12, -.1), at(v - .12, -.1)], top: T + 3.2, bottom: T - 1 }); const p = at(v, -.02), q = at(v, -DEEP); b.add(slab(p, q, .16, [T - .5, T - .5], [S, S]), '#b3b0a8'); const e = at(v, start + .25), f = at(v, 0); b.add(slab(f, e, .24, [T - .5, T - .5], [T + 2.35, T + .75]), '#d9d7cf'); for (const [x, y] of [[.5, 0], [.85, 0]]) b.add(slab(at(v, y), e, .05, [T + 2.35 + x, T + .75 + x], [T + 2.4 + x, T + .8 + x]), '#dfe3e3'); for (const o of [.1, 1.3, 2.7]) { const [x, z] = at(v, o); b.box(.05, .95, .05, x, T + 2.8 - o * .56, z, '#dfe3e3') } const r0 = at(s * (w / 2 - .1), end), r1 = at(s * (w / 2 - .1), 0); b.add(slab(r1, r0, .05, [T + 2.4, T + 4.3], [T + 2.46, T + 4.36]), '#cfd3d3') }
+    for (const s of [-1, 1]) { const v = s * wide / 2; sides.push({ ring: [at(v - .12, start + .25), at(v + .12, start + .25), at(v + .12, -.1), at(v - .12, -.1)], top: T + 3.2, bottom: T - 1 }); const p = at(v, -.02), q = at(v, -DEEP); b.add(slab(p, q, .16, [T - .5, T - .5], [S, S]), '#b3b0a8'); const n = s < 0 ? stone : b, e = at(v, start + .25), f = at(v, 0); n.add(slab(f, e, s < 0 ? .36 : .24, [T - .5, T - .5], [T + 2.35, T + .62]), s < 0 ? '#85868a' : '#d9d7cf'); if (s < 0) n.add(slab(f, at(v, start + .3), .5, [T + 2.35, T + .6], [T + 2.42, T + .67]), '#94959a'); for (const [x, y] of [[.5, 0], [.85, 0]]) n.add(slab(at(v, y), e, .07, [T + 2.35 + x, T + .75 + x], [T + 2.4 + x, T + .8 + x]), '#8794a6'); for (const o of [.1, 1.3, 2.7]) { const [x, z] = at(v, o); n.box(.08, .95, .08, x, T + 2.8 - o * .56, z, '#8794a6') } const r0 = at(s * (w / 2 - .1), end), r1 = at(s * (w / 2 - .1), 0); b.add(slab(r1, r0, .05, [T + 2.4, T + 4.3], [T + 2.46, T + 4.36]), '#cfd3d3') }
     const [dx, dz] = at(0, -DEEP + .1); b.box(wide, 3.4, .16, dx, T + 5.1, dz, '#4a5355', yaw); for (let i = 0; i < 4; i++) { const [x, z] = at((i - 1.5) * .92, -DEEP + .22); b.box(.84, 2.3, .05, x, T + 4.62, z, '#5f868c', yaw); b.box(.84, .55, .05, x, T + 6.15, z, '#3d6167', yaw) } leaves(b, at(0, -DEEP + .25), T + 3.42, yaw, { pairs: 2, w: .92, h: 2.2, gap: .06 }); const roofing = [A, C, at(wide / 2, -DEEP), at(-wide / 2, -DEEP)]; b.volume(roofing, S - .3, S - .02, '#6f6d68') }
 
   // 지붕 둘레: 벽 앞 가는 기둥이 콘크리트 테를 받치고, 테와 벽 사이로 하늘이 보인다
@@ -121,5 +122,5 @@ export function buildDorm({ b, T, wall, roof }: Tools): { base: number; top: num
   for (const [x, z, s] of [[-316.4, 224.8, .75], [-313.6, 224.6, .95]]) { b.add(new THREE.SphereGeometry(s, 14, 6, 0, Math.PI * 2, 0, .9).rotateX(Math.PI * .62).translate(x, R + 4.8, z), '#dedcd6'); b.box(.08, 1, .08, x, R + 4.3, z, '#8d9391') }
 
   const eight = plate('8', 1.9, '#5f7fae'), p = dormFront(FIRST + BAY + .1, .32), q = dormFront(FIRST + BAY + .1); eight.position.set(p[0], H + 2.5, p[1]); eight.rotation.y = Math.atan2(p[0] - q[0], p[1] - q[1])
-  return { base: T, top: R + 1.45, meshes: [eight], decks, solids: [...sides, { ring: EAST_LOW, top: S }, { ring: EAST, top: R + .5, bottom: S - .3 }, { ring: WEST, top: W }, { ring: HOUSE, top: R + 3.8 }, { ring: TOWER, top: H + 4.9 }] }
+  return { base: T, top: R + 1.45, meshes: [eight, ...cooled(stone)], decks, solids: [...sides, { ring: EAST_LOW, top: S }, { ring: EAST, top: R + .5, bottom: S - .3 }, { ring: WEST, top: W }, { ring: HOUSE, top: R + 3.8 }, { ring: TOWER, top: H + 4.9 }] }
 }

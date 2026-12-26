@@ -48,7 +48,7 @@ export class Rig {
   }
   /** arc를 주면 가운데에서 그만큼(m) 물러나 솟았다 내려온다. 낮은 자리끼리 옮길 때 건물을 넘는다 */
   fly(to: Partial<View> & { lift?: number }, time = 1100, arc = 0) {
-    const goal = { ...this.want, lift: this.lift, ...to }; goal.distance = clamp(goal.distance, NEAR, FAR); goal.tilt = clamp(goal.tilt, LOW, FLAT); this.slide = { x: 0, z: 0 }
+    const goal = { ...this.want, lift: this.lift, ...to }; goal.distance = clamp(goal.distance, to.distance === undefined ? NEAR : Math.min(NEAR, Math.max(4, to.distance)) /* 고양이처럼 작은 것은 코앞까지 */, FAR); goal.tilt = clamp(goal.tilt, LOW, FLAT); this.slide = { x: 0, z: 0 }
     if (!time || this.calm) { this.flight = null; this.lift = goal.lift; Object.assign(this.want, { x: goal.x, z: goal.z, distance: goal.distance, heading: goal.heading, tilt: goal.tilt }); Object.assign(this.now, this.want); if (this.site) this.now.y = this.site.at(goal.x, goal.z) + this.lift; this.place(1); return }
     this.flight = { from: { ...this.now, lift: this.lift }, to: goal, at: 0, time: time / 1000, arc }
   }

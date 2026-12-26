@@ -1,4 +1,5 @@
 import { tree } from './banner'
+import { STOP_ART } from './nature/stopart'
 
 /** 현수막 도안. 단위는 cm이고 W×H는 천의 크기. 글과 짜임은 2025년 6·7월 거리뷰에서 읽고 새로 그렸다(사진은 쓰지 않음).
  *  `지음`이라고 적은 것은 실물이 안 읽히거나, 사람 이름·금액·다른 회사 이름이 있어 평범한 학교 안내로 바꾼 것 */
@@ -112,5 +113,22 @@ const seal: Art = { w: 80, h: 80, plain: true, draw: (p, w, h) => { plain(p, w, 
 
 /** 지음: 실물은 남색 바탕만 보인다 */
 const museum: Art = { w: 290, h: 170, fine: 1.4, draw: (p, w, h) => { plain(p, w, h, '#2f4688'); p.box(-2, h - 44, w + 4, 48, '#eceef0'); p.box(-2, h - 47, w + 4, 3, '#c9a45c'); p.seal(w / 2, 37, 21, WHITE, '#2f4688'); p.say('명지대학교 박물관', w / 2, 88, 31, w - 36, { to: 'center', tone: WHITE, heavy: .02 }); p.say('MYONGJI UNIVERSITY MUSEUM', w / 2, 107, 10, w - 60, { to: 'center', tone: '#d5def2' }); p.say('자연캠퍼스 명진당', w / 2, h - 16, 19, w - 60, { to: 'center', tone: '#2f4688' }) } }
-export const ART = { museum, fire, career, safety, micro, morning, guide, counsel, library, nosmoke, backdoor, gateTop, gateLow, dorm, award, ipp, academy, women, chip, science, winter, grant, study, club, lecture, game, concert, major, bridge, shuttle, lab, explore, jobs, pets, stand, seal } satisfies Record<string, Art>
+/** 지음: 제1공학관 앞 게시판 둘. 넓은 판에는 벽보, 좁은 칸에는 제목. 실물은 벽보가 붙은 것까지만 보인다 */
+const sheet = (p: Pen, x: number, y: number, w: number, h: number, tone: string | CanvasGradient) => { p.box(x + 1, y + 1.2, w, h, '#00000026'); p.box(x, y, w, h, tone); for (const e of [3, w - 3]) p.dot(x + e, y + 2.6, 1.1, '#c9514a') }
+const lines = (p: Pen, x: number, y: number, w: number, n: number, gap: number, tone = '#8a929b') => { for (let i = 0; i < n; i++) p.box(x, y + i * gap, w * (i === n - 1 ? .6 : 1 - i * 7 % 3 * .06), .9, tone) }
+const postA: Art = { w: 274, h: 140, fine: 1.7, draw: (p, w, h) => { plain(p, w, h, '#dfe3e1')
+  sheet(p, 8, 9, 78, 112, p.fade(8, 86, '#2f6fb8', '#4a9fd6')); p.dot(47, 86, 26, '#ffffff22'); p.dot(60, 74, 15, '#f3c94f'); p.say('공학설계', 15, 32, 15, 64, { tone: WHITE, heavy: .03 }); p.say('경진대회', 15, 49, 15, 64, { tone: '#ffe9a6', heavy: .03 }); p.shape(WHITE, [26, 104], [47, 70], [68, 104]); p.shape('#cfe2f2', [47, 70], [68, 104], [52, 104]); p.say('참가 팀 모집', 47, 116, 8, 60, { to: 'center', tone: WHITE })
+  sheet(p, 93, 9, 56, 79, WHITE); p.box(93, 9, 56, 15, TEAL); p.say('학습 튜터링', 121, 20, 8.4, 50, { to: 'center', tone: WHITE }); lines(p, 99, 32, 44, 5, 5); p.dot(121, 71, 10, '#e4f1ee'); p.path(TEAL, 2, [115, 71], [120, 76], [128, 66])
+  sheet(p, 93, 94, 56, 38, '#f6edd2'); p.say('스터디원 구해요', 121, 106, 7.6, 50, { to: 'center' }); lines(p, 99, 113, 44, 3, 5, '#a8956a')
+  sheet(p, 156, 9, 56, 79, p.fade(156, 212, '#7d5ba6', '#c96d9b')); p.say('동아리', 163, 28, 13, 44, { tone: WHITE, heavy: .03 }); p.say('신입 부원 모집', 163, 38, 6.6, 44, { tone: '#fbe3ee' }); for (const [x, y, r] of [[172, 66, 9], [188, 58, 12], [201, 72, 8]] as const) p.dot(x, y, r, '#ffffff3a')
+  sheet(p, 156, 94, 56, 38, WHITE); p.say('도서관 이용 안내', 184, 106, 7, 50, { to: 'center', tone: '#24487f' }); lines(p, 162, 113, 44, 3, 5)
+  sheet(p, 219, 9, 47, 66, WHITE); p.box(219, 9, 47, 24, '#d9694f'); p.say('취업 상담', 242.5, 25, 9, 42, { to: 'center', tone: WHITE }); lines(p, 224, 41, 37, 6, 5); sheet(p, 219, 82, 47, 50, '#dceaf5'); p.say('분실물', 242.5, 97, 9.4, 40, { to: 'center', tone: '#2f5f8f' }); lines(p, 225, 104, 35, 4, 5, '#8fabc4') } }
+const postB: Art = { w: 274, h: 140, fine: 1.7, draw: (p, w, h) => { plain(p, w, h, '#dfe3e1')
+  sheet(p, 8, 9, 56, 79, WHITE); p.box(8, 9, 56, 30, '#3b3568'); p.say('전공', 14, 23, 9, 44, { tone: '#f3c9d6' }); p.say('설명회', 14, 34, 10, 44, { tone: WHITE }); lines(p, 14, 47, 44, 7, 5); sheet(p, 8, 94, 56, 38, '#e9f2e2'); p.say('자전거 등록 안내', 36, 106, 7, 50, { to: 'center', tone: '#3f6b34' }); lines(p, 14, 113, 44, 3, 5, '#96ab88')
+  sheet(p, 71, 9, 84, 119, p.fade(71, 155, '#f2b84b', '#ea8a52')); p.say('봄 축제', 113, 40, 23, 74, { to: 'center', tone: WHITE, heavy: .04 }); p.say('함께 준비할 사람', 113, 54, 8.6, 70, { to: 'center', tone: '#5a3315' }); for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) { const x = 82 + i * 15.4 + Math.sin(i * 4 + j * 7) * 4, y = 70 + j * 16 + Math.cos(i * 5 + j * 3) * 5; for (let v = 0; v < 5; v++) p.dot(x + Math.sin(v * 1.257) * 3, y + Math.cos(v * 1.257) * 3, 2, ['#fff3cf', '#ffd9d2'][(i + j) % 2]); p.dot(x, y, 1.5, '#d9503f') }; p.box(71, 116, 84, 12, '#b4542c'); p.say('학생회', 113, 125, 8, 60, { to: 'center', tone: WHITE })
+  sheet(p, 162, 9, 104, 56, WHITE); p.box(162, 9, 5, 56, '#24487f'); p.say('교환학생 파견 안내', 172, 25, 10, 88, { tone: '#24487f', heavy: .02 }); lines(p, 172, 33, 86, 5, 5.4); sheet(p, 162, 72, 48, 60, '#d8ecea'); p.say('상담', 186, 88, 11, 40, { to: 'center', tone: '#2a7d78' }); lines(p, 168, 96, 36, 5, 5, '#86b5b0'); sheet(p, 218, 72, 48, 60, WHITE); p.box(218, 72, 48, 34, '#2b3a45'); p.dot(242, 89, 11, '#7fc0d8'); lines(p, 223, 112, 38, 3, 5) } }
+const post = (title: string, tone: string, rows: string[]): Art => ({ w: 70, h: 136, fine: 1.7, draw: (p, w, h) => { plain(p, w, h, '#eef0ee'); p.box(-2, -2, w + 4, 30, tone); p.say(title, w / 2, 19, 14, 60, { to: 'center', tone: WHITE, heavy: .02 }); rows.forEach((t, i) => { p.dot(9, 41.5 + i * 12, 1.5, tone); p.say(t, 14, 44 + i * 12, 7.4, 52) }); p.seal(w / 2, h - 42, 11, WHITE, NAVY) } })
+const postC = post('게시판', '#24487f', ['공대 소식', '행사', '모집', '분실물']), postD = post('게시판', '#2a7d78', ['학생 자치', '동아리', '스터디', '나눔'])
+
+export const ART = { ...STOP_ART, museum, fire, career, safety, micro, morning, guide, counsel, library, nosmoke, backdoor, gateTop, gateLow, dorm, award, ipp, academy, women, chip, science, winter, grant, study, club, lecture, game, concert, major, bridge, shuttle, lab, explore, jobs, pets, stand, seal, postA, postB, postC, postD } satisfies Record<string, Art>
 export type ArtName = keyof typeof ART
