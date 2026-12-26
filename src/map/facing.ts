@@ -38,6 +38,8 @@ export function buildFacing(b: Builder, foot: (p: Point) => number, each: (ring:
     s.window(b, (m0 + m1) / 2, .2, m1 - m0 - .5, y - .35, { split: m1 - m0 > 4 ? [.25, .5, .75] : [.5], frame: '#8f9393', glass })
   }
   /** 앞으로 기운 차양 */
+  /** 길로 튀어나온 세로 간판의 못 읽은 글: 양쪽 면에 글자 자리만 한 줄로. o는 간판 가운데 */
+  const column = (s: Side, m0: number, m1: number, y0: number, y1: number, o: number, ink: string) => { const n = Math.max(2, Math.round((y1 - y0) / .62)), step = (y1 - y0) / n; for (let i = 0; i < n; i++) { const y = y0 + i * step, half = .2 + (i * 7 % 3) * .04; s.box(b, m0, m1, y + step * .2, y + step * .38, o - half, o + half, ink); s.box(b, m0, m1, y + step * .52, y + step * .8, o - .07, o + .07, ink) } }
   const awning = (s: Side, m0: number, m1: number, y: number, drop: number, far: number, tone: string) => { for (let i = 0; i < 4; i++) s.box(b, m0, m1, y - drop * (i + 1) / 4, y - drop * i / 4 + .02, -far * (i + 1) / 4 - .05, 0, tone) }
   const panes = (s: Side, rows: number[], spots: [number, number][], tall: number, frame = FRAME, glass = GLASS) => { for (const y of rows) for (const [m, w] of spots) s.window(b, m, y, w, tall, { split: w > 1.1 ? [.5] : [], frame, glass }) }
   /** 보이지 않는 옆과 뒤: 성긴 창 */
@@ -49,7 +51,7 @@ export function buildFacing(b: Builder, foot: (p: Point) => number, each: (ring:
     panes(w, [4.9], [[2.6, 1.2], [6, 1.2], [9.4, 1.3], [13.6, 1.8], [18.4, 2.2]], 1.35); panes(w, [8], [[2.6, 1.2], [6, 1.2], [9.8, 1.3], [14, 1.6], [18.4, 1.9]], 1.35)
     store(w, .4, 7.6, 3, .9, '#a9432f', '', '#fff', .6, '#5d5144'); store(w, 7.8, L - 5.2, 3, .95, '#3a3231', '호코', '#efe9da', .7); store(w, L - 5, L - .2, 2.9, .95, '#25282c', '코인노래연습장', '#e9c93f', .5); w.box(b, L - 5, L - .2, 3.88, 4.35, -.28, 0, '#e6b92c'); awning(w, .4, L - 5.4, 3, .45, 1.1, '#cdb894')
     for (const m of [.2, 7.7, L - 5.1]) w.box(b, m - .22, m + .22, 0, 3, -.16, 0, '#efeeea')
-    s.box(b, .05, .55, 5, 9.4, -1, -.1, '#e6c02f'); text(s, '노래방', 5, 9.4, .9, '#b2392e', .06); plain(HOKO, 2, y, [4.9, 8])
+    s.box(b, .05, .55, 5, 9.4, -1, -.1, '#e6c02f'); column(s, .04, .56, 5.5, 8.9, -.55, '#2f2a24'); text(s, '노래방', 5, 9.4, .9, '#b2392e', .06); plain(HOKO, 2, y, [4.9, 8])
   }
   { // 낮은 가게 셋, 뒤에 2층집. 앞 지붕은 난간 두른 옥상 마당(화분 나무는 bookside.ts)
     const y = floor(ROWS), w = face(ROWS, 0, y), back: Point[] = [[-126.6, 163.4], [-126.6, 172.4], [-120.6, 172.4], [-120.6, 163.4]], h = face(back, 0, y), over = '#4f927f'; shell(ROWS, y, 3.2, '#55514c', over)
@@ -71,7 +73,7 @@ export function buildFacing(b: Builder, foot: (p: Point) => number, each: (ring:
   { // 붉은 벽돌 3층
     const y = floor(STYLE), w = face(STYLE, 0, y), s = face(STYLE, 1, y); shell(STYLE, y, 9.8, '#7b4d42', '#8d8f8b'); for (let i = 0; i < 4; i++) { const f = face(STYLE, i, y); f.box(b, -.3, f.long + .3, 9.7, 9.95, -.35, .2, '#a9a49b') }
     store(w, .2, 4, 2.7, 1, '#ecc52c', '내폼스타일', '#7a3f9a', .62, GLASS); w.box(b, 4.1, 7.8, 0, 3.8, -.2, 0, '#26282a'); w.window(b, 5.9, .4, 3, 2.3, { split: [.33, .67], frame: '#3b4145', glass: DIM, k: -.2 }); awning(w, 6.9, 8.2, 2.8, .4, 1.1, '#2f5f9e')
-    w.box(b, 7.7, 7.95, 3, 6.4, -1, -.1, '#e8eae8'); w.box(b, 7.68, 7.97, 3, 4.6, -1.02, -.1, '#e9b92c'); panes(w, [4.6, 7.4], [[3, 2.4], [6.2, 1.4]], 1.3, '#4a3f3b', DIM); panes(s, [1.6, 4.6, 7.4], [[2.4, 1.3], [6, 1.6], [9.6, 1.3]], 1.2, '#4a3f3b', DIM); w.box(b, -.4, 1.3, 7, 9.6, -.7, 0, '#a98279'); w.box(b, -.3, 1.2, 7.9, 9.3, -.74, 0, GLASS); plain(STYLE, 2, y, [1.6, 4.6, 7.4])
+    w.box(b, 7.7, 7.95, 3, 6.4, -1, -.1, '#e8eae8'); w.box(b, 7.68, 7.97, 3, 4.6, -1.02, -.1, '#e9b92c'); column(w, 7.67, 7.98, 4.95, 6.1, -.55, '#7a3f9a'); column(w, 7.67, 7.98, 3.3, 4.3, -.56, '#7a3f9a'); panes(w, [4.6, 7.4], [[3, 2.4], [6.2, 1.4]], 1.3, '#4a3f3b', DIM); panes(s, [1.6, 4.6, 7.4], [[2.4, 1.3], [6, 1.6], [9.6, 1.3]], 1.2, '#4a3f3b', DIM); w.box(b, -.4, 1.3, 7, 9.6, -.7, 0, '#a98279'); w.box(b, -.3, 1.2, 7.9, 9.3, -.74, 0, GLASS); plain(STYLE, 2, y, [1.6, 4.6, 7.4])
   }
   { // 갈색 벽돌 5층 학원 건물: 북쪽 모서리에 층마다 물러나는 유리 베란다
     const y = floor(MATH), w = face(MATH, 0, y), n = face(MATH, 3, y), L = w.long; shell(MATH, y, 16.4, '#6a4c44', '#7f9a8a')
@@ -80,7 +82,7 @@ export function buildFacing(b: Builder, foot: (p: Point) => number, each: (ring:
     for (let i = 0; i < 4; i++) { const h = 5.2 + i * 2.8, e = .9 + i * .35; w.box(b, -.5, e + .4, h, h + .35, -.9, .4, '#3a302e'); w.box(b, -.4, e + .3, h + .35, h + 1.8, -.75, .3, '#5f868c'); for (const m of [-.4, e / 2, e + .24]) w.box(b, m, m + .06, h + .35, h + 1.8, -.8, .3, '#4a3f3b'); w.box(b, -.55, e + .5, h + 1.8, h + 1.98, -.95, .4, '#4a4340') }
     w.box(b, 4.6, 8.4, 12.9, 13.1, -1.1, 0, '#4a302c'); for (let m = 4.6; m < 8.5; m += .24) w.box(b, m, m + .04, 13.1, 14, -1.1, -1.05, '#3a302e'); w.box(b, 4.6, 8.4, 14, 14.06, -1.12, -1.03, '#3a302e')
     text(w, 'THE 수학', 6.6, 6.75, .95, '#e9eceb', .12); store(w, .2, 1.7, 2.6, .7, '#dfe4ee', 'A from Z', '#2c4a86', .34); store(w, 1.8, 4.2, 2.8, .9, '#e6dcb4', '', '#fff', .5, GLASS); awning(w, 1.8, 4.2, 2.8, .4, 1.2, '#d9d2b8'); w.box(b, 4.3, 8.6, 2.8, 3.9, -.26, 0, '#27314e'); text(w, 'Heaven Hill', 6.4, 3.4, .42, '#dfe3ea', .29); w.window(b, 6.4, .2, 4, 2.4, { split: [.25, .5, .75], frame: '#e9ebe8', glass: '#5f868c' }); awning(w, 4.3, 8.6, 2.8, .35, 1.2, '#e6e3da')
-    store(w, 8.8, L - .1, 2.9, 1, INK, '라와 마라탕', '#efe9da', .56, '#5d3b32'); awning(w, 8.8, L - .1, 2.9, .4, 1.3, '#b3262a'); w.box(b, L - .1, L + .15, 3.2, 8, -1.1, -.1, '#e8eae8'); panes(n, [4.7, 7.5, 10.4, 13.4], [[3, 1.5], [7, 1.5]], 1.2, '#4a3f3b', DIM); plain(MATH, 1, y, [4.7, 7.5, 10.4, 13.4])
+    store(w, 8.8, L - .1, 2.9, 1, INK, '라와 마라탕', '#efe9da', .56, '#5d3b32'); awning(w, 8.8, L - .1, 2.9, .4, 1.3, '#b3262a'); w.box(b, L - .1, L + .15, 3.2, 8, -1.1, -.1, '#e8eae8'); column(w, L - .11, L + .16, 3.8, 7.5, -.6, '#7a3f3a'); panes(n, [4.7, 7.5, 10.4, 13.4], [[3, 1.5], [7, 1.5]], 1.2, '#4a3f3b', DIM); plain(MATH, 1, y, [4.7, 7.5, 10.4, 13.4])
   }
   { // 잿빛 타일 5층, 남쪽 모서리는 둥근 유리 계단실. 옆의 낮은 흰 차고
     const y = floor(TILED), w = face(TILED, 0, y), L = w.long; shell(TILED, y, 14.4, '#b4aea5', '#9fa29e')

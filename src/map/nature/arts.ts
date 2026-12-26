@@ -10,7 +10,7 @@ import type { Kit, Yard } from '../yards'
 import { badge } from '../hang'
 import type { ArtName } from '../prints'
 import { bars, dashes, grove, hump, kerb, line, row, WHITE, YELLOW, type Line, type Tree } from './draw'
-import { boxed } from './topiary'
+import { boxed, clipBox } from './topiary'
 import { plazaEdge, VERGE, VERGE_HEDGES } from './ledge'
 import { nearby } from './near'
 import { longSteps, plaza, PLAZA_FLOORS, PLAZA_LINES, PLAZA_TREES } from './plaza'
@@ -163,7 +163,7 @@ export const arts: Partial<Yard> = {
     for (const line of RAIL) k.fence(line, 1.15, '#26282a', 1.9); k.fence([[219.4, -102.4], [224, -101.4], [236, -102.2], [250, -105.4], [262, -110.4], [279.4, -121.2], [288, -107.4]], 1.15, '#26282a', 2)
     // 광장에서 아래 잔디 마당으로 내려가는 넓은 돌계단. 네 번 꺾어 쉬고, 쉬는 단마다 화단
     { const top = k.y(...DOWN(5, 6)), low = k.y(...DOWN(47, 6)) + .03, n = 18, run = .32, rise = (top - low) / (n * 4), yaw = .586; for (let f = 0; f < 4; f++) { const m0 = 8 + f * 8.9, h0 = top - f * n * rise; for (let i = 0; i < n; i++) { const [x, z] = DOWN(m0 + (i + .5) * run, 6.3), h = h0 - (i + 1) * rise; k.b.box(run + .01, 2.4, 11.6, x, h - 1.2, z, i % 2 ? '#b9bab6' : '#c6c7c2', yaw); k.solid(x, z, run + .01, 11.6, yaw, h, h - 2.4) }
-        const h = h0 - n * rise, [x, z] = DOWN(m0 + n * run + 1.57, 6.3); if (f < 3) { k.b.box(3.16, 2.4, 11.6, x, h - 1.2, z, '#bfc0bb', yaw); k.solid(x, z, 3.16, 11.6, yaw, h, h - 2.4); const [px, pz] = DOWN(m0 + n * run + 1.6, 8.4); k.box(px, pz, 1.4, .45, 4.4, '#a9aaa5', yaw, 0, true, h); k.b.box(1.1, .5, 4.1, px, h + .6, pz, '#5f7f3c', yaw) }
+        const h = h0 - n * rise, [x, z] = DOWN(m0 + n * run + 1.57, 6.3); if (f < 3) { k.b.box(3.16, 2.4, 11.6, x, h - 1.2, z, '#bfc0bb', yaw); k.solid(x, z, 3.16, 11.6, yaw, h, h - 2.4); const [px, pz] = DOWN(m0 + n * run + 1.6, 8.4); k.box(px, pz, 1.4, .45, 4.4, '#a9aaa5', yaw, 0, true, h); clipBox(k, px, h + .35, pz, 1.1, .62, 4.1, yaw) }
         if (f === 1 || f === 2) { const [cx, cz] = DOWN(m0 + n * run + 1.57, 1.6); k.b.box(4.4, .35, 4.6, cx, h + 3.2, cz, '#e4e6e3', yaw); const [ex, ez] = DOWN(m0 + n * run + 1.57, 3.6); k.box(ex, ez, 4.2, 3, .25, '#dfe1de', yaw, 0, true, h) } }
       // 옆 언덕을 받친 돌담과 바위
       for (let i = 0; i < 9; i++) { const a = DOWN(6 + i * 4.2, 12.4), c = DOWN(10.2 + i * 4.2, 12.4), g = (m: number) => top - Math.max(0, Math.min(1, (m - 8) / 35)) * (top - low) + 1.5; k.lean(a, c, .4, g(6 + i * 4.2), g(10.2 + i * 4.2), '#b5b4ae', undefined, { cap: '#c9c8c2' }) } k.rocks([DOWN(44, 12.6), DOWN(56, 13), DOWN(78, 12.6)], .62, '#9b978c') }
