@@ -10,17 +10,19 @@ import { YARDS } from './yards'
 import { local, OAK_SPAN } from './avenue'
 import { CHERRY, WOODS } from './nature/woods'
 import { Crowd, within } from './lighten'
-import { EARLY, EVER, KINDS, SOLID, leaves, shadow, shape, type Kind } from './plants'
+import { CLOCK, EARLY, EVER, KINDS, SOLID, SPAN, leaves, shadow, shape, type Kind } from './plants'
 
 export type { Kind } from './plants'
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
 /** 높이를 직접 준 나무: x, 높이, z, 종류, 크기. 화분과 돋운 화단에 쓴다 */
 export type Plant = [number, number, number, Kind, number]
-interface Tree { x: number; y: number; z: number; s: number; h: number; turn: number; kind: Kind; hue: number; deep?: boolean }
+interface Tree { x: number; y: number; z: number; s: number; h: number; turn: number; kind: Kind; hue: number; deep?: boolean; /** 산울타리 한 칸이 땅을 따라 기우는 정도 */ rise?: number }
 const inOaks = (p: Point) => { const [s] = local(p); return s > OAK_SPAN[0] && s < OAK_SPAN[1] }
 const REACH = 115, FULL = 360, WIDE = 240, MID = 620, CELL = 200, PLAIN = [650, 950], FIRST = -1e4, EVERGREEN: Kind[] = [3, 4, 5, 6, 13, 14, 16, 17]
 /** 봄여름에도 선명하게 붉은 단풍나무(다른 단풍은 여름에 검붉다): 복지관 앞. 색은 거리뷰에서 */
 const CRIMSON: Point[] = [[5.1, -175.2]], BLAZE: Record<Season, [number, number, number]> = { spring: [.012, .74, .38], summer: [.02, .68, .33], autumn: [.004, .78, .36], winter: [.02, .74, .37] }
+/** 가벼운 모드에서 바꿔 그리는 수: 아주 자세한 나무, 그 바깥의 나무, 떨기. 떨기가 나무 몫을 차지하면 스무 걸음 앞에서 나무가 바뀌어 보인다 */
+const ROOM = 1.5, FEW = { near: 90, mid: 150, low: 50 }
 /** 먼 나무 모양 한 벌: 가까운 구역부터 */
 type Forms = [THREE.BufferGeometry, THREE.BufferGeometry, THREE.BufferGeometry]
 
@@ -39,6 +41,10 @@ export class Trees {
   /** 가까운 나무: 보이는 것만 추려 그린다. 뒤는 쓰는 개수 */
   private readonly crowds: [Crowd, number][] = []
   private hidden: number[] = []
+  /** 자세히 그리는 나무와 그 모양: 2 아주 자세한 것, 1 그 바깥 */
+  private tier = new Map<number, 1 | 2>()
+  /** 바꿔 그리기가 끝나는 때 */
+  private until = 0
   private readonly matrix = new THREE.Matrix4()
   private season: Season = 'summer'
   constructor(campus: CampusId, data: MapData, street: Street, private readonly ground: Ground, buildings: Point[][], private readonly blocked: (x: number, z: number) => boolean, private readonly light: boolean, private readonly level: (x: number, z: number) => number, plants: Plant[] = [], ways: Way[] = [], glow?: { map: THREE.Texture; box: THREE.Vector3 }) {
@@ -52,9 +58,10 @@ export class Trees {
     // 먼 나무는 세 벌: 잎을 오려 쓰는 것, 더 멀면 오려 내지 않는 다섯모, 네모
     const pair = (kind: Kind, rough: boolean): Forms => [0, 5, 4].map(corners => shape(kind, false, rough, 1, false, corners)) as Forms, forms = KINDS.map(kind => pair(kind, false)), rough: Partial<Record<Kind, Forms>> = { 0: pair(0, true), 3: pair(3, true) }
     for (const items of cells.values()) { const { kind } = this.list[items[0]], set = bare[items[0]] ? rough[kind]! : forms[kind], mesh = make(kind, false, items.length, mid, set[0]); mesh.userData.forms = set; Object.assign(mesh.userData, spare); this.far.push(mesh); items.forEach((i, at) => { this.home[i] = mesh; this.index[i] = at; this.put(mesh, i, at, 1) }); mesh.computeBoundingSphere() }
-    this.full = KINDS.map(kind => make(kind, true, FULL, look, shape(kind, true))); this.half = light ? [] : KINDS.map(kind => make(kind, true, MID, mid, shape(kind, true, false, .3))); if (EARLY) { this.full.forEach(mesh => { mesh.renderOrder = FIRST * 3 }); this.half.forEach(mesh => { mesh.renderOrder = FIRST * 2 }) } this.crowds.push(...[...this.full, ...this.half].map((mesh): [Crowd, number] => [new Crowd(mesh), 0])); this.setSeason('summer')
+    this.full = KINDS.map(kind => make(kind, true, (light ? FEW.near : FULL) * ROOM, look, shape(kind, true))); this.half = KINDS.map(kind => make(kind, true, (light ? FEW.mid + FEW.low : MID) * ROOM, mid, shape(kind, true, false, .3))); if (EARLY) { this.full.forEach(mesh => { mesh.renderOrder = FIRST * 3 }); this.half.forEach(mesh => { mesh.renderOrder = FIRST * 2 }) } this.crowds.push(...[...this.full, ...this.half].map((mesh): [Crowd, number] => [new Crowd(mesh), 0])); this.setSeason('summer')
   }
-  private put(mesh: THREE.InstancedMesh, i: number, at: number, on: number) { const t = this.list[i]; mesh.setMatrixAt(at, this.matrix.compose(new THREE.Vector3(t.x, t.y - .15, t.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(lean(t), t.turn, 0, 'XYZ')), t.kind === 17 ? new THREE.Vector3(t.s * on, t.s * t.h * on, t.s * on) : new THREE.Vector3(t.s * on * (.86 + t.hue * .3), t.s * t.h * on, t.s * on * (1.14 - t.hue * .28)))) }
+  /** when: 나타나기(+)나 사라지기(-) 시작한 때. 0이면 늘 있다 */
+  private put(mesh: THREE.InstancedMesh, i: number, at: number, on: number, when = 0) { const t = this.list[i]; this.matrix.compose(new THREE.Vector3(t.x, t.y - .15, t.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(lean(t), t.turn, 0, 'XYZ')), t.kind === 17 ? new THREE.Vector3(t.s * on, t.s * t.h * on, t.s * on) : new THREE.Vector3(t.s * on * (.86 + t.hue * .3), t.s * t.h * on, t.s * on * (1.14 - t.hue * .28))); if (t.rise) this.matrix.elements[1] = t.rise * t.s * on; this.matrix.elements[3] = when; mesh.setMatrixAt(at, this.matrix) }
   /** 자연캠 여름 잎: 2025년 거리뷰 열여섯 자리의 평균색에 맞춰 푸른 기를 더하고 노란 기를 뺀다 */
   private readonly summer: boolean
   private paint(mesh: THREE.InstancedMesh, i: number, at: number) {
@@ -101,15 +108,34 @@ export class Trees {
   focus(x: number, z: number, on = true) {
     if (this.light && this.list.length > 4000 && !on) return
     if (this.last && on && Math.hypot(this.last[0] - x, this.last[1] - z) < 14) return
-    const touched = new Set(this.hidden.map(i => this.home[i])); for (const i of this.hidden) this.put(this.home[i], i, this.index[i], 1); this.hidden = []; this.last = on ? [x, z] : null
-    const tiers = [{ meshes: this.full, cap: this.light ? 90 : FULL, reach: REACH, counts: KINDS.map(() => 0) }, { meshes: this.half, cap: this.light ? 0 : MID, reach: WIDE, counts: KINDS.map(() => 0) }]
-    // 낮은 풀은 순서를 뒤로 미뤄 나무가 먼저 자세해지게
+    const { light, last } = this, before = this.tier, now = Math.max(CLOCK.value, .001), soft = on && last && Math.hypot(last[0] - x, last[1] - z) < 45 ? now : 0, low = (i: number) => light && (this.list[i].kind === 4 || this.list[i].kind === 17)
+    const after = this.tier = new Map<number, 1 | 2>(), touched = new Set<THREE.InstancedMesh>(); this.last = on ? [x, z] : null
+    const tiers: { cap: number; reach: number; bush: boolean; as: 1 | 2 }[] = light ? [{ as: 2, cap: FEW.near, reach: REACH, bush: false }, { as: 1, cap: FEW.mid, reach: REACH, bush: false }, { as: 1, cap: FEW.low, reach: REACH, bush: true }] : [{ as: 2, cap: FULL, reach: REACH, bush: false }, { as: 1, cap: MID, reach: WIDE, bush: false }]
     if (on) {
-      const near = this.list.map((t, i): [number, number] => [i, Math.hypot(t.x - x, t.z - z) * (t.kind === 4 ? t.s < .4 ? 2.5 : 1.4 : 1)]).filter(p => p[1] < WIDE).sort((a, b) => a[1] - b[1]); let done = 0
-      for (const { meshes, cap, reach, counts } of tiers) for (let k = 0; k < cap && done < near.length && near[done][1] < reach; k++, done++) { const i = near[done][0], { kind } = this.list[i]; this.put(this.home[i], i, this.index[i], 0); this.put(meshes[kind], i, counts[kind], 1); this.paint(meshes[kind], i, counts[kind]); counts[kind]++; this.hidden.push(i); touched.add(this.home[i]) }
+      // 낮은 풀은 순서를 뒤로 미뤄 나무가 먼저 자세해지게. 가벼운 모드에서는 숲속 나무도 길가 나무에 가리니 뒤로
+      const near = this.list.map((t, i): [number, number] => [i, Math.hypot(t.x - x, t.z - z) * (t.kind === 4 ? t.s < .4 ? 2.5 : 1.4 : light && t.deep ? 1.7 : 1)]).filter(p => p[1] < WIDE).sort((a, b) => a[1] - b[1]), rows = [near.filter(p => !low(p[0])), near.filter(p => low(p[0]))], done = [0, 0]
+      for (const { as, cap, reach, bush } of tiers) { const row = rows[+bush]; for (let k = 0; k < cap && done[+bush] < row.length && row[done[+bush]][1] < reach; k++, done[+bush]++) after.set(row[done[+bush]][0], as) }
     }
+    // 먼 모양: 자세해지는 나무는 사라지고, 멀어진 나무는 나타난다
+    const home = (i: number, on: number, when: number) => { this.put(this.home[i], i, this.index[i], on, when); touched.add(this.home[i]) }
+    for (const i of after.keys()) if (!before.has(i) && soft) home(i, 1, -soft); else home(i, 0, 0)
+    for (const i of before.keys()) if (!after.has(i)) home(i, 1, soft)
+    this.hidden = [...after.keys()]; this.until = soft && soft + SPAN; this.lay(soft ? before : null, soft)
     for (const mesh of touched) mesh.instanceMatrix.needsUpdate = true
-    for (const { meshes, counts } of tiers) for (const kind of KINDS) { const mesh = meshes[kind]; if (!mesh) continue; const crowd = this.crowds.find(([c]) => c.mesh === mesh)!; if (!crowd[1] && !counts[kind]) continue; crowd[1] = mesh.count = counts[kind]; mesh.visible = mesh.count > 0; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true }
+  }
+  /** 가까운 나무를 묶음에 채운다. before가 있으면 모양이 바뀐 나무는 예전 모양과 섞어 가며 바꾼다 */
+  private lay(before: Map<number, 1 | 2> | null, when: number) {
+    const sets = { 1: this.half, 2: this.full }, many = { 1: KINDS.map(() => 0), 2: KINDS.map(() => 0) }
+    const add = (i: number, as: 1 | 2, when: number) => { const { kind } = this.list[i], mesh = sets[as][kind], at = many[as][kind]; if (at >= mesh.instanceMatrix.count) return; this.put(mesh, i, at, 1, when); this.paint(mesh, i, at); many[as][kind]++ }
+    for (const [i, as] of this.tier) add(i, as, before && before.get(i) !== as ? when : 0)
+    if (before) for (const [i, as] of before) if (this.tier.get(i) !== as) add(i, as, -when)
+    for (const as of [1, 2] as const) for (const kind of KINDS) { const mesh = sets[as][kind], crowd = this.crowds.find(([c]) => c.mesh === mesh)!; if (!crowd[1] && !many[as][kind]) continue; crowd[1] = mesh.count = many[as][kind]; mesh.visible = mesh.count > 0; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true }
+  }
+  /** 시계를 맞춘다. 모양이 바뀌는 중이면 참(다시 그려야 한다) */
+  tick(now: number) {
+    CLOCK.value = now / 1000; if (!this.until) return false
+    if (CLOCK.value >= this.until) { this.until = 0; for (const i of this.hidden) { this.put(this.home[i], i, this.index[i], 0); this.home[i].instanceMatrix.needsUpdate = true } this.lay(null, 0) }
+    return true
   }
   /** 줄기에 부딪히는지 */
   private stems: Map<number, number[]> | null = null
@@ -129,10 +155,10 @@ export class Trees {
     const foot = (x: number, z: number, kind: Kind, s: number) => { const y = this.level(x, z), r = .24 * s, at = (dx: number, dz: number) => this.ground.at(x + dx, z + dz); return low(kind) || y > at(0, 0) + .05 ? y : Math.max(y - .7, Math.min(y, at(r, 0), at(-r, 0), at(0, r), at(0, -r)) - .03) }
     let seed = 7; const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }, { list } = this, yard = YARDS[campus], own = (x: number, z: number, kind: Kind, s: number, tall = 1) => list.push({ x, y: foot(x, z, kind, s), z, s, h: (.95 + random() * .12) * tall, turn: random() * 6.3, kind, hue: random() })
     for (const t of yard.trees) own(...t)
-    for (const h of yard.hedges) if (h.flat) { const wide = h.size; for (let i = 1; i < h.line.length; i++) { const [a, b] = [h.line[i - 1], h.line[i]], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(d / wide / .92)); for (let j = 0; j < n; j++) { const f = (j + .5) / n, x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f; list.push({ x, y: this.level(x, z), z, s: wide, h: h.flat / wide, turn: -Math.atan2(b[1] - a[1], b[0] - a[0]), kind: 17, hue: (i * 5 + j * 3) % 7 / 7 }) } } } else for (const p of walkAlong(h.line, h.gap ?? h.size * 1.15, .1)) own(p[0] + random() * .1, p[1] + random() * .1, 4, h.size * (.9 + random() * .25))
+    for (const h of yard.hedges) if (h.flat) { const wide = h.size; for (let i = 1; i < h.line.length; i++) { const [a, b] = [h.line[i - 1], h.line[i]], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(d / wide / .92)); for (let j = 0; j < n; j++) { const f = (j + .5) / n, x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f; const end = (g: number) => this.level(a[0] + (b[0] - a[0]) * g, a[1] + (b[1] - a[1]) * g), low = end(j / n), high = end((j + 1) / n), rise = (high - low) / d * n; list.push({ x, y: (low + high) / 2, z, s: wide, h: h.flat / wide, rise: Math.abs(rise) < .5 ? rise : 0, turn: -Math.atan2(b[1] - a[1], b[0] - a[0]), kind: 17, hue: .5 + .16 * Math.sin(x * .9 + z * .55) }) } } } else for (const p of walkAlong(h.line, h.gap ?? h.size * 1.15, .1)) own(p[0] + random() * .1, p[1] + random() * .1, 4, h.size * (.9 + random() * .25))
     const bare = within(yard.clear), gate = campuses[campus].gate.at, add = (x: number, z: number, kind: Kind, s = .8 + random() * .5, tall = 1) => { if (!this.blocked(x, z) && !bare(x, z) && Math.hypot(x - gate[0], z - gate[1]) > 9) list.push({ x, y: foot(x, z, kind, s), z, s, h: (.9 + random() * .25) * tall, turn: random() * 6.3, kind, hue: random() }) }
     // 길가 나무
-    const row = (line: Point[], gap: number, kind: Kind, s: number, tall = 1) => { for (const p of walkAlong(line, gap, 4)) if (!(kind === 12 && inOaks(p)) && !(campus === 'human' && street.stops.some(o => Math.hypot(o.x - p[0], o.z - p[1]) < 2.9)) && !street.crossings.some(c => Math.hypot(c.x - p[0], c.z - p[1]) < c.w / 2 + 4) && !street.lanes.some(l => l.w >= 5 && l.box[0] < p[0] && l.box[2] > p[0] && l.box[1] < p[1] && l.box[3] > p[1] && near(l.p, p) < l.w / 2 + .5)) add(...p, kind, s * (.9 + random() * .25), tall) }
+    const row = (line: Point[], gap: number, kind: Kind, s: number, tall = 1) => { for (const p of walkAlong(line, gap, 4)) if (!(kind === 12 && inOaks(p)) && !(campus === 'human' && street.stops.some(o => Math.hypot(o.x - p[0], o.z - p[1]) < 2.9)) && !street.crossings.some(c => Math.hypot(c.x - p[0], c.z - p[1]) < c.w / 2 + 4) && !street.lanes.some(l => l.w >= 5 && l.box[0] < p[0] && l.box[2] > p[0] && l.box[1] < p[1] && l.box[3] > p[1] && near(l.p, p) < l.w / 2 + .5)) add(...p, kind === 12 && p[0] > -118 ? 10 : kind, s * (.9 + random() * .25), kind === 12 && p[0] > -118 ? 1.42 : tall) } // 도서관 골목 동쪽은 양쪽 다 버즘나무
     for (const l of street.lanes) { if (campus === 'human' && l.k === 'tertiary') for (const s of [-1, 1]) row(shift(l.p, s * (l.w / 2 + 1.5)), 8.5, l.drawn ? s > 0 || l.w < 9 ? 10 : 12 : 8, l.drawn ? s > 0 ? .8 : 1 : .95, l.drawn && s > 0 ? 1.42 : 1); if (campus === 'nature' && l.campus && l.w >= 9) for (const s of [-1, 1]) row(shift(l.p, s * (l.w / 2 + l.side + .8)), 7.5, 1, .95) }
     if (campus === 'nature') for (const l of street.lanes) if (l.w >= 5 && l.w < 9) for (const s of [-1, 1]) for (const p of walkAlong(shift(l.p, s * (l.w / 2 + l.side + 2.4)), 6.8, 3)) if (CHERRY.some(ring => inRing(p[0], p[1], ring)) && !street.lanes.some(o => o.box[0] - 2 < p[0] && o.box[2] + 2 > p[0] && o.box[1] - 2 < p[1] && o.box[3] + 2 > p[1] && near(o.p, p) < o.w / 2 + 1)) { const pine = p[0] < -122 && p[1] < -100 && inRing(p[0], p[1], CHERRY[1]) && [[-5, 5.6], [-3.4, 7]].some(([a, c]) => near(l.p, [p[0] + a, p[1] + c]) < 2.6); add(...p, pine ? 16 : 1, (pine ? .72 : p[0] > 120 && p[1] > 20 && (p[0] > 214 || p[1] > 140.6 - p[0] * .2) ? 1.5 : 1.05) + random() * .3) }
     if (campus === 'human') { for (const [x, z] of [[-232, 311], [-229, 315], [-225, 325], [-219, 328], [-228, 322], [-222, 331], [-209, 320], [-203, 317], [-234, 304]]) add(x, z, 3, 1.05); for (let x = -392; x < -304; x += 8.5) add(x, 294.5, 2, .85); for (const [x, z] of [[-342, 428], [-334, 425], [-318, 427], [-346, 440], [-336, 446], [-322, 443], [-264, 336], [-265, 346], [-265, 356], [-272, 374], [-284, 380]]) add(x, z, 0, .7) }

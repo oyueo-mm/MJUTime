@@ -10,6 +10,7 @@ import { brew } from './grain'
 import type { Path } from './route'
 import { nearness, SITES } from './spots'
 import { MOODS, Sky, type Time } from './sky'
+import { rest, sharpen } from './sketch'
 import { VIEWS } from './tour'
 import type { Season } from './trees'
 import { readStreet } from './street'
@@ -116,11 +117,11 @@ export class Engine {
 
   /** step에는 얼마나 지었는지 0~1로 알린다 */
   async load(campus: CampusId, step: (done: number) => void = () => undefined) {
-    const ticket = ++this.ticket; brew(this.light); const data = await loadMap(campus)
+    const ticket = ++this.ticket; brew(this.light); sharpen(); const data = await loadMap(campus)
     if (ticket !== this.ticket) return false
     this.clear(); this.data = data
     let steps = 0; const all = placesOf(campus).length + (campus === 'nature' ? 28 : 13) /* 건물 말고 buildWorld가 쉬는 횟수 */
-    const pause = async () => { step(Math.min(.95, ++steps / all)); await breath(); if (ticket !== this.ticket) throw STALE }
+    let told = 0; const pause = async () => { ++steps; const now = performance.now(); if (now - told > 90) { told = now; step(Math.min(.95, steps / all)) } await breath(); if (ticket !== this.ticket) throw STALE }
     let world: World | null = null
     try { const warmer = this.warmer = new Warmer(this.renderer, this.camera, this.scene); world = await buildWorld(campus, data, this.light, pause, reduced(), roots => warmer.add(roots)); await this.compile(world, pause) } catch (error) { if (world) { this.scene.remove(world.scene); world.dispose() } if (error === STALE) return false; throw error }
     this.world = world; world.cats.know(this.met, this.pals); this.campus = campus // 다 지은 뒤에야 바뀐 캠퍼스다
@@ -136,7 +137,7 @@ export class Engine {
       const label = document.createElement('button'); label.type = 'button'; label.className = model ? 'map-label' : 'map-label is-spot'; label.textContent = place.name; label.tabIndex = -1
       label.addEventListener('click', () => { if (!this.walking) this.events.onSelect(id) }); this.grab(label, id); this.layer.append(label); this.labels.set(id, label)
     }
-    this.setTime(this.time); this.walk(false) /* 걷다가 캠퍼스를 바꿨으면 앞 캠퍼스에서 걷던 자리로 떠오르지 않게 여기서 먼저 멈춘다 */; this.home(true); setTimeout(() => { if (this.world === world) world.settle(this.renderer) }, 1500); return true
+    this.setTime(this.time); this.walk(false) /* 걷다가 캠퍼스를 바꿨으면 앞 캠퍼스에서 걷던 자리로 떠오르지 않게 여기서 먼저 멈춘다 */; this.home(true); setTimeout(() => { if (this.world === world) world.settle(this.renderer); rest() }, 1500); return true
   }
   /** 재질을 미리, 한꺼번에 옮긴다. 첫 화면을 그리며 하나씩 옮기면 그동안 굳는다 */
   private async compile(world: World, pause: () => Promise<void>) {
@@ -399,7 +400,7 @@ export class Engine {
       const dx = event.clientX - down.x, dy = event.clientY - down.y; down.moved += Math.abs(dx) + Math.abs(dy); down.x = event.clientX; down.y = event.clientY
       if (this.walking && down.moved > 4) look(dx, dy, true) // 끄는 쪽을 바라본다. F로 고정했을 때와 같은 방향
     }, { signal })
-    const up = (event: PointerEvent) => { if (!down || down.id !== event.pointerId) return; const tap = down.moved < (event.pointerType === 'touch' ? 14 : 8) && event.timeStamp - down.at < 500 && event.button === 0, { name } = down; down = null; if (this.walking) canvas.style.cursor = this.petting ? 'grab' : ''; if (tap && event.type === 'pointerup') { if (this.petting) this.rub(event, .08); else if (name) { this.labels.get(name)?.blur(); this.events.onSelect(name) } else this.pick(event) } }
+    const up = (event: PointerEvent) => { if (!down || down.id !== event.pointerId) return; const tap = down.moved < (down.name ? 18 : event.pointerType === 'touch' ? 14 : 8) && event.timeStamp - down.at < (down.name ? 900 : 500) && event.button === 0 /* 이름에서 누른 것은 손이 조금 밀려도 누르기 */, { name } = down; down = null; if (this.walking) canvas.style.cursor = this.petting ? 'grab' : ''; if (tap && event.type === 'pointerup') { if (this.petting) this.rub(event, .08); else if (name) { this.labels.get(name)?.blur(); this.events.onSelect(name) } else this.pick(event) } }
     canvas.addEventListener('pointerup', up, { signal }); canvas.addEventListener('pointercancel', up, { signal })
     canvas.addEventListener('wheel', event => { if (!this.walking) return; event.preventDefault(); this.wide = Math.max(28, Math.min(75, this.wide * Math.exp(event.deltaY * .0008))); this.setFov(); this.dirty = true }, { signal, passive: false })
     canvas.addEventListener('webglcontextlost', () => { cancelAnimationFrame(this.frame); this.events.onLost() }, { signal })
@@ -457,6 +458,7 @@ export class Engine {
     this.frame = requestAnimationFrame(this.tick)
     const dt = Math.min(.05, (now - this.last) / 1000); this.last = now
     if (!this.world || document.hidden) return
+    if (this.world.grow(now)) this.dirty = true
     if (this.walking) this.step(dt)
     else { if (this.spin) this.rig.spin(dt * .07); if (this.rig.update(dt) || this.spin) this.dirty = true }
     // 멈추면 그 자리를 자세히. 걷는 동안에는 바로바로.
@@ -613,7 +615,7 @@ export class Engine {
     if (now - this.shadeAt < 1000) return this.shadeBox
     const box = this.host.ownerDocument.querySelector('.tools')?.getBoundingClientRect(), own = this.host.getBoundingClientRect(); this.shadeAt = now
     const page = this.host.ownerDocument, top = (page.querySelector('.chips') ?? page.querySelector('.top'))?.getBoundingClientRect(); this.roofline = top && top.width > own.width * .8 ? top.bottom - own.top : 0 // 세로 휴대폰은 찾기와 모아 보기 줄이 위를 다 가린다
-    this.panels = [...page.querySelectorAll('.top, .chips, .modes, .card, .sheet, .spots, .near, .mini, .guide, .hint')].map(el => el.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - own.left, r.top - own.top, r.right - own.left, r.bottom - own.top])
+    this.panels = [...page.querySelectorAll('.top, .chips, .modes, .card, .sheet, .spots, .near, .mini, .guide, .hint, .acts, .views, .coach[data-on=true]')].map(el => el.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - own.left, r.top - own.top, r.right - own.left, r.bottom - own.top])
     return this.shadeBox = box?.width ? [box.left - own.left, box.top - own.top, box.right - own.left, box.bottom - own.top] : [1e9, 0, 1e9, 0]
   }
   /** 창이 열리고 닫힌 뒤에 가리는 자리를 다시 잰다 */

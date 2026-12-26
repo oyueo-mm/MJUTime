@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { Point } from '../campus'
-import { crackle } from '../paint'
+import { cracks } from '../paint'
 import type { Kit } from '../yards'
 
 /**
@@ -24,6 +24,6 @@ export function flagway(k: Kit) {
     for (let j = 0; j <= M; j++) { const e = (j / M * 2 - 1) * (w + (j % M ? 0 : Math.sin(i * 2.7 + j * 1.9) * .13)), x = p[0] + n[0] * e, z = p[1] + n[1] * e; pos.push(x, k.soil(x, z) + .035, z); uv.push(x / 4, z / 4); if (j === 0) left.push([x, z]); if (j === M) right.push([x, z]); if (i && j) { const o = i * (M + 1) + j, q = o - M - 1; index.push(q - 1, o - 1, q, q, o - 1, o) } }
   })
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); g.computeVertexNormals()
-  const map = new THREE.CanvasTexture(crackle(['#a3a5a1', '#b4b5af', '#93968f', '#a9a89f'], '#5f7440', 7, 3)); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8
+  const map = cracks(['#a3a5a1', '#b4b5af', '#93968f', '#a9a89f'], '#5f7440', 7, 3); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8
   const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: .95, side: THREE.DoubleSide })); mesh.receiveShadow = true; k.out.push(mesh); k.ways.push({ ring: [...left, ...right.reverse()], at: k.soil })
 }

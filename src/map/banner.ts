@@ -1,5 +1,5 @@
-import { SOFT } from './ink'
 import * as THREE from 'three'
+import { easel } from './sketch'
 import { fresh } from './pictures'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Kit } from './yards'
@@ -19,7 +19,7 @@ export function tree(p: CanvasRenderingContext2D, x: number, y: number, size: nu
 /** 글자 폭을 재서 정한 너비에 맞춘다 */
 function line(p: CanvasRenderingContext2D, text: string, x: number, y: number, width: number, font: (px: number) => string, px: number) { p.font = font(px); const s = width / p.measureText(text).width; p.save(); p.translate(x, y); p.scale(s, 1); p.fillText(text, 0, 0); p.restore() }
 function drawing() {
-  const c = document.createElement('canvas'), p = c.getContext('2d', SOFT)!; c.width = 504; c.height = 1536; p.scale(1.2, 1536 / 1281)
+  const { c: p, done } = easel(504, 1536); p.scale(1.2, 1536 / 1281)
   p.fillStyle = NAVY; p.fillRect(0, 0, 420, 1281); p.fillStyle = INK; p.textAlign = 'center'; p.textBaseline = 'alphabetic'
   tree(p, 210, 312, 172)
   const arc = (text: string, from: number, to: number, r: number, font: string, flip: boolean) => { p.font = font; const wide = [...text].map(ch => ch === ' ' ? 9 : p.measureText(ch).width + 5), all = wide.reduce((a, b) => a + b, 0); let run = 0; [...text].forEach((ch, i) => { const a = (from + (to - from) * (run + wide[i] / 2) / all) * Math.PI / 180; run += wide[i]; p.save(); p.translate(210 + Math.cos(a) * r, 312 - Math.sin(a) * r); p.rotate(flip ? -a - Math.PI / 2 : Math.PI / 2 - a); p.fillText(ch, 0, 0); p.restore() }) }
@@ -31,7 +31,7 @@ function drawing() {
   for (let i = 0; i < 7; i++) { const x = 30 + i * 61, g = p.createLinearGradient(x - 26, 0, x + 26, 4); g.addColorStop(0, 'rgba(8,12,28,0)'); g.addColorStop(.4, 'rgba(8,12,28,.16)'); g.addColorStop(.62, 'rgba(150,175,225,.10)'); g.addColorStop(1, 'rgba(150,175,225,0)'); p.fillStyle = g; p.fillRect(x - 26, 0, 52, 1281) }
   for (const y of [0, 1281 - 34]) { const g = p.createLinearGradient(0, y, 0, y + 34); g.addColorStop(0, 'rgba(8,12,28,.3)'); g.addColorStop(.45, 'rgba(160,182,228,.2)'); g.addColorStop(1, 'rgba(8,12,28,.34)'); p.fillStyle = g; p.fillRect(0, y, 420, 34) }
   p.fillStyle = 'rgba(8,12,28,.2)'; p.fillRect(0, 0, 9, 1281); p.fillRect(411, 0, 9, 1281); p.strokeStyle = 'rgba(190,205,238,.42)'; p.lineWidth = 1.4; p.setLineDash([7, 4]); p.beginPath(); for (const y of [37, 41, 1240, 1244]) { p.moveTo(4, y); p.lineTo(416, y) } for (const x of [11, 409]) { p.moveTo(x, 41); p.lineTo(x, 1240) } p.stroke(); p.setLineDash([])
-  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 16; return map
+  const map = done(); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 16; return map
 }
 /** 밤에는 위의 등이 천을 비춘다. 세기는 world.ts의 setLights가 바꾼다 */
 const lit = (map: THREE.Texture) => new THREE.MeshStandardMaterial({ map, roughness: .62, emissive: '#ffe0b0', emissiveMap: map, emissiveIntensity: 0 })

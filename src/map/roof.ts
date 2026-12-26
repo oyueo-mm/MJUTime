@@ -1,5 +1,6 @@
 import { SOFT } from './ink'
 import * as THREE from 'three'
+import { easel } from './sketch'
 import type { Builder } from './builder'
 import type { Deck, Solid } from './buildings'
 import type { Point } from './campus'
@@ -56,7 +57,7 @@ const dice = (seed: number) => () => { seed = (seed * 16807) % 2147483647; retur
 
 /** 풀밭 바닥 한 장: 푸른 풀과 마른 풀이 얼룩덜룩하고, 길가와 의자 밑은 자갈과 흙 */
 function soil() {
-  const k = 10, canvas = document.createElement('canvas'), c = canvas.getContext('2d', SOFT)!, random = dice(41); canvas.width = WIDE * k; canvas.height = DEEP * k
+  const k = 10, { c, done } = easel(WIDE * k, DEEP * k), random = dice(41)
   c.setTransform(k, 0, 0, k, -X0 * k, -Z0 * k); c.fillStyle = '#868d4c'; c.fillRect(X0, Z0, WIDE, DEEP)
   const daub = (x: number, z: number, r: number, tone: string, alpha: number) => { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, tone); g.addColorStop(.55, tone); g.addColorStop(1, `${tone}00`); c.save(); c.translate(x, z); c.rotate(random() * 3); c.scale(r * (1 + random() * .8), r * .7); c.globalAlpha = alpha; c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore() }
   for (const [count, r, tones, alpha] of [[260, 3.2, ['#75833f', '#9a9557', '#6d7b3a', '#a39a60'], .5], [1500, .9, ['#6b7a38', '#a89a5f', '#7f8e45', '#b0a26a', '#8f7f55'], .42], [5200, .26, ['#5f6e33', '#b3a86c', '#8a9a4c', '#9c8960'], .5]] as [number, number, string[], number][])
@@ -69,7 +70,7 @@ function soil() {
   for (const bed of BEDS.slice(0, 2)) band([bed[1], bed[2]].map(([x, z]): Point => [x - .3, z]), .3, gravel, 26)
   band([[-345.2, 373], [-345.2, 392.4], [-342, 392.8]], .3, gravel, 26); band([[-355.1, 372.9], [-355.1, 379], [-353.2, 380]], .4, gravel, 26)
   for (const [a, b] of SEATS) band([[a - .4, SEAT_Z], [b + .4, SEAT_Z]], .55, gravel, 60)
-  const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 12
+  const map = done(); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 12
   return grained(new THREE.MeshStandardMaterial({ map, roughness: .95 }), 'grass')
 }
 /** 키 큰 풀 한 포기. 왼쪽 칸은 이삭 달린 풀, 오른쪽 칸은 노란 들꽃 */

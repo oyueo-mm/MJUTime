@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { Builder } from '../builder'
 import type { Point } from '../campus'
 import { SOFT } from '../ink'
-import { crackle, laid } from '../paint'
+import { cracks, laid } from '../paint'
 import { slab } from '../works'
 import type { Kit } from '../yards'
 import { nearby } from './near'
@@ -146,7 +146,7 @@ export function myeongjinYard(k: Kit, low: number) {
   { const Q: Point[] = [[103.8, -34.4], [119.4, -45.5], [122.6, -41.2], [106.8, -30.3]], nx = 20, nz = 5, at = (i: number, j: number): Point => { const u = i / nx, v = j / nz, p = (c: 0 | 1) => (Q[0][c] * (1 - u) + Q[1][c] * u) * (1 - v) + (Q[3][c] * (1 - u) + Q[2][c] * u) * v; return [p(0), p(1)] }, pos: number[] = [], uv: number[] = [], index: number[] = []
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const [x, z] = at(i, j); pos.push(x, k.y(x, z) + .035, z); uv.push(x / 5, z / 5); if (i < nx && j < nz) { const o = j * (nx + 1) + i; index.push(o, o + nx + 1, o + 1, o + 1, o + nx + 1, o + nx + 2) } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); g.computeVertexNormals()
-    const map = new THREE.CanvasTexture(crackle(['#cfc7b6', '#d9d2c3', '#c3bcad', '#d3ccc0'], '#a09684', 7, 2.4)); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: .95 })); mesh.receiveShadow = true; k.out.push(mesh) }
+    const map = cracks(['#cfc7b6', '#d9d2c3', '#c3bcad', '#d3ccc0'], '#a09684', 7, 2.4); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: .95 })); mesh.receiveShadow = true; k.out.push(mesh) }
   close(); k.out.push(group)
 }
 

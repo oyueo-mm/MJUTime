@@ -23,7 +23,7 @@ const GRASS: [Point, number, number][] = [[[169.9, -126.8], 3, 2.3], [[172.6, -1
 /** 네모나게 깎은 울타리 칸. 가운데, 건물 쪽 길이, 찻길 쪽 길이, 높이 */
 const HEDGE: [Point, number, number, number][] = [[[176, -118.6], 4, 2.6, 1], [[179.6, -122.5], 4.4, 2.6, .9], [[183.7, -126.3], 3.4, 2.4, .8], [[188.7, -128], 4.4, 2.6, .9], [[191.2, -133.2], 3.6, 3.2, .85]]
 /** 바닥에 네모 쇠덮개를 두른 나무. 석 줄로 반듯하게 선다 */
-const PITS: Point[] = [[181.6, -118.7], [186.3, -121.9], [191.2, -124.8], [184.9, -113.6], [189.7, -116.6], [194.5, -119.6], [187.8, -109.2], [193, -111.8], [197.8, -114.8], [205, -112.8], [208.8, -108]]
+const PITS: Point[] = [[181.6, -118.7], [186.3, -121.9], [191.2, -124.8], [184.9, -113.6], [189.7, -116.6], [194.5, -119.6], [187.8, -109.2], [193, -111.8], [197.8, -114.8], [205, -112.8], [206.5, -110.1]]
 /** 찻길 쪽 돌담. 남쪽 끝에서 체육관 마당 담과 만난다 */
 export const WALL: Point[] = [[182.9, -97.4], [197.4, -76.8]]
 const SHRUBS: Point[] = [[211.7, -105], [220.1, -92.2]]
@@ -53,8 +53,12 @@ function mast(k: Kit, x: number, z: number) {
   k.b.box(1.7, .045, .045, x, y + 4, z, tone, YAW + Math.PI / 2); k.solid(x, z, .3, .3, 0, y + 5, y - 1)
 }
 /** 비탈을 따라 기우는 얇은 네모 판 */
-function plate(k: Kit, b: Builder, [p, q, r, s]: Point[], lift: number, tone: string) {
-  const at = ([x, z]: Point) => [x, k.y(x, z) + lift, z], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([p, r, q, p, s, r].flatMap(at), 3)); g.computeVertexNormals(); b.add(g, tone)
+function plate(k: Kit, b: Builder, [p, q, r, s]: Point[], lift: number, tone: string, n = 1) {
+  // n: 고르지 않은 땅에서도 묻히지 않게 잘게 나눠 땅을 따라 눕힌다
+  const spot = (u: number, v: number) => { const mix = (i: 0 | 1) => (p[i] * (1 - u) + q[i] * u) * (1 - v) + (s[i] * (1 - u) + r[i] * u) * v, x = mix(0), z = mix(1); return [x, k.y(x, z) + lift, z] }
+  const points: number[] = []
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = spot(i / n, j / n), c = spot((i + 1) / n, j / n), d = spot((i + 1) / n, (j + 1) / n), e = spot(i / n, (j + 1) / n); points.push(...a, ...d, ...c, ...a, ...e, ...d) }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3)); g.computeVertexNormals(); b.add(g, tone)
 }
 /** 등받이 없는 긴 돌단. 윗면은 반듯하고 밑은 땅에 묻힌다 */
 function beam(k: Kit, a: Point, c: Point, h: number, w: number) { const top = Math.max(k.y(...a), k.y(...c)) + h; k.lean(a, c, w, top, top, '#a9aba8', undefined, { from: Math.min(k.y(...a), k.y(...c)) - .5 }) }
@@ -70,8 +74,8 @@ export function plaza(k: Kit) {
   for (const [x, z] of [[181.8, -128.4], [185, -130.2], [186.6, -136.8]] as const) k.box(x, z, 1.1, .46, .46, '#8f9394', YAW, 0, true)
   // 나무 밑 네모 쇠덮개: 짙은 판, 가는 홈, 가운데 흙
   for (const [x, z] of PITS) {
-    plate(k, k.b, bed([x, z], 2, 2), .035, '#53575a'); plate(k, k.b, bed([x, z], .8, .8), .055, '#6b5946')
-    for (let i = -4; i <= 4; i++) if (Math.abs(i) > 1) plate(k, fine, bed(go([x, z], 0, i * .22), 1.86, .05), .045, '#2f3234')
+    plate(k, k.b, bed([x, z], 2, 2), .07, '#53575a', 8); plate(k, k.b, bed([x, z], .8, .8), .095, '#6b5946', 3)
+    for (let i = -4; i <= 4; i++) if (Math.abs(i) > 1) plate(k, fine, bed(go([x, z], 0, i * .22), 1.86, .05), .082, '#2f3234', 8)
   }
   // 찻길 쪽 돌담: 큰 돌판 줄눈. 윗선은 길을 따라 오른다
   {

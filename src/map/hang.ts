@@ -1,4 +1,4 @@
-import { SOFT } from './ink'
+import { Picture } from './sketch'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Builder } from './builder'
@@ -63,8 +63,8 @@ export function printed(cloths: Cloth[]): THREE.Mesh[] {
   const names = [...new Set(cloths.map(one => one.art))], size = (art: Art) => { const f = art.fine ?? FINE; return [Math.ceil(art.w * f) + GAP * 2, Math.ceil(art.h * f) + GAP * 2] }, wide = Math.min(WIDE, Math.max(...names.map(n => size(ART[n])[0]), names.length > 1 ? WIDE : 0))
   const rows: { y: number; h: number; x: number }[] = [], cells = new Map<ArtName, [number, number, number, number]>(); let high = 0
   for (const name of names.sort((p, q) => size(ART[q])[1] - size(ART[p])[1] || size(ART[q])[0] - size(ART[p])[0])) { const art = ART[name], [w, h] = size(art); let row = rows.find(r => r.h >= h && r.x + w <= wide); if (!row) { rows.push(row = { y: high, h, x: 0 }); high += h } cells.set(name, [row.x + GAP, row.y + GAP, art.w * (art.fine ?? FINE), art.h * (art.fine ?? FINE)]); row.x += w }
-  const canvas = document.createElement('canvas'); canvas.width = wide; canvas.height = high; const c = canvas.getContext('2d', SOFT)!; for (const [name, [x, y]] of cells) print(c, ART[name], x, y, ART[name].fine ?? FINE)
+  const map = new Picture(wide, high, c => { for (const [name, [x, y]] of cells) print(c, ART[name], x, y, ART[name].fine ?? FINE) })
   for (const { art, shape } of cloths) { const [x, y, w, h] = cells.get(art)!, uv = shape.getAttribute('uv'); for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + uv.getX(i) * w) / wide, 1 - (y + (1 - uv.getY(i)) * h) / high) }
-  const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 16
+  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 16
   const mesh = new THREE.Mesh(mergeGeometries(cloths.map(one => one.shape)), new THREE.MeshStandardMaterial({ map, roughness: .86, side: THREE.DoubleSide })); cloths.forEach(one => one.shape.dispose()); mesh.name = 'cloths'; return [mesh]
 }

@@ -15,13 +15,14 @@ function* pictures(scene: THREE.Object3D) {
 }
 /** 그래픽 장치에 올라간 그림부터 캔버스를 비운다. 한 캔버스를 여럿이 나눠 쓰면 마지막 것이 올라간 뒤에. skip은 스스로 버리는 것 */
 export function release(scene: THREE.Object3D, skip: ReadonlySet<THREE.Texture>) {
-  const groups = new Map<HTMLCanvasElement, THREE.Texture[]>()
+  const groups = new Map<object, THREE.Texture[]>()
   for (const map of pictures(scene)) {
-    const canvas = map.image as unknown; if (skip.has(map) || !(canvas instanceof HTMLCanvasElement)) continue
-    const group = groups.get(canvas); if (group) group.push(map); else groups.set(canvas, [map])
+    if (skip.has(map)) continue
+    const canvas = map.image as unknown, key = canvas instanceof HTMLCanvasElement ? canvas : map.source // 옆에서 칠하는 그림(`sketch.ts`)은 아직 빈 자리라 자리로 묶는다
+    const group = groups.get(key); if (group) group.push(map); else groups.set(key, [map])
   }
-  for (const [canvas, group] of groups) { let left = group.length; const { width, height } = canvas
-    for (const map of group) map.onUpdate = () => { map.onUpdate = null; if (--left) return; for (const one of group) one.source.data = { width, height }; canvas.width = canvas.height = 0 }
+  for (const group of groups.values()) { let left = group.length
+    for (const map of group) map.onUpdate = () => { map.onUpdate = null; if (--left) return; const image = map.image as HTMLCanvasElement | ImageBitmap, { width, height } = image; for (const one of group) one.source.data = { width, height }; if (image instanceof HTMLCanvasElement) image.width = image.height = 0; else image.close?.() }
   }
 }
 /** 닫을 때: 장면의 그림을 모두 지우고, 다시 쓰려고 둔 것도 비운다 */

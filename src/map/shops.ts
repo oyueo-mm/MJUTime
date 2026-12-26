@@ -8,6 +8,7 @@ import { ALLEY_HOUSES } from './alley'
 import { board, bricks, dot, fill, Fronts, glass, lines, poster, room, write, type Glass, type Paint } from './fronts'
 import { LANE_HOUSES } from './lane'
 import { plate } from './plate'
+import { rooftop } from './rooftops'
 import { slab } from './works'
 
 /** 큰길 건너 상가 스물여섯 채(서쪽 네거리 건너 KFC부터 명지대길 동쪽 세 채까지). 1층 가게의 간판과 유리문은 fronts.ts로 그린다. 앞줄 자리와 폭은 큰길 방향으로 편 항공사진, 간판과 높이는 2026년 7월 거리뷰에서 읽었다(높이 오차 1m 안팎). 뒷면은 어림.
@@ -27,7 +28,7 @@ export function buildShops(foot: (p: Point) => number, each: (ring: Point[], top
   /** 한 채를 짓는 붓. s와 높이로 앞면에 붙이고 out만큼 내민다 */
   const lot = (name: Lot, tone: string, roof = '#a9aaa3') => {
     const [s0, s1, o, deep, high] = LOTS[name], ring = ringOf(name), base = foot(avenue((s0 + s1) / 2, o)), low = Math.min(...ring.map(foot)) - .6
-    b.volume(ring, low, base + high, tone); b.volume([avenue(s0 + .25, o + .25), avenue(s1 - .25, o + .25), avenue(s1 - .25 - (name === 'wedge' ? 5.4 : 0), o + deep - .25), avenue(s0 + .25 - (name === 'plaza' ? 9 : 0), o + deep - .25)], base + high, base + high + .02, roof); each(ring, base + high)
+    b.volume(ring, low, base + high, tone); b.volume([avenue(s0 + .25, o + .25), avenue(s1 - .25, o + .25), avenue(s1 - .25 - (name === 'wedge' ? 5.4 : 0), o + deep - .25), avenue(s0 + .25 - (name === 'plaza' ? 9 : 0), o + deep - .25)], base + high, base + high + .02, roof); each(ring, base + high); if (name !== 'plaza') rooftop(b, ring, base + high + .35, (Object.keys(LOTS) as Lot[]).indexOf(name) * 5 + 1, tone)
     const put = (a: number, c: number, y0: number, y1: number, front: number, color: string, thick = .12) => { const p = avenue((a + c) / 2, o - front + thick / 2); b.box(c - a, y1 - y0, thick, p[0], base + (y0 + y1) / 2, p[1], color, yaw) }
     /** 옆면. end 0은 서쪽, 1은 동쪽 */
     const side = (end: 0 | 1, a: number, c: number, y0: number, y1: number, front: number, color: string) => { const p = avenue(end ? s1 + front - .05 : s0 - front + .05, o + (a + c) / 2); b.box(.1, y1 - y0, c - a, p[0], base + (y0 + y1) / 2, p[1], color, yaw) }

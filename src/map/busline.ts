@@ -266,7 +266,7 @@ export class Traffic {
       const [fx, fz] = spot(b.track, b.s - long + 1), ux = fx - rear[0], uz = fz - rear[1]
       if (b.track === track || b.track.at === track.at) { if (b.s > s) want = Math.min(want, to(b.s - long - s - 2.6)); continue }
       if ((rear[0] - here[0]) * (one[0] - here[0]) + (rear[1] - here[1]) * (one[1] - here[1]) < -3 && b.s - long > 0) continue
-      let best = 2.2, ahead = -1; for (let d = 0; d < 46; d += 1.5) { const q = spot(track, s + d), m = gap(q, rear); if (m < best) { const n = spot(track, s + d + 1); if ((n[0] - q[0]) * ux + (n[1] - q[1]) * uz > .4) { best = m; ahead = d } } }
+      let best = 2.2, ahead = -1; for (let d = 0; d < 46; d += 1.5) { const q = spot(track, s + d), m = gap(q, rear); if (m > 5) { d += Math.floor((m - 5) / 1.5) * 1.5; continue } /* 1m에 1m보다 더 다가갈 수는 없다 */ if (m < best) { const n = spot(track, s + d + 1); if ((n[0] - q[0]) * ux + (n[1] - q[1]) * uz > .4) { best = m; ahead = d } } }
       if (ahead >= 0) want = Math.min(want, to(ahead - 3.4))
     }
     if (person) { const d = this.meet(bus, person); if (d !== null) want = Math.min(want, to(d - 2.2, 1.9)) }
