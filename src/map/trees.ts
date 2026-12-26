@@ -4,7 +4,7 @@ import { edgeDistance, inRing, type Ground, type MapData } from './geo'
 import { trace } from './paint'
 import { walkAlong } from './props'
 import { shift, type Street } from './street'
-import { clearWays, type Way } from './ways'
+import { low, clearWays, type Way } from './ways'
 import { YARDS } from './yards'
 import { local, OAK_SPAN } from './avenue'
 import { CHERRY, WOODS } from './nature/woods'
@@ -118,10 +118,12 @@ export class Trees {
   trunk(x: number, z: number, r: number): Point | null { for (const i of this.hidden) { const t = this.list[i], d = Math.hypot(x - t.x, z - t.z), m = r + .17 * t.s; if (t.kind !== 4 && d < m && d > .001) return [t.x + (x - t.x) / d * m, t.z + (z - t.z) / d * m] } return null }
 
   private plant(campus: CampusId, data: MapData, street: Street, buildings: Point[][]) {
-    let seed = 7; const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }, { list, ground } = this, yard = YARDS[campus], own = (x: number, z: number, kind: Kind, s: number, tall = 1) => list.push({ x, y: this.level(x, z), z, s, h: (.95 + random() * .12) * tall, turn: random() * 6.3, kind, hue: random() })
+    // 비탈에서 줄기의 아래쪽 모서리가 뜨지 않게 줄기 둘레의 가장 낮은 땅까지 묻는다. 마당 위의 나무와 떨기는 그대로
+    const foot = (x: number, z: number, kind: Kind, s: number) => { const y = this.level(x, z), r = .24 * s, at = (dx: number, dz: number) => this.ground.at(x + dx, z + dz); return low(kind) || y > at(0, 0) + .05 ? y : Math.max(y - .7, Math.min(y, at(r, 0), at(-r, 0), at(0, r), at(0, -r)) - .03) }
+    let seed = 7; const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }, { list } = this, yard = YARDS[campus], own = (x: number, z: number, kind: Kind, s: number, tall = 1) => list.push({ x, y: foot(x, z, kind, s), z, s, h: (.95 + random() * .12) * tall, turn: random() * 6.3, kind, hue: random() })
     for (const t of yard.trees) own(...t)
     for (const h of yard.hedges) if (h.flat) { const wide = h.size; for (let i = 1; i < h.line.length; i++) { const [a, b] = [h.line[i - 1], h.line[i]], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(d / wide / .92)); for (let j = 0; j < n; j++) { const f = (j + .5) / n, x = a[0] + (b[0] - a[0]) * f, z = a[1] + (b[1] - a[1]) * f; list.push({ x, y: this.level(x, z), z, s: wide, h: h.flat / wide, turn: -Math.atan2(b[1] - a[1], b[0] - a[0]), kind: 17, hue: (i * 5 + j * 3) % 7 / 7 }) } } } else for (const p of walkAlong(h.line, h.gap ?? h.size * 1.15, .1)) own(p[0] + random() * .1, p[1] + random() * .1, 4, h.size * (.9 + random() * .25))
-    const bare = within(yard.clear), gate = campuses[campus].gate.at, add = (x: number, z: number, kind: Kind, s = .8 + random() * .5, tall = 1) => { if (!this.blocked(x, z) && !bare(x, z) && Math.hypot(x - gate[0], z - gate[1]) > 9) list.push({ x, y: ground.at(x, z), z, s, h: (.9 + random() * .25) * tall, turn: random() * 6.3, kind, hue: random() }) }
+    const bare = within(yard.clear), gate = campuses[campus].gate.at, add = (x: number, z: number, kind: Kind, s = .8 + random() * .5, tall = 1) => { if (!this.blocked(x, z) && !bare(x, z) && Math.hypot(x - gate[0], z - gate[1]) > 9) list.push({ x, y: foot(x, z, kind, s), z, s, h: (.9 + random() * .25) * tall, turn: random() * 6.3, kind, hue: random() }) }
     // 길가 나무
     const row = (line: Point[], gap: number, kind: Kind, s: number, tall = 1) => { for (const p of walkAlong(line, gap, 4)) if (!(kind === 12 && inOaks(p)) && !(campus === 'human' && street.stops.some(o => Math.hypot(o.x - p[0], o.z - p[1]) < 2.9)) && !street.crossings.some(c => Math.hypot(c.x - p[0], c.z - p[1]) < c.w / 2 + 4) && !street.lanes.some(l => l.w >= 5 && l.box[0] < p[0] && l.box[2] > p[0] && l.box[1] < p[1] && l.box[3] > p[1] && near(l.p, p) < l.w / 2 + .5)) add(...p, kind, s * (.9 + random() * .25), tall) }
     for (const l of street.lanes) { if (campus === 'human' && l.k === 'tertiary') for (const s of [-1, 1]) row(shift(l.p, s * (l.w / 2 + 1.5)), 8.5, l.drawn ? s > 0 || l.w < 9 ? 10 : 12 : 8, l.drawn ? s > 0 ? .8 : 1 : .95, l.drawn && s > 0 ? 1.42 : 1); if (campus === 'nature' && l.campus && l.w >= 9) for (const s of [-1, 1]) row(shift(l.p, s * (l.w / 2 + l.side + .8)), 7.5, 1, .95) }
