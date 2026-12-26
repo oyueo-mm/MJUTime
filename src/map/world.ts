@@ -142,8 +142,9 @@ export async function buildWorld(campus: CampusId, data: MapData, light: boolean
   const landMaterial = new THREE.MeshStandardMaterial({ map: painter.map, emissiveMap: painter.glow, emissive: '#ffcf94', emissiveIntensity: 0, roughness: 1 })
   landMaterial.onBeforeCompile = shader => { // 보는 곳은 촘촘한 그림으로 바꾸고, 가까이서도 밋밋하지 않게 잔 얼룩을 넣는다
     shader.uniforms.kNear = painter.near; shader.uniforms.kSpot = { value: painter.spot }; shader.uniforms.kScale = painter.scale; shader.uniforms.kGrass = grass; Object.assign(shader.uniforms, grainUniforms())
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSpot;varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot=position.xz;vUp=normal.y;')
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + GRAIN_HEAD + SOFT + 'uniform sampler2D kNear;uniform float kScale;uniform vec4 kSpot,kGrass;varying vec2 vSpot;varying float vUp;float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}')
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSpot;varying float vUp;varying vec3 vSide;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot=position.xz;vUp=normal.y;vSide=vec3(normal.x,position.y,normal.z);')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + GRAIN_HEAD + SOFT + 'uniform sampler2D kNear;uniform float kScale;uniform vec4 kSpot,kGrass;varying vec2 vSpot;varying float vUp;varying vec3 vSide;float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}'
+      + 'float leafy(vec2 p,float c){float a=ns(p*1.3)*.5+ns(p*4.1+7.)*.5,fine=(ns(p*vec2(15.,13.)+3.)*.6+ns(p*31.)*.4-.5)*(1.-smoothstep(.03,.16,c));return .42+.95*a+1.15*fine;}')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=diffuseColor.rgb*2.8;') // 등불도 바닥 결을 따라 비친다
       .replace('#include <map_fragment>', `#include <map_fragment>
 vec4 kc=texture2D(kNear,vSpot*kScale);vec2 ke=min(vSpot-kSpot.xy,kSpot.zw-vSpot)*kScale,kdx=dFdx(vSpot),kdy=dFdy(vSpot);float inside=smoothstep(0.,.06,min(ke.x,ke.y)),coarse=max(length(kdx),length(kdy));int kind=0;
@@ -157,7 +158,10 @@ if(coarse<.04)diffuseColor.rgb*=1.-.34*(1.-smoothstep(.002,.012+coarse*.25,abs(n
 diffuseColor.rgb*=mix(vec3(1.),kgrain(vSpot,kind,kdx,kdy),inside);}
 float green=smoothstep(.0,.12,diffuseColor.g-max(diffuseColor.r,diffuseColor.b)),near=kind==0||green>.5?smoothstep(60.,4.,vFogDepth)*(kind==0?1.:.25):0.;diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),kGrass.w)*kGrass.rgb,green);
 diffuseColor.rgb*=1.+(ns(vSpot*.07)-.5)*.2*green+(ns(vSpot*.9)-.5)*(.05+.14*green)+(near>0.?((ns(vSpot*5.)-.5)*(.05+.18*green)+(ns(vSpot*vec2(23.,17.))-.5)*(.06+.2*green))*near:0.);
-float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campus === 'nature' ? 'vec3(.17,.23,.1)*(.6+.9*ns(vSpot*1.7))' : 'vec3(.27,.31,.17)*(.65+.75*ns(vSpot*1.7))'},steep*.85);`) // 비탈은 덩굴이 덮었다
+float steep=smoothstep(.78,.6,vUp);if(steep>0.){ // 비탈은 덩굴이 덮었다. 위에서 본 무늬는 늘어지니 옆에서 본 무늬를 섞는다
+vec3 face=vec3(vSide.x,vUp,vSide.z);face*=face;face/=face.x+face.y+face.z;float far=max(coarse,fwidth(vSide.y));
+float leaf=leafy(vec2(vSpot.y,vSide.y),far)*face.x+leafy(vSpot,far)*face.y+leafy(vec2(vSpot.x,vSide.y),far)*face.z;
+diffuseColor.rgb=mix(diffuseColor.rgb,${campus === 'nature' ? 'vec3(.17,.23,.1)' : 'vec3(.27,.31,.17)'}*max(leaf,.12),steep*.96);}`) // 비탈은 덩굴이 덮었다
   }
   scene.add(land, rim(data, ground, painter.land, campus))
   for (const a of data.areas) if (a.k === 'water') {

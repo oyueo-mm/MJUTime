@@ -4,6 +4,7 @@ import type { Built, Tools } from './buildings'
 import type { Kit, Yard } from '../yards'
 import { kerb, line, row } from './draw'
 import { side } from './side'
+import { drape } from '../ivy'
 import { FACE } from './culture'
 
 const frame = '#dfe4e2', glass = '#5a6f78'
@@ -75,7 +76,7 @@ export const eastYard: Partial<Yard> = {
     k.box(439.4, -88.8, 12.4, 2.7, 3.2, '#e9e9e4', -1.02, 0, true); k.box(429, -90.4, 6.4, 2.6, 2.6, '#dfe0d8', -1.02, 0, true); k.box(442.6, -77, 10.6, 2.7, 6.6, '#cfcabb', -1.02, 0, true); k.box(442.6, -77, 11.2, .3, 7.2, '#3b4042', -1.02, 2.7)
     const road = k.y(410, -135); blocks(k, [[396.6, -115.2], [401.4, -124.2], [408.6, -132], [418, -139]], road + 3.5, ['#a7a294', '#9b9688'])
     // 담 위에서 늘어진 덩굴. 칡 자리는 거리 사진 두 장
-    { const L: Point[] = [[396.6, -115.2], [401.4, -124.2], [408.6, -132], [418, -139]], top = road + 3.62; for (let i = 1; i < L.length; i++) { const f = side(L[i - 1], L[i], [410, -120], top); for (let m = .3, j = i * 5; m < f.long; m += .62, j++) { const n = (Math.sin(j * 1.7) + Math.sin(j * .61) + 2) / 4, drop = .7 + n * 1.5, tone = ['#55803a', '#4a7533', '#5f8a42'][j % 3]; f.box(k.b, m - .42, m + .42, -drop, .1, -.42 - j % 2 * .06, -.2, tone); f.box(k.b, m - .24, m + .2, -drop - .5, -drop + .1, -.38, -.2, tone); if (j % 4 === 1) f.box(k.b, m - .14, m + .12, -drop - 1.3, -drop, -.34, -.2, '#456f30'); if (j % 2) { const [x, z] = f.at(m, -.05); k.grow(x, top - .35, z, 4, .8 + n * .3) } } } }
+    { const L: Point[] = [[396.6, -115.2], [401.4, -124.2], [408.6, -132], [418, -139]], top = road + 3.62; for (let i = 1; i < L.length; i++) { const f = side(L[i - 1], L[i], [410, -120], top); { const out: Point = [-f.n[0], -f.n[1]]; for (const [d, len] of [[-.2, 3.2], [-.3, 2.1]]) drape(k, f.at(.05, d), f.at(f.long - .05, d), [top, top], out, len) } for (let m = .3, j = i * 5; m < f.long; m += .62, j++) { const n = (Math.sin(j * 1.7) + Math.sin(j * .61) + 2) / 4; if (j % 2) { const [x, z] = f.at(m, -.05); k.grow(x, top - .35, z, 4, .8 + n * .3) } } } }
     k.fence([[350.8, -96.6], [351, -103.8], [364.4, -104.4], [374.2, -104.4]], 1.1, '#8f9a93', 2); k.fence([[378.4, -104.4], [384.6, -101.6]], 1.1, '#8f9a93', 2)
     k.box(385.4, -43.8, .7, 1.5, .16, '#3f7fc0', -.9); k.box(385.4, -43.8, .7, .4, .16, '#f2f4f4', -.9, 1.5); k.globe(382, -99.6)
   },
