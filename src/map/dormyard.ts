@@ -1,6 +1,9 @@
 import * as THREE from 'three'
 import type { Point } from './campus'
 import { COURT, dormFront, BACK_UP } from './dorm'
+import { Builder } from './builder'
+import { cooled } from './shade'
+import { dormDoor, dormSlate } from './dormdoor'
 import { dormGarden } from './dormgarden'
 import { Sheets } from './library'
 import { masonry, mix } from './masonry'
@@ -10,7 +13,7 @@ import type { Kit } from './yards'
 
 /** 생활관 앞마당(1층 높이)과 뒤뜰(4층 높이), 뒤뜰 옆 낮은 정원(3층쯤). 높이는 모두 1층 바닥 T에서 잰다.
  *  자리는 항공사진, 높이는 거리뷰와 2023년 탐방 영상(뒤뜰 계단 스무 칸 남짓). 어림: 화분 자리, 쪽방 크기 */
-const SLATE = '#4d5a66', PALE = '#d3cfc4', RAIL = '#c9d0d0', long = (a: Point, c: Point) => Math.hypot(c[0] - a[0], c[1] - a[1])
+const PALE = '#d3cfc4', RAIL = '#c9d0d0', long = (a: Point, c: Point) => Math.hypot(c[0] - a[0], c[1] - a[1])
 /** 앞마당 바깥선: 서쪽 유리 지붕 쉼터에서 동쪽 붉은 계단까지 */
 const EDGE: Point[] = [dormFront(-8, 3.6), dormFront(4.6, 3.6), [-296.9, 233.9], [-291.1, 227.9], [-288.3, 229.2], [-285.2, 225], [-287.8, 223.2], [-283.8, 217.2], [-283.6, 215.4], [-285.6, 212.8]]
 export const DORM_COURT: Point[] = [...EDGE, ...[24.4, 20, 16.4, 12, 7, 2, -2.4, -8].map(s => dormFront(s, .05))]
@@ -46,13 +49,11 @@ export function dormCourt(k: Kit, T: number) {
   s.band(EDGE.map((p, i): Point => { const a = EDGE[Math.max(0, i - 1)], c = EDGE[Math.min(EDGE.length - 1, i + 1)], d = long(a, c); return [p[0] - (c[1] - a[1]) / d * .1, p[1] + (c[0] - a[0]) / d * .1] }), low, T + .1, 'chisel')
   for (let i = 1; i < 6; i++) b.add(slab(EDGE[i - 1], EDGE[i], .5, [T - .04, T - .04], [T + .12, T + .12]), '#cdc9be')
   rail(k, EDGE.slice(0, 6), () => T + .1); rail(k, EDGE.slice(6), () => T + .1)
-  // 바닥: 짙은 줄, 돌계단 앞 넓은 판
-  for (const [p, q] of [[dormFront(12, 2.7), [-288.6, 228.9]], [dormFront(16.4, 2.7), [-288, 223.6]]] as [Point, Point][]) b.add(slab(p, q, .22, [T, T], [T + .015, T + .015]), '#8d8a84')
-  { const line = [dormFront(1, 2.55), dormFront(4.6, 2.55), dormFront(8, 2.55), dormFront(11.6, 2.55)]; for (let i = 1; i < line.length; i++) b.add(slab(line[i - 1], line[i], .2, [T, T], [T + .015, T + .015]), '#8d8a84') }
-  // 편의점 앞 나무 마루의 지붕: 푸른 잿빛 기둥, 둥글게 휜 청록 지붕
-  { const s0 = -7.4, s1 = 1.3, n = 6; for (let i = 0; i <= n; i++) { const at = s0 + (s1 - s0) * i / n, p = dormFront(at, 3); b.box(.16, 2.7, .16, p[0], T + 1.35, p[1], SLATE); k.solid(...p, .12, .12, 0, T + 2.7, T - 1); const bend = [[.15, 3.3], [1.3, 3.22], [2.4, 3], [3.15, 2.68]]; for (let j = 1; j < bend.length; j++) { const c = dormFront(at, bend[j - 1][0]), e = dormFront(at, bend[j][0]); b.add(slab(c, e, .08, [T + bend[j - 1][1] - .1, T + bend[j][1] - .1], [T + bend[j - 1][1], T + bend[j][1]]), SLATE) }
-      if (i) { const from = s0 + (s1 - s0) * (i - 1) / n; for (let j = 1; j < bend.length; j++) { const [o0, y0] = bend[j - 1], [o1, y1] = bend[j], c = [dormFront(from, o0), dormFront(at, o0), dormFront(at, o1), dormFront(from, o1)], v = [c[0][0], T + y0, c[0][1], c[3][0], T + y1, c[3][1], c[2][0], T + y1, c[2][1], c[0][0], T + y0, c[0][1], c[2][0], T + y1, c[2][1], c[1][0], T + y0, c[1][1]], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...v, ...[0, 2, 1, 3, 5, 4].flatMap(m => [v[m * 3], v[m * 3 + 1] - .03, v[m * 3 + 2]])], 3)); g.computeVertexNormals(); b.add(g, '#3f9a8e') } } }
-    b.add(slab(dormFront(s0, 3.15), dormFront(s1, 3.15), .1, [T + 2.58, T + 2.58], [T + 2.7, T + 2.7]), SLATE) }
+  dormDoor(k, T); dormSlate(k, T, DORM_COURT)
+  // 편의점 앞 나무 마루의 지붕: 짙은 밤색 기둥, 둥글게 휜 청록 지붕
+  { const b = new Builder(), s0 = -7.4, s1 = .9, n = 6, SLATE = '#2f2d2c'; for (let i = 0; i <= n; i++) { const at = s0 + (s1 - s0) * i / n, p = dormFront(at, 3); b.box(.24, 2.7, .24, p[0], T + 1.35, p[1], SLATE); k.solid(...p, .12, .12, 0, T + 2.7, T - 1); const bend = [[.15, 3.3], [1.3, 3.22], [2.4, 3], [3.15, 2.68]]; for (let j = 1; j < bend.length; j++) { const c = dormFront(at, bend[j - 1][0]), e = dormFront(at, bend[j][0]); b.add(slab(c, e, .08, [T + bend[j - 1][1] - .1, T + bend[j][1] - .1], [T + bend[j - 1][1], T + bend[j][1]]), SLATE) }
+      if (i) { const from = s0 + (s1 - s0) * (i - 1) / n; for (let j = 1; j < bend.length; j++) { const [o0, y0] = bend[j - 1], [o1, y1] = bend[j], c = [dormFront(from, o0), dormFront(at, o0), dormFront(at, o1), dormFront(from, o1)], v = [c[0][0], T + y0, c[0][1], c[3][0], T + y1, c[3][1], c[2][0], T + y1, c[2][1], c[0][0], T + y0, c[0][1], c[2][0], T + y1, c[2][1], c[1][0], T + y0, c[1][1]], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...v, ...[0, 2, 1, 3, 5, 4].flatMap(m => [v[m * 3], v[m * 3 + 1] - .03, v[m * 3 + 2]])], 3)); g.computeVertexNormals(); b.add(g, '#48626b') } } }
+    b.add(slab(dormFront(s0, 3.15), dormFront(s1, 3.15), .1, [T + 2.58, T + 2.58], [T + 2.7, T + 2.7]), SLATE) ; k.out.push(...cooled(b)) }
   // 북쪽 높은 화단 둘: 둥근 떨기와 난간
   for (const ring of [[[-287.6, 213.1], [-285.9, 213.5], [-284.2, 215.6], [-284.3, 217.2], [-286.2, 217.6], [-288.1, 215.4]]] as Point[][]) { b.volume(ring, T, T + .85, '#cfcbc0'); b.volume(ring.map((p): Point => mix(p, [-286, 215.4], .12)), T + .8, T + .9, '#6d5a43'); k.blocks.push({ ring, top: T + .9, bottom: T - 1 }) }
   for (const [x, z, size] of [[-287, 214.4, .85], [-285.4, 215.2, .8], [-285.4, 216.6, .62], [-286.6, 216.3, .7]]) k.grow(x, T + .88, z, 4, size)

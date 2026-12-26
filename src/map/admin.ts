@@ -6,6 +6,10 @@ import { laid } from './paint'
 import { plate } from './plate'
 import { PLAZA, slab } from './works'
 import { leaves } from './entry'
+import { crest } from './dormdoor'
+import { SOFT } from './ink'
+import { kept } from './pictures'
+import { Shades } from './shade'
 import type { Kit } from './yards'
 
 /** 행정동 앞길 높이. 큰길 보도보다 2.6m쯤 높다. 거리뷰 아홉 자리에서 같은 점을 재서 맞췄다(오차 10~30cm). 북쪽 마당은 탐방 영상과 항공사진을 보고 어림 */
@@ -86,6 +90,14 @@ const UPPER: Point[] = [[-206.4, 328.9], [-204.2, 326.6], [-202.9, 324.6], [-200
 /** 앞길 바닥. 땅이 판보다 높은 데가 있어도 같은 아스팔트로 보이게 땅에도 칠한다 */
 export const APRON: Point[] = [[-207, 311], [-206, 321.8], [-204.6, 326.2], ...UPPER.slice(1, 10), ...out(COLS, .4).slice(0, 12)]
 
+const films = kept<string, THREE.CanvasTexture>()
+/** 북쪽 현관 유리에 붙은 막: 아래는 뿌옇고, 남색 두 줄 사이에 학교 이름. 처마 밑은 좁은 판과 박힌 등. 2026년 12월에 안에서 찍은 사진 */
+function adminGlass(k: Kit, y: number) {
+  let map = films.get('north'); if (!map) { const c = document.createElement('canvas'), p = c.getContext('2d', SOFT)!; c.width = 1536; c.height = 256; const g = p.createLinearGradient(0, 110, 0, 256); g.addColorStop(0, 'rgba(214,220,226,.5)'); g.addColorStop(1, 'rgba(214,220,226,.8)'); p.fillStyle = g; p.fillRect(0, 110, 1536, 146); p.fillStyle = 'rgba(214,220,226,.92)'; p.fillRect(0, 0, 1536, 110); p.fillStyle = '#2c3270'; for (const top of [68, 104]) p.fillRect(0, top, 1536, 7); p.textAlign = 'center'; p.textBaseline = 'middle'; const font = '"Malgun Gothic","Apple SD Gothic Neo",sans-serif'; for (let i = 0; i < 6; i++) { const x = 128 + i * 256; crest(p, x, 25, 20, '#2c3270'); p.font = `700 17px ${font}`; p.fillText('MYONGJI UNIVERSITY', x, 57); p.font = `700 20px ${font}`; p.fillText('사랑 · 진리 · 봉사', x, 90) } map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; films.set('north', map) }
+  const film = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.2).rotateY(Math.PI + .0546).translate(-209, y + .72, 285.58), new THREE.MeshStandardMaterial({ map, transparent: true, roughness: .5, depthWrite: false })); film.userData.whole = true; film.renderOrder = 2; k.out.push(film)
+  for (let i = 0; i < 12; i++) k.b.box(9.3, .02, .03, -208.3 - .0546 * (i * .19 - 1.05), y + 2.745, 284.15 + i * .19, '#9b9994', .0546); for (const x of [-211.6, -209, -206.4]) k.lens(new THREE.CylinderGeometry(.11, .11, .02, 16), x, y + 2.735, 285 - (x + 208.3) * .0546); k.lights.push([-209, 284.6])
+}
+
 /** 행정동 둘레: 앞길, 돌담, 동쪽 계단과 쉼터, 북쪽 마당의 카페와 데크 */
 export function humanAdmin(k: Kit) {
   const b = k.b, L = adminLane(k.y), P = L + .64, sheets = new Sheets(), walk = k.y
@@ -140,13 +152,14 @@ export function humanAdmin(k: Kit) {
   b.add(slab([-213.9, 277.4], [-212.5, 277.4], 1.6, [G - .3, G - .3], [D, G + .03]), '#4a4038'); k.deck(rect(-213.9, 276.6, -212.5, 278.2), x => D + (G + .03 - D) * (x + 213.9) / 1.4)
   // 화강석 화단
   { const ring: Point[] = [[-223.9, 266.4], [-221.4, 266], [-221.4, 283], [-227.2, 283], [-225.3, 271]], y = Math.max(...ring.map(p => walk(...p))) + .62; b.volume(ring, y - 3, y, '#d3cfc4'); b.volume([[-223.6, 266.8], [-221.75, 266.45], [-221.75, 282.6], [-226.8, 282.6], [-224.95, 271]], y, y + .05, '#5f5138'); for (let i = 0; i < ring.length; i++) b.add(slab(ring[i], ring[(i + 1) % ring.length], .4, [y, y], [y + .08, y + .08]), '#dedacf'); k.blocks.push({ ring, top: y + .05, bottom: y - 3 }); k.deck(ring, () => y + .05) }
-  // 파라솔: 흰 것과 남색
-  for (const [x, z, tone] of [[-195.7, 269.7, '#eef0f1'], [-199.2, 273.5, '#eef0f1'], [-196, 273.4, '#eef0f1'], [-195.9, 276.7, '#eef0f1'], [-199, 279.7, '#eef0f1'], [-199.7, 270.2, '#2b3a98'], [-192.8, 269.5, '#2b3a98'], [-190, 269.6, '#2b3a98'], [-193, 273.2, '#2b3a98'], [-199.4, 276.6, '#2b3a98']] as const) {
-    const y = walk(x, z); b.box(.06, 2.7, .06, x, y + 1.35, z, '#2c3033'); b.add(new THREE.ConeGeometry(1.4, .42, 8).translate(x, y + 2.5, z), tone); b.add(new THREE.ConeGeometry(.62, .22, 8).translate(x, y + 2.76, z), tone); b.add(new THREE.CylinderGeometry(.5, .5, .04, 18).translate(x, y + .72, z), '#33373a'); b.add(new THREE.CylinderGeometry(.3, .32, .08, 14).translate(x, y + .04, z), '#2c3033'); k.solid(x, z, .8, .8, 0, y + .74, y - 1)
+  // 파라솔: 흰 것과 남색. 저녁에는 접는다(2026년 12월 사진)
+  const shades = new Shades(); for (const [x, z, tone] of [[-195.7, 269.7, '#eef0f1'], [-199.2, 273.5, '#eef0f1'], [-196, 273.4, '#eef0f1'], [-195.9, 276.7, '#eef0f1'], [-199, 279.7, '#eef0f1'], [-199.7, 270.2, '#27305c'], [-192.8, 269.5, '#27305c'], [-190, 269.6, '#27305c'], [-193, 273.2, '#27305c'], [-199.4, 276.6, '#27305c']] as const) {
+    const y = walk(x, z); b.box(.06, 2.7, .06, x, y + 1.35, z, '#2c3033'); shades.open.add(new THREE.ConeGeometry(1.4, .42, 8).translate(x, y + 2.5, z), tone); shades.open.add(new THREE.ConeGeometry(.62, .22, 8).translate(x, y + 2.76, z), tone); shades.fold(x, y + 2.72, z, tone); if (z % 1 > .55) b.box(.86, .04, .86, x, y + .72, z, '#33373a', x); else b.add(new THREE.CylinderGeometry(.5, .5, .04, 18).translate(x, y + .72, z), '#33373a'); b.add(new THREE.CylinderGeometry(.3, .32, .08, 14).translate(x, y + .04, z), '#2c3033'); k.solid(x, z, .8, .8, 0, y + .74, y - 1)
     for (let i = 0; i < 3; i++) { const a = x + i * 2.1, px = x + Math.sin(a) * .95, pz = z + Math.cos(a) * .95; b.box(.4, .05, .4, px, y + .45, pz, '#3b3f42', a); b.box(.4, .4, .05, px + Math.sin(a) * .2, y + .68, pz + Math.cos(a) * .2, '#3b3f42', a); for (const e of [-.16, .16]) b.box(.04, .45, .04, px + e, y + .22, pz, '#2c3033', a) }
   }
+  shades.finish(k)
   // 북쪽 현관: 하얀 차양 아래 유리문
-  { const y = walk(-208.6, 284.6); b.box(9.4, .5, 2.4, -208.3, y + 3, 285.2, '#efeeea', .0546); b.box(7.4, 2.75, .14, -209, y + 1.38, 285.88, '#5a7170', .0546); for (let i = 0; i <= 6; i++) b.box(.08, 2.75, .1, -212.6 + i * 1.2, y + 1.38, 285.99 - i * .0656, '#dfe3e2', .0546); b.box(7.4, .08, .1, -209, y + 2.2, 285.8, '#dfe3e2', .0546); leaves(b, [-209.08, 285.72], y, Math.PI + .0546, { pairs: 2, w: 1.1, h: 2.12, gap: .2 }); b.box(.55, 1.7, .06, -205, y + .9, 284.4, '#f1f3f5', .1); b.box(.35, .35, .07, -205, y + 1.35, 284.4, '#2c4a86', .1) }
+  { const y = walk(-208.6, 284.6); b.box(9.4, .5, 2.4, -208.3, y + 3, 285.2, '#efeeea', .0546); b.box(7.4, 2.75, .14, -209, y + 1.38, 285.88, '#5a7170', .0546); for (let i = 0; i <= 6; i++) b.box(.08, 2.75, .1, -212.6 + i * 1.2, y + 1.38, 285.99 - i * .0656, '#dfe3e2', .0546); b.box(7.4, .08, .1, -209, y + 2.2, 285.8, '#dfe3e2', .0546); leaves(b, [-209.08, 285.72], y, Math.PI + .0546, { pairs: 2, w: 1.1, h: 2.12, gap: .2 }); adminGlass(k, y); b.box(.55, 1.7, .06, -205, y + .9, 284.4, '#f1f3f5', .1); b.box(.35, .35, .07, -205, y + 1.35, 284.4, '#2c4a86', .1) }
   k.wall([[-197.2, 279.4], [-191.2, 274.3]], .5, '#cfcbc0', { cap: '#dedacf', thick: .7 })
   // 찻길 막는 검은 기둥
   for (const p of [[-213.5, 257.6], [-213.5, 259.4], [-213.5, 261.2], [-213.5, 263], [-213.5, 264.8], [-215.6, 265.9], [-217.5, 265.9], [-219.4, 265.8]] as Point[]) { const y = walk(...p); b.box(.48, .46, .48, p[0], y + .23, p[1], '#26282a'); k.solid(...p, .48, .48, 0, y + .46, y - 1) }

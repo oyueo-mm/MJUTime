@@ -1,3 +1,4 @@
+import * as THREE from 'three'
 import type { Point } from '../campus'
 import type { Kit, Yard } from '../yards'
 import { net } from './net'
@@ -15,13 +16,27 @@ const inside = (p: Point[], d: number): Point[] => p.map((q, i) => { const a = p
 const along = (p: Point[], gap: number, first = 0): { at: Point; yaw: number }[] => { const out: { at: Point; yaw: number }[] = []; let left = first; for (let i = 1; i < p.length; i++) { const [a, c] = [p[i - 1], p[i]], d = Math.hypot(c[0] - a[0], c[1] - a[1]); for (; left < d; left += gap) out.push({ at: [a[0] + (c[0] - a[0]) * left / d, a[1] + (c[1] - a[1]) * left / d], yaw: -Math.atan2(c[1] - a[1], c[0] - a[0]) }); left -= d } return out }
 const MID = inside(NORTH, 6.8).map((p, i) => i < 2 ? p : inside(NORTH, 6)[i]), LANE = inside(NORTH, 3.7), ROW = inside(SOUTH, 1.9)
 
-/** 유리 승강장 한 칸. 검은 틀, 뒤와 옆은 유리, 납작한 지붕 */
-function shelter(k: Kit, x: number, z: number, w: number, side: 1 | -1) {
-  const y = k.y(x, z), dark = '#3a3d3e'
-  k.b.box(w + .5, .12, 2.1, x, y + 2.55, z, dark); k.b.box(w + .3, .04, 1.9, x, y + 2.47, z, '#8b9294')
-  for (const m of [-w / 2, 0, w / 2]) for (const d of [-.8, .75]) if (m || d * side < 0) k.b.box(.09, 2.5, .09, x + m, y + 1.25, z + d, dark)
-  const behind = z - .8 * side; net(k, [[[x - w / 2, behind], [x + w / 2, behind]]], 2.2, '#6f8583', .45); for (const h of [.45, 2.2]) k.b.box(w, .06, .07, x, y + h, behind, dark); k.solid(x, behind, w, .16, 0, y + 2.5, y - .3)
-  k.b.box(.05, 1.4, .9, x + w / 2, y + 1.2, z, '#dfe6e6'); k.b.box(w * .75, .07, .42, x, y + .47, z - .45 * side, '#8c6f55'); for (const m of [-w * .3, w * .3]) k.b.box(.07, .45, .36, x + m, y + .22, z - .45 * side, dark)
+/** 유리 승강장 한 동: 검은 틀에 납작한 지붕. 길에서 보아 왼쪽 끝에 노선판, 트인 칸 하나, 그 옆 유리 벽에 학교 이름과 캠퍼스 안내도, 긴 의자 둘. 자리와 크기는 2025년 여름 거리뷰 일곱 자리에서 잼.
+ *  x는 길에서 본 왼쪽 끝, z는 유리 벽, turn은 길이 남쪽이면 1, 북쪽이면 -1, open은 트인 칸의 폭 */
+function shelter(k: Kit, x: number, z: number, turn: 1 | -1, open = 2.9) {
+  const LONG = open + 5.4, DEEP = 1.75, y = Math.max(k.y(x, z + turn), k.y(x + turn * LONG, z + turn)), dark = '#33373a', yaw = turn > 0 ? 0 : Math.PI, X = (m: number) => x + turn * m, Z = (d: number) => z + turn * d
+  const put = (m0: number, m1: number, h0: number, h1: number, d0: number, d1: number, tone: string) => k.b.box(m1 - m0, h1 - h0, d1 - d0, X((m0 + m1) / 2), y + (h0 + h1) / 2, Z((d0 + d1) / 2), tone), post = (m: number, d: number) => { put(m - .05, m + .05, -.4, 2.52, d - .05, d + .05, dark); k.solid(X(m), Z(d), .12, .12, 0, y + 2.5, y - .5) }
+  const card = (art: 'plan' | 'routes' | 'posters' | 'skyline', m: number, h: number, d: number, w: number, tall: number, face = 0) => k.hung.push({ art, shape: new THREE.PlaneGeometry(w, tall).toNonIndexed().rotateY(yaw + face).translate(X(m), y + h, Z(d)) })
+  // 지붕과 형광등
+  put(-.15, LONG + .15, 2.52, 2.64, -.12, DEEP + .3, dark); put(-.05, LONG + .05, 2.48, 2.52, -.02, DEEP + .2, '#8b9294'); for (const m of [open + .9, LONG - 1.1]) put(m - .65, m + .65, 2.42, 2.48, .5, .62, '#eceee9')
+  for (const m of [open, LONG]) post(m, 0); for (const m of [0, LONG]) post(m, DEEP)
+  // 유리 벽과 옆 벽
+  net(k, [[[X(open), Z(0)], [X(LONG), Z(0)]], [[X(LONG), Z(0)], [X(LONG), Z(DEEP)]]], 2.4, '#6f8583', .34); for (const h of [.12, 1, 2.42]) { put(open, LONG, h - .03, h + .03, -.03, .03, dark); put(LONG - .03, LONG + .03, h - .03, h + .03, 0, DEEP, dark) } put(open + 1.98, open + 2, .12, 2.42, -.02, .02, '#9fb0ae')
+  k.solid(X((open + LONG) / 2), Z(0), LONG - open, .14, 0, y + 2.5, y - .5); k.solid(X(LONG), Z(DEEP / 2), .14, DEEP, 0, y + 2.5, y - .5)
+  // 노선판: 길과 직각으로 서고 양쪽에서 읽는다
+  { const d = DEEP - .5; post(0, d - .5); put(-.05, .05, .22, .32, d - .5, DEEP, dark); put(-.05, .05, 2.2, 2.3, d - .5, DEEP, dark); put(-.03, .03, .32, 2.2, d - .45, DEEP - .05, '#e6e9ea'); for (const s of [1, -1]) card('routes', s * .036, 1.27, d, .8, 1.82, s * Math.PI / 2); k.solid(X(0), Z(d), .12, 1, 0, y + 2.4, y - .5) }
+  // 안내도, 학교 이름, 벽보. 유리 뒤에서는 흰 등만 보인다
+  put(open + 2.18, open + 3.54, 1.13, 2.07, .035, .05, '#e9ebea'); card('plan', open + 2.86, 1.6, .056, 1.34, .92)
+  k.sign('명지대학교', X(open + 1.24), Z(.05), 1.6, .27, yaw, '#4c74c4', undefined, y); k.sign('MYONGJI UNIVERSITY', X(open + 1.24), Z(.05), 1.38, .085, yaw, '#4c74c4', undefined, y); { const c = X(open + .42); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; k.b.add(new THREE.CircleGeometry(.045, 8).scale(1.7, .8, 1).rotateZ(a).translate(Math.cos(a) * .15, Math.sin(a) * .15, 0).rotateY(yaw).translate(c, y + 1.54, Z(.05)), '#4c74c4') } k.b.add(new THREE.CircleGeometry(.07, 12).rotateY(yaw).translate(c, y + 1.54, Z(.05)), '#4c74c4') }
+  put(open + 3.78, open + 3.96, 1.35, 1.62, .035, .05, '#eef1ec'); put(open + 3.81, open + 3.93, 1.38, 1.44, .05, .056, '#7fb04a'); put(open + 4.12, open + 4.78, 1.13, 1.59, .035, .05, '#c98343'); card('posters', open + 4.45, 1.36, .056, .64, .44)
+  put(LONG - .06, LONG - .045, 1, 1.94, .5, 1.14, '#e9ebea'); card('skyline', LONG - .066, 1.47, .82, .62, .92, -Math.PI / 2)
+  // 긴 의자 둘: 반달 모양 옆판
+  for (const m of [open + 1, LONG - 1.05]) { put(m - .74, m + .74, .4, .45, .1, .52, '#b9ab93'); put(m - .74, m + .74, .82, .9, .05, .1, dark); const wing = new THREE.Shape([[0, .28], [.55, .28], [.55, .42], [.46, .66], [.28, .86], [0, .95]].map(([a, h]) => new THREE.Vector2(a, h))); for (const s of [-1, 1]) k.b.add(new THREE.ExtrudeGeometry(wing, { depth: .04, bevelEnabled: false }).rotateY(-Math.PI / 2).rotateY(yaw).translate(X(m + s * .76), y, Z(.03)), dark); k.solid(X(m), Z(.3), 1.5, .4, 0, y + .45, y - .5) }
 }
 
 export const front: Partial<Yard> = {
@@ -48,9 +63,11 @@ export const front: Partial<Yard> = {
       const v = k.y(n.at[0], n.at[1] + .5), d = Math.hypot(n.at[0] - x, n.at[1] - z), mx = (x + n.at[0]) / 2, mz = (z + n.at[1]) / 2, t = -Math.atan2(n.at[1] - z, n.at[0] - x), m = (y + v) / 2; for (const h of [.3, .58, .86, 1.2]) k.b.box(d + .04, h > 1 ? .08 : .05, h > 1 ? .08 : .05, mx, m + h, mz, '#7a6c63', t); k.solid(mx, mz, d, .14, t, m + 1.3, m - .8) })
     // 난간에 건 현수막
     for (const [m, w, art] of [[7, 2.6, 'club'], [11, 3, 'lecture'], [124.8, 2.6, 'game'], [130.4, 4, 'concert']] as const) { const p = along(RAIL, 1e4, m)[0], [x, z] = inside([p.at, [p.at[0] + Math.cos(p.yaw), p.at[1] - Math.sin(p.yaw)]], .13)[0]; k.banner(art, x, z, w, .76, 1.18, p.yaw, { base: k.y(x, z + .4), back: .1 }) }
-    // 북쪽 승강장: 유리 정류장 다섯 칸이 이어진다
-    for (const x of [128.6, 133.2, 137.8, 142.4, 147]) shelter(k, x, -312.3, 4, 1)
-    shelter(k, 116.4, -296.7, 4.4, -1); shelter(k, 121.4, -296.7, 4.4, -1); k.sign('명지대', 116.4, -297.8, 2.2, .3, Math.PI, '#ffffff', '#3a4a52')
+    // 북쪽 승강장: 같은 것 세 동이 이어진다. 가운데 동 앞에 쓰레기통, 동쪽 동에 소화기
+    for (const x of [124.5, 133.4, 142.3]) shelter(k, x, -313, 1)
+    k.bin(139.4, -312.55); { const [x, z] = [147.3, -312.7], y = k.y(x, z); k.b.box(.42, .3, .3, x, y + .15, z, '#e8c62f'); k.b.box(.5, .06, .36, x, y + .62, z, '#d23a2e'); for (const s of [-1, 1]) { k.b.box(.04, .34, .3, x + s * .2, y + .46, z, '#d23a2e'); k.b.add(new THREE.CylinderGeometry(.06, .06, .3, 8).translate(x + s * .09, y + .44, z), '#c8322a') } }
+    // 주차장 쪽 승강장 한 동
+    shelter(k, 124.4, -295.75, -1, 2); k.bin(126.2, -296.4)
     // 테니스장 울타리의 바람막이
     net(k, [[[156.6, -296.7], [205.6, -282.5]]], 2.1, '#4c9088', .9)
     // 보도 위 갓 쓴 등
