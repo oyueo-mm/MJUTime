@@ -13,13 +13,14 @@ export const snowHead = (noise: string) => `uniform float kSnow;
 vec3 snowed(vec3 c,vec2 p,float cover,float wide){float n=${noise}(p*.31)*.55+${noise}(p*1.3+9.)*.3+(wide<.4?${noise}(p*5.3+3.)*.15:.075),s=smoothstep(1.-cover-.1,1.-cover+.14,n)*step(.01,cover);
 return mix(c,${WHITE}*(.93+.1*${noise}(p*2.7)+(wide<.05?(${noise}(p*21.)-.5)*.06:0.)),s*kSnow*.96);}`
 
-/** 떨어진 꽃잎과 잎의 빛깔. 안 떨구는 나무는 null */
-export function fallen(kind: Kind, season: Season, hue: number): [string, number] | null {
+/** 가을에 물든 잎의 빛깔(색상·짙기·밝기). 가지의 잎과 떨어진 잎이 같이 쓴다. h는 나무마다 다른 0~1 */
+export const turned = (kind: Kind, h: number): [number, number, number] => kind === 11 ? [.99 + h * .05, .74, .41 + h * .07] : kind === 2 || kind === 9 || kind === 18 ? [.125 + h * .02, .8, .47 + h * .06] : kind === 1 ? [.025 + h * .055, .7, .43 + h * .09] : [.05 + h * .1, .62, .42 + h * .08]
+/** 떨어진 꽃잎과 잎의 빛깔과 빽빽함. 안 떨구는 나무는 null. 가지의 잎은 잎 그림을 거치며 노란빛이 돌아 떨어진 잎도 그만큼 노랗게 */
+export function fallen(kind: Kind, season: Season, h: number): [string, number] | null {
   if (season === 'spring') return kind === 1 ? ['255,214,226', .8] : null
   if (season !== 'autumn' || low(kind) || [3, 6, 14, 16].includes(kind)) return null
-  if (kind === 2 || kind === 9 || kind === 18) return ['232,178,34', .95]
-  if (kind === 11) return ['196,58,36', .8]
-  return [hue < .5 ? '206,134,62' : '182,100,48', .62]
+  const [hue, deep, light] = turned(kind, h), { r, g, b } = new THREE.Color().setHSL(hue + (kind === 11 ? 0 : .008), deep + .08, light - .02).getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace)
+  return [[r, g, b].map(v => Math.round(v * 255)).join(','), kind === 11 ? .8 : hue > .12 ? .95 : .62]
 }
 /** 나무 밑에 쌓인 꽃잎과 낙엽. 투명도를 미리 곱해 두니 빛깔은 셰이더에서 나눈 뒤에 편다. 색은 그림의 색, 빽빽한 정도는 투명도 */
 export class Litter {
@@ -41,8 +42,8 @@ export class Litter {
   }
   dispose() { this.map.dispose() }
 }
-/** 땅 셰이더에서 꽃잎과 낙엽을 한 장씩 흩는다. 멀면 빛깔만 옅게 섞는다. hs는 땅 셰이더의 난수 */
-export const LITTER = `if(kFall>.5){vec4 fall=texture2D(kLitter,vMapUv);if(fall.a>.03){vec3 tone=pow(fall.rgb/fall.a,vec3(2.2));float much=fall.a*(kind==1?.4:kind==2||kind==12?.95:.7)*smoothstep(.74,.92,vUp),cover=0.,shade=1.;
-if(coarse<.05){for(int i=0;i<3;i++){float f=float(i);vec2 g=vSpot*(15.-f*1.9)+f*vec2(3.7,8.1),cell=floor(g);float h=hs(cell+f*31.);if(h<much){vec2 q=fract(g)-.5-(vec2(hs(cell+f+5.),hs(cell+f+13.))-.5)*.5;float a=h*61.;q=mat2(cos(a),-sin(a),sin(a),cos(a))*q;float e=1.-smoothstep(.27,.27+coarse*14.,length(q*vec2(1.,1.55)));cover=max(cover,e);shade=mix(shade,.72+.5*hs(cell+f+29.),e);}}
-cover=mix(cover,much*.36,smoothstep(.02,.05,coarse));shade=mix(shade,.93,smoothstep(.02,.05,coarse));}else{cover=much*.36;shade=.93;}
-diffuseColor.rgb=mix(diffuseColor.rgb,tone*shade,cover*.94);}}`
+/** 땅 셰이더에서 꽃잎과 낙엽을 흩는다. 멀수록 몇 장씩 뭉친 큰 점으로 바꿔 그려 바닥빛과 섞여 탁해지지 않게 하고, 아주 멀면 거의 안 보인다. hs는 땅 셰이더의 난수 */
+export const LITTER = `if(kFall>.5&&coarse<.6){vec4 fall=texture2D(kLitter,vMapUv);if(fall.a>.03){vec3 tone=pow(fall.rgb/fall.a,vec3(2.2));float much=fall.a*(kind==1?.4:kind==2||kind==12?.8:.7)*smoothstep(.74,.92,vUp);
+float far=max(0.,log2(coarse/.019)),step0=floor(far),mixed=smoothstep(.3,.9,far-step0);
+for(int i=0;i<4;i++){float f=float(i),up=step0+(i<2?0.:1.),part=i<2?1.-mixed:mixed,size=exp2(up),odd=mod(f,2.);if(part<.01)continue;vec2 g=vSpot*(15.-odd*2.7)/size+odd*vec2(3.7,8.1)+up*vec2(11.3,5.9),cell=floor(g);float h=hs(cell+f*31.+up*7.);
+if(h<much*mix(1.,.55,min(1.,up*.4))){vec2 q=fract(g)-.5-(vec2(hs(cell+f+5.),hs(cell+f+13.))-.5)*.45;float a=h*61.;q=mat2(cos(a),-sin(a),sin(a),cos(a))*q;float soft=coarse*15./size,e=1.-smoothstep(.29-soft*.5,.29+soft*.9,length(q*vec2(1.,1.5)));diffuseColor.rgb=mix(diffuseColor.rgb,tone*(.78+.42*hs(cell+f+29.)),e*part*.94*smoothstep(.6,.25,coarse));}}}}`

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { turned } from './weather'
 import { campuses, type CampusId, type Point } from './campus'
 import { edgeDistance, inRing, type Ground, type MapData } from './geo'
 import { trace } from './paint'
@@ -60,9 +61,9 @@ export class Trees {
     const t = this.list[i], c = new THREE.Color(), h = t.hue, season = this.season
     if (t.kind === 4 || t.kind === 17) c.setHSL(.268 + h * .05, .34, .16 + h * .065); else if (t.kind === 14) c.setHSL(.3 + h * .03, .33, .19 + h * .05); else if (t.kind === 13 && t.s > 1.5) c.setHSL(.27 + h * .04, .34, .2 + h * .06); /* 크게 자란 향나무는 누런 풀빛 */ else if (t.kind === 13) c.setHSL(.39 + h * .05, .15, .27 + h * .06); else if (t.kind === 5) c.setHSL(.33 + h * .05, .28, .165 + h * .05); else if (t.kind === 3 || t.kind === 6 || t.kind === 16) c.setHSL(.275 + h * .05, .27, .155 + h * .06); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
     else if (t.kind === 11 && CRIMSON.some(([x, z]) => Math.hypot(t.x - x, t.z - z) < 1)) c.setHSL(...BLAZE[season])
-    else if (t.kind === 11) season === 'autumn' ? c.setHSL(.99 + h * .05, .74, .41 + h * .07) : c.setHSL(h < .25 ? .04 + h * .1 : .085 + h * .045, .34, .185 + h * .05)
+    else if (t.kind === 11) season === 'autumn' ? c.setHSL(...turned(t.kind, h)) : c.setHSL(h < .25 ? .04 + h * .1 : .085 + h * .045, .34, .185 + h * .05)
     else if (season === 'spring') { if (t.kind === 1) c.setHSL(.952 + h * .02, .86, .87 + h * .05); else c.setHSL(.205 + h * .045, .48, .44 + h * .1) }
-    else if (season === 'autumn') { if (t.kind === 2 || t.kind === 9 || t.kind === 18) c.setHSL(.125 + h * .02, .8, .47 + h * .06); else if (t.kind === 1) c.setHSL(.025 + h * .055, .7, .43 + h * .09); else c.setHSL(.05 + h * .1, .62, .42 + h * .08) }
+    else if (season === 'autumn') c.setHSL(...turned(t.kind, h))
     else if (t.kind === 8 || t.kind === 12 || t.kind === 15 || t.kind === 18) c.setHSL(.25 + h * .04, .46, .37 + h * .09)
     else if (t.kind === 9) c.setHSL(.248 + h * .035, .48, .32 + h * .09)
     else c.setHSL((t.kind === 2 ? .262 : t.kind === 7 ? .262 : .25) + h * .055, t.kind === 7 ? .34 : .39, (t.kind === 2 ? .185 : t.kind === 7 ? .205 : .205) + h * .085)
