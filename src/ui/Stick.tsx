@@ -18,9 +18,9 @@ export function Stick({ onMove }: { onMove: (x: number, y: number) => void }) {
 export function Moves({ run, fly, onJump, onSink, onRun, onFly }: { run: boolean; fly: boolean; onJump: (on: boolean) => void; onSink: (on: boolean) => void; onRun: () => void; onFly: () => void }) {
   const hold = (act: (on: boolean) => void) => ({ onPointerDown: (event: PointerEvent<HTMLButtonElement>) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); act(true) }, onPointerUp: () => act(false), onPointerCancel: () => act(false), onContextMenu: (event: MouseEvent) => event.preventDefault() })
   return <div className="moves">
-    <button aria-label="달리기" aria-pressed={run} onPointerDown={event => { event.preventDefault(); onRun() }}><Footprints size={20} /></button>
-    <button aria-label="날기" aria-pressed={fly} onPointerDown={event => { event.preventDefault(); onFly() }}>{fly ? <PlaneLanding size={20} /> : <Plane size={20} />}</button>
-    {fly && <button aria-label="내려가기" {...hold(onSink)}><ArrowDown size={22} /></button>}
-    <button aria-label={fly ? '올라가기' : '점프'} {...hold(onJump)}>{fly ? <ArrowUp size={27} /> : <ChevronsUp size={27} />}</button>
+    <button aria-label="달리기" aria-pressed={run} onPointerDown={event => { event.preventDefault(); onRun() }}><Footprints size={19} /><span>달리기</span></button>
+    <button aria-label="날기" aria-pressed={fly} onPointerDown={event => { event.preventDefault(); onFly() }}>{fly ? <PlaneLanding size={19} /> : <Plane size={19} />}<span>{fly ? '내리기' : '날기'}</span></button>
+    {fly && <button aria-label="내려가기" {...hold(onSink)}><ArrowDown size={20} /><span>아래로</span></button>}
+    <button aria-label={fly ? '올라가기' : '점프'} {...hold(onJump)}>{fly ? <ArrowUp size={24} /> : <ChevronsUp size={24} />}<span>{fly ? '위로' : '점프'}</span></button>
   </div>
 }

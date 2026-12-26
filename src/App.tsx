@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BookOpen, Building2, RefreshCw, Camera, CircleHelp, Flower2, Leaf, MousePointer2, Plane, Rotate3d, Snowflake, TreeDeciduous, ChevronDown, Coffee, Ellipsis, Compass, Footprints, Home, Landmark, Layers, Map as MapIcon, Minus, Moon, Navigation, Plus, BedDouble, Search, Store, Sun, Sunset, Utensils, X } from 'lucide-react'
+import { BookOpen, Building2, ExternalLink, RefreshCw, Camera, CircleHelp, Flower2, Leaf, MousePointer2, Plane, Rotate3d, Snowflake, TreeDeciduous, ChevronDown, Coffee, Ellipsis, Compass, Footprints, Home, Landmark, Layers, Map as MapIcon, Minus, Moon, Navigation, Plus, BedDouble, Search, Store, Sun, Sunset, Utensils, X } from 'lucide-react'
 import { byId, campuses, collect, kinds, offers, placesOf, search, spotsOf, type CampusId, type Place, type Point } from './map/campus'
 import { RESIDENTS } from './map/cats'
 import { Engine, type Spot } from './map/engine'
@@ -11,6 +11,7 @@ import { BigMap, type Aim } from './ui/BigMap'
 import { Card, Details, gist } from './ui/Card'
 import { Help } from './ui/Help'
 import { heldSpot, reopen, useFresh } from './ui/fresh'
+import { copy, inKakao, openOutside } from './ui/inapp'
 import { useBack, useShape } from './ui/phone'
 import { MiniMap, type Pose } from './ui/MiniMap'
 import { RouteSheet, type Trip } from './ui/RouteSheet'
@@ -35,19 +36,23 @@ function readHash(): { campus: CampusId; place: string | null; trip: Trip | null
 /** 3D가 안 열리는 까닭: 그래픽을 못 씀, 도중에 자꾸 끊김, 지도 파일을 못 읽음 */
 type Why = 'gpu' | 'lost' | 'data'
 const TROUBLE: Record<Why, [string, string]> = {
-  gpu: ['이 브라우저에서 3D를 못 켰어요', '브라우저를 껐다 켜거나, 설정에서 하드웨어 가속을 켜 주세요.'],
+  gpu: ['이 브라우저에서 3D를 못 켰어요', inKakao ? '카카오톡 말고 휴대폰 브라우저로 열어 보세요.' : touch ? '다른 브라우저로 열어 보세요.' : '브라우저를 껐다 켜거나, 설정에서 하드웨어 가속을 켜 주세요.'],
   lost: ['3D가 자꾸 끊겨요', '다른 탭이나 프로그램을 몇 개 닫고 다시 시도해 주세요.'],
-  data: ['지도를 불러오지 못했어요', '새로고침해도 그대로면 지도 쪽 문제예요.'],
+  data: ['지도를 불러오지 못했어요', '인터넷 연결을 확인하고 새로고침해 주세요.'],
 }
 /** 걸으며 안내받는 곳과 그 길 */
 type Lead = Aim & { path: Path; room?: string }
 const nameOf = (id: string) => id === 'gate' ? '정문' : byId.get(id)!.name
+
+/** 불러온 만큼 차는 막대 */
+const Bar = ({ done }: { done: number }) => <div className="bar" aria-hidden><i style={{ width: `${8 + done * 92}%` }} /></div>
 
 export default function App() {
   const [start, held] = useState(() => [readHash(), heldSpot()] as const)[0], renewed = useFresh()
   const host = useRef<HTMLDivElement>(null), layer = useRef<HTMLDivElement>(null), engine = useRef<Engine | null>(null), needle = useRef<HTMLSpanElement>(null), field = useRef<HTMLInputElement>(null)
   const [campus, setCampus] = useState(start.campus), [selected, setSelected] = useState(start.place), [mode, setMode] = useState<Mode>(start.trip ? 'route' : held?.walk ? 'walk' : 'map')
   const [open, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading'), [shown, setShown] = useState<CampusId | null>(null), [near, setNear] = useState<string | null>(null)
+  const [built, setBuilt] = useState(0)
   const [why, setWhy] = useState<Why>('gpu'), [round, setRound] = useState(0), lite = useRef(false), losses = useRef<number[]>([]), spotBack = useRef<{ campus: CampusId; at: Spot } | null>(held)
   const [query, setQuery] = useState(''), [listing, setListing] = useState(false), [flat, setFlat] = useState(false), [kind, setKind] = useState<string | null>(null)
   const [touring, setTouring] = useState<number | null>(null)
@@ -88,7 +93,7 @@ export default function App() {
   useEffect(() => {
     const current = engine.current; if (!current) return
     let live = true; setStatus('loading')
-    current.load(campus).then(done => {
+    setBuilt(0); current.load(campus, done => { if (live) setBuilt(done) }).then(done => {
       if (!live || !done) return
       setShown(campus); setStatus('ready'); if (pending.current) { current.select(pending.current); pending.current = null }
     }).catch(error => { console.error(error); if (live) { setWhy('data'); setStatus('failed') } })
@@ -122,7 +127,7 @@ export default function App() {
     if (mode === 'walk' && walkPath.current) { engine.current?.follow(walkPath.current); engine.current?.showRoute(walkPath.current, ['', leadNow.current?.name ?? ''], false) }
     const spot = spotBack.current; spotBack.current = null; if (spot?.campus === campusNow.current) engine.current?.back(spot.at)
   }, [mode, status])
-  useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 1800); return () => clearTimeout(timer) }, [toast])
+  useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 1500 + toast.length * 45); return () => clearTimeout(timer) }, [toast])
 
   const change = useCallback((next: Mode, from?: string | Point, along: Path | null = null) => { walkFrom.current = from; walkPath.current = along; setMode(next); setListing(false); setMore(false); setFlat(false); setTouring(null); setWalked(false); setBig(false); setIntro(false); setLead(null); if (next !== 'map') { setSelected(null); setKind(null) } }, [])
   dropAt.current = at => change('walk', at)
@@ -138,7 +143,7 @@ export default function App() {
   const found = (item: Place) => { const plain = (text: string) => text.replace(/\s/g, ''), q = plain(query), kind = kinds.find(one => one.name === q); return item.inside?.find(text => plain(text).includes(q)) ?? (kind && offers(item, kind.id)[0]) }
   const share = async () => {
     if (touch && navigator.share) { try { await navigator.share({ title: document.title, url: location.href }) } catch { /* 취소 */ } return }
-    try { await navigator.clipboard.writeText(location.href); setToast('링크 복사됨') } catch { setToast('주소창의 링크를 복사하세요') }
+    setToast(await copy(location.href) ? '링크 복사됨' : '주소창의 링크를 복사하세요')
   }
   const back = useCallback(() => change(walkPath.current ? 'route' : 'map'), [change])
   /** 아래 메뉴. 골라 둔 건물이 있으면 그리로 이어진다 */
@@ -151,6 +156,7 @@ export default function App() {
   }
   const leap = (aim: Aim) => { setBig(false); setLead(null); if (aim.id) engine.current?.goto(aim.id); else engine.current?.jump(...aim.at); engine.current?.showRoute(null) }
   const photo = async () => {
+    if (inKakao && !navigator.canShare) { setToast('카톡 안에서는 저장이 안 돼요'); return } // 바로 아래 단추로 브라우저에서 열 수 있다
     const blob = await engine.current?.photo(); if (!blob) return
     const file = new File([blob], `명지대-${info.name}.png`, { type: 'image/png' })
     if (touch && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }) } catch { /* 취소 */ } return }
@@ -212,6 +218,7 @@ export default function App() {
       <button aria-label={`${seasonName}. 눌러서 계절 바꾸기`} onClick={() => { const next = SEASONS[(now + 1) % 4]; setSeason(next[0]); setToast(next[1]) }}><SeasonIcon size={18} /><span className="word">{seasonName}</span></button>
       <button aria-label="사진 저장" onClick={photo}><Camera size={18} /><span className="word">사진</span></button>
       <button aria-label="조작법" onClick={() => { setMore(false); setHelp(true) }}><CircleHelp size={18} /><span className="word">조작법</span></button>
+      {inKakao && <button className="outside" onClick={openOutside}><ExternalLink size={17} /><span className="word">브라우저로 열기</span></button>}
       </div>
     </div>
 
@@ -220,7 +227,7 @@ export default function App() {
       {status === 'ready' && engine.current && <MiniMap engine={engine.current} path={lead?.path ?? null} listen={listen} onJump={(x, z) => engine.current?.jump(x, z)} onOpen={() => setBig(true)} />}
       {telling && <section className="guide tells" aria-label={`${telling.name} 소개`}><h2>{telling.name}</h2><Details place={telling} /></section>}
 {locked ? <><i className="cross" aria-hidden /><p className="hint">Esc로 마우스 풀기{soaring ? ' · Space·E 위로 · C·Q 아래로 · R 내려앉기' : running && ' · 달리는 중'}</p></> : <>
-        {!walked && <p className="hint">{touch ? '왼쪽 스틱으로 걷기 · 화면을 끌어 둘러보기' : 'W A S D 걷기 · 끌어서 둘러보기 · Shift 달리기 · R 날기 · M 큰 지도'}</p>}
+        {!walked && <p className="hint">{touch ? soaring ? '왼쪽 스틱으로 날기 · 오른쪽 화살표로 위아래' : '왼쪽 스틱으로 걷기 · 화면을 끌어 둘러보기' : 'W A S D 걷기 · 끌어서 둘러보기 · Shift 달리기 · R 날기 · M 큰 지도'}</p>}
         {walked && soaring && !touch && <p className="hint">Space·E 위로 · C·Q 아래로 · R 내려앉기</p>}
         {!touch && <div className="looks"><button className="look" onClick={() => engine.current?.lock()}><MousePointer2 size={15} />마우스로 둘러보기<kbd>F</kbd></button><button className="look" aria-pressed={running} onClick={event => { event.currentTarget.blur(); engine.current?.setRun() }}><Footprints size={15} />{soaring ? '더 빠르게' : '달리기'}<kbd>Shift</kbd></button><button className="look" aria-pressed={soaring} onClick={event => { event.currentTarget.blur(); engine.current?.setFly() }}><Plane size={15} />날기<kbd>R</kbd></button></div>}
       </>}
@@ -239,7 +246,7 @@ export default function App() {
     <nav className="modes" aria-label="보기 방식">{MODES.map(([id, name, Icon]) => <button key={id} aria-pressed={mode === id} onClick={() => turnTo(id)}><Icon size={18} aria-hidden />{name}</button>)}</nav>
     <footer><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · <button onClick={() => setHelp(true)}>자료 출처</button> · 비공식</footer>
 
-    {status === 'loading' && <p className="loading" role="status">{info.name} 불러오는 중</p>}
-    {status === 'failed' && <section className="fallback"><h2>{TROUBLE[why][0]}</h2><p>{TROUBLE[why][1]}</p><button className="again" onClick={again}>{why === 'data' ? '새로고침' : '다시 시도'}</button><h3>건물 정보</h3>{placesOf(campus).map(item => <details key={item.id}><summary>{item.name}</summary><p>{[item.use, ...(item.inside ?? [])].join(' · ')}</p></details>)}</section>}
+    {status === 'loading' && (shown ? <div className="loading"><p role="status">{info.name} 불러오는 중</p><Bar done={built} /></div> : <div className="splash"><h2>명지대학교 3D 캠퍼스</h2><p role="status">{info.name} 불러오는 중</p><Bar done={built} /></div>)}
+    {status === 'failed' && <section className="fallback"><h2>{TROUBLE[why][0]}</h2><p>{TROUBLE[why][1]}</p><div className="ways">{inKakao && <button className="again" onClick={openOutside}>브라우저로 열기</button>}<button className="again" onClick={again}>{why === 'data' ? '새로고침' : '다시 시도'}</button></div><h3>건물 정보</h3>{placesOf(campus).map(item => <details key={item.id}><summary>{item.name}</summary><p>{[item.use, ...(item.inside ?? [])].join(' · ')}</p></details>)}</section>}
   </main>
 }
