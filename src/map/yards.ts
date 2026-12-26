@@ -27,6 +27,7 @@ import { ARCADE_FLOORS, ARCADE_LINES, humanArcade } from './arcade'
 import { humanMiddle } from './library'
 import { WEST_DOOR_FLOORS } from './entry'
 import { humanIntl, INTL_FLOORS } from './intl'
+import { TODAY_POTS } from './facing'
 import { BOOK_CLEAR, BOOK_CROSS, BOOK_FLOORS, BOOK_HEDGES, BOOK_LINES, BOOK_TREES, humanBookside } from './bookside'
 import { humanDormWest, WEST_CLEAR, WEST_FLOORS, WEST_HEDGES, WEST_TREES } from './dormwest'
 import { DORM_FLOORS, DORM_HEDGES, DORM_TREES, humanDormside } from './dormside'
@@ -271,6 +272,8 @@ export const YARDS: Record<CampusId, Yard> = {
       humanFront(k); humanArcade(k); roofLamps(k); for (let i = 0; i < 5; i++) k.lamp(-251.4 + i * 2.35, 305.2 + i * 3.1, .58, i % 2 ? false : 1.55); k.lamp(-240, 293.3, .2, false)
       humanRamp(k, k.soil)
       // 행정동 앞 나무섬: 짙은 돌담과 깃대
+      // 투데이하우스 앞 화분. 맨 끝에 심어야 다른 떨기의 색과 크기가 그대로다
+      for (const [x, z, s] of TODAY_POTS) k.grow(x, k.y(x, z) + .2, z, 4, s)
       
     },
   },
