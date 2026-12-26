@@ -35,6 +35,7 @@ import { theatre } from './theatre'
 import { village } from './village'
 import { porch } from './porch'
 import { west } from './west'
+import { back2 } from './back2'
 
 /** 자연캠퍼스 바닥과 놓인 것들. 장소마다 파일 하나 */
-export const nature = gather(places, hanok, lot, hill, theatre, gate, circle, student, main, steps, quad, myeongwon, arts, gymYard, science, chapelYard, engYard, bluff, coopYard, hambakYard, cultureYard, eastYard, designYard, labYard, eng3Yard, dormYard, west, stadium, outer, courts, front, climb, field, village, northside, gatefront, porch)
+export const nature = gather(places, hanok, lot, hill, theatre, gate, circle, student, main, steps, quad, myeongwon, arts, gymYard, science, chapelYard, engYard, bluff, coopYard, hambakYard, cultureYard, eastYard, designYard, labYard, eng3Yard, dormYard, west, stadium, outer, courts, front, climb, field, village, northside, gatefront, porch, back2)
