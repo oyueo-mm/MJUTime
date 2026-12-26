@@ -31,6 +31,9 @@ export function depth(t: Stand, [x, y, z]: Step, crown = true) {
   return most
 }
 
+/** 그 점이 우듬지 속에 얼마나 깊이 드는지(m). 밖이면 음수 */
+export const within = (t: Stand, x: number, y: number, z: number) => (WIDE[t.kind][Math.floor((y - t.y + ROOT) / (t.s * t.h) / BIN)] ?? -9) * t.s - Math.hypot(t.x - x, t.z - z)
+
 /** 다리, 계단, 문 앞에 든 떨기와 가지를 치운다. 조금 비켜 심거나 줄여서 되면 그렇게 하고, 안 되면 뺀다 */
 export function clearWays<T extends Stand>(list: T[], ways: Way[], level: (x: number, z: number) => number, free: (x: number, z: number) => boolean): T[] {
   const spots = ways.map(({ ring, at }) => {

@@ -14,11 +14,11 @@ export type Trick = 'flop' | 'blink' | 'groom' | 'bump' | 'follow' | 'stretch' |
 /** 만지는 곳. 귀와 이마, 턱, 몸 */
 export type Touch = 'ear' | 'chin' | 'body'
 /** haunts는 이웃끼리 곧장 걸어갈 수 있는 차례. shy: 사람에게 다가와 멈추는 거리(m), where: 찾는 귀띔, look: 털, likes: 좋아하는 곳(성격과 장기는 지음) */
-export interface Resident { id: string; name: string; coat: CoatId; shy: number; where: string; look: string; likes: Touch; trick: Trick; haunts: Haunt[] }
+export interface Resident { id: string; name: string; coat: CoatId; shy: number; where: string; look: string; likes: Touch; trick: Trick; haunts: Haunt[]; /** 차양과 큰 나무 밑에 산다. 지도에서도 걸어갈 수 있는 쪽에서 낮게 본다 */ roofed?: boolean }
 export const RESIDENTS: Record<CampusId, Resident[]> = {
   human: [
     // 사진에 나온 곳: 편의점 앞 나무 마루, 마루 앞 돌바닥, 쌓아 둔 초록 상자 안, 난간 옆 탁자 위
-    { id: 'dding', name: '띵냥이', coat: 'dding', shy: 1.35, where: '인문 생활관 편의점 앞', look: '통통한 삼색이', likes: 'ear', trick: 'flop', haunts: [
+    { id: 'dding', name: '띵냥이', coat: 'dding', shy: 1.35, where: '인문 생활관 편의점 앞', look: '통통한 삼색이', likes: 'ear', trick: 'flop', roofed: true, haunts: [
       { at: dormFront(.75, 1.35), yaw: 70, rest: ['bask', 'lick', 'curl'] },
       { at: dormFront(2.75, 1.5), yaw: 120, rest: ['flop', 'sit'] },
       { at: dormFront(4.5, 1.5), yaw: 100, rest: [] },
@@ -248,7 +248,7 @@ export class Cats {
   thank(): Hello | null { if (!this.pal) return null; const { who, x, y, z } = this.pal.mind; return { id: who.id, say: CRIES[who.trick], at: new THREE.Vector3(x, y + .52, z) } }
   get busy() { return Boolean(this.pal?.mind.trick) }
   /** 지도에서 찾아가 볼 자리 */
-  find(id: string) { const m = this.cats.find(cat => cat.mind.who.id === id)?.mind; return m ? { x: m.x, y: m.y, z: m.z, yaw: m.yaw } : null }
+  find(id: string) { const m = this.cats.find(cat => cat.mind.who.id === id)?.mind; return m ? { x: m.x, y: m.y, z: m.z, yaw: m.yaw, roofed: m.who.roofed } : null }
   /** 화면에 든 고양이의 가운데 */
   where() { return this.cats.filter(c => c.seen).map(({ mind: m }) => ({ id: m.who.id, doing: m.walking ? 'walk' : m.now, at: new THREE.Vector3(m.x, m.y + .18, m.z) })) }
   dispose() { this.group.removeFromParent(); this.cats.forEach(c => c.puppet?.dispose()); this.skin.dispose(); this.wet.dispose(); this.shade.geometry.dispose(); this.shade.material.dispose() }
