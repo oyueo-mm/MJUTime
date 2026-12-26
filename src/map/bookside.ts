@@ -6,6 +6,7 @@ import { Sheets } from './library'
 import { masonry } from './masonry'
 import { laid } from './paint'
 import type { Kind } from './trees'
+import { boxed } from './nature/topiary'
 import { slab } from './works'
 import type { Floor, Kit } from './yards'
 
@@ -24,7 +25,7 @@ export const BOOK_FLOORS: { ring: Point[]; look: Floor }[] = [
   { ring: [...NORTH, [-147.4, 186], [-150.6, 191.4], [-147.6, 204], [-150.6, 214], [-143, 221]], look: 'grass' },
   { ring: [[-170.8, 172], [-147.6, 169.4], [-148.2, 172.4], [-150.6, 174.4], [-153.4, 178.4], [-157.4, 184], [-162, 187.8], [-168, 189.4], [-203, 189.4], [-203.4, 185.4], [-200, 182.8], [-180, 181.6], [-171, 181.4]], look: 'asphalt' },
   { ring: [[-150.6, 174.4], [-153.4, 178.4], [-157.4, 184], [-162, 187.8], [-164, 189.8], [-153, 189.8], [-150.4, 192], [-147.4, 186], [-148.6, 182.4], [-152.6, 181.6], [-152, 178]], look: 'pink' },
-  { ring: [[-144.4, 173.4], [-141.8, 173.4], [-142.2, 170.8], [-147.6, 171.4], [-147.4, 172.9], [-146, 173.4]], look: 'pink' }, { ring: ISLE, look: 'grass' },
+  { ring: [[-144.4, 173.4], [-141.8, 173.4], [-142.2, 170.8], [-147.6, 171.4], [-147.4, 172.9], [-146, 173.4]], look: 'pink' }, { ring: ISLE, look: 'grass' }, { ring: [[-147.2, 186], [-147.6, 180.8], [-148, 180.4], [-150.6, 181.7], [-149, 182.6]], look: 'grass' },
   { ring: [[-214, 179.2], [-171, 173.8], [-171, 181.4], [-180, 181.6], [-200, 182.8], [-203.4, 185.4], [-214, 186]], look: 'grass' },
   { ring: [[-214, 176], [-171, 171], [-171, 173.8], [-214, 179.2]], look: 'stone' },
   { ring: [[-213.6, 183.8], [-204.4, 182.6], [-204, 185.2], [-213.4, 186.6]], look: 'asphalt' },
@@ -112,8 +113,8 @@ export function humanBookside(k: Kit) {
   // 북쪽: 낮은 돌담, 풀밭, 하얀 담
   const line = (p: Point) => walk(...p) + .8, wall = (p: Point) => Math.max(plaza + .1, walk(...p) + (p[1] < 187 ? .9 : 1.95))
   const rim = (p: Point) => walk(...p) + .42 + .53 * Math.max(0, Math.min(1, (p[1] - 181) / 5))
-  stone(NORTH, line); stone([[-138.8, 220.4], [-143.3, 221.6]], p => p[0] > -140 ? line(p) : plaza + .1); stone([[-141.2, 220.8], [-141.1, 217.4], [-143.4, 217.4]], () => plaza + .1)
-  soil(NORTH.slice(0, 4), [[-142.6, 220.8], ...WHITE], p => line(p) - .04, p => walk(...p) + .95, 20); soil(NORTH.slice(3), [[-147.4, 186], [-147.8, 181], [-146.2, 176.6], [-146, 173.4]], p => line(p) - .04, rim, 6); stone([NORTH[4], [-146, 173.4]], p => p[0] > -145 ? line(p) : rim(p)); k.lean([-147.4, 186], [-147.8, 181], .25, wall([-147.4, 186]), rim([-147.8, 181]) + .1, '#d9d7d0')
+  stone(NORTH, line); stone([NORTH[4], [-146, 173.4]], p => p[0] > -145 ? line(p) : rim(p)); stone([[-138.8, 220.4], [-143.3, 221.6]], p => p[0] > -140 ? line(p) : plaza + .1); stone([[-141.2, 220.8], [-141.1, 217.4], [-143.4, 217.4]], () => plaza + .1)
+  soil(NORTH.slice(0, 4), [[-142.6, 220.8], ...WHITE], p => line(p) - .04, p => walk(...p) + .95, 20); soil(NORTH.slice(3), [[-147.4, 186], [-147.8, 181], [-146.2, 176.6], [-146, 173.4]], p => line(p) - .04, rim, 6); k.lean([-147.4, 186], [-147.8, 181], .25, wall([-147.4, 186]), rim([-147.8, 181]) + .1, '#d9d7d0')
   for (let i = 1; i < WHITE.length; i++) k.lean(WHITE[i - 1], WHITE[i], .25, wall(WHITE[i - 1]), wall(WHITE[i]), '#d9d7d0')
   for (const [x, z] of [[-139.8, 218.6], [-139.9, 216.9], [-139.8, 213], [-142, 218.4], [-142.4, 219.8]]) k.grow(x, x < -141 ? plaza + .1 : line([x, z]) - .1, z, 4, .42)
   // 전봇대와 전깃줄, 멈춤 표지. 2026년 거리뷰, 줄 높이는 어림
@@ -122,8 +123,7 @@ export function humanBookside(k: Kit) {
 
   // 북쪽 끝, 돌담 위 깎은 산울타리. 그 남쪽은 떨기 없이 트인 잔디다
   { const row: Point[] = [[-143.7, 181.8], [-145, 175.2]]
-    for (let i = 1; i < row.length; i++) { const [a, c] = [row[i - 1], row[i]], d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.round(d / 1.9), yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]); for (let j = 0; j < n; j++) { const p = mix(a, c, j / n), q = mix(a, c, (j + 1) / n), y = [line(p), line(q)]; k.b.add(slab(p, q, .85, [y[0] - 1.1, y[1] - 1.1], [y[0] + .78, y[1] + .78]), (i + j) % 2 ? '#557a35' : '#5b8139'); k.solid((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, d / n, .85, yaw, Math.max(...y) + .8, y[0] - 1)
-      for (const [f, e] of [[.17, -.22], [.5, .2], [.83, -.2]]) { const g = mix(p, q, f); k.grow(g[0] + e, y[0] + (y[1] - y[0]) * f + .42, g[1], 4, .4); k.grow(g[0] + .34, y[0] + (y[1] - y[0]) * f - .1, g[1] + .1, 4, .4) } } } }
+    boxed(k, [{ line: row, w: .85, h: .82 }]) }
   // 볼록 횡단보도
   { const { at: [x, z], u, w } = HUMP, spot = (t: number, v: number): Point => [x + u[0] * t - u[1] * v, z + u[1] * t + u[0] * v], rows = [[-1.9, .02], [-1.1, .1], [1.1, .1], [1.9, .02]], lift = (t: number) => Math.abs(t) < 1.1 ? .1 : .02 + .08 * Math.max(0, 1.9 - Math.abs(t)) / .8
     const patch = (v0: number, v1: number, up: number, tone: string) => { for (let i = 1; i < rows.length; i++) { const [[t0, h0], [t1, h1]] = [rows[i - 1], rows[i]]; k.face(([[t0, v0, h0], [t0, v1, h0], [t1, v1, h1], [t1, v0, h1]]).map(([t, v, h]): [number, number, number] => { const p = spot(t, v); return [p[0], k.soil(...p) + h + up, p[1]] }), tone) } }

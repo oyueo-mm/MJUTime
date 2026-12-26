@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { Point } from '../campus'
 import type { Shape } from '../works'
 import type { Kit, Yard } from '../yards'
-import { HALL } from './bridge15'
+import { HALL, span } from './bridge15'
 import { nearby } from './near'
 import { side } from './side'
 import { area, at, SIX } from './steps'
@@ -18,6 +18,8 @@ const WEST: Point = [24, -84]
 export const courtPads: Shape[] = [
   { ring: area(-21, -15.2, L - .4, 17.2), from: WEST, soft: .2, shape: () => 0 },
   { ring: area(-15.2, BACK + .2, L - .4, 17.2), from: at(18, 6), soft: .2, shape: () => FLOOR - .35 },
+  // 틀 뒤 좁은 길: 1공학관 벽 앞에서 유리 복도까지 고르게 오른다
+  { ring: [span(-4, -9), span(6.5, -9), span(6.5, .3), span(-4, .3)], from: WEST, soft: 1.5, shape: (x, z) => -.07 * Math.max(0, -(((x - 22.7) * .8387) - (z + 100.1) * .5446)) },
 ]
 
 function build(k: Kit) {
