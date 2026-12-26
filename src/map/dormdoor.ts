@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { toShape, Builder } from './builder'
 import type { Point } from './campus'
 import { dormFront, LOOK } from './dorm'
+import { cooled } from './shade'
 import { grained } from './grain'
 import { SOFT } from './ink'
 import { kept } from './pictures'
@@ -10,7 +11,7 @@ import type { Kit } from './yards'
 
 /** 생활관 정문: 두꺼운 차양, 휴게실 큰 창, 유리문, 배달 선반, 색색의 돌바닥.
  *  2026년 12월 저녁에 찍은 사진 두 장과 견줌. 어림: 창과 문의 너비(20cm), 차양 깊이, 문 오른쪽 끝, 사진에 안 보이는 방 안쪽 */
-const GRANITE = '#9d9a93', IRON = '#2f3133', STEEL = '#a4aaab', YELLOW = '#e0a526'
+const GRANITE = '#96979a', IRON = '#2f3133', STEEL = '#a4aaab', YELLOW = '#e0a526'
 /** 차양의 왼쪽과 오른쪽 끝 */
 const HOOD = [.95, 11.75] as const
 const turn = (a: Point, c: Point) => -Math.atan2(c[1] - a[1], c[0] - a[0])
@@ -38,7 +39,7 @@ const slate = () => { const map = sheet('slate', 1024, 1024, p => {
       for (const back of [0, N]) { const x = x0 + shift - back; p.save(); p.beginPath(); p.rect(x + 2, j * H + 2, w - 4, H - 4); p.clip(); p.fillStyle = tone; p.fill()
         for (const [a, b, c, d] of stains) { const cx = x + a * w, cy = (j + b) * H, R = 22 + c * 44, g = p.createRadialGradient(cx, cy, 0, cx, cy, R), rgb = d > .66 ? '226,222,212' : d > .33 ? '92,84,82' : '150,128,118'; g.addColorStop(0, `rgba(${rgb},.3)`); g.addColorStop(1, `rgba(${rgb},0)`); p.fillStyle = g; p.fillRect(cx - R, cy - R, R * 2, R * 2) }
         // 돌이 켜켜이 떨어져 나간 자국: 짧은 턱, 밝은 면과 그늘이 붙어 있다
-        for (const [a, b, c, d, e] of clefts) { const cx = x + a * w, cy = (j + b) * H, L = 3 + c * c * 15, t = lean + (d - .5) * 1.9, dx = Math.cos(t) * L, dy = Math.sin(t) * L, bow = (e - .5) * L * .9; for (const [off, ink] of [[0, 'rgba(48,46,45,.13)'], [1.7, 'rgba(244,241,232,.13)']] as const) { p.strokeStyle = ink; p.lineWidth = 1 + e * 1.6; p.beginPath(); p.moveTo(cx - dx, cy - dy + off); p.quadraticCurveTo(cx - Math.sin(t) * bow, cy + Math.cos(t) * bow + off, cx + dx, cy + dy + off); p.stroke() } } p.restore() } }) } }); map.wrapS = map.wrapT = THREE.RepeatWrapping; return map }
+        for (const [a, b, c, d, e] of clefts) { const cx = x + a * w, cy = (j + b) * H, L = 2 + c * c * 9, t = lean + (d - .5) * 1.9, dx = Math.cos(t) * L, dy = Math.sin(t) * L, bow = (e - .5) * L * .9; for (const [off, ink] of [[0, 'rgba(48,46,45,.11)'], [1.7, 'rgba(244,241,232,.1)']] as const) { p.strokeStyle = ink; p.lineWidth = 1 + e * 1.6; p.beginPath(); p.moveTo(cx - dx, cy - dy + off); p.quadraticCurveTo(cx - Math.sin(t) * bow, cy + Math.cos(t) * bow + off, cx + dx, cy + dy + off); p.stroke() } } p.restore() } }) } }); map.wrapS = map.wrapT = THREE.RepeatWrapping; return map }
 /** 유리문 한 짝: 위는 맑고 아래는 뿌연 막 */
 const leaf = () => sheet('dormleaf', 384, 672, p => { const g = p.createLinearGradient(0, 330, 0, 672); g.addColorStop(0, 'rgba(236,244,238,.95)'); g.addColorStop(1, 'rgba(214,228,220,.95)'); p.fillStyle = 'rgba(190,212,208,.12)'; p.fillRect(0, 0, 384, 330); p.fillStyle = g; p.fillRect(0, 346, 384, 326); p.fillStyle = 'rgba(236,244,238,.9)'; p.fillRect(0, 302, 384, 30)
   p.textAlign = 'center'; p.textBaseline = 'middle'; p.fillStyle = '#4d5a58'; p.font = `700 19px ${FONT}`; p.fillText('명지대학교 인문생활관', 204, 318); crest(p, 86, 316, 12, '#4d5a58'); crest(p, 192, 384, 30, '#8c9994'); p.fillStyle = '#7f8c87'; p.font = `600 17px ${FONT}`; p.fillText('MYONGJI UNIVERSITY', 192, 434); p.fillRect(60, 449, 264, 2); p.font = `700 22px ${FONT}`; p.fillText('사랑 · 진리 · 봉사', 192, 469); p.fillRect(60, 486, 264, 2) })
@@ -56,15 +57,15 @@ const cut = (w: number, h: number, [x0, y0, x1, y1]: number[]) => { const g = ne
 const lit = <M extends THREE.MeshBasicMaterial>(mesh: THREE.Mesh<THREE.BufferGeometry, M>, day: number, night: number) => { const set = (level: number) => { mesh.material.color.setScalar(level ? night : day) }; set(0); mesh.userData.lamp = set; return mesh }
 
 export function dormDoor(k: Kit, T: number) {
-  const b = k.b, put = setter(b, T), [W0, W1, G0, G1] = LOOK, yawAt = (s: number) => turn(dormFront(s - .3), dormFront(s + .3))
+  const b = new Builder(), under = new Builder(), put = setter(b, T), [W0, W1, G0, G1] = LOOK, yawAt = (s: number) => turn(dormFront(s - .3), dormFront(s + .3))
   const print = (map: THREE.Texture, s: number, out: number, up: number, w: number, h: number, part: number[]) => { const [x, z] = dormFront(s, out), mesh = new THREE.Mesh(cut(w, h, part).rotateY(yawAt(s)).translate(x, T + up, z), new THREE.MeshStandardMaterial({ map, roughness: .7, alphaTest: .5 })); k.out.push(mesh) }
 
   // 차양: 곧은 이마 아래로 비스듬히 접혀 들어간 두꺼운 테, 밑면은 짙은 금속판
   { const [s0, s1] = HOOD, marks = [s0, 2.24, 4.6, 6.96, 9.3, s1], prof = [[-.02, 3.72, 0], [2.95, 3.72, 0], [2.95, 3.4, 0], [2.42, 2.98, .5], [-.02, 2.98, .5]] as const
     const at = (i: number, [out, y, tuck]: readonly [number, number, number]): number[] => { const [x, z] = dormFront(i === 0 ? s0 + tuck : i === marks.length - 1 ? s1 - tuck : marks[i], out); return [x, T + y, z] }
-    const quad = (a: number[], c: number[], d: number[], e: number[], tone: string) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([a, c, d, a, d, e].flat(), 3)); g.computeVertexNormals(); b.add(g, tone) }
-    for (let i = 1; i < marks.length; i++) for (let j = 0; j < 4; j++) { const p = prof[j], q = prof[j + 1]; quad(at(i - 1, p), at(i - 1, q), at(i, q), at(i, p), j === 3 ? '#6d7074' : j === 2 ? '#93959a' : GRANITE) }
-    for (const i of [0, marks.length - 1]) { const e = prof.map(p => at(i, p)), w = (a: number[], c: number[], d: number[], f: number[], tone: string) => i ? quad(a, c, d, f, tone) : quad(f, d, c, a, tone); w(e[0], e[1], e[2], [e[0][0], T + 3.4, e[0][2]], GRANITE); w([e[0][0], T + 3.4, e[0][2]], e[2], e[3], e[4], '#93959a') }
+    const quad = (a: number[], c: number[], d: number[], e: number[], tone: string, to = b) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([a, c, d, a, d, e].flat(), 3)); g.computeVertexNormals(); to.add(g, tone) }
+    for (let i = 1; i < marks.length; i++) for (let j = 0; j < 4; j++) { const p = prof[j], q = prof[j + 1]; quad(at(i - 1, p), at(i - 1, q), at(i, q), at(i, p), j === 3 ? '#5c5f63' : j === 2 ? '#86888c' : GRANITE, j > 1 ? under : b) }
+    for (const i of [0, marks.length - 1]) { const e = prof.map(p => at(i, p)), w = (a: number[], c: number[], d: number[], f: number[], tone: string, to: Builder) => i ? quad(a, c, d, f, tone, to) : quad(f, d, c, a, tone, to); w(e[0], e[1], e[2], [e[0][0], T + 3.4, e[0][2]], GRANITE, under); w([e[0][0], T + 3.4, e[0][2]], e[2], e[3], e[4], '#86888c', under) }
     for (const s of marks.slice(1, -1)) { const p = dormFront(s, .02), q = dormFront(s, 2.42), e = dormFront(s, 2.965); b.add(slab(p, q, .03, [T + 2.972, T + 2.972], [T + 2.982, T + 2.982]), '#26241f'); b.box(.025, .33, .025, e[0], T + 3.56, e[1], '#77746d') }
     for (let i = 1; i < marks.length; i++) { const from = i === 1 ? s0 + .5 : marks[i - 1], to = i === marks.length - 1 ? s1 - .5 : marks[i]; b.add(slab(dormFront(from, 1.22), dormFront(to, 1.22), .03, [T + 2.972, T + 2.972], [T + 2.982, T + 2.982]), '#26241f') }
     // 밑에 박힌 둥근 등 두 줄
@@ -72,12 +73,12 @@ export function dormDoor(k: Kit, T: number) {
     const glow = new THREE.MeshBasicMaterial({ color: '#d6d3ca' }), bulb = new THREE.Mesh(lamps.finish()[0].geometry, glow); bulb.userData.lamp = (level: number) => glow.color.set(level ? '#fff0cf' : '#d6d3ca'); k.out.push(bulb) }
 
   // 창과 문의 돌 테두리. 벽이 두꺼워 유리가 물러나 있다
-  const reveal = (s: number, out: number, y0: number, y1: number) => b.add(slab(dormFront(s, .02), dormFront(s, out), .06, [T + y0, T + y0], [T + y1, T + y1]), '#a8a49a')
+  const reveal = (s: number, out: number, y0: number, y1: number) => b.add(slab(dormFront(s, .02), dormFront(s, out), .06, [T + y0, T + y0], [T + y1, T + y1]), '#97989a')
   const run = (s0: number, s1: number, out: number, y0: number, y1: number, thick: number, tone: string) => { const cuts = [s0, ...[2.24, 6.96].filter(s => s > s0 + .01 && s < s1 - .01), s1]; for (let i = 1; i < cuts.length; i++) b.add(slab(dormFront(cuts[i - 1], out), dormFront(cuts[i], out), thick, [T + y0, T + y0], [T + y1, T + y1]), tone) }
-  run(W0, W1, -.16, -.02, .34, .36, '#a8a49a'); for (const s of [W0, W1]) reveal(s, -.36, .3, 2.75); for (const s of [G0, G1]) reveal(s, -.62, 0, 2.75)
+  run(W0, W1, -.16, -.02, .34, .36, '#97989a'); for (const s of [W0, W1]) reveal(s, -.36, .3, 2.75); for (const s of [G0, G1]) reveal(s, -.62, 0, 2.75)
   for (const [y0, y1] of [[.34, .42], [2.67, 2.75]]) run(W0, W1, -.2, y0, y1, .12, IRON); for (const s of [W0 + .05, W1 - .05]) put(s, -.2, .1, .34, 2.75, .12, IRON)
   // 유리 위쪽 돌림과 문턱 바닥
-  for (const [s0, s1, deep] of [[W0, W1, .42], [G0, G1, .7]]) { const line = [s0, ...(s0 < 6.9 ? [] : [(s0 + s1) / 2]), s1], ring = [...line.map(s => dormFront(s, .02)), ...line.reverse().map(s => dormFront(s, -deep))]; b.volume(ring, T + 2.74, T + 2.9, '#a8a49a'); if (s0 > 6.9) b.volume(ring, T - .2, T + .004, '#8f8d88') }
+  for (const [s0, s1, deep] of [[W0, W1, .42], [G0, G1, .7]]) { const line = [s0, ...(s0 < 6.9 ? [] : [(s0 + s1) / 2]), s1], ring = [...line.map(s => dormFront(s, .02)), ...line.reverse().map(s => dormFront(s, -deep))]; b.volume(ring, T + 2.74, T + 2.9, '#97989a'); if (s0 > 6.9) b.volume(ring, T - .2, T + .004, '#87888a') }
   const pane = (s0: number, s1: number, out: number, y0: number, y1: number, map: THREE.Texture | null, part = [0, 0, 1, 1]) => { const a = dormFront(s0, out), c = dormFront(s1, out), mesh = new THREE.Mesh(cut(Math.hypot(c[0] - a[0], c[1] - a[1]), y1 - y0, part).rotateY(turn(a, c)).translate((a[0] + c[0]) / 2, T + (y0 + y1) / 2, (a[1] + c[1]) / 2), new THREE.MeshBasicMaterial(map ? { map, transparent: true, depthWrite: false } : { color: '#b9d0d8', transparent: true, opacity: .13, depthWrite: false })); mesh.userData.whole = true; mesh.renderOrder = 2; k.out.push(mesh); return mesh }
   pane(W0 + .1, W1 - .1, -.2, .42, 2.67, null)
 
@@ -108,8 +109,12 @@ export function dormDoor(k: Kit, T: number) {
     const lamps = new Builder(), glow = (s: number, o: number, geometry: THREE.BufferGeometry, y: number) => { const [x, z] = corner(s, o); lamps.add(geometry.translate(x, T + y, z), '#ffffff') }; for (const [s, o] of [[3.2, -1.3], [5, -1.8], [4.2, -2.4], [2.2, -.9], [7.6, -1.6], [8.9, -1.6], [10.1, -1.6], [7.6, -3.1], [8.9, -3.1], [10.1, -3.1]]) glow(s, o, new THREE.CylinderGeometry(.1, .1, .02, 14), 2.75); glow(5.3, -2.6, new THREE.SphereGeometry(.17, 16, 12), 2.15); glow(6.7, -2, new THREE.SphereGeometry(.17, 16, 12), 2.2)
     const [bulbs] = lamps.finish(); k.out.push(lit(new THREE.Mesh(bulbs.geometry, new THREE.MeshBasicMaterial({ color: '#ffffff' })), .92, 1.15)) }
 
+  // 차양 밑 벽: 회색 화강석 판과 가는 줄눈
+  for (const [s0, s1] of [[.98, W0], [W1, G0], [G1, 11.85]]) { run(s0, s1, .012, 0, 2.98, .03, '#8d8e90'); for (const y of [.28, 1.18, 2.08]) run(s0, s1, .016, y, y + .014, .03, '#68696b'); const n = Math.max(1, Math.round((s1 - s0) / 1.2)); for (let i = 1; i < n; i++) put(s0 + (s1 - s0) * i / n, .017, .014, 0, 2.98, .03, '#68696b') }
+  run(W0, W1, .012, 2.9, 2.98, .03, '#8d8e90'); run(W0, W1, .012, 0, .34, .03, '#8d8e90'); run(G0, G1, .012, 2.9, 2.98, .03, '#8d8e90')
+
   // 배달 선반과 그 위 안내, 회색 그릇 통 셋
-  { const mid = 5.4, wide = 1.95, out = .42; put(mid, out, wide, .98, 1.03, .42, '#b9a78c'); put(mid, out, wide, .94, .98, .4, '#d6d8d6'); for (const e of [-1, 1]) for (const d of [-.17, .17]) put(mid + e * (wide / 2 - .05), out + d, .05, 0, .95, .05, '#c3c8c9'); for (const e of [-1, 1]) put(mid + e * (wide / 2 - .05), out, .04, .2, .24, .34, '#c3c8c9'); put(mid, out - .17, wide - .1, .2, .24, .04, '#c3c8c9'); k.solid(...dormFront(mid, out), wide, .42, yawAt(mid), T + 1.03, T - .5)
+  { const mid = 5.4, wide = 1.95, out = .42; put(mid, out, wide, .98, 1.03, .42, '#a19d97'); put(mid, out, wide, .94, .98, .4, '#d6d8d6'); for (const e of [-1, 1]) for (const d of [-.17, .17]) put(mid + e * (wide / 2 - .05), out + d, .05, 0, .95, .05, '#c3c8c9'); for (const e of [-1, 1]) put(mid + e * (wide / 2 - .05), out, .04, .2, .24, .34, '#c3c8c9'); put(mid, out - .17, wide - .1, .2, .24, .04, '#c3c8c9'); k.solid(...dormFront(mid, out), wide, .42, yawAt(mid), T + 1.03, T - .5)
     print(notes(), 5.65, .035, 1.52, 2.1, .15, [0, 0, 1, .29]); print(notes(), 5.9, .03, 1.92, .36, .266, [0, .3125, .2246, .977])
     for (const [i, s] of [2.95, 3.5, 4.05].entries()) { const [x, z] = dormFront(s, .44), yaw = yawAt(s) + (i - 1) * .06, c = Math.cos(yaw), n = Math.sin(yaw), side = (a: number, d: number, w: number, deep: number, y0: number, y1: number, tone: string) => b.box(w, y1 - y0, deep, x + a * c + d * n, T + (y0 + y1) / 2, z - a * n + d * c, tone, yaw); side(0, 0, .46, .56, 0, .06, '#4d5053'); for (const e of [-1, 1]) { side(e * .23, 0, .025, .6, 0, .46, '#565a5d'); side(0, e * .29, .48, .025, 0, .46, '#5b5f62'); side(e * .24, 0, .05, .66, .42, .47, '#676b6e'); side(0, e * .31, .52, .05, .42, .47, '#676b6e') } side(0, 0, .42, .54, .06, .1, '#2c2e30')
       if (i < 2) print(notes(), s - .03, .775, .3, .26, .27, [.39, .3125, .5566, .977]); k.solid(x, z, .5, .62, yaw, T + .47, T - .5) } }
@@ -123,12 +128,13 @@ export function dormDoor(k: Kit, T: number) {
   // 창과 문에서 새어 나와 바닥에 깔리는 빛
   { const c = document.createElement('canvas'), p = c.getContext('2d', SOFT)!; c.width = c.height = 64; const g = p.createRadialGradient(32, 26, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.45, 'rgba(255,255,255,.42)'); g.addColorStop(1, 'rgba(255,255,255,0)'); p.fillStyle = g; p.fillRect(0, 0, 64, 64); const map = new THREE.CanvasTexture(c)
     for (const [s, wide, deep, tone] of [[3.5, 5, 4.4, '#ffd9a0'], [8.8, 6.4, 5.4, '#e2f2dc']] as const) { const [x, z] = dormFront(s, deep / 2 - .5), mesh = new THREE.Mesh(new THREE.PlaneGeometry(wide, deep).rotateX(-Math.PI / 2).rotateY(yawAt(s)).translate(x, T + .035, z), new THREE.MeshBasicMaterial({ map, color: tone, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); mesh.visible = false; mesh.raycast = () => {}; mesh.userData = { whole: true, lamp: (level: number) => { mesh.visible = level > 0; mesh.material.opacity = level * .34 } }; k.out.push(mesh) } }
+  k.out.push(...cooled(b), ...cooled(under, [.76, .92, 1.28]))
 }
 
 /** 앞마당 돌바닥: 색이 제각각인 돌판과, 벽에서 곧게 뻗은 검은 돌띠 둘. 띠가 시작하는 문 왼쪽과 돌계단 앞은 사진에서 */
-export function dormSlate(k: Kit, T: number, ring: Point[], ends: [Point, Point]) {
+export function dormSlate(k: Kit, T: number, ring: Point[]) {
   const g = new THREE.ShapeGeometry(toShape(ring)).rotateX(-Math.PI / 2).translate(0, T + .006, 0), at = g.getAttribute('position'), uv = g.getAttribute('uv'), yaw = turn(dormFront(5), dormFront(8)) , c = Math.cos(yaw), s = Math.sin(yaw)
   for (let i = 0; i < at.count; i++) uv.setXY(i, (at.getX(i) * c - at.getZ(i) * s) / 5.4, (at.getX(i) * s + at.getZ(i) * c) / 5.4)
   const map = slate(); k.out.push(new THREE.Mesh(g, grained(new THREE.MeshStandardMaterial({ map, roughness: .8 }), 'plain')))
-  for (const [from, to] of [[dormFront(6.6, .02), ends[0]], [dormFront(11.9, 2.7), ends[1]]]) k.b.add(slab(from, to, .42, [T, T], [T + .014, T + .014]), '#6a6967')
+  for (const [from, to] of [[dormFront(7, .02), dormFront(7, 6.3)], [dormFront(12.1, 2.8), dormFront(12.1, 6.6)]]) k.b.add(slab(from, to, .42, [T, T], [T + .014, T + .014]), '#6a6967')
 }

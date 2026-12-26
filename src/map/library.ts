@@ -15,12 +15,12 @@ import { crackle } from './paint'
 import { carve, skyBridge, walls } from './skybridge'
 import { stones } from './stones'
 import { lamp } from './skin'
-import { northSide, slab } from './works'
+import { GATE_DIP, northSide, slab } from './works'
 import type { Kit } from './yards'
 
 /** 국제관·도서관·생활관 사이. 자리는 항공사진, 높이는 거리뷰 여섯 자리에서 같은 점을 재서 맞췄다(오차 30~80cm). 거리뷰가 없는 도서관 앞은 탐방 영상을 보고 어림 */
 export const TERRACE: Point = [-250, 254]
-export const terrace = (y: (x: number, z: number) => number) => y(...TERRACE) + .04
+export const terrace = (y: (x: number, z: number) => number) => y(...TERRACE) + GATE_DIP + .04
 
 export type Look = 'cedar' | 'milk' | 'front' | 'granite' | 'pale' | 'channel' | 'curtain' | 'slats' | 'louvre' | 'rubble' | 'cobble' | 'ashlar' | 'field' | 'brick' | 'block' | 'mud' | 'redbrick' | 'split' | 'tile' | 'panel' | 'speck' | 'cement' | 'chisel' | 'diamond' | 'rose' | 'peach' | 'ivory' | 'brownbrick'
 /** 벽지 한 장이 덮는 너비와 높이(m) */

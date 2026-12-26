@@ -6,7 +6,7 @@ import { grained } from './grain'
 import { SOFT } from './ink'
 import type { Sheets } from './library'
 import { kept } from './pictures'
-import { Shades } from './shade'
+import { cooled, Shades } from './shade'
 import { slab } from './works'
 import type { Kit } from './yards'
 
@@ -35,7 +35,7 @@ const rect = (x0: number, z0: number, x1: number, z1: number): Point[] => [[x0, 
 const WELL: Point[] = [[-205.25, 230.25], [-203.2, 230.25], [-202.8, 241.25], [-204.15, 241.4], [-206.35, 239.25]]
 /** 문 한가운데까지, 벽을 따라 북서쪽 끝에서 */
 const DOOR_AT = 7.1, SHOP = 8.9
-const WOOD = '#7a6e64', CORTEN = '#4a4543', BENCH = '#55342d', TABLE = '#6d3a32', FRAME = '#59625f'
+const WOOD = '#7a6e64', CORTEN = '#463c3a', BENCH = '#55342d', TABLE = '#6d3a32', FRAME = '#59625f'
 
 type Rail = (line: Point[], y: number, up?: number, tone?: string, gap?: number) => void
 export function skyBridge(k: Kit, D: number, ring: Point[], brow: Point[], sheets: Sheets, rail: Rail, thin: (line: Point[], top: number, bottom: number, t?: number) => void) {
@@ -81,32 +81,36 @@ export function skyBridge(k: Kit, D: number, ring: Point[], brow: Point[], sheet
   for (const [z, pole] of [[232.3, 230.8], [236.6, 235.1]]) { picnic(k, -209.5, z, D, Math.PI / 2 - .05); parasol(k, shades, -211.4, pole, -209.4, z - .1, D, '#d9d3c6') }
   picnic(k, -205.4, 252.7, D, .05); shades.finish(k)
 
+  const dark = new Builder()
   // 남쪽 가장자리: 낮은 벽돌 화단, 붉은 철판, 등받이를 난간에 댄 벤치. 가운데는 비어 있다
   const bed = (x0: number, x1: number, z0: number, tone: string, h: number, size = .5) => { b.box(x1 - x0, h, 1.25, (x0 + x1) / 2, D + h / 2, z0 + .63, tone); b.box(x1 - x0 - .24, .05, 1, (x0 + x1) / 2, D + h, z0 + .63, '#5a4a34'); if (tone !== CORTEN) for (let y = .1; y < h; y += .1) b.box(x1 - x0 + .01, .012, 1.26, (x0 + x1) / 2, D + y, z0 + .63, '#8f7a58'); for (let x = x0 + .5, i = 0; x < x1 - .25; x += .72, i++) k.grow(x, D + h - .06, z0 + .6 + (i % 2 ? .1 : -.08), 4, size * (1 + i * 3 % 4 * .06)); k.blocks.push({ ring: rect(x0, z0, x1, z0 + 1.25), top: D + 1.1, bottom: D - 1 }) }
-  bed(-232.8, -229.4, 255.2, '#b39c74', .42); bed(-225.4, -219.3, 255.2, '#b39c74', .42); bed(-218.6, -214.1, 255.2, CORTEN, .72); bed(-206, -201.8, 255.15, '#b39c74', .4, .54)
-  for (const [x, w] of [[-232.9, 1.7], [-225.5, 1.45], [-218.8, 1.4]]) { b.box(.1, 1.3, w, x, D + .65, S - w / 2, CORTEN); k.blocks.push({ ring: rect(x - .06, S - w, x + .06, S), top: D + 1.3, bottom: D - 1 }) }
+  bed(-231.3, -229.4, 255.2, '#b39c74', .42); bed(-225.4, -219.3, 255.2, '#b39c74', .42); bed(-218.6, -214.1, 255.2, CORTEN, .72); bed(-206, -201.8, 255.15, '#b39c74', .4, .54)
+  for (const [x, w] of [[-225.5, 1.45], [-218.8, 1.4]]) { b.box(.1, 1.3, w, x, D + .65, S - w / 2, CORTEN); k.blocks.push({ ring: rect(x - .06, S - w, x + .06, S), top: D + 1.3, bottom: D - 1 }) }
   for (const x of [-228.5, -226.5, -212.6, -209.6, -207.5, -200.6, -198.6]) seat(k, x, 255.98, D)
   // 둥근 불이 든 네모 등
   for (const [x, z] of [[-229.1, 255.7], [-206.4, 255.6]]) { b.box(.34, 1.25, .3, x, D + .62, z, '#5f6263'); b.add(new THREE.CylinderGeometry(.115, .115, .03, 20).rotateX(Math.PI / 2).translate(x, D + 1, z - .15), '#f2efe2'); k.lights.push([x, z - .4]); k.solid(x, z, .34, .3, 0, D + 1.25, D - .5) }
+  // 난간이 시작하는 자리의 키 큰 화분: 세로 골이 진 짙은 철판, 난간 밖으로 조금 나간다. 크기는 사진에서 셈(20cm 안팎)
+  { const x0 = -233.6, x1 = -231.4, z0 = 254.95, z1 = 257, h = 1.6, x = (x0 + x1) / 2, z = (z0 + z1) / 2; dark.box(x1 - x0, h, z1 - z0, x, D + h / 2, z, '#3f3837'); for (let i = 0; i <= 13; i++) for (const e of [x0, x1]) dark.box(.05, h, .07, e, D + h / 2, z0 + (z1 - z0) * i / 13, '#4c4341'); for (let i = 0; i <= 14; i++) for (const e of [z0, z1]) dark.box(.07, h, .05, x0 + (x1 - x0) * i / 14, D + h / 2, e, '#4c4341')
+    for (let i = 0; i < 6; i++) k.grow(x0 + .4 + i % 3 * .7, D + h - .14, z0 + .55 + Math.floor(i / 3) * .9, 4, .26); k.blocks.push({ ring: rect(x0, z0, x1, z1), top: D + h, bottom: D - 1 }) }
   // 화단 끝마다 선 가는 기둥: 길 쪽으로 둥근 불이 위아래 둘. 자리는 사진에서 셈(1m 안팎)
-  const spots = new Builder(); for (const x of [-233.4, -229.05, -225.95, -218.95, -213.7]) { b.box(.2, 1.18, .2, x, D + .59, 254.86, '#4c4a4a'); for (const y of [.78, 1.02]) spots.add(new THREE.CylinderGeometry(.075, .075, .02, 16).rotateZ(Math.PI / 2).translate(x - .11, D + y, 254.86), '#ffffff'); k.lights.push([x, 254.4]); k.solid(x, 254.86, .2, .2, 0, D + 1.2, D - .5) }
+  const spots = new Builder(); for (const x of [-229.05, -225.95, -218.95, -213.7]) { b.box(.2, 1.18, .2, x, D + .59, 254.86, '#4c4a4a'); for (const y of [.78, 1.02]) spots.add(new THREE.CylinderGeometry(.075, .075, .02, 16).rotateZ(Math.PI / 2).translate(x - .11, D + y, 254.86), '#ffffff'); k.lights.push([x, 254.4]); k.solid(x, 254.86, .2, .2, 0, D + 1.2, D - .5) }
   { const glow = new THREE.MeshBasicMaterial({ color: '#d5d3ca' }), mesh = new THREE.Mesh(spots.finish()[0].geometry, glow); mesh.userData.lamp = (level: number) => glow.color.set(level ? '#fff6dc' : '#d5d3ca'); k.out.push(mesh) }
   // 파란 쓰레기통 두 쌍: 다리가 마당으로 꺾이는 난간 안쪽과 서쪽 난간 앞
   for (const [x, z] of [[-209.15, 249.4], [-209.1, 248.75], [-211.9, 239.6], [-211.85, 240.25]]) bin(k, x, z, D)
-  bridgeGate(k, D)
+  k.out.push(...cooled(dark)); bridgeGate(k, D)
 }
 
 const warning = kept<string, THREE.CanvasTexture>()
 /** 길 쪽 주름문. 문 여는 시간처럼 북쪽 절반을 열어 두었다(사진은 닫힌 때). 남쪽 끝은 접힌 문이 들어가는 은색 통.
  *  2026년 12월 사진 세 장. 어림: 살 간격(37cm), 통의 깊이 */
 function bridgeGate(k: Kit, D: number) {
-  const { b } = k, X = -247.5, W = .32, CHROME = '#9ba0a2', tube = (p: number[], q: number[], r: number, tone = CHROME) => { const a = new THREE.Vector3(...p as [number, number, number]), v = new THREE.Vector3(...q as [number, number, number]).sub(a), l = v.length(); b.add(new THREE.CylinderGeometry(r, r, l, 8, 1, true).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize())).translate(a.x, a.y, a.z), tone) }
+  const b = new Builder(), X = -247.5, W = .32, CHROME = '#9ba0a2', tube = (p: number[], q: number[], r: number, tone = CHROME) => { const a = new THREE.Vector3(...p as [number, number, number]), v = new THREE.Vector3(...q as [number, number, number]).sub(a), l = v.length(); b.add(new THREE.CylinderGeometry(r, r, l, 8, 1, true).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize())).translate(a.x, a.y, a.z), tone) }
   // 다리 어귀: 판 앞의 짙은 나무 옆면과 화강석 턱
-  b.box(.1, .3, 5.1, -248.68, D - .13, 253.95, '#43413e'); for (let i = 0; i < 5; i++) b.box(.52, .5, 1, -248.98, D - .37, 251.98 + i * 1.02, i % 2 ? '#bab8b1' : '#c4c1ba'); k.deck([[-249.24, 251.5], [-248.6, 251.5], [-248.6, 256.5], [-249.24, 256.5]], () => D - .12)
+  k.b.box(.1, .3, 5.1, -248.68, D - .13, 253.95, '#43413e'); for (let i = 0; i < 5; i++) k.b.box(.52, .5, 1, -248.98, D - .37, 251.98 + i * 1.02, i % 2 ? '#bab8b1' : '#c4c1ba'); k.deck([[-249.24, 251.5], [-248.6, 251.5], [-248.6, 256.5], [-249.24, 256.5]], () => D - .12)
   // 북쪽 끝의 올록볼록한 철판 경사로와 시멘트로 때운 바닥, 그 앞 빗물받이
-  { const y0 = k.soil(-250.3, 251.9) + .05, z = 251.98; b.add(slab([-250, z], [-248.55, z], .96, [y0 - .1, D - .1], [y0, D + .025]), '#c3c7c8'); for (let i = 0; i < 9; i++) for (let j = 0; j < 6; j++) { const f = (i + .5) / 9; b.box(.07, .012, .02, -250 + 1.45 * f, y0 + (D + .025 - y0) * f + .004, z - .4 + j * .16, '#e2e5e5', (i + j) % 2 ? .75 : -.75) } k.way([[-250.05, z - .48], [-248.5, z - .48], [-248.5, z + .48], [-250.05, z + .48]], x => y0 + (D + .025 - y0) * Math.max(0, Math.min(1, (x + 250) / 1.45)))
+  { const y0 = k.soil(-250.3, 251.9) + .05, z = 251.98; k.b.add(slab([-250, z], [-248.55, z], .96, [y0 - .1, D - .1], [y0, D + .025]), '#c3c7c8'); for (let i = 0; i < 9; i++) for (let j = 0; j < 6; j++) { const f = (i + .5) / 9; k.b.box(.07, .012, .02, -250 + 1.45 * f, y0 + (D + .025 - y0) * f + .004, z - .4 + j * .16, '#e2e5e5', (i + j) % 2 ? .75 : -.75) } k.way([[-250.05, z - .48], [-248.5, z - .48], [-248.5, z + .48], [-250.05, z + .48]], x => y0 + (D + .025 - y0) * Math.max(0, Math.min(1, (x + 250) / 1.45)))
     const flat = (ring: [number, number][], up: number, tone: string) => { const at = ring.map(([x, q]): [number, number, number] => [x, k.soil(x, q) + up, q]); for (let i = 2; i < at.length; i++) k.face([at[0], at[i - 1], at[i], at[i]], tone) }; flat([[-249.9, 251.2], [-249.8, 252.9], [-250.5, 253.2], [-251.1, 252.6], [-251.2, 251.7], [-250.7, 251.1]], .035, '#a5a49f')
-    const gx = -250.05, gz = 253.85, gy = k.soil(gx, gz) + .03; b.box(.95, .03, .5, gx, gy, gz, '#6d7274'); for (let i = 0; i < 9; i++) for (const e of [-.11, .11]) b.box(.045, .012, .17, gx - .38 + i * .095, gy + .014, gz + e, '#1f2223', e * 2.4) }
+    const gx = -250.05, gz = 253.85, gy = k.soil(gx, gz) + .03; k.b.box(.95, .03, .5, gx, gy, gz, '#74726d'); for (let i = 0; i < 9; i++) for (const e of [-.11, .11]) k.b.box(.045, .012, .17, gx - .38 + i * .095, gy + .014, gz + e, '#262524', e * 2.4) }
   // 문살: 아치 일곱, 사이를 잇는 엇갈린 살, 하나 걸러 붉은 바퀴
   const posts = Array.from({ length: 7 }, (_, i) => 255.12 - i * .37); posts.forEach((z, i) => {
     for (const e of [-W, W]) tube([X + e, D + (i % 2 ? .16 : .1), z], [X + e, D + 1.02, z], .024); b.add(new THREE.TorusGeometry(W, .024, 7, 16, Math.PI).scale(1, .62, 1).translate(X, D + 1.02, z), CHROME); tube([X - W, D + .2, z], [X + W, D + .2, z], .01)
@@ -120,6 +124,7 @@ function bridgeGate(k: Kit, D: number) {
   k.solid(X, 255.75, .84, 1.24, 0, D + 1.35, D - 1)
   let map = warning.get('gate'); if (!map) { const c = document.createElement('canvas'), p = c.getContext('2d', SOFT)!; c.width = 384; c.height = 256; p.fillStyle = '#e9ebea'; p.fillRect(0, 0, 384, 256); p.strokeStyle = '#4a4f55'; p.lineWidth = 5; p.strokeRect(8, 8, 368, 240); p.fillStyle = '#23272b'; p.textAlign = 'center'; const font = '"Malgun Gothic","Apple SD Gothic Neo",sans-serif'; p.font = `800 58px ${font}`; p.fillText('경  고', 192, 76); p.font = `700 27px ${font}`; ['본 시설은 출입구 오픈시', '이용이 가능하며, 오픈시간 외', '출입을 일체 금지합니다.'].forEach((t, i) => p.fillText(t, 192, 124 + i * 37)); p.fillStyle = '#33383a'; p.fillRect(118, 212, 148, 26); map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; warning.set('gate', map) }
   const board = new THREE.Mesh(new THREE.PlaneGeometry(.66, .44), new THREE.MeshStandardMaterial({ map, roughness: .5 })); board.rotation.y = -Math.PI / 2; board.position.set(X - .445, D + .74, 255.72); k.out.push(board)
+  k.out.push(...cooled(b))
 }
 
 /** 벤치까지 한 몸인 나무 탁자. yaw가 긴 쪽 방향 */

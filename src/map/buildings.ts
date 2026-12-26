@@ -11,7 +11,7 @@ import { adminArcade, adminColumns, adminFront, adminHeights, adminHigh, adminLa
 import { intlEast, intlLane, intlTop, intlWest } from './intl'
 import { coffers, type Cell } from './coffer'
 import { STUDENT_FLOOR } from './student'
-import { PLAZA } from './works'
+import { GATE_DIP, PLAZA } from './works'
 import { LANE } from './mirae'
 import { OUTLINES } from './nature/outline'
 import { buildNature } from './nature/buildings'
@@ -174,7 +174,7 @@ export function buildPlace(place: Place, data: MapData, ground: Ground): Model |
         roof(rings, top, '#8fb596', '#f3f3f0', .5); wall([cap], h(56.75), h(eave), 'miraetop'); b.volume(cap, h(56.6), h(56.76), '#5b6165'); miraeFace(b, h, cap, eave)
         solids.push({ ring: body, top: h(eave) }); break }
       case 'h-intl': { // 서쪽 현관이 4층 높이, 동쪽은 그 아래로 두 층 더 있다. 층마다 3.05m
-        const T = foot(TERRACE) + 1.24, P = 3.05, L = intlLane((x, z) => ground.at(x, z)), attic = T + 17.35, blank = facing(0, 1), [, , se, sw] = rings[0], at = (s: number): Point => [sw[0] + (se[0] - sw[0]) * s, sw[1] + (se[1] - sw[1]) * s + .06], turn = -Math.atan2(se[1] - sw[1], se[0] - sw[0]), hole = (s: number, h: number, w: number, t: number, tone = '#5b7078') => { const [x, z] = at(s); b.box(w + .16, t + .16, .06, x, h, z, '#fafaf8', turn); b.box(w, t, .1, x, h, z + .02, tone, turn) }
+        const T = foot(TERRACE) + GATE_DIP + 1.24, P = 3.05, L = intlLane((x, z) => ground.at(x, z)), attic = T + 17.35, blank = facing(0, 1), [, , se, sw] = rings[0], at = (s: number): Point => [sw[0] + (se[0] - sw[0]) * s, sw[1] + (se[1] - sw[1]) * s + .06], turn = -Math.atan2(se[1] - sw[1], se[0] - sw[0]), hole = (s: number, h: number, w: number, t: number, tone = '#5b7078') => { const [x, z] = at(s); b.box(w + .16, t + .16, .06, x, h, z, '#fafaf8', turn); b.box(w, t, .1, x, h, z + .02, tone, turn) }
         base = T - 2 * P; top = T + 20.9; wall(rings, base, attic, 'h-intl', { only: i => i === 3 }); wall(rings, T, attic, 'intleast', { only: i => i === 1 }); wall(rings, L - 1, T, 'blank', { only: i => i === 1 }); wall(rings, Math.min(base, L - 1), attic, 'blank', { only: i => blank(i) || i === 0 }); intlEast(b, L, T, attic); intlTop(b, rings[0], attic, top); intlWest(b, T, attic)
         for (const f of [.05, .965]) { const [x, z] = at(f); b.box(.62, attic - T + .4, .04, x, (attic + T) / 2 - .2, z, '#c9cdcd', turn); for (const e of [-.33, .33]) b.box(.05, attic - T + .4, .06, x + e, (attic + T) / 2 - .2, z, '#a9afaf', turn) } // 모서리 옆 세로 홈
         for (let k = 0; k < 6; k++) { const y = T + k * P; { const [x, z] = at(.965); b.box(.34, 1.45, .1, x, y + 1.75, z, '#56676c', turn) } hole(.47, y + 1.95, 2.2, .7, '#8296a0'); { const [x, z] = at(.47); b.box(.09, .7, .12, x, y + 1.95, z + .02, '#fafaf8', turn) } } no(at(.86), attic - 1.8, se[1] - sw[1], se[0] - sw[0], '#4a74ad', 2.7)

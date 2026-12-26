@@ -15,3 +15,8 @@ export class Shades {
     show(this.open.finish(), false); show(this.shut.finish(), true)
   }
 }
+
+/** 지붕 밑이나 북쪽 그늘의 것: 해 질 녘 빛이 회색을 누렇게 물들이므로 저녁에만 재질을 그만큼 차갑게 한다. 낮과 밤은 그대로 */
+export function cooled(b: Builder, tint: [number, number, number] = [.86, .94, 1.04]) {
+  return b.finish().map(mesh => { const { color } = mesh.material as THREE.MeshStandardMaterial; mesh.userData.lamp = (level: number) => { if (level > 0 && level < 1) color.setRGB(...tint); else color.set('#ffffff') }; return mesh })
+}
