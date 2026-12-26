@@ -1,9 +1,12 @@
 import * as THREE from 'three'
-import { toShape } from './builder'
+import { Builder, toShape } from './builder'
 import type { Point } from './campus'
 import { inRing } from './geo'
 import { grained } from './grain'
+import { SOFT } from './ink'
 import type { Sheets } from './library'
+import { kept } from './pictures'
+import { Shades } from './shade'
 import { slab } from './works'
 import type { Kit } from './yards'
 
@@ -32,7 +35,7 @@ const rect = (x0: number, z0: number, x1: number, z1: number): Point[] => [[x0, 
 const WELL: Point[] = [[-205.25, 230.25], [-203.2, 230.25], [-202.8, 241.25], [-204.15, 241.4], [-206.35, 239.25]]
 /** 문 한가운데까지, 벽을 따라 북서쪽 끝에서 */
 const DOOR_AT = 7.1, SHOP = 8.9
-const WOOD = '#8f6754', CORTEN = '#5f3b33', BENCH = '#55342d', TABLE = '#6d3a32', FRAME = '#59625f'
+const WOOD = '#7a6e64', CORTEN = '#4a4543', BENCH = '#55342d', TABLE = '#6d3a32', FRAME = '#59625f'
 
 type Rail = (line: Point[], y: number, up?: number, tone?: string, gap?: number) => void
 export function skyBridge(k: Kit, D: number, ring: Point[], brow: Point[], sheets: Sheets, rail: Rail, thin: (line: Point[], top: number, bottom: number, t?: number) => void) {
@@ -72,9 +75,11 @@ export function skyBridge(k: Kit, D: number, ring: Point[], brow: Point[], sheet
     for (const z of [236.2, 239.2]) { const s = by(back, z); put(s, LIP / 2, .56, LIP, .12, .02, FRAME); put(s, .9, .42, 1.6, .06, .08, '#a9bbb2'); put(s, 2, .42, .42, .06, .08, '#7f918a') }
     for (const [s, w, line] of [[by(back, 241.4), 1.5, back], [by(face, 251.8), 1.9, face]] as const) { put(s, 1.12, w, 2.24, .1, .04, '#4b5654', line); for (let i = 0; i <= w / .27; i++) { const { u } = along(line, s), [x, z] = along(line, s).at, o = -w / 2 + i * .27; b.box(.035, 2.24, .05, x + u[0] * o - u[1] * .11, D + 1.12, z + u[1] * o + u[0] * .11, '#6f7d79', -Math.atan2(u[1], u[0])) } } }
 
+  const shades = new Shades()
   // 벽을 따라 놓인 나무 탁자와 옆에 기둥을 세운 파라솔. 서쪽 난간 앞에도 둘
-  for (const [z, turn] of [[232.9, .35], [238.8, -.06], [242.7, .05], [247.8, -.04], [253, -.3]]) { const i = back.findIndex(p => p[1] >= z), x = back[i][0]; const reach = z > 252 ? 2.6 : 1.62; picnic(k, x - reach, z + .5, D, Math.PI / 2 + turn); parasol(k, x - .75, z - .9, x - reach + .2, z + .3, D, '#83675b') }
-  for (const [z, pole] of [[232.3, 230.8], [236.6, 235.1]]) { picnic(k, -209.5, z, D, Math.PI / 2 - .05); parasol(k, -211.4, pole, -209.4, z - .1, D, '#d9d3c6') }
+  for (const [z, turn] of [[232.9, .35], [238.8, -.06], [242.7, .05], [247.8, -.04], [253, -.3]]) { const i = back.findIndex(p => p[1] >= z), x = back[i][0]; const reach = z > 252 ? 2.6 : 1.62; picnic(k, x - reach, z + .5, D, Math.PI / 2 + turn); parasol(k, shades, x - .75, z - .9, x - reach + .2, z + .3, D, '#83675b') }
+  for (const [z, pole] of [[232.3, 230.8], [236.6, 235.1]]) { picnic(k, -209.5, z, D, Math.PI / 2 - .05); parasol(k, shades, -211.4, pole, -209.4, z - .1, D, '#d9d3c6') }
+  picnic(k, -205.4, 252.7, D, .05); shades.finish(k)
 
   // 남쪽 가장자리: 낮은 벽돌 화단, 붉은 철판, 등받이를 난간에 댄 벤치. 가운데는 비어 있다
   const bed = (x0: number, x1: number, z0: number, tone: string, h: number, size = .5) => { b.box(x1 - x0, h, 1.25, (x0 + x1) / 2, D + h / 2, z0 + .63, tone); b.box(x1 - x0 - .24, .05, 1, (x0 + x1) / 2, D + h, z0 + .63, '#5a4a34'); if (tone !== CORTEN) for (let y = .1; y < h; y += .1) b.box(x1 - x0 + .01, .012, 1.26, (x0 + x1) / 2, D + y, z0 + .63, '#8f7a58'); for (let x = x0 + .5, i = 0; x < x1 - .25; x += .72, i++) k.grow(x, D + h - .06, z0 + .6 + (i % 2 ? .1 : -.08), 4, size * (1 + i * 3 % 4 * .06)); k.blocks.push({ ring: rect(x0, z0, x1, z0 + 1.25), top: D + 1.1, bottom: D - 1 }) }
@@ -83,10 +88,38 @@ export function skyBridge(k: Kit, D: number, ring: Point[], brow: Point[], sheet
   for (const x of [-228.5, -226.5, -212.6, -209.6, -207.5, -200.6, -198.6]) seat(k, x, 255.98, D)
   // 둥근 불이 든 네모 등
   for (const [x, z] of [[-229.1, 255.7], [-206.4, 255.6]]) { b.box(.34, 1.25, .3, x, D + .62, z, '#5f6263'); b.add(new THREE.CylinderGeometry(.115, .115, .03, 20).rotateX(Math.PI / 2).translate(x, D + 1, z - .15), '#f2efe2'); k.lights.push([x, z - .4]); k.solid(x, z, .34, .3, 0, D + 1.25, D - .5) }
+  // 화단 끝마다 선 가는 기둥: 길 쪽으로 둥근 불이 위아래 둘. 자리는 사진에서 셈(1m 안팎)
+  const spots = new Builder(); for (const x of [-233.4, -229.05, -225.95, -218.95, -213.7]) { b.box(.2, 1.18, .2, x, D + .59, 254.86, '#4c4a4a'); for (const y of [.78, 1.02]) spots.add(new THREE.CylinderGeometry(.075, .075, .02, 16).rotateZ(Math.PI / 2).translate(x - .11, D + y, 254.86), '#ffffff'); k.lights.push([x, 254.4]); k.solid(x, 254.86, .2, .2, 0, D + 1.2, D - .5) }
+  { const glow = new THREE.MeshBasicMaterial({ color: '#d5d3ca' }), mesh = new THREE.Mesh(spots.finish()[0].geometry, glow); mesh.userData.lamp = (level: number) => glow.color.set(level ? '#fff6dc' : '#d5d3ca'); k.out.push(mesh) }
   // 파란 쓰레기통 두 쌍: 다리가 마당으로 꺾이는 난간 안쪽과 서쪽 난간 앞
   for (const [x, z] of [[-209.15, 249.4], [-209.1, 248.75], [-211.9, 239.6], [-211.85, 240.25]]) bin(k, x, z, D)
-  // 접어 둔 주름문
-  for (let i = 0; i < 8; i++) { const x = -246.6 + i * .11; for (const z of [255.1, 255.75]) b.box(.03, .95, .03, x, D + .5, z, '#c3c9ca'); b.add(new THREE.TorusGeometry(.325, .016, 6, 12, Math.PI).rotateY(Math.PI / 2).translate(x, D + .97, 255.42), '#c3c9ca') } k.solid(-246.2, 255.42, .9, .7, 0, D + 1.2, D - .5)
+  bridgeGate(k, D)
+}
+
+const warning = kept<string, THREE.CanvasTexture>()
+/** 길 쪽 주름문. 문 여는 시간처럼 북쪽 절반을 열어 두었다(사진은 닫힌 때). 남쪽 끝은 접힌 문이 들어가는 은색 통.
+ *  2026년 12월 사진 세 장. 어림: 살 간격(37cm), 통의 깊이 */
+function bridgeGate(k: Kit, D: number) {
+  const { b } = k, X = -247.5, W = .32, CHROME = '#9ba0a2', tube = (p: number[], q: number[], r: number, tone = CHROME) => { const a = new THREE.Vector3(...p as [number, number, number]), v = new THREE.Vector3(...q as [number, number, number]).sub(a), l = v.length(); b.add(new THREE.CylinderGeometry(r, r, l, 8, 1, true).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize())).translate(a.x, a.y, a.z), tone) }
+  // 다리 어귀: 판 앞의 짙은 나무 옆면과 화강석 턱
+  b.box(.1, .3, 5.1, -248.68, D - .13, 253.95, '#43413e'); for (let i = 0; i < 5; i++) b.box(.52, .5, 1, -248.98, D - .37, 251.98 + i * 1.02, i % 2 ? '#bab8b1' : '#c4c1ba'); k.deck([[-249.24, 251.5], [-248.6, 251.5], [-248.6, 256.5], [-249.24, 256.5]], () => D - .12)
+  // 북쪽 끝의 올록볼록한 철판 경사로와 시멘트로 때운 바닥, 그 앞 빗물받이
+  { const y0 = k.soil(-250.3, 251.9) + .05, z = 251.98; b.add(slab([-250, z], [-248.55, z], .96, [y0 - .1, D - .1], [y0, D + .025]), '#c3c7c8'); for (let i = 0; i < 9; i++) for (let j = 0; j < 6; j++) { const f = (i + .5) / 9; b.box(.07, .012, .02, -250 + 1.45 * f, y0 + (D + .025 - y0) * f + .004, z - .4 + j * .16, '#e2e5e5', (i + j) % 2 ? .75 : -.75) } k.way([[-250.05, z - .48], [-248.5, z - .48], [-248.5, z + .48], [-250.05, z + .48]], x => y0 + (D + .025 - y0) * Math.max(0, Math.min(1, (x + 250) / 1.45)))
+    const flat = (ring: [number, number][], up: number, tone: string) => { const at = ring.map(([x, q]): [number, number, number] => [x, k.soil(x, q) + up, q]); for (let i = 2; i < at.length; i++) k.face([at[0], at[i - 1], at[i], at[i]], tone) }; flat([[-249.9, 251.2], [-249.8, 252.9], [-250.5, 253.2], [-251.1, 252.6], [-251.2, 251.7], [-250.7, 251.1]], .035, '#a5a49f')
+    const gx = -250.05, gz = 253.85, gy = k.soil(gx, gz) + .03; b.box(.95, .03, .5, gx, gy, gz, '#6d7274'); for (let i = 0; i < 9; i++) for (const e of [-.11, .11]) b.box(.045, .012, .17, gx - .38 + i * .095, gy + .014, gz + e, '#1f2223', e * 2.4) }
+  // 문살: 아치 일곱, 사이를 잇는 엇갈린 살, 하나 걸러 붉은 바퀴
+  const posts = Array.from({ length: 7 }, (_, i) => 255.12 - i * .37); posts.forEach((z, i) => {
+    for (const e of [-W, W]) tube([X + e, D + (i % 2 ? .16 : .1), z], [X + e, D + 1.02, z], .024); b.add(new THREE.TorusGeometry(W, .024, 7, 16, Math.PI).scale(1, .62, 1).translate(X, D + 1.02, z), CHROME); tube([X - W, D + .2, z], [X + W, D + .2, z], .01)
+    if (i % 2 === 0) for (const e of [-W, W]) { b.add(new THREE.CylinderGeometry(.055, .055, .04, 14).rotateZ(Math.PI / 2).translate(X + e, D + .055, z), '#54403e'); b.add(new THREE.CylinderGeometry(.026, .026, .046, 10).rotateZ(Math.PI / 2).translate(X + e, D + .055, z), '#2b2d2e') }
+    if (i) for (const e of [-W, W]) for (const [low, high] of [[.26, .62], [.5, .86]]) { tube([X + e, D + low, z], [X + e, D + high, z + .37], .013); tube([X + e, D + high, z], [X + e, D + low, z + .37], .013) } })
+  const z0 = posts[posts.length - 1]; k.solid(X, (z0 + 255.2) / 2, W * 2 + .06, 255.2 - z0, 0, D + 1.25, D - .5)
+  // 길을 건너는 짧은 과속방지턱
+  { const x = -257.6, z = 248.7, y = k.y(x, z), hump = new THREE.CylinderGeometry(.52, .52, .9, 24, 1, false, -.36, .72); b.add(hump.rotateX(-Math.PI / 2).rotateY(Math.PI / 2 - .5).translate(x, y - .44, z), '#d9a24a'); for (const e of [-.52, .52]) b.add(new THREE.CylinderGeometry(.52, .52, .16, 24, 1, false, -.36, .72).rotateX(-Math.PI / 2).rotateY(Math.PI / 2 - .5).translate(x + Math.cos(.5) * e, y - .445, z + Math.sin(.5) * e), '#2b2d2f') }
+  // 통: 앞뒤가 둥글게 이어진 은색 철판, 길 쪽에 안내
+  const shell = new THREE.Shape(); shell.moveTo(-.42, 0); shell.lineTo(-.42, .92); shell.absarc(0, .92, .42, Math.PI, 0, true); shell.lineTo(.42, 0); b.add(new THREE.ExtrudeGeometry(shell, { depth: 1.2, bevelEnabled: false, curveSegments: 10 }).translate(X, D, 255.14), '#a3a9ab'); for (const z of [255.12, 256.35]) { const rim = new THREE.TorusGeometry(.42, .02, 6, 18, Math.PI); b.add(rim.translate(X, D + .92, z), '#d9dddd') } b.box(.7, .95, .02, X, D + .55, 255.125, '#33383a')
+  k.solid(X, 255.75, .84, 1.24, 0, D + 1.35, D - 1)
+  let map = warning.get('gate'); if (!map) { const c = document.createElement('canvas'), p = c.getContext('2d', SOFT)!; c.width = 384; c.height = 256; p.fillStyle = '#e9ebea'; p.fillRect(0, 0, 384, 256); p.strokeStyle = '#4a4f55'; p.lineWidth = 5; p.strokeRect(8, 8, 368, 240); p.fillStyle = '#23272b'; p.textAlign = 'center'; const font = '"Malgun Gothic","Apple SD Gothic Neo",sans-serif'; p.font = `800 58px ${font}`; p.fillText('경  고', 192, 76); p.font = `700 27px ${font}`; ['본 시설은 출입구 오픈시', '이용이 가능하며, 오픈시간 외', '출입을 일체 금지합니다.'].forEach((t, i) => p.fillText(t, 192, 124 + i * 37)); p.fillStyle = '#33383a'; p.fillRect(118, 212, 148, 26); map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; warning.set('gate', map) }
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(.66, .44), new THREE.MeshStandardMaterial({ map, roughness: .5 })); board.rotation.y = -Math.PI / 2; board.position.set(X - .445, D + .74, 255.72); k.out.push(board)
 }
 
 /** 벤치까지 한 몸인 나무 탁자. yaw가 긴 쪽 방향 */
@@ -98,11 +131,12 @@ function picnic(k: Kit, x: number, z: number, D: number, yaw: number) {
   k.solid(x, z, 1.85, 1.8, yaw, D + .78, D - .5)
 }
 /** 옆 기둥 파라솔: 검은 받침, 구부러진 팔, 여덟 폭 천 */
-function parasol(k: Kit, px: number, pz: number, x: number, z: number, D: number, cloth: string) {
+function parasol(k: Kit, shades: Shades, px: number, pz: number, x: number, z: number, D: number, cloth: string) {
   const { b } = k, bar = (p: [number, number, number], q: [number, number, number], r: number, tone: string) => { const a = new THREE.Vector3(...p), v = new THREE.Vector3(...q).sub(a), l = v.length(); b.add(new THREE.CylinderGeometry(r, r, l, 8).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize())).translate(...p), tone) }
-  b.add(new THREE.CylinderGeometry(.42, .46, .12, 20).translate(px, D + .06, pz), '#232628'); bar([px, D, pz], [px, D + 2.5, pz], .032, '#4a4540'); bar([px, D + 1.5, pz], [x, D + 2.95, z], .022, '#4a4540'); bar([px, D + 2.5, pz], [px + (x - px) * .55, D + 2.45, pz + (z - pz) * .55], .018, '#4a4540')
-  b.add(new THREE.ConeGeometry(1.5, .5, 8, 1, true).translate(x, D + 2.65, z), cloth); b.add(new THREE.ConeGeometry(1.49, .5, 8, 1, true).scale(-1, 1, 1).translate(x, D + 2.63, z), cloth); b.add(new THREE.CylinderGeometry(1.5, 1.5, .14, 8, 1, true).translate(x, D + 2.34, z), cloth); b.add(new THREE.CylinderGeometry(.16, .3, .08, 8).translate(x, D + 2.93, z), cloth); b.add(new THREE.SphereGeometry(.04, 8, 6).translate(x, D + 3, z), '#4a4540')
-  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; bar([x, D + 2.8, z], [x + Math.sin(a) * 1.46, D + 2.38, z + Math.cos(a) * 1.46], .012, '#5b4a40') }
+  b.add(new THREE.CylinderGeometry(.42, .46, .12, 20).translate(px, D + .06, pz), '#232628'); bar([px, D, pz], [px, D + 2.5, pz], .032, '#4a4540'); bar([px, D + 1.5, pz], [x, D + 2.95, z], .022, '#4a4540')
+  const rib = (a: number) => { const p = new THREE.Vector3(x, D + 2.8, z), v = new THREE.Vector3(x + Math.sin(a) * 1.46, D + 2.38, z + Math.cos(a) * 1.46).sub(p), l = v.length(); shades.open.add(new THREE.CylinderGeometry(.012, .012, l, 6).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize())).translate(p.x, p.y, p.z), '#5b4a40') }; shades.fold(x, D + 2.95, z, cloth)
+  shades.open.add(new THREE.ConeGeometry(1.5, .5, 8, 1, true).translate(x, D + 2.65, z), cloth); shades.open.add(new THREE.ConeGeometry(1.49, .5, 8, 1, true).scale(-1, 1, 1).translate(x, D + 2.63, z), cloth); shades.open.add(new THREE.CylinderGeometry(1.5, 1.5, .14, 8, 1, true).translate(x, D + 2.34, z), cloth); shades.open.add(new THREE.CylinderGeometry(.16, .3, .08, 8).translate(x, D + 2.93, z), cloth); shades.open.add(new THREE.SphereGeometry(.04, 8, 6).translate(x, D + 3, z), '#4a4540')
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; rib(a) }
   k.solid(px, pz, .5, .5, 0, D + 1.6, D - .5)
 }
 /** 세로 살 등받이가 남쪽을 등진 벤치 */
