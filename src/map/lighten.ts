@@ -9,35 +9,48 @@ const CELL = 200, WIDE = 200, SMALL = 200, TINY = .16, AWAY = 500
 interface Cut { far: number; above: number; all: number; low: number }
 /** 바로 앞 여섯 점과 같은 점은 다시 쓴다. 상자와 벽은 네모마다 여섯 점이 네 점이 된다 */
 function weld(from: THREE.BufferGeometry, triangles: Uint32Array | null, whole = false) {
-  const names = Object.keys(from.attributes), all = names.map(name => from.getAttribute(name) as THREE.BufferAttribute), arrays = all.map(a => a.array), sizes = all.map(a => a.itemSize)
+  const names = Object.keys(from.attributes), all = names.map(name => from.getAttribute(name) as THREE.BufferAttribute), arrays = all.map(a => a.array as Float32Array), sizes = all.map(a => a.itemSize)
   const n = triangles ? triangles.length * 3 : all[0].count, index = new Uint32Array(n), kept = new Uint32Array(n); let count = 0
-  const first = arrays[0], step = sizes[0]
-  for (let i = 0; i < n; i++) {
-    const k = triangles ? triangles[(i / 3) | 0] * 3 + i % 3 : i; let same = -1
-    for (let j = count - 1; j >= 0 && j >= count - 6 && same < 0; j--) {
-      const o = kept[j]; if (first[k * step] !== first[o * step] || first[k * step + 1] !== first[o * step + 1]) continue
-      let equal = true; for (let a = 0; a < arrays.length && equal; a++) for (let c = 0, s = sizes[a]; c < s; c++) if (arrays[a][k * s + c] !== arrays[a][o * s + c]) { equal = false; break }
-      if (equal) same = j
-    }
-    if (same < 0) { same = count; kept[count++] = k }
-    index[i] = same
-  }
+  const p = arrays[names.indexOf('position')], rest = arrays.filter(a => a !== p), wide = sizes.filter((_, i) => arrays[i] !== p), more = rest.length
   // 세모를 늘 보이는 것, 아주 작은 것, 바닥을 보는 것 차례로 세운다. 멀거나 위에서 볼 때 뒤쪽을 건너뛴다
-  const p = arrays[names.indexOf('position')], ranks: number[][] = [[], [], []]; let low = -Infinity
-  for (let t = 0; t < n; t += 3) {
-    const a = kept[index[t]] * 3, b = kept[index[t + 1]] * 3, c = kept[index[t + 2]] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2]
-    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, under = ny < 0 && Math.abs(nx) + Math.abs(nz) < -ny * 1e-3; if (under) low = Math.max(low, p[a + 1], p[b + 1], p[c + 1])
-    ranks[whole ? 0 : under ? 2 : Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, (ux - vx) ** 2 + (uy - vy) ** 2 + (uz - vz) ** 2) < TINY * TINY ? 1 : 0].push(t)
+  const rank = new Uint8Array(n / 3), many = [0, 0, 0]; let low = -Infinity
+  for (let t = 0, i = 0; i < n; t++) {
+    const start = (triangles ? triangles[t] : t) * 3
+    for (let c = 0; c < 3; c++, i++) {
+      const k = start + c, x = p[k * 3], y = p[k * 3 + 1], z = p[k * 3 + 2], end = count > 6 ? count - 6 : 0; let same = -1
+      for (let j = count - 1; j >= end; j--) {
+        const o = kept[j]; if (x !== p[o * 3] || y !== p[o * 3 + 1] || z !== p[o * 3 + 2]) continue
+        let equal = true; for (let a = 0; a < more && equal; a++) { const list = rest[a], s = wide[a]; for (let u = k * s, v = o * s, stop = u + s; u < stop; u++, v++) if (list[u] !== list[v]) { equal = false; break } }
+        if (equal) { same = j; break }
+      }
+      if (same < 0) { same = count; kept[count++] = k }
+      index[i] = same
+    }
+    if (whole) { many[0]++; continue }
+    const a = kept[index[i - 3]] * 3, b = kept[index[i - 2]] * 3, c = kept[index[i - 1]] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2]
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, wx = ux - vx, wy = uy - vy, wz = uz - vz
+    if (ny < 0 && Math.abs(nx) + Math.abs(nz) < -ny * 1e-3) { rank[t] = 2; low = Math.max(low, p[a + 1], p[b + 1], p[c + 1]) }
+    else if (Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, wx * wx + wy * wy + wz * wz) < TINY * TINY) rank[t] = 1
+    many[rank[t]]++
   }
-  const order = count < 65536 ? new Uint16Array(n) : new Uint32Array(n); let at = 0; for (const rank of ranks) for (const t of rank) { order[at++] = index[t]; order[at++] = index[t + 1]; order[at++] = index[t + 2] }
-  const out = new THREE.BufferGeometry(); out.setIndex(new THREE.BufferAttribute(order, 1)); out.userData.cut = { far: ranks[0].length * 3, above: (ranks[0].length + ranks[1].length) * 3, all: n, low } satisfies Cut
+  const order = count < 65536 ? new Uint16Array(n) : new Uint32Array(n), next = [0, many[0] * 3, (many[0] + many[1]) * 3]
+  for (let t = 0, i = 0; i < n; t++, i += 3) { const at = next[rank[t]]; next[rank[t]] = at + 3; order[at] = index[i]; order[at + 1] = index[i + 1]; order[at + 2] = index[i + 2] }
+  const out = new THREE.BufferGeometry(); out.setIndex(new THREE.BufferAttribute(order, 1)); out.userData.cut = { far: many[0] * 3, above: (many[0] + many[1]) * 3, all: n, low } satisfies Cut
   names.forEach((name, a) => {
     const s = sizes[a], source = arrays[a], normal = name === 'normal', size = normal ? 4 : s, to = normal ? new Int8Array(count * 4) : new Float32Array(count * s)
     if (normal) for (let i = 0; i < count; i++) for (let c = 0; c < s; c++) to[i * 4 + c] = Math.round(source[kept[i] * s + c] * 127)
     else for (let i = 0; i < count; i++) for (let c = 0; c < s; c++) to[i * s + c] = source[kept[i] * s + c]
     out.setAttribute(name, new THREE.BufferAttribute(to, size, normal))
   })
-  out.computeBoundingSphere(); return out
+  round(out); return out
+}
+/** computeBoundingSphere와 같은 셈. 줄을 바로 읽어 몇 배 빠르다 */
+function round(geometry: THREE.BufferGeometry) {
+  const p = geometry.getAttribute('position').array, n = p.length; let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, far = 0
+  for (let i = 0; i < n; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z }
+  const center = new THREE.Vector3((x0 + x1) * .5, (y0 + y1) * .5, (z0 + z1) * .5), { x: cx, y: cy, z: cz } = center
+  for (let i = 0; i < n; i += 3) { const x = cx - p[i], y = cy - p[i + 1], z = cz - p[i + 2], d = x * x + y * y + z * z; if (d > far) far = d }
+  geometry.boundingSphere = new THREE.Sphere(center, Math.sqrt(far))
 }
 /** 그래픽 장치로 올린 뒤에는 이쪽 사본을 버린다. 누를 수 있는 건물에는 쓰지 않는다 */
 function release(geometry: THREE.BufferGeometry) {
@@ -49,7 +62,7 @@ const plain = (g: THREE.BufferGeometry) => !g.index && !g.groups.length && g.dra
 /** 넓은 덩어리 하나를 구역마다 하나씩으로. 나눌 것이 아니면 그대로 돌려준다 */
 function split(mesh: THREE.Mesh): THREE.Mesh[] {
   const g = mesh.geometry, material = mesh.material as THREE.Material; if (mesh instanceof THREE.InstancedMesh || !plain(g) || material.transparent) return [mesh]
-  g.boundingSphere ?? g.computeBoundingSphere(); const p = g.getAttribute('position').array, count = p.length / 9; if (g.boundingSphere!.radius < WIDE || count < 3000) return [mesh]
+  if (!g.boundingSphere) round(g); const p = g.getAttribute('position').array, count = p.length / 9; if (g.boundingSphere!.radius < WIDE || count < 3000) return [mesh]
   const cells = new Map<number, number[]>()
   for (let t = 0; t < count; t++) { const i = t * 9, key = Math.floor((p[i] + p[i + 3] + p[i + 6]) / 3 / CELL) * 4096 + Math.floor((p[i + 2] + p[i + 5] + p[i + 8]) / 3 / CELL) + 2048, cell = cells.get(key); if (cell) cell.push(t); else cells.set(key, [t]) }
   // 자투리 구역은 가까운 큰 구역에 붙인다

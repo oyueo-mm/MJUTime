@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { Picture } from './sketch'
 import { toShape, Builder } from './builder'
 import type { Point } from './campus'
 import { dormFront, LOOK } from './dorm'
@@ -28,7 +29,7 @@ const FONT = '"Malgun Gothic","Apple SD Gothic Neo",sans-serif'
 const sheets = kept<string, THREE.CanvasTexture>()
 function sheet(name: string, w: number, h: number, draw: (p: CanvasRenderingContext2D) => void) {
   let map = sheets.get(name); if (map) return map
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d', SOFT)!); map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; sheets.set(name, map); return map
+  map = new Picture(w, h, draw); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; sheets.set(name, map); return map
 }
 /** 한 바퀴 5.4m인 돌판: 한 줄 45cm, 길이는 제각각, 켜켜이 떨어져 나간 겉 */
 const slate = () => { const map = sheet('slate', 1024, 1024, p => {

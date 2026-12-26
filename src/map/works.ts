@@ -175,7 +175,7 @@ const e0 = (a: Point, c: Point, k: 0 | 1) => { const d = Math.hypot(c[0] - a[0],
 const walk = (line: Point[], gap: number) => { const out: Point[] = [line[0]]; for (let i = 1; i < line.length; i++) { const [a, b] = [line[i - 1], line[i]], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / gap)); for (let k = 1; k <= n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]) } return out }
 
 /** 가까운 점일수록 세게 섞은 높이 */
-function blend(spots: Survey['spots'], p: Point) { let sum = 0, all = 0; for (const [x, z, y] of spots) { const w = 1 / ((x - p[0]) ** 2 + (z - p[1]) ** 2 + .3) ** 1.5; sum += y * w; all += w } return sum / all }
+function blend(spots: Survey['spots'], p: Point) { let sum = 0, all = 0; for (const [x, z, y] of spots) { const dx = x - p[0], dz = z - p[1], d = dx * dx + dz * dz + .3, w = 1 / (d * Math.sqrt(d)); sum += y * w; all += w } return sum / all }
 /** 둘레 점들에 맞춘 기운 면의 높이. 비탈이 계단처럼 끊기지 않는다 */
 function tilt(spots: Survey['spots'], p: Point) {
   const m = [0, 0, 0, 0, 0, 0], r = [0, 0, 0]; for (const [x, z, y] of spots) { const dx = x - p[0], dz = z - p[1], w = 1 / (dx * dx + dz * dz + 3) ** 1.6; m[0] += w; m[1] += w * dx; m[2] += w * dz; m[3] += w * dx * dx; m[4] += w * dx * dz; m[5] += w * dz * dz; r[0] += w * y; r[1] += w * y * dx; r[2] += w * y * dz }

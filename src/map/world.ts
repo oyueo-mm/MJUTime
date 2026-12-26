@@ -23,6 +23,7 @@ import { hipped, rooftop } from './rooftops'
 import { buildRows, ROW_HOUSES } from './rows'
 import { buildShops, SHOP_LOTS } from './shops'
 import { lamp, skin, SKINS } from './skin'
+import { sketched } from './sketch'
 import { readStreet } from './street'
 import { Trees, type Season } from './trees'
 import { Tufts } from './tuft'
@@ -260,7 +261,7 @@ diffuseColor.rgb=snowed(diffuseColor.rgb,vSpot,mix(cover,1.,smoothstep(.2,.4,gre
 
   const tufts = light ? null : new Tufts(campus === 'human' ? '#95b06f' : '#83a04f', grass, { map: painter.glow, box: new THREE.Vector3(data.box[0], data.box[1], span), land: landMaterial }, (x, z) => painter.green(x, z), (x, z) => ground.at(x, z), (x, z) => floor(x, z)); if (tufts) scene.add(tufts.mesh)
 
-  await Promise.all([sheets.ready, pause()])
+  await Promise.all([sheets.ready, sketched(), pause()])
   let paths: Paths | null = null
   const target = (id: string | Spot): Target => { if (typeof id !== 'string') return id; if (!models.has(id) && VIEWS[id]) return { at: VIEWS[id].stand }; const entry = entryOf(id), rings = models.get(id)?.rings; return entry ? { at: entry.front, low: entry.low ?? undefined, rings } : { at: rings ? models.get(id)!.center : campuses[campus].gate.at, rings } }
   /** 문이 여럿이면 문마다 */

@@ -1,5 +1,5 @@
-import { SOFT } from './ink'
 import * as THREE from 'three'
+import { easel } from './sketch'
 import type { Point } from './campus'
 import { FINE, insideMaterial, layers, type Den } from './inside'
 
@@ -23,7 +23,7 @@ export class Fronts {
     for (const { den: d } of this.jobs) if (d && !rooms.has(d)) rooms.set(d, { l: d.l, r: d.r, y0: d.y0, y1: d.y1, w: Math.hypot(d.r[0] - d.l[0], d.r[1] - d.l[1]), h: (d.y1 - d.y0) * 3, k: FINE, paint: layers(d) })
     const order = [...this.jobs, ...rooms.values()].sort((a, b) => px(b)[1] - px(a)[1]); let x = 0, y = 0, row = 0
     for (const j of order) { const [w, h] = px(j); if (x + w + PAD * 2 > WIDE) { x = 0; y += row; row = 0 } j.at = [x + PAD, y + PAD]; x += w + PAD * 2; row = Math.max(row, h + PAD * 2) }
-    const tall = Math.ceil((y + row) / 256) * 256, canvas = document.createElement('canvas'), c = canvas.getContext('2d', SOFT)!; canvas.width = WIDE; canvas.height = tall
+    const tall = Math.ceil((y + row) / 256) * 256, { c, done } = easel(WIDE, tall)
     const flat = { pos: [] as number[], uv: [] as number[] }, deep = { pos: [] as number[], uv: [] as number[], spot: [] as number[], den: [] as number[], far: [] as number[], floor: [] as number[] }
     for (const j of order) {
       const [u, v] = j.at!, [w, h] = px(j); c.save(); c.beginPath(); c.rect(u - PAD, v - PAD, w + PAD * 2, h + PAD * 2); c.clip(); c.translate(u, v); c.scale(w / j.w, h / j.h); j.paint(c, j.w, j.h); c.restore(); if (!this.jobs.includes(j)) continue
@@ -34,7 +34,7 @@ export class Fronts {
         deep.spot.push(x0, low, x1, low, x1, high, x0, low, x1, high, x0, high); for (let i = 0; i < 6; i++) { deep.den.push(room.at![0] / WIDE, 1 - room.at![1] / tall, room.w, d.y1 - d.y0); deep.far.push(d.deep, d.mid, d.near); deep.floor.push(tone.r, tone.g, tone.b) }
       }
     }
-    const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8
+    const map = done(); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8
     const build = (from: { pos: number[]; uv: number[] }, material: THREE.Material, more: [string, number[], number][] = []) => { const g = new THREE.BufferGeometry(); for (const [name, list, size] of [['position', from.pos, 3], ['uv', from.uv, 2], ...more] as [string, number[], number][]) g.setAttribute(name, new THREE.Float32BufferAttribute(list, size)); g.computeVertexNormals(); const mesh = new THREE.Mesh(g, material); mesh.userData.glass = true; mesh.receiveShadow = true; return mesh } // 밤에는 유리처럼 안에서 불이 켜진다
     const meshes = [build(flat, new THREE.MeshStandardMaterial({ map, roughness: .62, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0 }))]
     if (deep.pos.length) meshes.push(build(deep, insideMaterial(map, [FINE / WIDE, FINE / tall]), [['aSpot', deep.spot, 2], ['aDen', deep.den, 4], ['aDeep', deep.far, 3], ['aFloor', deep.floor, 3]]))
