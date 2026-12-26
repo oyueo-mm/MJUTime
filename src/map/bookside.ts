@@ -54,8 +54,10 @@ export const BOOK_TREES: [number, number, Kind, number, number?][] = [
   // 돌담 사이 소나무와 낮은 나무
   [-136.3, 250.6, 3, 1.15, 1.35], [-137.6, 252.8, 3, 1.05, 1.4], [-136.9, 254.8, 3, 1.1, 1.3], [-136.6, 247.4, 3, 1, 1.35], [-136.1, 241.8, 6, .55], [-136.4, 233.4, 3, 1.05, 1.45], [-137.6, 231, 3, .95, 1.4], [-141.6, 235, 0, .55], [-141.6, 232.4, 5, .6], [-140, 227.4, 5, 1.15, 1.1],
   // 계단 북쪽
-  ...[[-142.4, 214], [-142.9, 209.6], [-142.7, 205.4], [-144.3, 202], [-143.8, 197.4], [-145.2, 193.6], [-144.6, 189.4], [-145.4, 185]].map(([x, z], i): [number, number, Kind, number, number] => [x, z, 3, 1.02 + i * 5 % 4 * .06, 1.36 + i % 3 * .07]), [-144.6, 215.4, 0, .6], [-145.6, 208, 0, .8], [-140.4, 218.2, 0, .5], [-140.2, 214.6, 5, .5, 1.2], [-141, 211.4, 5, .85, .95], // 돌담 위 낱그루: 활엽, 작은 전나무, 둥근 향나무
-  [-146, 201, 3, 1.05, 1.35], [-147.4, 194, 3, 1, 1.3], [-146.6, 187.6, 0, .85], [-149, 189, 0, .8],
+  // 하얀 담 앞 잔디에 소나무 다섯, 그 북쪽은 담을 덮은 큰 향나무. 2026년 거리뷰 두 자리에서 줄기 방향으로 잰 자리
+  ...[[-139.7, 213.6], [-140.2, 210.4], [-140.7, 207.2], [-141.1, 204], [-141.6, 200.8]].map(([x, z], i): [number, number, Kind, number, number] => [x, z, 16, .94 + i * 5 % 4 * .05, 1 + i % 3 * .05]),
+  [-140.4, 218.2, 0, .5], [-140.2, 216.6, 5, .8, 1.05], [-141, 215.2, 5, .62, .95], [-146.2, 210, 0, .62], [-146.6, 204.6, 0, .7],
+  ...[[-143, 197.4], [-143.6, 194.4], [-143.9, 191.2], [-144.4, 188], [-144.8, 185]].flatMap(([x, z], i) => [[0, 0, 1.9], [-1, .9, 1.6], [.5, -1.1, 1.45], [-1.1, -.8, 1.7]].map(([dx, dz, s], j): [number, number, Kind, number, number] => [x + dx, z + dz, 13, s * (1.1 + (i * 3 + j) % 4 * .07), .92 + (i + j * 2) % 3 * .1])), ...[[-142.2, 196], [-142.6, 193], [-142.9, 189.6], [-143.4, 186.4], [-143.9, 183.4]].map(([x, z], i): [number, number, Kind, number] => [x, z, 4, .8 + i * 3 % 4 * .1]), [-147.4, 192.6, 0, .95], [-149, 188.6, 0, .85],
   // 들머리 섬
   [-149.8, 177, 3, 1.05, 1.45], [-147.8, 175.4, 3, 1.1, 1.4], [-146.8, 183.6, 0, .85], [-149.4, 184.6, 0, .72],
   // 북쪽 산울타리 뒤 은행나무
@@ -105,7 +107,7 @@ export function humanBookside(k: Kit) {
     stone(face, rise); stone([[-138, 225.85], [-142.1, 224.5]], p => p[0] > -139 ? rise(p) : plaza + .3); soil(face, rear, p => rise(p) - .04, () => plaza + .1, 4)
     for (const [x, z] of [[-138, 227], [-137.8, 228.4], [-139.2, 226.6], [-139, 228.8]]) k.grow(x, plaza - .5, z, 4, .62) }
   // 북쪽: 낮은 돌담, 풀밭, 하얀 담
-  const line = (p: Point) => walk(...p) + .8, wall = (p: Point) => Math.max(plaza + .1, walk(...p) + .9)
+  const line = (p: Point) => walk(...p) + .8, wall = (p: Point) => Math.max(plaza + .1, walk(...p) + (p[1] < 187 ? .9 : 1.95))
   const rim = (p: Point) => walk(...p) + .42 + .53 * Math.max(0, Math.min(1, (p[1] - 181) / 5))
   stone(NORTH, line); stone([[-138.8, 220.4], [-143.3, 221.6]], p => p[0] > -140 ? line(p) : plaza + .1); stone([[-141.2, 220.8], [-141.1, 217.4], [-143.4, 217.4]], () => plaza + .1)
   soil(NORTH.slice(0, 4), [[-142.6, 220.8], ...WHITE], p => line(p) - .04, p => walk(...p) + .95, 20); soil(NORTH.slice(3), [[-147.4, 186], [-147.8, 181], [-146.2, 176.6], [-146, 173.4]], p => line(p) - .04, rim, 6); stone([NORTH[4], [-146, 173.4]], p => p[0] > -145 ? line(p) : rim(p)); k.lean([-147.4, 186], [-147.8, 181], .25, wall([-147.4, 186]), rim([-147.8, 181]) + .1, '#d9d7d0')
@@ -115,10 +117,10 @@ export function humanBookside(k: Kit) {
   { const posts: Point[] = [[-131.8, 252.6], [-132.9, 232], [-136.2, 213.4], [-138.9, 193.6]]; for (const [x, z] of posts) pylon(k, x, z, false); for (let i = 1; i < posts.length; i++) for (const [up, off] of [[9.7, -.8], [9.7, .8], [8.2, .1]]) { const [a, c] = [posts[i - 1], posts[i]], ya = walk(...a) + up, yc = walk(...c) + up; for (let j = 0; j < 6; j++) { const at = (f: number): [Point, number] => [[a[0] + (c[0] - a[0]) * f + off, a[1] + (c[1] - a[1]) * f], ya + (yc - ya) * f - 2.4 * f * (1 - f)], [p, y] = at(j / 6), [q, e] = at((j + 1) / 6); k.b.add(slab(p, q, .035, [y, e], [y + .035, e + .035]), '#2b2d2f') } }
     const x = -132.1, z = 258.4, y = walk(x, z), face = (r: number, d: number, tone: string) => k.b.add(new THREE.CylinderGeometry(r, r, .03, 8).rotateY(Math.PI / 8).rotateX(Math.PI / 2).translate(x, y + 2.3, z + d), tone); k.b.add(new THREE.CylinderGeometry(.035, .035, 2.6, 8).translate(x, y + 1.3, z), '#b9bdbd'); face(.42, .05, '#f3f3f0'); face(.39, .07, '#c3262c'); k.sign('정지', x, z + .1, 2.42, .24, 0, '#ffffff', undefined, y); k.sign('STOP', x, z + .1, 2.15, .18, 0, '#ffffff', undefined, y); k.solid(x, z, .2, .2, 0, y + 2.6, y - 1) }
 
-  // 돌담 위로 이어진 깎은 산울타리
-  { const row = NORTH.slice(0, 4).map(([x, z]): Point => [x - .8, z]); row[0] = [-140.7, 208]; row[3][1] = 182.6
-    for (let i = 1; i < row.length; i++) { const [a, c] = [row[i - 1], row[i]], d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.round(d / 1.9), yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]); for (let j = 0; j < n; j++) { const p = mix(a, c, j / n), q = mix(a, c, (j + 1) / n), y = [line(p), line(q)]; k.b.add(slab(p, q, .85, [y[0] - 1.1, y[1] - 1.1], [y[0] + .78, y[1] + .78]), (i + j) % 2 ? '#35502a' : '#39562c'); k.solid((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, d / n, .85, yaw, Math.max(...y) + .8, y[0] - 1)
-      for (const [f, e] of [[.17, -.22], [.5, .2], [.83, -.2]]) { const g = mix(p, q, f); k.grow(g[0] + e, y[0] + (y[1] - y[0]) * f + .16, g[1], 4, .74); k.grow(g[0] + .3, y[0] + (y[1] - y[0]) * f - .5, g[1] + .3, 4, .72) } } } }
+  // 북쪽 끝, 돌담 위 깎은 산울타리. 그 남쪽은 떨기 없이 트인 잔디다
+  { const row: Point[] = [[-143.7, 181.8], [-145, 175.2]]
+    for (let i = 1; i < row.length; i++) { const [a, c] = [row[i - 1], row[i]], d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.round(d / 1.9), yaw = -Math.atan2(c[1] - a[1], c[0] - a[0]); for (let j = 0; j < n; j++) { const p = mix(a, c, j / n), q = mix(a, c, (j + 1) / n), y = [line(p), line(q)]; k.b.add(slab(p, q, .85, [y[0] - 1.1, y[1] - 1.1], [y[0] + .78, y[1] + .78]), (i + j) % 2 ? '#557a35' : '#5b8139'); k.solid((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, d / n, .85, yaw, Math.max(...y) + .8, y[0] - 1)
+      for (const [f, e] of [[.17, -.22], [.5, .2], [.83, -.2]]) { const g = mix(p, q, f); k.grow(g[0] + e, y[0] + (y[1] - y[0]) * f + .42, g[1], 4, .4); k.grow(g[0] + .34, y[0] + (y[1] - y[0]) * f - .1, g[1] + .1, 4, .4) } } } }
   // 볼록 횡단보도
   { const { at: [x, z], u, w } = HUMP, spot = (t: number, v: number): Point => [x + u[0] * t - u[1] * v, z + u[1] * t + u[0] * v], rows = [[-1.9, .02], [-1.1, .1], [1.1, .1], [1.9, .02]], lift = (t: number) => Math.abs(t) < 1.1 ? .1 : .02 + .08 * Math.max(0, 1.9 - Math.abs(t)) / .8
     const patch = (v0: number, v1: number, up: number, tone: string) => { for (let i = 1; i < rows.length; i++) { const [[t0, h0], [t1, h1]] = [rows[i - 1], rows[i]]; k.face(([[t0, v0, h0], [t0, v1, h0], [t1, v1, h1], [t1, v0, h1]]).map(([t, v, h]): [number, number, number] => { const p = spot(t, v); return [p[0], k.soil(...p) + h + up, p[1]] }), tone) } }
