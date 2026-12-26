@@ -206,7 +206,7 @@ export class Painter {
   private wear(c: CanvasRenderingContext2D, roads: Point[][]) {
     for (const road of roads) for (const s of [-1.6, 1.6]) { trace(shift(road, s), c, false); c.lineWidth = .5; c.strokeStyle = 'rgba(40,42,45,.07)'; c.stroke() }
     let seed = 1; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }
-    for (const road of roads) if ((seed = Math.abs(Math.round(road[0][0] * 70 + road[0][1] * 130)) + 1)) for (let i = 1; i < road.length; i++) if (random() < .25) { const t = random(), x = road[i][0] * t + road[i - 1][0] * (1 - t), z = road[i][1] * t + road[i - 1][1] * (1 - t); c.beginPath(); c.arc(x + random() * 2 - 1, z + random() * 2 - 1, .36, 0, 7); c.fillStyle = '#5b5d5e'; c.fill(); c.lineWidth = .06; c.strokeStyle = '#4a4c4d'; c.stroke() }
+    for (const road of roads) if ((seed = Math.abs(Math.round(road[0][0] * 70 + road[0][1] * 130)) + 1)) for (let i = 1, lid = [1e9, 0]; i < road.length; i++) if (random() < .25) { const t = random(), x = road[i][0] * t + road[i - 1][0] * (1 - t), z = road[i][1] * t + road[i - 1][1] * (1 - t), at = [x + random() * 2 - 1, z + random() * 2 - 1]; if (Math.hypot(at[0] - lid[0], at[1] - lid[1]) < 14) continue; /* 잘게 휜 길에서 뚜껑이 줄줄이 놓이지 않게 */ lid = at; c.beginPath(); c.arc(at[0], at[1], .36, 0, 7); c.fillStyle = '#5b5d5e'; c.fill(); c.lineWidth = .06; c.strokeStyle = '#4a4c4d'; c.stroke() }
   }
   dispose() { for (const map of [this.map, this.piece, this.glow, this.front.target, this.back.target]) map.dispose() }
 }

@@ -62,9 +62,14 @@ export const MIRAE_LINE: [number, number, number, number, number][] = [[-472, 29
 export const MIRAE_IVY = [[1, 8.7, 1], [1, 11.6, 1.2], [1, 13, 1.3], [2, 8.7, 1], [2, 11.6, 1.2], [2, 13, 1.3]].map(([i, d, size]) => ({ line: [i, i + 1].map((j): Point => [MIRAE_LINE[j][0] + MIRAE_LINE[j][2] * d, MIRAE_LINE[j][1] + MIRAE_LINE[j][3] * d]), size })).concat([{ line: [[-500.4, 254.6], [-494.4, 251.6]], size: 1.4 }, { line: [[-499, 252.4], [-493.4, 249.6]], size: 1.4 }, { line: [[-476, 270.8], [-466, 270], [-452, 270.6], [-440, 270.4]], size: 1.4 }])
 export const MIRAE_ROAD = (near: number, far: number, from = 0): Point[] => { const row = (d: number) => MIRAE_LINE.slice(from).map(([x, z, nx, nz]): Point => [x + nx * d, z + nz * d]); return [...row(near), ...row(far).reverse()] }
 /** MCC관 앞길이 큰길로 내려오는 끝. 그대로 두면 사거리 가운데에 1m 턱이 져 버스가 튄다. 큰길 높이에서 고르게 올린다. 공개판 땅은 `settle`이 이미 이어 놓아, 여기서 또 펴면 도리어 턱이 진다 */
+/** 미래관 앞 주차장 밑으로 내려가는 길. 공개판 땅에서는 남쪽 마당이 주차장보다 그만큼 낮아 길이 도리어 올라가므로 `DIVE_OURS`로 바꾼다 */
+const DIVE: Survey = { ring: [[-430.6, 335], [-411.8, 335], [-411.8, 349], [-420.4, 349], [-420.4, 353.4], [-430.6, 353.4]], from: [-405.6, 304.5], soft: 0, spots: [[-426, 336, -4.4], [-416, 340, -4.4], [-426, 345, -4], [-426, 353, -3.5]] }
+const DIVE_OURS: Shape = { ring: [[-430.6, 335], [-411.8, 335], [-411.8, 354], [-430.6, 354]], from: [-405.6, 304.5], soft: 1, edge: [[-426, 356], [-416, 356], [-412, 356]], shape: (x, z, [a, b, c]) => { const south = x < -416 ? a + (b - a) * Math.max(0, x + 426) / 10 : b + (c - b) * Math.min(1, (x + 416) / 4); return south - (354 - z) * (x < -420.4 ? .05 : .01) } }
 const CORNER = { ring: [[-353, 469], [-343.5, 458.5], [-369, 436], [-377, 445]] as Point[], at: [[-345, 465], [-373, 440.5]] as [Point, Point] }
 /** 다리 어귀의 길은 나무판보다 이만큼 낮다. 다리 높이는 낮추기 전 땅에서 잰다(`terrace`) */
 export const GATE_DIP = .2
+/** MCC관 앞 가게와 큰 계단 사이 앞마당. 거리뷰에서 평평하다. (-360, 424)에서 잰 높이 */
+export const YARD = -.16
 const PADS: Record<CampusId, (Pad | Survey | Lift | Shape | Trench)[]> = {
   human: [
     ...stelePads, STORE_WALK,
@@ -79,6 +84,9 @@ const PADS: Record<CampusId, (Pad | Survey | Lift | Shape | Trench)[]> = {
     // MCC관 남서쪽 앞길. 거리뷰 아홉 자리에서 잰 고른 오르막
     { ring: [[-355, 465], [-374, 453], [-388, 439], [-398, 428], [-410, 418], [-420, 405], [-428, 390], [-433.6, 376], [-421.6, 369.6], [-416, 380], [-410, 391.8], [-404.6, 399.4], [-396.4, 407.4], [-391.6, 411], [-391.8, 415], [-383.6, 421.4], [-377.2, 428.2], [-368.8, 436.2], [-360.6, 443], [-347, 452]], from: [-360, 424], plane: true, soft: 2.5, spots: [[-356.6, 464.2, 0.15], [-352.0, 459.0, 0.15], [-347.4, 453.8, 0.15], [-370.7, 451.8, 1.20], [-366.0, 446.6, 1.20], [-361.3, 441.4, 1.20], [-385.0, 439.0, 2.35], [-380.3, 433.8, 2.35], [-375.6, 428.6, 2.35], [-392.8, 431.9, 2.90], [-387.9, 426.9, 2.90], [-383.0, 421.9, 2.90], [-399.4, 424.9, 3.60], [-394.6, 419.8, 3.60], [-389.8, 414.7, 3.60], [-405.8, 419.4, 4.25], [-401.2, 414.2, 4.25], [-396.6, 409.0, 4.25], [-414.9, 410.9, 5.00], [-409.2, 406.9, 5.00], [-403.5, 402.9, 5.00], [-424.8, 392.9, 6.85], [-418.6, 389.6, 6.85], [-412.4, 386.3, 6.85], [-434.0, 375.9, 9.10], [-427.8, 372.6, 9.10], [-421.6, 369.3, 9.10]] },
     CORNER,
+    { ring: [[-375.6, 404], [-317, 404], [-317, 421], [-343, 421.4], [-375.6, 421.6]], from: [-360, 424], soft: 2, spots: [[-360, 414, YARD]] },
+    // 그 서쪽 끝, 위 보도에서 내려오는 계단(side.ts) 밑. 디딤판이 땅에 묻히지 않게 한 단 아래로 판다
+    { ring: [[-380.4, 418.6], [-373.6, 418.6], [-373.6, 425.4], [-380.4, 425.4]], from: [-360, 424], plane: true, soft: 1.2, spots: [-380.4, -376.2, -373.6].flatMap((x, i) => [418.6, 425.4].map((z): [number, number, number] => [x, z, i ? YARD : 1.5])) },
     // 큰길 모퉁이 남서쪽. 거리뷰에서 잰 상가 앞마당 끝(아래 표)보다 턱 하나 15cm 낮은 찻길로 편다. 서쪽 끝 두 점은 그대로 이은 어림
     { ring: [[-364, 474], [-352, 484], [-390, 524], [-428, 548], [-446, 533], [-432, 512], [-413, 496.4], [-391, 478], [-375.5, 465]], from: [-360, 424], soft: 3, spots: [[-366, 476, -1.2], [-358, 482, -1.2], [-391, 497, -1.3], [-383, 506, -1.3], [-414, 515, -1.3], [-405, 526, -1.3], [-440, 534, -1.3], [-430, 545, -1.3], [-400, 488, -1.05], [-376, 467, -0.85]] },
     // 모퉁이 상가 앞마당
@@ -111,7 +119,7 @@ const PADS: Record<CampusId, (Pad | Survey | Lift | Shape | Trench)[]> = {
     { ring: [[-478.8, 279.4], [-466.4, 292.6], [-457, 305.4], [-455, 304.6], [-457.6, 280.6], [-468, 278]], from: [-472, 297], soft: 1, spots: [[-476, 282.6, 1], [-467.4, 292.6, .1], [-468, 280, .4], [-458.6, 283, -.7], [-457.4, 303, -1.1], [-462, 299, -.5]] },
     // 미래관 앞 찻길과 주차장, 지하로 내려가는 길
     { ring: [[-441.6, 314], [-441.6, 334.6], [-411.4, 335.4], [-411, 312.8], [-400, 309], [-384, 302], [-384, 293.5], [-396, 291], [-401.4, 279], [-404.8, 279], [-403.6, 299], [-425, 300.6], [-446, 302.6]], from: [-405.6, 304.5], soft: 1.2, spots: [[-405.6, 304.5, 0], [-421, 309, .15], [-413, 305.5, -.08], [-422.7, 306.2, .09], [-400.3, 302.8, -.39], [-396, 294.3, -.37], [-403.7, 298.8, -.36], [-387, 299.1, .05], [-384, 297, .1], [-399, 282, -.2], [-446, 306, .25], [-436, 308, .15], [-440, 316, .1], [-440, 333, -.05], [-426, 325, 0], [-413, 333, -.1], [-413, 314, -.05], [-398, 308, -.3]] },
-    { ring: [[-430.6, 335], [-411.8, 335], [-411.8, 349], [-420.4, 349], [-420.4, 353.4], [-430.6, 353.4]], from: [-405.6, 304.5], soft: 0, spots: [[-426, 336, -4.4], [-416, 340, -4.4], [-426, 345, -4], [-426, 353, -3.5]] },
+    DIVE,
     // 생활관 앞마당 아래와 그 둘레 비탈. 이어서 옆으로 평평한 오르막
     { ring: [[-314, 242], [-304, 238.6], [-296, 235.4], [-289.4, 230], [-281.2, 220.4], [-280.6, 213], [-277.8, 209], [-279.6, 203], [-287, 199], [-298, 206], [-308, 226]], from: [-284.4, 230], soft: 3, spots: [[-298, 234.6, 2.2], [-290, 226, .6], [-284, 219, .5], [-287, 213.4, .6], [-283.4, 212.4, .6], [-280.4, 208, .5], [-284, 205, .8], [-287, 201, 1.2], [-296, 212, 1], [-302.6, 235, 3], [-307, 238.2, 3.3], [-313, 240.8, 3.5], [-300, 224, 1]] },
     // 생활관 뒤: 4층 높이 벽돌 마당과 그 동쪽 3층쯤 높이 정원, 북쪽 끝을 돌아 내려가는 비탈(높이는 옛 등고선 언저리로 어림). 뒷문 쪽은 골목 높이로 이어진다
@@ -155,7 +163,7 @@ const PADS: Record<CampusId, (Pad | Survey | Lift | Shape | Trench)[]> = {
  *  [기준선에서 간 거리, 높이]. 상가 쪽 앞마당에서 잰 값(-25에서 -.75, -32에서 -1.05)보다 턱만큼 낮다. 그 동쪽은 이은 어림 */
 const MOUTH: [number, number][] = [[20, -.12], [10, -.05], [0, -.12], [-8, -.25], [-15, -.5], [-25, -.92], [-32, -1.18], [-40, -1.27]]
 const EASED: Survey = { ring: [avenue(20, -4), avenue(20, 7), avenue(-40, 7), avenue(-40, -4)], from: [-360, 424], soft: 4, spots: MOUTH.flatMap(([s, y]) => [-3, 2, 7].map((o): [number, number, number] => [...avenue(s, o), y])) }
-const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-233.6, 262.4], to: [-246.6, 263.2], w: 3, tone: ['#b5a48a', '#c0b096'], rest: { span: [7.2, 8.7], at: TERRACE_SEAT.foot, up: TERRACE_SEAT.up, both: true, open: true } }], nature: [{ from: [4.9, 55.6], to: [3.1, 51.6], w: 1.8, wood: '#4f4032' }, { from: [353, -27.4], to: [341.6, -19.4], w: 5 }, { from: [376, -104.8], to: [381, -96.4], w: 2.6 }, { from: [-211.4, 184.6], to: [-217.6, 193.4], w: 1.8 }, { from: [-55, -26.2], to: [-50.8, -13.4], w: 1.7, wood: true }] }
+const STAIRS: Record<CampusId, Stair[]> = { human: [{ from: [-233.6, 262.4], to: [-246.6, 263.2], w: 3, tone: ['#b5a48a', '#c0b096'], rest: { span: [7.2, 8.7], at: TERRACE_SEAT.foot, up: TERRACE_SEAT.up, both: true, open: true } }], nature: [{ from: [8.7, 59.8], to: [4.3, 52.4], w: 1.8, wood: '#4b4737' } /* 방목기념관 서쪽 숲으로 내려가는 통나무 계단. 2025년 거리뷰 두 자리로 쟀다 */, { from: [353, -27.4], to: [341.6, -19.4], w: 5 }, { from: [376, -104.8], to: [381, -96.4], w: 2.6 }, { from: [-211.4, 184.6], to: [-217.6, 193.4], w: 1.8 }, { from: [-55, -26.2], to: [-50.8, -13.4], w: 1.7, wood: true }] }
 
 export interface Works { blocks: { ring: Point[]; top: number; bottom: number }[]; decks: { ring: Point[]; at: (x: number, z: number) => number }[]; build: () => ReturnType<Builder['finish']> }
 
@@ -183,7 +191,7 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
   const b = new Builder(), blocks: Works['blocks'] = [], decks: Works['decks'] = [], boxes = built.map(ring => [Math.min(...ring.map(p => p[0])) - 1, Math.min(...ring.map(p => p[1])) - 1, Math.max(...ring.map(p => p[0])) + 1, Math.max(...ring.map(p => p[1])) + 1]), free = (p: Point) => !built.some((ring, i) => p[0] >= boxes[i][0] && p[0] <= boxes[i][2] && p[1] >= boxes[i][1] && p[1] <= boxes[i][3] && (inRing(...p, ring) || edgeDistance(...p, ring) < 1))
   const onLane = (p: Point) => street.lanes.some(l => l.w >= 5 && l.p.some((q, i) => { if (!i) return false; const o = l.p[i - 1], dx = q[0] - o[0], dz = q[1] - o[1], t = Math.max(0, Math.min(1, ((p[0] - o[0]) * dx + (p[1] - o[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p[0] - o[0] - dx * t, p[1] - o[1] - dz * t) < l.w / 2 + .3 }))
   const ours = campus === 'human' && settle(ground); if (campus === 'nature') relevel(ground)
-  for (const pad of ours ? [...PADS[campus].filter(pad => pad !== CORNER), EASED] : PADS[campus]) if ('under' in pad) {
+  for (const pad of ours ? [...PADS[campus].filter(pad => pad !== CORNER).map(pad => pad === DIVE ? DIVE_OURS : pad), EASED] : PADS[campus]) if ('under' in pad) {
     const { ring, under: [[xa, a, ua], [xc, c, uc]], soft } = pad, ya = ground.at(...a) + ua, yc = ground.at(...c) + uc
     ground.around(ring, soft, (k, p) => { const far = inRing(...p, ring) ? 0 : edgeDistance(...p, ring); if (far > soft) return; const want = ya + (yc - ya) * Math.max(0, Math.min(1, (p[0] - xa) / (xc - xa))), t = far / soft; if (ground.heights[k] > want) ground.heights[k] += (want - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) })
   } else if ('lift' in pad) ground.around(pad.ring, 0, (k, p) => { if (inRing(...p, pad.ring)) ground.heights[k] += pad.lift(...p) })

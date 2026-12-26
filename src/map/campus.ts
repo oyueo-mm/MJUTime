@@ -32,13 +32,16 @@ export interface Place {
   /** 추정으로 채운 부분. 만드는 사람이 보는 메모이고 화면에는 안 보인다. '층수'로 시작하면 층수 칸을 숨긴다 */
   guess?: string
 }
+interface Look { at: Point; distance: number; heading: number; tilt: number }
 export interface Campus {
   id: CampusId
   name: string
   city: string
   address: string
   /** 첫 화면 카메라: 바라보는 점, 거리, 방위각(도), 내려보는 각도(도) */
-  view: { at: Point; distance: number; heading: number; tilt: number }
+  view: Look
+  /** 세로로 긴 화면(휴대폰)의 첫 화면. 캠퍼스의 긴 쪽이 위아래로 놓이게 돌아가서 본다 */
+  tall: Look
   /** 걷기 시작점과 바라보는 점 */
   gate: { at: Point; look: Point }
 }
@@ -49,11 +52,13 @@ export const campuses: Record<CampusId, Campus> = {
   human: {
     id: 'human', name: '인문캠퍼스', city: '서울', address: '서울 서대문구 거북골로 34',
     view: { at: [-300, 275], distance: 430, heading: 18, tilt: 38 },
+    tall: { at: [-262, 281], distance: 610, heading: 96, tilt: 38 },
     gate: { at: [-222, 313], look: [-252, 277] },
   },
   nature: {
     id: 'nature', name: '자연캠퍼스', city: '용인', address: '경기 용인시 처인구 명지로 116',
     view: { at: [85, -35], distance: 560, heading: 62, tilt: 38 },
+    tall: { at: [115, -85], distance: 810, heading: 73, tilt: 34 },
     gate: { at: [93.6, -266], look: [100, -190] },
   },
 }

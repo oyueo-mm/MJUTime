@@ -10,13 +10,13 @@ import { court } from './paint'
 import { emblem } from './emblem'
 import { SKINS, skin } from './skin'
 import { buildRoof } from './roof'
-import { slab } from './works'
+import { slab, YARD } from './works'
 import { buildExit } from './exit'
 import { buildTerrace } from './terrace'
 import { ARCADE_TOP, ARCADE_WALL, buildArcade, CORNER_CELLS, STORE_CELLS } from './arcade'
 import { walls } from './buildings'
 import { leaves } from './entry'
-import { around, buildCourt, buildEastFace, buildNook, buildUpper, COURT, fins, NOOK } from './mcc'
+import { around, buildCourt, buildEastFace, buildNook, buildUpper, COURT, fins, NOOK, glassDoors } from './mcc'
 
 interface Built { meshes: THREE.Object3D[]; base: number; top: number; roof: number; decks: Deck[]; solids: Solid[] }
 const rect = (x0: number, z0: number, x1: number, z1: number): Point[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
@@ -110,7 +110,11 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   solids.push({ ring: high, top: roofW }, { ring: front, top: roofF, bottom: roofF - 1.2 })
 
   // 한 층짜리 앞쪽 가게와 그 위 마당
-  for (const [part, foot] of [[shops, under], [corner, base]]) { wall(foot, street - .3, L1 - 1.6, 'mccwall'); around(b, foot, street - .1, L1 - 1.65, 'shop', i => foot === under ? i > 2 : i !== 1 && i !== 2); if (foot === under) CORNER_CELLS.forEach((cells, i) => fins(b, foot[i + 1], foot[i + 2], street - .1, L1 - 1.65, 'shop', [-325, 408], { cells, drop: .6 })); b.volume(part, L1 - 1.7, L1, CON); meshes.push(tiled(part, L1 + .02)); solids.push({ ring: foot, top: L1 - .05 }); decks.push({ ring: part, at: () => L1 }) }
+  // 처마 두께와 바닥에서 처마 밑까지(2.9m)는 2026년 거리뷰에서 잰 값. 앞마당 바닥은 works.ts가 street보다 YARD만큼 낮게 편다
+  const soffit = L1 - 1.35, yard = street + YARD
+  for (const [part, foot] of [[shops, under], [corner, base]]) { const [i, s0, s1, pairs] = foot === under ? [3, 18.2, 24, 2] : [4, .5, 8.5, 3], a = foot[i], c = foot[(i + 1) % foot.length], core: Point = foot === under ? [-325, 408] : [-370, 410]
+    wall(foot, yard - .3, soffit + .1, 'mccwall'); around(b, foot, yard, soffit + .05, 'shop', j => j !== i && (foot === under ? j > 2 : j !== 1 && j !== 2)); fins(b, a, c, yard, soffit + .05, 'shop', core, { skip: [[s0 - .1, s1 + .1]] }); glassDoors(b, a, c, [s0, s1], yard, soffit, pairs)
+    if (foot === under) CORNER_CELLS.forEach((cells, i) => fins(b, foot[i + 1], foot[i + 2], yard, soffit + .05, 'shop', core, { cells, drop: .6 })); b.volume(part, soffit, L1, CON); meshes.push(tiled(part, L1 + .02)); solids.push({ ring: foot, top: L1 - .05 }); decks.push({ ring: part, at: () => L1 }) }
   bars([[-343.4, 406.6, L1], [-343.4, 419.1, L1], [-315.1, 417.3, L1], [-310.6, 412.5, L1], [-300.1, 403.95, L1]]); bars([[-362.8, 405.6, L1], [-362.8, 419.8, L1], [-383, 420.8, L1], [-389.8, 415.2, L1]]); b.box(18, .24, 1.4, -372.5, L1 + .12, 418.7, '#cfcabd'); b.box(17.8, .26, 1.2, -372.5, L1 + .13, 418.7, '#5d4c39'); b.box(24, .45, 1.3, -329.6, L1 + .22, 416.2, '#7d9458')
   // 윗단 가게: 벽돌 사이 좁은 창, 얇은 처마, 들어간 모퉁이
   fins(b, NOOK[0], [-303.4, 404.2], L1, field - .85, 'slot', [-330, 390], { skip: [[12.2, 14.2], [30, 32]] }); for (const s0 of [12.3, 30.1]) { const x = -344.6 + s0 + .9; b.box(1.8, 2.9, .12, x, L1 + 1.45, 404.36, '#5f868c'); for (const d of [-.9, 0, .9]) b.box(.09, 2.95, .2, x + d, L1 + 1.47, 404.4, '#c3c9ca'); b.box(1.8, .09, .2, x, L1 + 2.9, 404.4, '#c3c9ca'); b.box(1.8, .06, .2, x, L1 + 2.2, 404.4, '#c3c9ca') }
@@ -125,7 +129,7 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
     // 문 사이마다 벽돌과 창. 문 자리는 arcade.ts
     for (const { from, to, cells } of STORE_CELLS) fins(b, on(from), on(to), street - 1.1, under, 'shop', core, { cells })
     fins(b, high1[corner1], high1[corner1 + 1], porch, field - .55, 'hall', core, { skip: [[0, 2.2]] }); fins(b, high1[corner1 + 1], high1[corner1 + 2], porch, field - .55, 'hall', core) }
-  mccEast(b, field, porch, bars, decks, solids); meshes.push(...buildEastFace(b, porch, field)); meshes.push(...buildArcade(b, { street, porch, field }, bars, decks, solids, p => ground.at(...p), { wall: under.slice(1, 4), top: L1 - 1.66 })); flat(topRing, field - .06, '#bdb8ac'); meshes.push(spread('cement', [[topRing, field]]))
+  mccEast(b, field, porch, bars, decks, solids); meshes.push(...buildEastFace(b, porch, field)); meshes.push(...buildArcade(b, { street, porch, field }, bars, decks, solids, p => ground.at(...p), { wall: under.slice(1, 4), top: soffit + .04 })); flat(topRing, field - .06, '#bdb8ac'); meshes.push(spread('cement', [[topRing, field]]))
   meshes.push(...buildRoof(b, field, decks, solids))
   meshes.push(spread('lawn', [[rect(-377.4, 313, -372.4, 320), field + .16], [rect(-377.4, 323, -372.4, 340), field + .16]])); solids.push({ ring: east, top: porch - .05 }, { ring: high1, top: field - .05, bottom: porch - .1 }); decks.push({ ring: topRing, at: () => field })
   const pitch: Point[] = [[-346, 322.4], [-275.4, 318.4], [-272, 369.6], [-342.6, 373.4]], courts = [rect(-342.6, 374.6, -322, 389.4), rect(-317, 374.4, -296.4, 389)]
@@ -155,11 +159,15 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   const level = (_: number, z: number) => { if (z >= 418.6) return street; for (const [a, d, y0, y1] of steps) if (z <= a && z >= d) return y0 + (y1 - y0) * (a - z) / (a - d); return campus }
   // 아랫단은 동쪽이 비스듬하다
   const JOG = -347.6, slant = (z: number) => z < 406.6 ? -343.4 : z < ZA ? -343.4 + (JOG + 343.4) * (z - 406.6) / (ZA - 406.6) : z < ZB ? JOG : Math.max(-352, JOG + (-352 - JOG) * (z - ZB) / (418.6 - ZB))
+  { const z = 418.95, r: Point[] = [[-362.6, 418.6], [-352, 418.6], [-352, z], [-362.6, z]]; b.volume(r, street - 1, street, '#bdbcb7'); b.box(10.6, .012, .04, -357.3, street + .005, z - .03, '#8f8e89'); decks.push({ ring: r, at: () => street }) } // 앞마당에서 오르는 첫 단
   for (const [j, [a, d, y0, y1, xa, xb]] of steps.entries()) { const i = Math.max(0, j - 2) // 앞의 셋은 아랫계단
     const n = y1 > y0 ? Math.round((y1 - y0) / .17) : 1, dz = (a - d) / n; decks.push({ ring: i ? rect(xa, d, xb, a) : [[xa, d], [slant(d), d], ...(j === 2 ? [[-343.4, 406.6] as Point] : []), [slant(a), a], [xa, a]], at: level })
-    for (let k = 0; k < n; k++) { const y = y0 + (y1 - y0) * (k + 1) / n, z = a - dz * (k + .5), x1 = i ? xb : slant(z); if (i !== 1) b.box(x1 - xa, y - street + 2, dz + .02, (xa + x1) / 2, (y + street - 2) / 2, z, i === 3 ? '#b9b8b3' : i < 5 && y1 > y0 ? k % 2 ? '#bdbcb7' : '#b5b4af' : k % 2 ? '#d2cec2' : '#c9c5b8'); if (i < 5 && y1 > y0) { b.box(x1 - xa, .012, .04, (xa + x1) / 2, y + .005, a - dz * k - .03, '#8f8e89'); if (!k) b.box(x1 - xa - .5, .02, .3, (xa + x1) / 2, y0 + .02, a + .45, '#e0b43a'); if (k === n - 1 && i !== 2) b.box(x1 - xa - .5, .02, .3, (xa + x1) / 2, y1 + .02, d - .4, '#e0b43a') } }
+    for (let k = 0; k < n; k++) { const y = y0 + (y1 - y0) * (k + 1) / n, z = a - dz * (k + .5), x1 = i ? xb : slant(z); if (i !== 1) b.box(x1 - xa, y - street + 2, dz + .02, (xa + x1) / 2, (y + street - 2) / 2, z, i === 3 ? '#b9b8b3' : i < 5 && y1 > y0 ? k % 2 ? '#bdbcb7' : '#b5b4af' : k % 2 ? '#d2cec2' : '#c9c5b8'); if (i < 5 && y1 > y0) { b.box(x1 - xa, .012, .04, (xa + x1) / 2, y + .005, a - dz * k - .03, '#8f8e89'); if (!k) b.box(x1 - xa - .5, .02, .3, (xa + x1) / 2, (j ? y0 : yard) + .02, a + (j ? .45 : .8), '#e0b43a'); if (k === n - 1 && i !== 2) b.box(x1 - xa - .5, .02, .3, (xa + x1) / 2, y1 + .02, d - .4, '#e0b43a') } }
     if (y1 > y0 && i > 4) for (const x of [(xa + xb) / 2]) { const len = Math.hypot(a - d, y1 - y0), rail = new THREE.BoxGeometry(.07, .07, len).rotateX(Math.atan2(y1 - y0, a - d)).translate(x, (y0 + y1) / 2 + 1, (a + d) / 2); b.add(rail, '#9aa3a4'); for (let k = 0; k <= 6; k++) b.box(.05, 1, .05, x, y0 + (y1 - y0) * k / 6 + .5, a - (a - d) * k / 6, '#9aa3a4') }
   }
+  // 계단 옆구리로 단 밑에 들어가지 않게, 서쪽 처마가 머리에 닿는 자리에 들지 않게 막는다
+  for (let z = 417.4; z > TOP; z -= 1.1) solids.push({ ring: rect(-362.6, Math.max(TOP, z - 1.1), -362.3, z), top: level(0, z) - .05, bottom: street - 1 })
+  for (const ring of [[[-379.4, 419], [-379.4, 420.8], [-383, 420.9], [-382, 419]], [[-382, 419], [-383, 420.9], [-391.6, 415], [-387, 414.6]]] as Point[][]) solids.push({ ring, top: soffit, bottom: yard - 1 })
   // 계단 위에서 가게 앞 마당으로 이어지는 바닥. 벽을 따라 짙은 띠
   { const r: Point[] = [[-362.6, 404], [-342.6, 404], [-342.6, 406.6], [-343.4, 406.6], [-343.4, TOP], [-362.6, TOP]]; b.volume(r, L1 - 1.2, L1, CON); meshes.push(tiled(r, L1 + .02)); decks.push({ ring: r, at: () => L1 }) }
   // 줄무늬 길과 서쪽 빈 마당, 두 성큰가든 사이 다리
@@ -187,9 +195,7 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
     const inner: Point[] = [[-378.6, 306.6], [W1, 306.6], [W1, 317.4], [COURT.east, 317.4], [COURT.east, COURT.z], [COURT.x, COURT.z], [COURT.x, 362.1], [-378.6, 362.1]]; solids.push({ ring, top: T - .05, bottom: T - 1.6 }, { ring: inner, top: T - .05 })
     meshes.push(new THREE.Mesh(walls([inner], { base: field, top: T - 1.5, bay: SKINS.mccwall.bay, foot: () => field, only: i => i > 0 && i < 6, id: 10 }), skin('mccwall'))); buildCourt(b, { field, deck: T, roof: roofW }); buildUpper(b, ground.at(-412.6, 320) + .04, roofW - 1.7)
     for (const r of [rect(COURT.east, 317.4, W1, 342), rect(X0, COURT.z, COURT.east, 342)]) { b.volume(r, street - 1, field, '#cdc9be'); decks.push({ ring: r, at: () => field }) }
-    const line: Point[] = [[W1, 306.8], [W1, 342], [-373.8, 342], [-373.8, 361.4]]; for (let i = 1; i < line.length; i++) { const [p, q] = [line[i - 1], line[i]]; b.add(slab(p, q, .3, [T - 1.6, T - 1.6], [T + .15, T + .15]), CON); bars([[...p, T + .15], [...q, T + .15]], 1.05, '#8f9799'); const w = .2; solids.push({ ring: [[Math.min(p[0], q[0]) - w, Math.min(p[1], q[1]) - w], [Math.max(p[0], q[0]) + w, Math.min(p[1], q[1]) - w], [Math.max(p[0], q[0]) + w, Math.max(p[1], q[1]) + w], [Math.min(p[0], q[0]) - w, Math.max(p[1], q[1]) + w]], top: T + 2, bottom: T - .2 }) }
-    b.volume(rect(-375, 308.4, -368.4, 317), T, T + .85, '#2b2d2e'); b.volume(rect(-374.8, 308.6, -368.6, 316.8), T + .8, T + .9, '#7d8a4e'); solids.push({ ring: rect(-375, 308.4, -368.4, 317), top: T + .85, bottom: T - 1 }); for (let i = 0; i < 40; i++) b.add(new THREE.IcosahedronGeometry(.34 + i % 3 * .07, 0).scale(1.2, .8, 1.1).translate(-374.4 + i * 29 % 40 / 40 * 5.6, T + 1.1, 309 + i * 17 % 40 / 40 * 7.4), ['#8f8f55', '#7e8d4c', '#a08a5a'][i % 3])
-    b.volume(rect(-374.4, 320.4, -370.6, 341.4), T, T + .16, '#5d5149'); for (let z = 320.7; z < 341.4; z += .3) b.box(3.8, .01, .025, -372.5, T + .165, z, '#463c36'); b.volume(rect(-370.6, 320.4, W1 - .3, 341.4), T, T + .22, '#7f9a55'); for (let i = 0; i < 22; i++) b.add(new THREE.IcosahedronGeometry(.4, 0).scale(1, 1.1, 1).translate(-369.3 + i % 3 * .5, T + .55, 321 + i * .92), ['#87a258', '#73914b'][i % 2]) }
+    const line: Point[] = [[W1, 306.8], [W1, 342], [-373.8, 342], [-373.8, 361.4]]; for (let i = 1; i < line.length; i++) { const [p, q] = [line[i - 1], line[i]]; b.add(slab(p, q, .3, [T - 1.6, T - 1.6], [T + .15, T + .15]), CON); bars([[...p, T + .15], [...q, T + .15]], 1.05, '#8f9799'); const w = .2; solids.push({ ring: [[Math.min(p[0], q[0]) - w, Math.min(p[1], q[1]) - w], [Math.max(p[0], q[0]) + w, Math.min(p[1], q[1]) - w], [Math.max(p[0], q[0]) + w, Math.max(p[1], q[1]) + w], [Math.min(p[0], q[0]) - w, Math.max(p[1], q[1]) + w]], top: T + 2, bottom: T - .2 }) } } // 화분과 나무 바닥은 upper.ts
   // 아랫계단 동쪽: 엠블럼이 누운 세모꼴 인조 잔디 비탈, 계단 쪽 난간, 남쪽에 비스듬히 오르는 흰 난간벽
   { const W: Point = [-352.1, 418.7], N: Point = [-343.5, 406.6], S: Point = [-343.5, 418.7], up = L1 - .12, tall = (x: number) => street + (up - street) * Math.max(0, Math.min(1, (x - W[0]) / (S[0] - W[0])))
     const face = (tri: [Point, number][], tone: string) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tri.flatMap(([[x, z], y]) => [x, y, z]), 3)); g.computeVertexNormals(); b.add(g, tone) }
