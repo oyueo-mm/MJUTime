@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Builder } from '../builder'
 import type { Point } from '../campus'
+import { SOFT } from '../ink'
 import { crackle, laid } from '../paint'
 import { slab } from '../works'
 import type { Kit } from '../yards'
@@ -94,7 +95,7 @@ function bike(b: Builder, y: number, x: number, z: number, yaw: number, tone: st
 /** 희고 푸른 잔돌을 둔덕지게 쌓은 화단 가장자리. 잔돌 뒤(동쪽)로 풀이 자란다. a에서 c로 w는 잔돌 폭 */
 function pebbles(k: Kit, fine: Builder, a: Point, c: Point, w: number) {
   const d = Math.hypot(c[0] - a[0], c[1] - a[1]), u: Point = [(c[0] - a[0]) / d, (c[1] - a[1]) / d], n: Point = [u[1], -u[0]], at = (m: number, e: number): Point => [a[0] + u[0] * m + n[0] * e, a[1] + u[1] * m + n[1] * e]
-  const S = 256, canvas = document.createElement('canvas'); canvas.width = canvas.height = S; const g = canvas.getContext('2d')!; g.fillStyle = '#98a1a8'; g.fillRect(0, 0, S, S); let seed = 41; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }
+  const S = 256, canvas = document.createElement('canvas'); canvas.width = canvas.height = S; const g = canvas.getContext('2d', SOFT)!; g.fillStyle = '#98a1a8'; g.fillRect(0, 0, S, S); let seed = 41; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }
   for (let i = 0; i < 620; i++) { const x = random() * S, y = random() * S, r = 5 + random() * 5, t = random() * 3, tone = ['#f4f5f2', '#eef0ee', '#e6eaeb', '#fbfbf8', '#f6f6f3', '#c3d3df', '#eef1f1', '#8fabc4', '#5f7f9f'][Math.floor(random() * 9)]; for (const X of [-S, 0, S]) for (const Y of [-S, 0, S]) { g.fillStyle = '#5c666f66'; g.beginPath(); g.ellipse(x + X + 1, y + Y + 1.5, r, r * .72, t, 0, 7); g.fill(); g.fillStyle = tone; g.beginPath(); g.ellipse(x + X, y + Y, r, r * .7, t, 0, 7); g.fill() } }
   const map = new THREE.CanvasTexture(canvas); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8
   const pos: number[] = [], uv: number[] = [], index: number[] = [], side = 8, rows = Math.ceil(d / .5)
