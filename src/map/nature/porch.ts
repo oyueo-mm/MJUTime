@@ -90,18 +90,18 @@ function between(k: Kit) {
   for (let i = 1; i < 4; i++) kerb(DECK[i - 1], DECK[i], top + .01); kerb([29.5, -179.8], [30.7, -177.3], top + .43); kerb([29.5, -179.8], [8.3, -167.8], top + .43)
   // 쇠그물 탁자와 의자 넷씩
   const { fine, close } = near(k, [16, -179]), iron = '#34383b'
-  for (const [x, z, t] of [[27, -182.2, .3], [23.4, -184.6, .8], [22.4, -180.4, .5], [18.6, -183.4, .9], [16.8, -178, .7], [12.6, -181.4, .1], [8.2, -178.6, .6], [10.4, -174.4, .9], [3.6, -174.8, .3]]) {
+  for (const [x, z, t] of [[27, -182.2, .3], [23.4, -184.6, .8], [22.4, -180.4, .5], [18.6, -183.4, .9], [16.8, -178, .7], [12.6, -181.4, .1], [8.2, -178.6, .6], [10.4, -174.4, .9], [2.6, -176.3, .3]]) {
     k.b.box(.82, .035, .82, x, top + .73, z, iron, t); fine.box(.07, .7, .07, x, top + .36, z, iron, t); fine.box(.62, .03, .62, x, top + .03, z, iron, t); k.solid(x, z, .8, .8, t, top + .75, top)
     for (let i = 0; i < 4; i++) { const a = t + i * Math.PI / 2, s = Math.sin(a), c = Math.cos(a), px = x + s * .86, pz = z + c * .86; fine.box(.44, .03, .42, px, top + .44, pz, '#3f4447', a); for (const h of [.58, .72, .86]) fine.box(.44, .06, .025, px + s * .22, top + h, pz + c * .22, '#4b5154', a); for (const e of [-.19, .19]) for (const q of [-.18, .2]) fine.box(.025, q > 0 ? .9 : .44, .025, px + c * e + s * q, top + (q > 0 ? .45 : .22), pz - s * e + c * q, iron, a) } }
   // 어귀의 쇠 휴지통, 돌길과 찻길 사이 말뚝
   { const [x, z] = [31.7, -180.9], y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.34, .3, .78, 16).translate(x, y + .42, z), '#555b5d'); k.b.add(new THREE.CylinderGeometry(.37, .37, .07, 16).translate(x, y + .84, z), '#3a3f41'); k.b.add(new THREE.CylinderGeometry(.27, .27, .02, 16).translate(x, y + .88, z), '#1c1f20'); k.solid(x, z, .7, .7, 0, y + .85, y - .5) }
-  k.bollards([[-.4, -185.1], [-1.8, -183.7]], 1.9, '#a98f6f'); k.bollards([[23.4, -189.9], [25, -191.6]], 1.7, '#a98f6f')
+  k.bollards([[-.4, -185.1], [-1.8, -183.7]], 1.9, '#7a6b5e'); k.bollards([[23.4, -189.9], [25, -191.6]], 1.7, '#a98f6f')
   // 복지관 문: 돌 단과 경사면, 왼쪽 앉는 돌, 유리 차양, 세운 배너
   { const w = side(WELFARE(0, 0), WELFARE(40, 0), WELFARE(10, -5), k.y(...WELFARE(26.4, 3.2))), face = Math.atan2(-w.n[0], -w.n[1]), light = '#c9c7c0'
-    k.platform([WELFARE(24.4, -.1), WELFARE(29, -.1), WELFARE(29, 2.1), WELFARE(24.4, 2.1)], w.y0 + .32, 'granite', light, 1.2); k.platform([WELFARE(24.4, 2.1), WELFARE(29, 2.1), WELFARE(29.4, 2.75), WELFARE(24.4, 2.75)], w.y0 + .16, 'granite', light, 1)
+    k.platform([WELFARE(24.4, -.1), WELFARE(29, -.1), WELFARE(29, 2.4), WELFARE(24.4, 2.4)], w.y0 + .26, 'granite', light, 1.2); k.lean(WELFARE(29, 1.75), WELFARE(31.1, 1.75), 1.3, w.y0 + .26, w.y0 + .04, '#d2cfc6')
     w.box(k.b, 29.1, 31.6, -.4, .5, -1.05, -.05, light); { const [x, z] = w.at(30.35, -.55); k.solid(x, z, 2.5, 1, w.yaw, w.y0 + .5, w.y0 - 1) }
-    const { fine, close: shut } = near(k, WELFARE(26.6, 1), 2), steel = '#c5cbcb'; for (const m of [24.9, 25.9, 26.9, 27.9, 28.4]) { w.prism(fine, [[m, 3.12], [m + .05, 3.12], [m + .05, 3.2], [m, 3.2]], -1.75, 0, steel) } for (const q of [-1.7, -.9]) w.box(fine, 24.7, 28.6, 3.2, 3.26, q - .03, q + .03, steel); w.box(k.b, 24.6, 28.7, 3.27, 3.3, -1.85, -.02, 'glass#a9c4c1')
-    for (const m of [25, 28.3]) w.box(fine, m - .025, m + .025, 3.2, 3.75, -.9, -.84, steel)
+    const { fine, close: shut } = near(k, WELFARE(26.6, 1), 2), steel = '#c5cbcb'; for (const m of [24.9, 25.9, 26.9, 27.9, 28.4]) { w.prism(fine, [[m, 3.12], [m + .05, 3.12], [m + .05, 3.2], [m, 3.2]], -1.75, 0, steel) } for (const q of [-1.7, -.9]) w.box(fine, 24.7, 28.6, 3.2, 3.26, q - .03, q + .03, steel); w.box(k.b, 24.6, 28.7, 3.27, 3.3, -1.85, -.02, 'glass#a9c4c1'); w.box(k.b, 24.6, 28.7, 3.16, 3.28, -1.88, -1.8, '#8f9794')
+    for (const m of [25, 28.3]) { const [x, z] = w.at(m, -.8), up = .85, out = 1.5; fine.add(new THREE.CylinderGeometry(.022, .022, Math.hypot(up, out), 8).rotateX(-Math.atan2(out, up)).rotateY(Math.atan2(-w.n[0], -w.n[1])).translate(x, w.y0 + 3.3 + up / 2, z), steel) }
     { const [x, z] = w.at(24.9, -.75); k.banner('stand', x, z, .56, 1.72, 2.12, face - .5, { base: w.y0, to: false, bow: .025 }); k.b.box(.03, 1.75, .02, x - Math.sin(face - .5) * .05, w.y0 + 1.25, z - Math.cos(face - .5) * .05, '#8a9092', face - .5); k.b.box(.6, .08, .34, x, w.y0 + .36, z, '#2c2f31', face - .5) } w.box(k.b, 28.35, 28.5, .32, 1.6, -.5, -.35, '#2f9a8b'); shut() }
   close()
 }

@@ -225,6 +225,8 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
     }
     if (wall.rail) { b.box(d, .06, .06, mid[0], top + 1.05, mid[1], '#5b6264', turn); b.box(.06, 1, .06, a[0], top + .55, a[1], '#5b6264') }
     const ring: Point[] = [a, c, back[i], back[i - 1]]; const e = back[i - 1], f = back[i], lift = (p: Point, y: number) => [p[0], y, p[1]], bed = new THREE.BufferGeometry(), quad = side > 0 ? [lift(a, ya), lift(e, ya), lift(c, yc), lift(c, yc), lift(e, ya), lift(f, yc)] : [lift(a, ya), lift(c, yc), lift(e, ya), lift(c, yc), lift(f, yc), lift(e, ya)]; bed.setAttribute('position', new THREE.Float32BufferAttribute(quad.flat(), 3)); bed.computeVertexNormals(); b.add(bed, '#86a35c')
+    // 땅이 벽 윗면까지 차지 않는 끝에서 흙이 떠 보이지 않게 뒤와 옆을 막는다
+    const heel = Math.min(ground.at(...e), ground.at(...f)) - .4; b.add(slab(e, f, .12, [heel, heel], [ya, yc]), '#7a9554'); for (const [k, p, q, y] of [[1, a, e, ya], [foot.length - 1, c, f, yc]] as const) if (i === k) b.add(slab(p, q, .3, [low, low], [y, y]), body)
      blocks.push({ ring, top, bottom: low })
   }
   for (const { from, to, w, wood, rest, tone = ['#c6c2b8', '#cfcbc1'] } of STAIRS[campus]) {

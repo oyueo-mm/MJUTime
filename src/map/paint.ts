@@ -125,7 +125,7 @@ export class Painter {
     const { close, tags } = this, fine = at.size / TILE < .11; if (fine) { this.aim(tags, at); tags.fillStyle = '#000'; tags.fillRect(at.x, at.z, at.size, at.size) }
     this.draw(close, at, fine ? tags : undefined)
     const out = this.piece.image.data as Uint8Array; out.set(close.getImageData(0, 0, TILE, TILE).data)
-    if (fine) { const { data } = tags.getImageData(0, 0, TILE, TILE); let last = 0; for (let i = 0; i < data.length; i += 4) { if (data[i] % 15 === 0) last = data[i]; out[i + 3] = last } } // 번호 사이에 낀 값은 옆 칸을 따른다
+    if (fine) { const { data } = tags.getImageData(0, 0, TILE, TILE); let last = 0; for (let i = 0; i < data.length; i += 4) { const v = data[i]; if (v !== last && data[i + 1] === MATCH[v * 2] && data[i + 2] === MATCH[v * 2 + 1]) last = v; out[i + 3] = last } } // 두 바닥의 가장자리가 섞인 값은 옆 칸을 따른다
     else for (let i = 3; i < out.length; i += 4) out[i] = 0
     if (fine && at.size < 30) { // 걸을 때만
       const n = TILE / 4, green = new Uint8Array(n * n), grass = GRAINS.indexOf('grass') * 15; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) green[j * n + i] = out[((j * 4 + 2) * TILE + i * 4 + 2) * 4 + 3] === grass ? 1 : 0
@@ -138,7 +138,7 @@ export class Painter {
     this.aim(c, at); c.globalAlpha = 1; c.fillStyle = p.land; c.fillRect(at.x, at.z, at.size, at.size)
     const seen = (ring: Point[], m = 8) => { const [x0, z0, x1, z1] = bounds(ring); return x1 > at.x - m && x0 < at.x + at.size + m && z1 > at.z - m && z0 < at.z + at.size + m }
     /** 덮는 색이 어떤 바닥인지. 비치는 색은 밑의 결을 그대로 둔다 */
-    const tag = (color: string, kind?: Grain) => { if (!tags || color.length > 7 || c.globalAlpha < 1) return false; const v = GRAINS.indexOf(kind ?? KIND[color] ?? 'plain') * 15; tags.fillStyle = tags.strokeStyle = `rgb(${v},${v},${v})`; return true }
+    const tag = (color: string, kind?: Grain) => { if (!tags || color.length > 7 || c.globalAlpha < 1) return false; tags.fillStyle = tags.strokeStyle = `rgb(${STAMP[GRAINS.indexOf(kind ?? KIND[color] ?? 'plain')]})`; return true }
     const fill = (ring: Point[], color: string, kind?: Grain) => { if (!seen(ring)) return; trace(ring, c); c.fillStyle = color; c.fill(); if (tag(color, kind)) { trace(ring, tags!); tags!.fill() } }
     const line = (ring: Point[], width: number, color: string, close = false, kind?: Grain) => { if (!seen(ring, width)) return /* 조각 밖의 선이 대부분이다 */; trace(ring, c, close); c.lineWidth = width; c.strokeStyle = color; c.stroke(); if (tag(color, kind)) { const t = tags!; t.lineCap = c.lineCap; t.setLineDash(c.getLineDash()); trace(ring, t, close); t.lineWidth = width; t.stroke() } }
     const stone = FLAT.stone, brick = campus === 'nature' ? EARTH : FLAT.brick, pink = '#c9a79c'
@@ -217,6 +217,8 @@ const FLAT: Record<Paving, string> = { stone: '#c9c5b9', brick: '#c3a392', pink:
 const EARTH = '#a08f80'
 /** 바닥마다 입히는 결 */
 export const LAID: Record<Floor, Grain> = { grass: 'grass', asphalt: 'asphalt', lot: 'asphalt', stone: 'square', grey: 'brick', sage: 'square', granite: 'square', redpave: 'brick', brick: 'brick', pink: 'brick', paver: 'paver', tan: 'brick', slab: 'slab', sand: 'loose', soil: 'loose', shade: 'litter', wood: 'wood', check: 'check', clay: 'clay', turf: 'turf', ivy: 'ivy', flag: 'clay', timber: 'wood', blush: 'brick' }
+/** 바닥 번호(×15)와 맞춤 값 둘. 가장자리에서 두 번호가 섞여 엉뚱한 번호가 되면 뒤의 둘이 안 맞는다 */
+const STAMP = GRAINS.map((_, k) => [k * 15, k * 7 % 16 * 15, (k * k * 3 + k * 5) % 16 * 15]), MATCH = new Int16Array(512).fill(-1); for (const [v, g, b] of STAMP) { MATCH[v * 2] = g; MATCH[v * 2 + 1] = b }
 const KIND: Record<string, Grain> = {
   '#cfcdc4': 'plain', '#cfcabd': 'square', '#9cad76': 'grass', '#90a85f': 'grass', '#7f9d64': 'litter', '#6f8852': 'litter', '#95b06f': 'grass', '#83a04f': 'grass', '#62764a': 'litter', '#4a5533': 'litter', '#7e8653': 'litter', '#6d9246': 'ivy', '#c9a79c': 'brick', '#bfac84': 'loose', '#a79f8b': 'loose',
   '#87827a': 'asphalt', '#96918a': 'asphalt', '#949390': 'asphalt', '#8f8b85': 'asphalt', '#8f9292': 'asphalt', '#838583': 'asphalt', '#7d7a70': 'asphalt', '#d8a92c': 'asphalt', '#eceae2': 'asphalt', '#e0b43a': 'asphalt',

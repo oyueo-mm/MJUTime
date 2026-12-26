@@ -5,6 +5,7 @@ import { leaves } from './entry'
 import type { Point } from './campus'
 import { Sheets } from './library'
 import { slab } from './works'
+import { leafWall } from './ivy'
 import type { Floor, Kit } from './yards'
 
 /** 국제관 동쪽 아랫길 쪽 두 층, 정문 큰 계단, 남동쪽 현관과 경사로.
@@ -77,6 +78,7 @@ function northEnd(k: Kit) {
   s.band(line.map(([x, z]): Point => [x, z + .2]), y - 1, p => { for (let i = 1; i < line.length; i++) if (p[0] <= line[i][0] + .01) return y + rise[i - 1] + (rise[i] - rise[i - 1]) * (p[0] - line[i - 1][0]) / (line[i][0] - line[i - 1][0]); return y + .6 }, 'rubble')
   b.volume([[-224.2, 177], [-220, 176.5], [-216.6, 176.2], [-214.7, 176.4], [-214.7, back], [-224.2, back]], y - 1, y + .55, '#6a5d49'); b.volume([[-224.2, 176.9], [-218.6, 176.3], [-216.2, 174.6], [-214.7, 174], [-214.7, back], [-224.2, back]], y, up, '#6a6348'); k.blocks.push({ ring: [[-224.2, 177.2], [-216.6, 176.4], [-214.7, 176.6], [-214.7, back], [-224.2, back]], top: up, bottom: y - 1 })
   for (let j = 0; j < 4; j++) for (let i = 0; i < 6 - j; i++) { const x = -222.6 + i * 1.32 + j * .5 - j * j * .1, z = 176.1 - j * .42 + i * -.06; b.box(1.22 + (i * 5 + j * 3) % 4 * .06, .36, .62, x, y + 2.02 + j * .33, z, ['#5c5b59', '#666461', '#514f4e', '#6f6c68'][(i * 3 + j) % 4], .1 + ((i * 7 + j * 5) % 5 - 2) * .05) }
+  for (const [p, q, out] of [[[-224.2, back - .02], [-214.7, back - .02], [0, -1]], [[-224.22, back], [-224.22, 176.9], [-1, 0]], [[-214.68, back], [-214.68, 174], [1, 0]]] as [Point, Point, Point][]) leafWall(k, p, q, [up, up], y - 1, out)
   for (let x = -224; x < -214.6; x += .72) for (const [z, h] of [[173.1, up + .1], [173.8, up]]) k.grow(x, h, z, 4, .95); for (const [x, z] of [[-217, 175.6], [-215.6, 175.4], [-216.2, 175.9]]) k.grow(x, y + .5, z, 4, .7)
   for (const [x, z, kind, size] of [[-219, 172.8, 0, 1.05], [-215.4, 173.2, 3, 1.15], [-223, 172.8, 0, .9]] as const) k.grow(x, up, z, kind, size)
   // 셔터 문과 나무 살 울타리
