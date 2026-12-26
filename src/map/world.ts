@@ -81,8 +81,9 @@ const within = (x: number, z: number, b: number[], m = 0) => x > b[0] - m && x <
 /** 가장자리가 흐트러지는 바닥 */
 const SOFT = `\n#define SOFT(k) (${['grass', 'loose', 'ivy', 'litter'].map(name => `(k)==${GRAINS.indexOf(name as 'grass')}`).join('||')})\n`
 /** pause는 화면에 틈을 준다: 다 지을 때까지 붙잡고 있으면 휴대폰에서는 몇 초씩 굳는다. 그만둘 때는 pause가 던진다 */
-export async function buildWorld(campus: CampusId, data: MapData, light: boolean, pause: () => Promise<void>, calm = false): Promise<World> {
+export async function buildWorld(campus: CampusId, data: MapData, light: boolean, rest: () => Promise<void>, calm = false, /** 새로 놓은 것의 셰이더를 미리 맡긴다 */ warm: (roots: THREE.Object3D[]) => void = () => undefined): Promise<World> {
   const sheets = grains(light)
+  let warmed = 0; const pause = () => { warm(scene.children.slice(warmed)); warmed = scene.children.length; return rest() }
   const scene = new THREE.Group(), ground = new Ground(data), models = new Map<string, Model>(), named = new Set<string>(campus === 'nature' ? SPLIT : []), blocks: Block[] = [], decks: (Deck & { box: number[]; model?: Model })[] = [], outlines: Point[][] = [], street = readStreet(campus, data)
   const works = groundwork(campus, ground, street, data.buildings.map(q => q.p)) // 축대와 바깥 계단. 땅을 먼저 고른다
   for (const w of works.blocks) blocks.push({ ...w, box: boxOf(w.ring) })
@@ -142,8 +143,9 @@ export async function buildWorld(campus: CampusId, data: MapData, light: boolean
   const landMaterial = new THREE.MeshStandardMaterial({ map: painter.map, emissiveMap: painter.glow, emissive: '#ffcf94', emissiveIntensity: 0, roughness: 1 })
   landMaterial.onBeforeCompile = shader => { // 보는 곳은 촘촘한 그림으로 바꾸고, 가까이서도 밋밋하지 않게 잔 얼룩을 넣는다
     shader.uniforms.kNear = painter.near; shader.uniforms.kSpot = { value: painter.spot }; shader.uniforms.kScale = painter.scale; shader.uniforms.kGrass = grass; Object.assign(shader.uniforms, grainUniforms())
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSpot;varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot=position.xz;vUp=normal.y;')
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + GRAIN_HEAD + SOFT + 'uniform sampler2D kNear;uniform float kScale;uniform vec4 kSpot,kGrass;varying vec2 vSpot;varying float vUp;float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}')
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSpot;varying float vUp;varying vec3 vSide;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSpot=position.xz;vUp=normal.y;vSide=vec3(normal.x,position.y,normal.z);')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\n' + GRAIN_HEAD + SOFT + 'uniform sampler2D kNear;uniform float kScale;uniform vec4 kSpot,kGrass;varying vec2 vSpot;varying float vUp;varying vec3 vSide;float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}'
+      + 'float leafy(vec2 p,float c){float a=ns(p*1.3)*.5+ns(p*4.1+7.)*.5,fine=(ns(p*vec2(15.,13.)+3.)*.6+ns(p*31.)*.4-.5)*(1.-smoothstep(.03,.16,c));return .42+.95*a+1.15*fine;}')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=diffuseColor.rgb*2.8;') // 등불도 바닥 결을 따라 비친다
       .replace('#include <map_fragment>', `#include <map_fragment>
 vec4 kc=texture2D(kNear,vSpot*kScale);vec2 ke=min(vSpot-kSpot.xy,kSpot.zw-vSpot)*kScale,kdx=dFdx(vSpot),kdy=dFdy(vSpot);float inside=smoothstep(0.,.06,min(ke.x,ke.y)),coarse=max(length(kdx),length(kdy));int kind=0;
@@ -157,7 +159,10 @@ if(coarse<.04)diffuseColor.rgb*=1.-.34*(1.-smoothstep(.002,.012+coarse*.25,abs(n
 diffuseColor.rgb*=mix(vec3(1.),kgrain(vSpot,kind,kdx,kdy),inside);}
 float green=smoothstep(.0,.12,diffuseColor.g-max(diffuseColor.r,diffuseColor.b)),near=kind==0||green>.5?smoothstep(60.,4.,vFogDepth)*(kind==0?1.:.25):0.;diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),kGrass.w)*kGrass.rgb,green);
 diffuseColor.rgb*=1.+(ns(vSpot*.07)-.5)*.2*green+(ns(vSpot*.9)-.5)*(.05+.14*green)+(near>0.?((ns(vSpot*5.)-.5)*(.05+.18*green)+(ns(vSpot*vec2(23.,17.))-.5)*(.06+.2*green))*near:0.);
-float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campus === 'nature' ? 'vec3(.17,.23,.1)*(.6+.9*ns(vSpot*1.7))' : 'vec3(.27,.31,.17)*(.65+.75*ns(vSpot*1.7))'},steep*.85);`) // 비탈은 덩굴이 덮었다
+float steep=smoothstep(.78,.6,vUp);if(steep>0.){ // 비탈은 덩굴이 덮었다. 위에서 본 무늬는 늘어지니 옆에서 본 무늬를 섞는다
+vec3 face=vec3(vSide.x,vUp,vSide.z);face*=face;face/=face.x+face.y+face.z;float far=max(coarse,fwidth(vSide.y));
+float leaf=leafy(vec2(vSpot.y,vSide.y),far)*face.x+leafy(vSpot,far)*face.y+leafy(vec2(vSpot.x,vSide.y),far)*face.z;
+diffuseColor.rgb=mix(diffuseColor.rgb,${campus === 'nature' ? 'vec3(.17,.23,.1)' : 'vec3(.27,.31,.17)'}*max(leaf,.12),steep*.96);}`) // 비탈은 덩굴이 덮었다
   }
   scene.add(land, rim(data, ground, painter.land, campus))
   for (const a of data.areas) if (a.k === 'water') {
@@ -166,7 +171,7 @@ float steep=smoothstep(.76,.6,vUp);diffuseColor.rgb=mix(diffuseColor.rgb,${campu
   }
 
   const level = (x: number, z: number) => { let best = ground.at(x, z); for (const d of decks) if (within(x, z, d.box) && inRing(x, z, d.ring)) best = Math.max(best, d.at(x, z)); return best }
-  const yard = furnishYards(campus, level, (ring, at) => { decks.push({ ring, at, box: boxOf(ring) }) }, (x, z) => ground.at(x, z)); scene.add(...yard.objects); for (const b of yard.blocks) blocks.push({ ...b, box: boxOf(b.ring) })
+  const yard = await furnishYards(campus, level, (ring, at) => { decks.push({ ring, at, box: boxOf(ring) }) }, (x, z) => ground.at(x, z), pause); scene.add(...yard.objects); for (const b of yard.blocks) blocks.push({ ...b, box: boxOf(b.ring) })
   painter.shine(yard.lights); await pause()
   if (yard.lids.length) { // 판 땅을 덮는 판: 땅과 같은 그림
     const at: number[] = [], paint: number[] = []; for (const [x0, x1, z0, z1, y0, y1] of yard.lids) for (const [x, z, y] of [[x0, z0, y0], [x0, z1, y1], [x1, z1, y1], [x0, z0, y0], [x1, z1, y1], [x1, z0, y0]]) { at.push(x, y, z); paint.push((x - data.box[0]) / span, (z - data.box[1]) / span) }

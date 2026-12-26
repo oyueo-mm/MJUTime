@@ -18,6 +18,8 @@ export type Plant = [number, number, number, Kind, number]
 interface Tree { x: number; y: number; z: number; s: number; h: number; turn: number; kind: Kind; hue: number; deep?: boolean }
 const inOaks = (p: Point) => { const [s] = local(p); return s > OAK_SPAN[0] && s < OAK_SPAN[1] }
 const REACH = 115, FULL = 360, WIDE = 240, MID = 620, CELL = 200, PLAIN = [650, 950], FIRST = -1e4, EVERGREEN: Kind[] = [3, 4, 5, 6, 13, 14, 16, 17]
+/** 봄여름에도 선명하게 붉은 단풍나무(다른 단풍은 여름에 검붉다): 복지관 앞. 색은 거리뷰에서 */
+const CRIMSON: Point[] = [[5.1, -175.2]], BLAZE: Record<Season, [number, number, number]> = { spring: [.012, .74, .38], summer: [.02, .68, .33], autumn: [.004, .78, .36], winter: [.02, .74, .37] }
 /** 먼 나무 모양 한 벌: 가까운 구역부터 */
 type Forms = [THREE.BufferGeometry, THREE.BufferGeometry, THREE.BufferGeometry]
 
@@ -42,13 +44,13 @@ export class Trees {
     this.summer = campus === 'nature'; this.plant(campus, data, street, buildings)
     plants.forEach(([x, y, z, kind, s], i) => { const hue = (i * .618 + .3) % 1; this.list.push({ x, y: y + .15, z, s: s * (.94 + hue * .12), h: .95 + hue * .1, turn: i * 2.4, kind, hue }) }); this.list = clearWays(this.list, ways, level, (x, z) => !blocked(x, z))
     const make = (kind: Kind, detail: boolean, count: number, look: THREE.Material, form: THREE.BufferGeometry) => { const mesh = new THREE.InstancedMesh(form, look, count); mesh.castShadow = detail || !light; mesh.receiveShadow = true; mesh.count = detail ? 0 : count; mesh.frustumCulled = !detail; mesh.userData.kind = kind; mesh.setColorAt(0, new THREE.Color()); mesh.customDepthMaterial = depths[EVERGREEN.includes(kind) ? 1 : 0]; this.group.add(mesh); return mesh }
-    const look = leaves(), thin = look.userData.thin, mid = leaves('mid', thin), flat = SOLID ? leaves('far', thin) : mid, depths = [shadow(thin), shadow(EVER), shadow(EVER, true)]; this.coats = { mid, flat, depths }
+    const look = leaves(), thin = look.userData.thin, mid = leaves('mid', thin), flat = SOLID ? leaves('far', thin) : mid, depths = [shadow(thin), shadow(EVER), shadow(EVER, true)]; this.coats = { mid, flat, depths }; const spare = { looks: [mid, flat], shades: depths }
     const cells = new Map<string, number[]>(), wide = (kind: Kind) => kind > (campus === 'human' ? 10 : 4) ? CELL * 2 : CELL; // 드문 종류는 구역을 넓게 잡아 그리는 횟수를 줄인다
     const bare = this.list.map(t => (t.kind === 0 || t.kind === 3) && (t.deep || !inRing(t.x, t.z, data.site) && edgeDistance(t.x, t.z, data.site) > 90)) // 숲속과 캠퍼스에서 먼 숲은 줄기 없이
     this.list.forEach((t, i) => { const key = [t.kind, bare[i] ? 1 : 0, Math.floor(t.x / wide(t.kind)), Math.floor(t.z / wide(t.kind))].join(), have = cells.get(key); if (have) have.push(i); else cells.set(key, [i]) })
     // 먼 나무는 세 벌: 잎을 오려 쓰는 것, 더 멀면 오려 내지 않는 다섯모, 네모
     const pair = (kind: Kind, rough: boolean): Forms => [0, 5, 4].map(corners => shape(kind, false, rough, 1, false, corners)) as Forms, forms = KINDS.map(kind => pair(kind, false)), rough: Partial<Record<Kind, Forms>> = { 0: pair(0, true), 3: pair(3, true) }
-    for (const items of cells.values()) { const { kind } = this.list[items[0]], set = bare[items[0]] ? rough[kind]! : forms[kind], mesh = make(kind, false, items.length, mid, set[0]); mesh.userData.forms = set; this.far.push(mesh); items.forEach((i, at) => { this.home[i] = mesh; this.index[i] = at; this.put(mesh, i, at, 1) }); mesh.computeBoundingSphere() }
+    for (const items of cells.values()) { const { kind } = this.list[items[0]], set = bare[items[0]] ? rough[kind]! : forms[kind], mesh = make(kind, false, items.length, mid, set[0]); mesh.userData.forms = set; Object.assign(mesh.userData, spare); this.far.push(mesh); items.forEach((i, at) => { this.home[i] = mesh; this.index[i] = at; this.put(mesh, i, at, 1) }); mesh.computeBoundingSphere() }
     this.full = KINDS.map(kind => make(kind, true, FULL, look, shape(kind, true))); this.half = light ? [] : KINDS.map(kind => make(kind, true, MID, mid, shape(kind, true, false, .3))); if (EARLY) { this.full.forEach(mesh => { mesh.renderOrder = FIRST * 3 }); this.half.forEach(mesh => { mesh.renderOrder = FIRST * 2 }) } this.crowds.push(...[...this.full, ...this.half].map((mesh): [Crowd, number] => [new Crowd(mesh), 0])); this.setSeason('summer')
   }
   private put(mesh: THREE.InstancedMesh, i: number, at: number, on: number) { const t = this.list[i]; mesh.setMatrixAt(at, this.matrix.compose(new THREE.Vector3(t.x, t.y - .15, t.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(lean(t), t.turn, 0, 'XYZ')), t.kind === 17 ? new THREE.Vector3(t.s * on, t.s * t.h * on, t.s * on) : new THREE.Vector3(t.s * on * (.86 + t.hue * .3), t.s * t.h * on, t.s * on * (1.14 - t.hue * .28)))) }
@@ -57,6 +59,7 @@ export class Trees {
   private paint(mesh: THREE.InstancedMesh, i: number, at: number) {
     const t = this.list[i], c = new THREE.Color(), h = t.hue, season = this.season
     if (t.kind === 4 || t.kind === 17) c.setHSL(.268 + h * .05, .34, .16 + h * .065); else if (t.kind === 14) c.setHSL(.3 + h * .03, .33, .19 + h * .05); else if (t.kind === 13 && t.s > 1.5) c.setHSL(.27 + h * .04, .34, .2 + h * .06); /* 크게 자란 향나무는 누런 풀빛 */ else if (t.kind === 13) c.setHSL(.39 + h * .05, .15, .27 + h * .06); else if (t.kind === 5) c.setHSL(.33 + h * .05, .28, .165 + h * .05); else if (t.kind === 3 || t.kind === 6 || t.kind === 16) c.setHSL(.275 + h * .05, .27, .155 + h * .06); else if (season === 'winter') c.setHSL(.08, .14, .36 + h * .08)
+    else if (t.kind === 11 && CRIMSON.some(([x, z]) => Math.hypot(t.x - x, t.z - z) < 1)) c.setHSL(...BLAZE[season])
     else if (t.kind === 11) season === 'autumn' ? c.setHSL(.985 + h * .055, .66, .36 + h * .06) : c.setHSL(h < .25 ? .04 + h * .1 : .085 + h * .045, .34, .185 + h * .05)
     else if (season === 'spring') { if (t.kind === 1) c.setHSL(.95 + h * .02, .62, .84 + h * .06); else c.setHSL(.23 + h * .04, .42, .4 + h * .08) }
     else if (season === 'autumn') { if (t.kind === 2 || t.kind === 9 || t.kind === 18) c.setHSL(.125 + h * .02, .8, .47 + h * .06); else if (t.kind === 1) c.setHSL(.02 + h * .05, .6, .36 + h * .08); else c.setHSL(.04 + h * .13, .52, .34 + h * .08) }

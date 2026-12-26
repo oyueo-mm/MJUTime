@@ -4,6 +4,7 @@ import { bus } from './outer'
 import type { Kit, Yard } from '../yards'
 import { boxed } from './topiary'
 import { curb, pits, wells } from './curb'
+import { gatename } from './gatename'
 import { FLAGWAY, FLAGWAY_HEDGES, flagway } from './flagway'
 import { slab } from '../works'
 import { edgeDistance } from '../geo'
@@ -36,7 +37,7 @@ function mast(k: Kit, x: number, z: number, yaw: number) {
 export const gate: Partial<Yard> = {
   floors: [
     { ring: [[33.6, -294.8], [40, -294.6], [50, -296], [56, -298.6], [57.4, -296], [47.6, -292.8], [51.6, -286.6], [58, -284], [38, -282.2], [33.6, -284]], look: 'tan' },
-    { ring: [[44, -350], [50, -357], [60, -353], [60, -327], [67, -324], [52, -309], [47, -305.4], [38, -305], [38, -338]], look: 'grass' },
+    { ring: [[44, -350], [47.6, -357.6], [51.4, -364], [55, -368], [60, -367], [59.4, -359], [57.8, -355], [60, -353], [60, -327], [67, -324], [52, -309], [47, -305.4], [38, -305], [38, -338]], look: 'grass' },
     { ring: [[52.6, -330.6], [60, -327.8], [64, -320.6], [51.4, -308.8], [48.4, -308]], look: 'soil' },
     { ring: [[78, -372], [86, -372], [87, -345], [86.4, -330], [87.6, -318], [97, -314], [97, -310], [80, -320]], look: 'grass' },
     { ring: [[60.4, -366], [63, -368], [63, -352], [57.6, -350.6], [55.4, -352], [57.8, -355], [59.4, -359]], look: 'stone' },
@@ -89,7 +90,7 @@ export const gate: Partial<Yard> = {
     // 동쪽 보도 한 줄과 벚나무 언덕
     ...ALLEY[2], ...([[109, -294.8, 1.4], [110.6, -293.2, 1.3], [105, -295.2, 1.3], [103, -293.4, 1.2], [107, -290.4, 1.25], [102.4, -289, 1.15], [110.4, -287.6, 1.3], [105.6, -285.4, 1.2]] as [number, number, number][]).map(([x, z, s]): Tree => [x, z, 7, s]), ...grove([[101, -284], [111, -284], [112, -262], [108, -224], [102, -240]], 4.6, [0, 1, 0], 1), ...grove([[105, -258], [114, -256], [124, -232], [118, -214], [107, -220]], 5.8, [1], 1.3), ...grove([[110, -206], [128, -200], [140, -210], [126, -222], [112, -214]], 6, [3, 0, 3], 1),
   ].filter(([x, z]) => edgeDistance(x, z, [...WALK, ...WALK.slice(1, -1).reverse()]) > 2.1 && edgeDistance(x, z, [...FLAGWAY, ...FLAGWAY.slice(1, -1).reverse()]) > 1.9) as Tree[],
-  hedges: [{ line: [[85, -371], [86.2, -346], [85.8, -329], [86.8, -318.6], [90, -315]], size: .85 }, ...[-7.6, -9.1, -10.6, -12.1].map(o => ({ line: up(1, o).slice(3), size: .72, gap: 1 })), ...[[[48, -292.4], [57.4, -295.6]], [[49, -290.6], [58.2, -293.6]], [[50.4, -288.9], [58.8, -291.6]], [[52, -287.3], [59.4, -289.6]]].map(line => ({ line: line as Point[], size: .62, gap: .8 })), { line: [[55.4, -364.4], [59, -363.4], [60, -359.4], [59.2, -355.6]], size: .5 }],
+  hedges: [{ line: [[85, -371], [86.2, -346], [85.8, -329], [86.8, -318.6], [90, -315]], size: .85 }, ...[-7.6, -9.1, -10.6, -12.1].map(o => ({ line: up(1, o).slice(3), size: .72, gap: 1 })), ...[[[48, -292.4], [57.4, -295.6]], [[49, -290.6], [58.2, -293.6]], [[50.4, -288.9], [58.8, -291.6]], [[52, -287.3], [59.4, -289.6]]].map(line => ({ line: line as Point[], size: .62, gap: .8 }))],
   build: k => {
     // 돌 턱과 물길, 나무 자리
     const cross: Point[] = [[73.4, -298], [89.6, -298], [89, -211], [103, -212]], spots = (t: Tree[]) => t.map(([x, z]): Point => [x, z])
@@ -109,12 +110,7 @@ export const gate: Partial<Yard> = {
     const pillar = (x: number, z: number, h: number, tone: string) => { const y = k.y(x, z); cyl(x, z, .46, .6, y - .35, '#a8a59c'); cyl(x, z, .35, h, y, tone); for (let v = 1; v < h - .4; v += 1) cyl(x, z, .355, .025, y + v, '#94918a'); cyl(x, z, .358, .12, y + 2.7, '#6e6c67'); cyl(x, z, .365, .35, y + h - .35, '#bac1c4'); k.solid(x, z, .7, .7, 0, y + h, y - 1) }
     for (const [x, z, h] of PILLARS) pillar(x, z, h, '#bdbab2')
     { const x = 61.9, z = -365.6, y = k.y(x, z); pillar(x, z, 8.3, '#999d9e'); [...'MYONGJI'].forEach((letter, i) => k.sign(letter, x, z - .37, 7.6 - i * .5, .52, Math.PI, '#33383c')); void y }
-    // 둥근 경비실
-    { const x = 54.5, z = -359.4, y = k.y(x + 4.5, z), drum = (r: number, h: number, from: number, tone: string, top = r) => k.b.add(new THREE.CylinderGeometry(top, r, h, 36).translate(x, y + from + h / 2, z), tone)
-      drum(3.4, 2.6, -1.6, '#a8a39a'); drum(3.34, .95, .98, '#2c363a'); drum(3.4, .14, 1.9, '#a8a39a'); drum(4.4, .16, 2, '#9d9a96', 4.5); drum(4.5, .66, 2.12, '#c9c7c3'); drum(4.2, .06, 2.76, '#77797a'); drum(2.2, .5, 2.8, '#8b8d8c', 1.9)
-      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; k.b.box(.14, 1, .1, x + Math.sin(a) * 3.38, y + 1.45, z + Math.cos(a) * 3.38, '#8d8a84', a) } k.b.box(1.1, 2.05, .12, x + .3, y + .95, z + 3.4, '#23282a', .08)
-      k.blocks.push({ ring: Array.from({ length: 12 }, (_, i): Point => [x + Math.sin(i / 6 * Math.PI) * 3.5, z + Math.cos(i / 6 * Math.PI) * 3.5]), top: y + 2.8, bottom: y - 3 }) }
-    k.rocks([[49.6, -362], [51.4, -364.4], [54.4, -365]], .55, '#8b8578')
+    gatename(k)
     // 주차 부스: 가운데가 낮은 V자 파란 지붕
     { const a: Point = [77.6, -326.4], c: Point = [78.4, -320.8], y = k.y(78, -323.4), u = [(c[0] - a[0]) / 5.66, (c[1] - a[1]) / 5.66], n = [-u[1], u[0]], at = (s: number, v: number, h: number): [number, number, number] => [a[0] + u[0] * s + n[0] * v, y + h, a[1] + u[1] * s + n[1] * v]
       const lift = (v: number) => 3.6 + Math.sin(Math.abs(v) / 3.1 * 1.35) * 1.05
@@ -133,8 +129,8 @@ export const gate: Partial<Yard> = {
     cyl(58.8, -349.4, .28, .7, k.y(58.8, -349.4) - .1, '#b9b3a6'); cyl(58.4, -350.2, .36, .95, k.y(58.4, -350.2) - .1, '#b1ab9e')
     { const a: Point = [59.8, -320.9], c: Point = [58.8, -324.8], yaw = Math.atan2(3.9, -1), x = 59.3, z = -322.85, y = k.y(x, z), n: Point = [Math.sin(yaw), Math.cos(yaw)]; for (const [px, pz] of [a, c]) { cyl(px, pz, .13, 3.2, y - .1, '#7a5636'); cyl(px, pz, .15, .06, y + 3.1, '#5d4029') } k.b.box(3.9, 2.2, .1, x, y + 1.8, z, '#e9ece6', yaw); k.b.box(3.9, .42, .12, x, y + 2.7, z, '#2c5d8f', yaw); k.sign('명지대학교', x + n[0] * .08, z + n[1] * .08, 2.7, .34, yaw); k.b.box(3.3, 1.45, .115, x, y + 1.65, z, '#b9d3a0', yaw); for (const [s, h, w, t] of [[-.9, 1.9, .5, .3], [-.2, 1.5, .6, .25], [.6, 1.8, .4, .5], [1.1, 1.35, .4, .3], [-1.2, 1.3, .3, .3]]) k.b.box(w, t, .13, x + Math.cos(yaw) * s, y + h, z - Math.sin(yaw) * s, '#f3f1ea', yaw); k.solid(x, z, 4, .3, yaw, y + 3, y - 1) }
     k.box(81.6, -295.7, .55, 1.7, .22, '#185983', .17, 0, true); k.box(82.3, -295.8, .5, 1.5, .22, '#0b98c9', .17, 0, true)
-    // 화단의 깃발 등, 서쪽 보도의 두 줄 기둥 등
-    for (const [x, z] of [[82.3, -292.1], [86.9, -260.2], [91.1, -238.5], [94.5, -219.4]]) { mast(k, x, z, .17); k.flags(x, z, .17) }
+    // 화단의 깃발 등 다섯(2025년 7월 거리뷰), 서쪽 보도의 두 줄 기둥 등
+    for (const [x, z] of [[82.3, -292.1], [85, -272], [87.6, -254], [91, -236.5], [94, -219.2]]) { mast(k, x, z, .17); k.flags(x, z, .17) }
     // 큰길 모퉁이 벽돌 마당: 겹겹이 깎은 울타리, 등
     boxed(k, [up(1, -5.9).slice(2), [...up(4, 3.8).slice(1, -1), [105.55, -221.6] as Point]].map(line => ({ line, w: .8, h: .62 }))); for (const [x, z] of [[97.1, -294.4], [102.3, -285.6], [105.8, -272.4], [107.8, -256.4], [108.2, -240]]) mast(k, x, z, .15)
     boxed(k, FLAGWAY_HEDGES); flagway(k)

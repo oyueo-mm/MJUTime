@@ -60,7 +60,8 @@ export interface Yard {
   words: [number, number, number, number, string, number, string?, number?][]
   /** 바닥에 그린 선 */
   lines?: { p: Point[]; w: number; tone?: string }[]
-  build: (kit: Kit) => void
+  /** rest는 화면에 틈을 준다. 오래 걸리면 사이사이 부른다 */
+  build: (kit: Kit, rest?: () => Promise<void>) => void | Promise<void>
 }
 /** 울타리 가로대. 기둥에 박혀 안 보이는 양 끝면은 뺀다 */
 const bar = (long: number) => { const g = new THREE.BoxGeometry(long, .045, .045); g.setIndex([...g.index!.array].slice(12)); return g }
@@ -129,11 +130,11 @@ export class Kit {
   planter(x: number, z: number, w: number, d: number, h = .45, color = '#4d5053', yaw = 0) { this.box(x, z, w, h, d, color, yaw, 0, true); this.box(x, z, w - .35, .06, d - .35, '#6d5a43', yaw, h) }
   /** 세 갈래 가로등. 깃발을 달 수 있다 */
   lamp(x: number, z: number, yaw = 0, flag: number | boolean = true) { this.lights.push([x, z]); const y = this.y(x, z); this.b.add(new THREE.CylinderGeometry(.06, .1, 5, 6).translate(x, y + 2.5, z), '#25282b'); this.b.add(new THREE.CylinderGeometry(.16, .18, .5, 8).translate(x, y + .25, z), '#25282b'); for (let i = 0; i < 3; i++) { const a = yaw + i * 2.094, px = x + Math.sin(a) * .5, pz = z + Math.cos(a) * .5; this.b.box(.05, .05, .5, x + Math.sin(a) * .25, y + 4.85, z + Math.cos(a) * .25, '#25282b', a); this.b.add(new THREE.CylinderGeometry(.13, .24, .4, 10).translate(px, y + 4.8, pz), '#25282b'); this.lens(new THREE.CylinderGeometry(.2, .2, .04, 10), px, y + 4.59, pz) } if (flag) this.flags(x, z, yaw, flag === true ? undefined : flag); this.solid(x, z, .3, .3, 0, y + 5, y - 1) }
-/** 기둥 양옆 배너 한 쌍. up은 천 아래 끝의 높이 */
-  flags(x: number, z: number, yaw: number, up = 2.2) {
+/** 기둥 양옆 배너 한 쌍. up은 천 아래 끝의 높이, sides는 거는 쪽(1은 yaw의 오른쪽) */
+  flags(x: number, z: number, yaw: number, up = 2.2, sides = [-1, 1]) {
     const y = this.y(x, z), c = Math.cos(yaw), s = Math.sin(yaw), { h } = BANNER, metal = '#a9afb1', rod = (r: number, l: number, at: number, top: number, tone = metal) => this.b.add(new THREE.CylinderGeometry(r, r, l, 8).rotateZ(Math.PI / 2).rotateY(yaw).translate(x + c * at, y + top, z - s * at), tone)
-    for (const top of [up - .025, up + h + .025]) { rod(.014, 1.56, 0, top); for (const k of [-1, 1]) this.b.add(new THREE.SphereGeometry(.026, 8, 6).translate(x + c * k * .79, y + top, z - s * k * .79), metal); this.b.add(new THREE.CylinderGeometry(.1, .1, .12, 10).translate(x, y + top, z), metal) }
-    for (const k of [-1, 1]) this.cloths.push(...cloth(x + c * k * .44, y + up + h / 2, z - s * k * .44, yaw, k * .012 + .022))
+    for (const top of [up - .025, up + h + .025]) { for (const k of sides) rod(.014, .78, k * .39, top); for (const k of sides) this.b.add(new THREE.SphereGeometry(.026, 8, 6).translate(x + c * k * .79, y + top, z - s * k * .79), metal); this.b.add(new THREE.CylinderGeometry(.1, .1, .12, 10).translate(x, y + top, z), metal) }
+    for (const k of sides) this.cloths.push(...cloth(x + c * k * .44, y + up + h / 2, z - s * k * .44, yaw, k * .012 + .022))
   }
   /** 두 팔 가로등: 회색 기둥에 납작한 타원 등 둘 */
   twin(x: number, z: number, yaw = 0, flag: number | boolean = false) { this.lights.push([x, z]); const y = this.y(x, z), c = Math.cos(yaw), s = Math.sin(yaw), tone = '#565b5e'; this.b.add(new THREE.CylinderGeometry(.075, .1, 5.3, 10).translate(x, y + 2.65, z), tone); this.b.add(new THREE.CylinderGeometry(.17, .19, .4, 12).translate(x, y + .2, z), tone); for (const k of [-1, 1]) { this.b.box(.6, .06, .07, x + c * k * .35, y + 5.2, z - s * k * .35, tone, yaw); this.b.add(new THREE.SphereGeometry(.5, 14, 8).scale(1, .16, .42).rotateY(yaw).translate(x + c * k * 1, y + 5.24, z - s * k * 1), tone); this.lens(new THREE.CylinderGeometry(.3, .3, .03, 12).scale(1.2, 1, .5), x + c * k * 1.02, y + 5.16, z - s * k * 1.02, yaw) } if (flag) this.flags(x, z, yaw, flag === true ? undefined : flag); this.solid(x, z, .3, .3, 0, y + 5, y - 1) }
@@ -274,7 +275,7 @@ export const YARDS: Record<CampusId, Yard> = {
   nature,
 }
 /** 광장 짓기. y는 계단과 옥상까지 따진 높이, soil은 맨땅 높이(윗판 밑 천장은 보이므로 묻힌 면은 맨땅으로만 가린다) */
-export function furnishYards(campus: CampusId, y: Level, deck: (ring: Point[], at: Level) => void, soil: Level) {
-  const kit = new Kit(y, deck, soil); YARDS[campus].build(kit); kit.out.push(...banners(kit.cloths), ...printed(kit.hung)); const glow = lamplight(kit.lenses)
+export async function furnishYards(campus: CampusId, y: Level, deck: (ring: Point[], at: Level) => void, soil: Level, rest: () => Promise<void>) {
+  const kit = new Kit(y, deck, soil); await YARDS[campus].build(kit, rest); await rest(); kit.out.push(...banners(kit.cloths), ...printed(kit.hung)); const glow = lamplight(kit.lenses)
   const meshes = kit.b.finish(soil); [...meshes, ...kit.out].forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); return { objects: [...kit.out, ...meshes, ...glow] as THREE.Object3D[], blocks: kit.blocks, lids: kit.lids, plants: kit.plants, ways: kit.ways, lights: kit.lights }
 }
