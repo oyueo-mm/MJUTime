@@ -10,10 +10,10 @@ import { shift, type Street } from './street'
 
 type Hit = (x: number, z: number) => boolean
 /** 같은 모양을 여러 곳에 놓는다 */
-function scatter(parts: [THREE.BufferGeometry, string][], spots: { x: number; y: number; z: number; yaw?: number; s?: number }[], rough = .7) {
+function scatter(parts: [THREE.BufferGeometry, string][], spots: { x: number; y: number; z: number; yaw?: number; s?: number; turn?: THREE.Quaternion }[], rough = .7) {
   const tone = new THREE.Color(), geometry = mergeGeometries(parts.map(([g, color]) => { const flat = g.index ? g.toNonIndexed() : g; flat.deleteAttribute('uv'); const n = flat.getAttribute('position').count, values = new Float32Array(n * 3); tone.set(color); for (let i = 0; i < n; i++) values.set([tone.r, tone.g, tone.b], i * 3); flat.setAttribute('color', new THREE.BufferAttribute(values, 3)); return flat }))
   const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough }), spots.length), matrix = new THREE.Matrix4(), size = new THREE.Vector3(), turn = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0)
-  spots.forEach((p, i) => mesh.setMatrixAt(i, matrix.compose(new THREE.Vector3(p.x, p.y, p.z), turn.setFromAxisAngle(up, p.yaw ?? 0), size.setScalar(p.s ?? 1)))); mesh.castShadow = mesh.receiveShadow = true; return mesh
+  spots.forEach((p, i) => mesh.setMatrixAt(i, matrix.compose(new THREE.Vector3(p.x, p.y, p.z), p.turn ?? turn.setFromAxisAngle(up, p.yaw ?? 0), size.setScalar(p.s ?? 1)))); mesh.castShadow = mesh.receiveShadow = true; return mesh
 }
 const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), rod = (r: number, h: number, x = 0, y = 0, z = 0, r2 = r, n = 8) => new THREE.CylinderGeometry(r, r2, h, n).translate(x, y + h / 2, z)
 
@@ -57,8 +57,14 @@ export function lampMeshes(spots: Point[], ground: Ground) {
 /** 자연캠퍼스 주차장에서 거리뷰에 비어 있던 자리: 체육관 앞, 방목기념관 뒤 정원 앞줄 */
 const BARE = [[257, -82, 15], [66, 98, 9.5]]
 /** 주차장에 세운 차. 장식. */
+/** 비탈에 선 차: 네 바퀴가 닿는 땅에 맞춰 기울인다. 바퀴마다 높이가 너무 다른 자리(주차장 가장자리의 비탈)에는 세우지 않는다 */
+export function park(ground: Pick<Ground, 'at'>, x: number, z: number, yaw: number) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), at = (u: number, v: number) => ground.at(x + u * c + v * s, z - u * s + v * c), [a, b, d, e] = [at(-.85, -1.36), at(.85, -1.36), at(-.85, 1.36), at(.85, 1.36)]
+  const side = (b + e - a - d) / 2 / 1.7, long = (d + e - a - b) / 2 / 2.72, warp = Math.abs(a + e - b - d) / 4; if (Math.abs(side) > .3 || Math.abs(long) > .3 || warp > .14) return null
+  const right = new THREE.Vector3(c, side, -s).normalize(), back = new THREE.Vector3(s, long, c), up = back.cross(right).normalize(); return { y: (a + b + d + e) / 4, turn: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, right.clone().cross(up))) }
+}
 export function parkCars(campus: CampusId, data: MapData, ground: Ground, busy: Hit, drawn: Hit = () => false) {
-  const spots: { x: number; y: number; z: number; yaw: number }[] = []; let seed = 31; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }, add = (x: number, z: number, yaw: number) => { if (!busy(x, z) && !(campus === 'nature' && BARE.some(([a, c, r]) => Math.hypot(x - a, z - c) < r))) spots.push({ x, y: ground.at(x, z), z, yaw }) }
+  const spots: { x: number; y: number; z: number; yaw: number; turn: THREE.Quaternion }[] = []; let seed = 31; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }, add = (x: number, z: number, yaw: number) => { if (!busy(x, z) && !(campus === 'nature' && BARE.some(([a, c, r]) => Math.hypot(x - a, z - c) < r))) { const at = park(ground, x, z, yaw); if (at) spots.push({ x, z, yaw, ...at }) } }
   for (const a of data.areas) if (a.k === 'parking') {
     let best = 0, angle = 0; a.p.forEach((p, i) => { const q = a.p[(i + 1) % a.p.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d > best) { best = d; angle = Math.atan2(q[1] - p[1], q[0] - p[0]) } })
     const c = Math.cos(angle), s = Math.sin(angle), us = a.p.map(p => p[0] * c + p[1] * s), vs = a.p.map(p => -p[0] * s + p[1] * c), mu = (Math.min(...us) + Math.max(...us)) / 2, mv = (Math.min(...vs) + Math.max(...vs)) / 2, w = Math.max(...us) - Math.min(...us), h = Math.max(...vs) - Math.min(...vs)
@@ -79,6 +85,9 @@ export function parkCars(campus: CampusId, data: MapData, ground: Ground, busy: 
     { line: [[-2.15, .4], [2.1, .4], [2.18, .75], [2.08, .95], [1.1, 1.1], [-2.02, 1.12], [-2.18, 1.02], [-2.22, .6]], belt: 1.06, roof: 1.66, low: [-1.12, 2.02], up: [-.35, 1.62], tail: .95 },
   ]
   const near = new THREE.Group(), far = new THREE.Group(); near.visible = false
+  // 차 밑 그늘: 해 그림자는 땅에서 조금 떨어져 시작해 차가 떠 보인다
+  const under = document.createElement('canvas'), ink = under.getContext('2d')!; under.width = 32; under.height = 64; { const p = ink.createImageData(32, 64), soft = (v: number) => Math.min(1, Math.max(0, v)) ** 1.5; for (let j = 0; j < 64; j++) for (let i = 0; i < 32; i++) p.data[(j * 32 + i) * 4 + 3] = 205 * soft((16 - Math.abs(i - 15.5)) / 5) * soft((32 - Math.abs(j - 31.5)) / 5); ink.putImageData(p, 0, 0) }
+  const dim = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(under), color: '#0b0c0e', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
   models.forEach((m, kind) => {
     const mine = spots.filter((_, i) => (i * 7 + 3) % 5 < 2 === (kind === 1)); if (!mine.length) return
     const shape = new THREE.Shape(m.line.map(([x, y]) => new THREE.Vector2(x, y))), lower = new THREE.ExtrudeGeometry(shape, { depth: 1.62, bevelEnabled: true, bevelSize: .05, bevelThickness: .1, bevelSegments: 1 }).translate(0, 0, -.81).rotateY(Math.PI / 2)
@@ -86,9 +95,10 @@ export function parkCars(campus: CampusId, data: MapData, ground: Ground, busy: 
     const roof = hull(plate(slim + .03, m.roof - .02, t0 - .06, t1 + .06), plate(slim - .08, m.roof + .06, t0 + .12, t1 - .1)), mirrors = [-1, 1].map(x => box(.2, .13, .1, x * .98, m.belt + .06, z0 + .45))
     const body = mergeGeometries([lower.index ? lower.toNonIndexed() : lower, roof, ...post(z0 + .05, t0, .05), ...post(z1 - .1, t1, .09), ...mirrors.map(g => g.index ? g.toNonIndexed() : g)])!
     const cabin = () => hull(plate(wide - .01, m.belt - .04, z0, z1), plate(slim - .01, m.roof, t0, t1)), mid = (t0 + t1) / 2 + .1, tones = mine.map(() => paints[Math.floor(random() * paints.length)])
-    const paint = (geometry: THREE.BufferGeometry) => { const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({ roughness: .28, metalness: .3 }), mine.length); mine.forEach((p, i) => { mesh.setMatrixAt(i, matrix.makeRotationY(p.yaw).setPosition(p.x, p.y, p.z)); mesh.setColorAt(i, color.set(tones[i])) }); mesh.castShadow = true; return mesh }
+    const paint = (geometry: THREE.BufferGeometry) => { const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({ roughness: .28, metalness: .3 }), mine.length); mine.forEach((p, i) => { mesh.setMatrixAt(i, matrix.makeRotationFromQuaternion(p.turn).setPosition(p.x, p.y, p.z)); mesh.setColorAt(i, color.set(tones[i])) }); mesh.castShadow = true; return mesh }
     near.add(paint(body), scatter([[cabin(), glass], ...post(mid, mid, .05).map((g): [THREE.BufferGeometry, string] => [g, black]), [box(1.7, .16, 4.2, 0, .32), black], [flat(1.5, .2, 0, .52, -2.32), black], ...[-1, 1].flatMap((x): [THREE.BufferGeometry, string][] => [[box(.42, .13, .12, x * .62, m.tail - .08, -2.2), '#f6f3e4'], [box(.4, .15, .1, x * .64, m.tail + .04, 2.21), '#a3211d']]), [flat(.5, .12, 0, .56, 2.32), '#e9ebea'], [flat(.5, .12, 0, .46, -2.33), '#e9ebea'],
       ...wheels.flatMap(([x, z]): [THREE.BufferGeometry, string][] => [[tyre(x, z), black], [disc(.33, 12, x * .93, z), black], [disc(.21, 10, x * .94, z), '#a9aeb1']])], mine, .3))
+    { const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.7, 5.3).rotateX(-Math.PI / 2).translate(0, .035, 0), dim, mine.length); mine.forEach((p, i) => mesh.setMatrixAt(i, matrix.makeRotationFromQuaternion(p.turn).setPosition(p.x, p.y, p.z))); near.add(mesh) }
     // 멀리서 볼 때 쓰는 가벼운 모양
     const plain = new THREE.ExtrudeGeometry(shape, { depth: 1.8, bevelEnabled: false }).translate(0, 0, -.9).rotateY(Math.PI / 2)
     far.add(paint(mergeGeometries([plain.index ? plain.toNonIndexed() : plain, roof])!), scatter([[cabin(), glass], [box(1.7, .2, 4.1, 0, .28), black], ...wheels.map(([x, z]): [THREE.BufferGeometry, string] => [disc(.33, 6, x * .93, z), black])], mine, .3))

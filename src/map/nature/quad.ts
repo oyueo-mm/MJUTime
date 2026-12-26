@@ -83,7 +83,7 @@ export const quad: Partial<Yard> = {
   hedges: [{ line: [[17, -74.6], [.4, -64]], size: .8 }],
   build: k => {
     // 잔디 블록 주차장 들머리의 차단기: 노란 턱 위 까만 기둥 둘, 붉고 흰 막대. 거리뷰로 쟀다
-    { const yaw = -Math.atan2(2.3, 1.5), g = k.y(-29.8, -68.2); k.box(-29.8, -68.2, 3.4, .16, .7, '#d8b13a', yaw); for (const [x, z, X, Z] of [[-30.5, -69.2, -32.2, -71.8], [-29.1, -67.1, -27.4, -64.5]]) { k.box(x, z, .36, 1.25, .36, '#26292b', yaw, 0, true); const long = Math.hypot(X - x, Z - z); for (let i = 0; i < 6; i++) { const f = (i + .5) / 6; k.b.box(long / 6, .1, .06, x + (X - x) * f, g + .95 + i * .22, z + (Z - z) * f, i % 2 ? '#f0efec' : '#d2453a', yaw) } } }
+    { const yaw = -Math.atan2(2.3, 1.5), g = k.y(-29.8, -68.2); k.box(-29.8, -68.2, 3.4, .16, .7, '#d8b13a', yaw); for (const [x, z, X, Z] of [[-30.5, -69.2, -32.2, -71.8], [-29.1, -67.1, -27.4, -64.5]]) { k.box(x, z, .36, 1.25, .36, '#26292b', yaw, 0, true); const long = Math.hypot(X - x, Z - z); const rise = 1.32, bar = Math.hypot(long, rise) / 6; for (let i = 0; i < 6; i++) { const f = (i + .5) / 6; k.b.add(new THREE.BoxGeometry(bar, .1, .06).rotateZ(Math.atan2(rise, long)).rotateY(-Math.atan2(Z - z, X - x)).translate(x + (X - x) * f, g + 1.05 + rise * f, z + (Z - z) * f), i % 2 ? '#f0efec' : '#d2453a') } } }
     for (const seat of SEATS) k.wall(seat, .38, '#6f6c66', { cap: '#8f8b82', thick: .4 })
     // 명진당 정문 계단: 여섯 단과 단참, 양옆 낮은 벽. 거리뷰로 쟀다
     { const f = k.y(...FLOOR_AT) + .15 + PLINTH, [x, z] = GATE, g = k.y(x, z), yaw = -.997, at = (a: number, d: number): Point => [x + a * .5424 + d * .84, z + a * .84 - d * .5424]; for (let i = 0; i < 6; i++) k.tiers(...at(0, i * .33), 5.2 - i * .24, 1, .33, (f - g) / 6, yaw, i < 2 ? '#a99c8c' : '#cfccc2', i === 5 ? 1.85 : 0, g + (f - g) * i / 6)
