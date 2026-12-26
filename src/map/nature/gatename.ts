@@ -44,6 +44,6 @@ export function gatename(k: Kit) {
   mesh.castShadow = mesh.receiveShadow = true; mesh.userData.lamplit = .72; k.out.push(mesh)
   k.solid(...MID, PITCH * 5, .5, YAW, base + LIFT + HIGH, base - 1); k.lights.push(at(-1.6, .8), at(1.6, .8))
   // 앞 화단의 낮은 나무, 뒤쪽 배전함
-  boxed(k, [.55, 1.15].map(d => ({ line: [at(-3.1, d), at(0, d), at(3.6, d)], w: .62, h: .38 })), '#cfe08e', 1.6)
+  boxed(k, [.55, 1.15].map(d => ({ line: [at(-3.1, d), at(0, d), at(3.6, d)], w: .62, h: .38 })), '#cbdaa0', 1.3)
   { const [x, z] = at(3.1, -2.6); k.box(x, z, .6, 1.05, .35, '#8794a3', YAW, 0, true) }
 }

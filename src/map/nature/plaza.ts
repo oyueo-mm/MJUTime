@@ -65,8 +65,8 @@ function beam(k: Kit, a: Point, c: Point, h: number, w: number) { const top = Ma
 
 export function plaza(k: Kit) {
   const group = new THREE.Group(), { fine, close } = nearby(group, [186, -112], k.y(186, -112) + 1, 170), stone = '#a3a5a3', cap = '#b9bbb7'
-  boxed(k, HEDGE.map(([c, v, u, h]) => ({ line: [go(c, -v / 2, 0), go(c, v / 2, 0)], w: u, h })), '#cfe08f', 1.7)
-  boxed(k, [{ line: SHRUBS, w: 1.7, h: .8 }], '#c4d68c', 1.5)
+  boxed(k, HEDGE.map(([c, v, u, h]) => ({ line: [go(c, -v / 2, 0), go(c, v / 2, 0)], w: u, h })), '#cbdaa0', 1.3)
+  boxed(k, [{ line: SHRUBS, w: 1.7, h: .8 }], '#c2d29c', 1.25)
   // 잔디 칸 둘레의 얇은 돌 테
   for (const [c, v, u] of GRASS) { const r = bed(c, v, u); for (let i = 0; i < 4; i++) k.strip([r[i], r[(i + 1) % 4]], .14, '#b7b9b5', .04) }
   // 소나무 칸에 흩어 놓은 네모 돌 의자

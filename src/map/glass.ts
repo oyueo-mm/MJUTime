@@ -9,11 +9,18 @@ vec3 kMirror(vec3 v,vec3 n){vec3 b=reflect(v,n);float a=atan(b.x,b.z)*2.2,i=floo
   return mix(mix(vec3(.1,.125,.115),near,smoothstep(-.12,-.03,b.y)),sky,smoothstep(line-w,line+w,b.y))*(.2+.62*pow(1.-max(dot(-v,n),0.),3.));}`
 /** 유리 제 빛깔. 실제 유리는 푸르기보다 어둡고 잿빛이다(2023·2025년 영상과 거리뷰). 색조는 조금만 남긴다 */
 export function smoke(hex: string, dark = .62) { const c = new THREE.Color(hex), g = c.r * .3 + c.g * .59 + c.b * .11; return c.setRGB((g + (c.r - g) * .34) * dark, (g + (c.g - g) * .34) * dark, (g + (c.b - g) * .34) * dark) }
+/** 지도 위의 자리와 면이 보는 쪽. 여럿을 한 번에 그리는 것(세운 차)은 저마다의 자리까지 */
+export const PLACED = `mat4 kSpot=modelMatrix;
+#ifdef USE_INSTANCING
+kSpot=kSpot*instanceMatrix;
+#endif
+vPane=(kSpot*vec4(position,1.)).xyz;vFace=normalize(mat3(kSpot)*normal);`
 /** 판판한 유리에 비친 풍경을 얹는다. 밤에는 lamp만큼 옅어진다 */
 export function glassy<T extends THREE.MeshStandardMaterial>(material: T, lamp: { value: number }) {
   material.onBeforeCompile = s => {
     s.uniforms.kLamp = lamp
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPane;varying vec3 vFace;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPane=(modelMatrix*vec4(position,1.)).xyz;vFace=normalize(mat3(modelMatrix)*normal);')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPane;varying vec3 vFace;').replace('#include <begin_vertex>', `#include <begin_vertex>
+${PLACED}`)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPane;varying vec3 vFace;uniform float kLamp;${MIRROR}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 {vec3 v=normalize(vPane-cameraPosition),n=normalize(vFace);if(dot(n,v)>0.)n=-n;float s=dot(vPane.xz,vec2(n.z,-n.x)); // 판이 조금씩 휘어 비친 것이 물결친다

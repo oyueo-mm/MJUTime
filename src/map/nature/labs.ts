@@ -9,6 +9,7 @@ import { beside } from './outer'
 import { side, type Side } from './side'
 import { byId } from '../campus'
 import type { Survey } from '../works'
+import { globes } from './topiary'
 import { front4, PAVE4, porch4 } from './portico'
 
 const FRAME = '#59615f', GLASS = '#64787a', BLUE = '#7fa0b4', NAVY = '#27418c'
@@ -176,7 +177,7 @@ export const labYard: Partial<Yard> = {
   build: k => {
     porch4(k)
     // 4공학관 옆 벽돌 굴뚝, 자전거 보관대, 가로등
-    curb(k, WALK, [[-250, 277.4], [-258.4, 265.4]]); k.ball(-251.6, k.y(-251.6, 284) + 1.1, 284, 1.35, 1, 1, 1, 0, '#3f6236')
+    curb(k, WALK, [[-250, 277.4], [-258.4, 265.4]]); globes(k, [[-251.6, 284, 1.25]])
     k.box(-277.4, 261.6, 2.6, 2.5, 1.7, '#8a4d38', yaw, 0, true); k.box(-277.4, 261.6, 3, .18, 2.1, '#6f3d2d', yaw, 2.5); for (const m of [0, 2.6, 5.2]) { const x = -247.4 + m * .78, z = 292.6 - m * .62; k.box(x, z, .08, 2.1, .08, '#c9cecd', .67) } k.box(-243.6, 289, 7, .1, 2.2, '#4f8f7c', .67, 2.1); k.box(-286.4, 242.4, 5.4, 1.1, .06, '#6fa3c8', -.31, .9); for (const m of [-2.6, 2.6]) k.box(-286.4 + m * .95, 242.4 + m * .31, .08, 2.1, .08, '#8f9699'); k.globe(-196, 320); k.globe(-176, 356)
     // 갈림길 유리 게시판
     // 버스 정류장 둘: 유리 벽, 길 쪽으로 들린 유리 지붕, 갈색 보

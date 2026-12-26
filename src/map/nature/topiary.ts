@@ -5,6 +5,8 @@ import type { Kit } from '../yards'
 import { clipped } from '../ivy'
 import { clippedGlobes } from '../plants'
 
+/** 깎은 산울타리 빛깔. 둘레 나무보다 조금 밝고 누렇다 */
+const TONE = '#dbe2b4'
 /** 옆모습을 돌려 만든 다듬은 나무. 겉은 살짝 울퉁불퉁하다 */
 function turned(x: number, y: number, z: number, h: number, r: number, side: (t: number) => number, turns = 11, rows = 7) {
   const at: number[] = [], uv: number[] = [], index: number[] = []
@@ -27,10 +29,10 @@ export function clipBox(k: Kit, x: number, y: number, z: number, w: number, h: n
     if (Math.abs(n.getY(i)) > .5) uv.setXY(i, px / 1.6, pz / 1.6); else if (Math.abs(n.getX(i)) > .5) uv.setXY(i, pz / 1.6, py / 1.6); else uv.setXY(i, px / 1.6, py / 1.6)
     if (py > 0) at.setXYZ(i, px * .95, py + e, pz * .99)
   }
-  g.computeVertexNormals(); put(k, [g.rotateY(yaw).translate(x, y + h / 2, z)], '#e4eab0', 1.75)
+  g.computeVertexNormals(); put(k, [g.rotateY(yaw).translate(x, y + h / 2, z)], TONE, 1.3)
 }
 /** 네모나게 깎은 울타리. 가운데 줄을 따라 폭 w, 높이 h로 두르고 겉을 조금 울퉁불퉁하게 */
-export function boxed(k: Kit, rows: { line: Point[]; w: number; h: number }[], tone = '#e4eab0', bright = 1.75) {
+export function boxed(k: Kit, rows: { line: Point[]; w: number; h: number }[], tone = TONE, bright = 1.3) {
   const side: Point[] = [[-.5, -.15], [-.5, .84], [-.42, 1], [.42, 1], [.5, .84], [.5, -.15]], parts = rows.map(({ line, w, h }) => {
     const at: number[] = [], uv: number[] = [], index: number[] = [], spine: { p: Point; n: Point; m: number }[] = []; let run = 0
     line.forEach((p, i) => { const a = line[Math.max(0, i - 1)], c = line[Math.min(line.length - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, n: Point = [-(c[1] - a[1]) / l, (c[0] - a[0]) / l]

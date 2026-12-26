@@ -195,7 +195,7 @@ diffuseColor.rgb=snowed(diffuseColor.rgb,vSpot,mix(cover,1.,smoothstep(.2,.4,gre
   // 문 앞 한 걸음 폭도 비운다
   const doorways: Way[] = placesOf(campus).flatMap(({ id }) => { const e = entryOf(id); if (!e) return []; const dx = e.front[0] - e.door[0], dz = e.front[1] - e.door[1], d = Math.hypot(dx, dz) || 1, u: Point = [dx / d, dz / d], long = d + e.back, at = (s: number, o: number): Point => [e.door[0] + u[0] * s - u[1] * o, e.door[1] + u[1] * s + u[0] * o]; return [{ ring: [at(0, -.7), at(long, -.7), at(long, .7), at(0, .7)], at: e.low ? (x: number, z: number) => ground.at(x, z) : level }] })
   const ways = [...yard.ways, ...works.decks, ...doorways], trees = new Trees(campus, data, street, ground, outlines, built, light, level, yard.plants, ways, { map: painter.glow, box: new THREE.Vector3(data.box[0], data.box[1], span) }), { bulbs, poles } = lampMeshes(lamps, ground)
-  const cars = parkCars(campus, data, ground, built, (x, z) => campus === 'nature' && YARDS.nature.clear.some(ring => inRing(x, z, ring))); if (cars) { scene.add(cars.group)
+  const cars = parkCars(campus, data, ground, built, (x, z) => campus === 'nature' && YARDS.nature.clear.some(ring => inRing(x, z, ring)), lamp); if (cars) { scene.add(cars.group)
     for (const { x, y, z, yaw } of cars.spots) { const c = Math.cos(yaw), s = Math.sin(yaw), ring = [[-.88, -2.15], [.88, -2.15], [.88, 2.15], [-.88, 2.15]].map(([a, d]): Point => [x + a * c + d * s, z - a * s + d * c]); blocks.push({ ring, box: boxOf(ring), top: y + 1.45, bottom: y - .5 }) } } // 세운 차는 뚫고 지나가지 않는다
   await pause()
   trees.group.name = 'trees'; scene.add(trees.group, bulbs, poles, ...furnish(campus, data, street, ground, (x, z) => built(x, z) || YARDS[campus].clear.some(ring => inRing(x, z, ring))))

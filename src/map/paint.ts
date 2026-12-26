@@ -176,7 +176,7 @@ export class Painter {
     const open = data.areas.filter(a => a.k === 'pitch' && seen(a.p) && !(campus === 'nature' && (a.s === 'volleyball' || a.s === 'basketball' || OLD.some(at => inRing(...at, a.p)))) && !this.skip.some(ring => inRing(...middle(a.p), ring)))
     const bowl = open.filter(a => !a.s && a.p.length > 6); for (const a of bowl) fill(a.p, '#a79f8b') // 트랙을 품은 운동장 터
     c.lineCap = 'round'
-    for (const { ring, look } of YARDS[campus].floors) if (seen(ring)) { if (look !== 'asphalt' && look !== 'lot') line(ring, .3, look === 'grass' ? '#d2cfc6' : look === 'shade' ? '#7e8653' : look === 'ivy' ? '#6d9246' : '#a9a498', true); fill(ring, look === 'grass' ? p.grass : look === 'asphalt' ? tar : look === 'lot' ? campus === 'nature' ? '#a29f99' : '#969893' : look === 'brick' ? brick : FLAT[look], look === 'asphalt' || look === 'lot' ? 'asphalt' : LAID[look]) }
+    for (const { ring: edge, look } of YARDS[campus].floors) if (seen(edge)) { const ring = look === 'shade' ? frayed(edge) : edge; if (look !== 'shade' && look !== 'asphalt' && look !== 'lot') line(ring, .3, look === 'grass' ? '#d2cfc6' : look === 'ivy' ? '#6d9246' : '#a9a498', true); fill(ring, look === 'grass' ? p.grass : look === 'asphalt' ? tar : look === 'lot' ? campus === 'nature' ? '#a29f99' : '#969893' : look === 'brick' ? brick : FLAT[look], look === 'asphalt' || look === 'lot' ? 'asphalt' : LAID[look]) }
     for (const l of drive) if (l.drawn) line(l.p, l.w, NEW) // 정문 앞 옛 아스팔트 위로도 새 길이 지나간다
     if (campus === 'human' && fine) for (const [x, z, kind] of YARDS.human.trees) if (kind === 8 || kind === 12) { const ring = grate([x, z]); if (ring && seen(ring)) { line(ring, .16, '#8f918e', true); fill(ring, '#55585a') } }
     c.lineCap = 'butt'
@@ -213,6 +213,14 @@ export class Painter {
 }
 
 type Paving = Exclude<Floor, 'grass' | 'asphalt' | 'lot'>
+/** 나무 그늘 밑 흙의 가장자리: 자로 자른 듯하지 않게 안쪽으로만 들쭉날쭉하게(바깥의 길이나 바닥은 안 덮는다) */
+const frays = new WeakMap<Point[], Point[]>()
+function frayed(ring: Point[]): Point[] {
+  const have = frays.get(ring); if (have) return have; const out: Point[] = [], turn = Math.sign(ring.reduce((s, p, i) => { const q = ring[(i + 1) % ring.length]; return s + p[0] * q[1] - q[0] * p[1] }, 0)) || 1
+  ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < .01) return; const n = Math.max(1, Math.round(d / .45)), u: Point = [(q[0] - p[0]) / d, (q[1] - p[1]) / d]
+    for (let k = 0; k < n; k++) { const x = p[0] + u[0] * d * k / n, z = p[1] + u[1] * d * k / n, deep = Math.min(d / 4, .55 + .3 * Math.sin(x * 1.1 + z * .7) + .22 * Math.sin(x * 2.9 - z * 3.7) + .16 * Math.sin(x * 7.3 + z * 6.1)) * turn; out.push([x - u[1] * deep, z + u[0] * deep]) } })
+  frays.set(ring, out); return out
+}
 const FLAT: Record<Paving, string> = { stone: '#c9c5b9', brick: '#c3a392', pink: '#c99e8c', paver: '#bd7f61', sand: '#cdb896', wood: '#8a6a50', check: '#d0ad81', clay: '#93694f', turf: '#a3a486', soil: '#7d6853', tan: '#ada08c', slab: '#c9bba7', shade: '#7e8653', ivy: '#6d9246', grey: '#a09c94', sage: '#858f86', granite: '#acaca7', redpave: '#ab8e81', flag: '#dac9a3', timber: '#85756a', blush: '#c2ad9b' }
 /** 자연캠 보도의 벽돌: 인문보다 흙빛이다(2025년 거리뷰) */
 const EARTH = '#a08f80'
