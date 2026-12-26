@@ -1,4 +1,5 @@
 import { tree } from './banner'
+import { STOP_ART } from './nature/stopart'
 
 /** 현수막 도안. 단위는 cm이고 W×H는 천의 크기. 글과 짜임은 2025년 6·7월 거리뷰에서 읽고 새로 그렸다(사진은 쓰지 않음).
  *  `지음`이라고 적은 것은 실물이 안 읽히거나, 사람 이름·금액·다른 회사 이름이 있어 평범한 학교 안내로 바꾼 것 */
@@ -112,5 +113,5 @@ const seal: Art = { w: 80, h: 80, plain: true, draw: (p, w, h) => { plain(p, w, 
 
 /** 지음: 실물은 남색 바탕만 보인다 */
 const museum: Art = { w: 290, h: 170, fine: 1.4, draw: (p, w, h) => { plain(p, w, h, '#2f4688'); p.box(-2, h - 44, w + 4, 48, '#eceef0'); p.box(-2, h - 47, w + 4, 3, '#c9a45c'); p.seal(w / 2, 37, 21, WHITE, '#2f4688'); p.say('명지대학교 박물관', w / 2, 88, 31, w - 36, { to: 'center', tone: WHITE, heavy: .02 }); p.say('MYONGJI UNIVERSITY MUSEUM', w / 2, 107, 10, w - 60, { to: 'center', tone: '#d5def2' }); p.say('자연캠퍼스 명진당', w / 2, h - 16, 19, w - 60, { to: 'center', tone: '#2f4688' }) } }
-export const ART = { museum, fire, career, safety, micro, morning, guide, counsel, library, nosmoke, backdoor, gateTop, gateLow, dorm, award, ipp, academy, women, chip, science, winter, grant, study, club, lecture, game, concert, major, bridge, shuttle, lab, explore, jobs, pets, stand, seal } satisfies Record<string, Art>
+export const ART = { ...STOP_ART, museum, fire, career, safety, micro, morning, guide, counsel, library, nosmoke, backdoor, gateTop, gateLow, dorm, award, ipp, academy, women, chip, science, winter, grant, study, club, lecture, game, concert, major, bridge, shuttle, lab, explore, jobs, pets, stand, seal } satisfies Record<string, Art>
 export type ArtName = keyof typeof ART
