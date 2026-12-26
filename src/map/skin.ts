@@ -3,8 +3,8 @@ import type { SkinId } from './campus'
 import { MIRROR, smoke } from './glass'
 
 export const FLOOR = 3.6
-export type Surface = 'plain' | 'brick' | 'tile' | 'slate' | 'rib' | 'panel' | 'louver' | 'stack' | 'board' | 'tower' | 'lace' | 'rubble'
-const SURFACES: Surface[] = ['plain', 'brick', 'tile', 'slate', 'rib', 'panel', 'louver', 'stack', 'board', 'tower', 'lace', 'rubble']
+export type Surface = 'plain' | 'brick' | 'tile' | 'slate' | 'rib' | 'panel' | 'louver' | 'stack' | 'board' | 'tower' | 'lace' | 'rubble' | 'ashlar'
+const SURFACES: Surface[] = ['plain', 'brick', 'tile', 'slate', 'rib', 'panel', 'louver', 'stack', 'board', 'tower', 'lace', 'rubble', 'ashlar']
 interface Look {
   wall: string; band: string; glass: string; roof: string; surface: Surface
   /** 창 한 칸: 칸 너비, 창이 차지하는 비율(0이면 창 없음), 창턱 높이, 창 높이(m) */
@@ -115,7 +115,7 @@ export const SKINS: Record<SkinId | 'around' | 'tower', Look> = {
   gymband2: { ...strip, wall: '#8d9896', band: '#8d9896', glass: '#a3cdc8', roof: '#a9a798', surface: 'plain', bay: 1.6, wide: .97, sill: .06, tall: 1, deep: .1, split: [1, 1], frame: '#7d8987', floor: 3 },
   scigrid: { ...strip, wall: '#d3dad7', band: '#d3dad7', glass: '#6cf2d6', roof: '#d5d9d8', surface: 'panel', bay: 2.05, wide: .97, sill: .1, tall: 3.1, deep: .08, split: [2, 5], floor: 3.45, frame: '#e4eae7' },
   slateblank: { ...punch, wall: '#747b82', band: '#7d848a', glass: sky, roof: '#c9cccb', surface: 'slate', wide: 0 },
-  darkpanel: { ...punch, wall: '#686e73', band: '#71777c', glass: sky, roof: '#c9cccb', surface: 'slate', wide: 0 },
+  darkpanel: { ...punch, wall: '#686c70', band: '#686c70', glass: sky, roof: '#c9cccb', surface: 'ashlar', wide: 0 },
   louver: { ...punch, wall: '#646b70', band: '#6d7479', glass: sky, roof: '#8b9094', surface: 'louver', wide: 0 },
   bluewall: { ...punch, wall: '#b3c1d1', band: '#dfe3ea', glass: sky, roof: '#d9dcdc', surface: 'plain', wide: 0 },
   mintbox: { ...punch, wall: '#a9cdbf', band: '#e9ece6', glass: sky, roof: '#c9ccc6', surface: 'plain', wide: 0 },
@@ -175,6 +175,7 @@ vec3 kFace(vec3 c,vec2 p,float e){
   else if(kKind==8){float n=1.-smoothstep(.05,.16,e);c*=1.-(1.-smoothstep(.02,.05,fract(p.y/.32)*.32))*n*.22;}
   else if(kKind==9){float n=1.-smoothstep(.05,.2,e);c*=1.-(1.-smoothstep(.02,.05,fract(p.y/.75)*.75))*n*.14;}
   else if(kKind==10){vec2 wd=fwidth(p),b=p/vec2(.24,.085);b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);vec2 g=min(f,1.-f)*vec2(.24,.085),q=1.-smoothstep(vec2(.05,.018),vec2(.14,.055),wd),j=(1.-smoothstep(vec2(.003),vec2(.008)+wd*.6,g))*q;float m=max(j.x,j.y),n=min(q.x,q.y),far=1.-max(q.x*.35,q.y);c*=1.+(kh(floor(p/vec2(.72,.255)))-.5)*.22*(1.-n)*(1.-smoothstep(.08,.25,e));c*=1.+(kh(floor(b))-.5)*.3*n;c=mix(c,vec3(.42,.4,.37),max(m*.62,far*.12));}
+  else if(kKind==12){vec2 z=vec2(1.7,.65),b=p/z;b.x+=kh(vec2(floor(b.y),3.))*.7+mod(floor(b.y),2.)*.5;vec2 f=fract(b);float m=min(min(f.x,1.-f.x)*z.x,min(f.y,1.-f.y)*z.y),n=1.-smoothstep(.03,.14,e);c*=1.+((kh(floor(b))-.5)*.1+(kn(p*vec2(3.,9.))-.5)*.07)*n;c=mix(c,vec3(.6,.61,.61)*.55+c*.35,(1.-smoothstep(.002,.008,m))*n*.4);} // 넓은 돌판, 옅은 줄눈
   else if(kKind==11){vec2 z=vec2(.62,.408),b=p/z;b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);float m=min(min(f.x,1.-f.x)*z.x,min(f.y,1.-f.y)*z.y),n=1.-smoothstep(.03,.14,e);c*=1.+((kh(floor(b))-.5)*.16+(kn(p*5.)-.5)*.34+(kn(p*13.)-.5)*.2+(f.y-.5)*.16)*n;c*=1.-(1.-smoothstep(.01,.03,m))*n*.36;} // 거칠게 쪼갠 돌
   return c*(1.+(kn(p*17.)-.5)*.07*near);
 }`

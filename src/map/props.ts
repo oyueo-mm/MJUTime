@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { SOFT } from './ink'
 import { Crowd } from './lighten'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Builder } from './builder'
@@ -60,7 +61,7 @@ const BARE = [[257, -82, 15], [66, 98, 9.5]]
 /** 비탈에 선 차: 네 바퀴가 닿는 땅에 맞춰 기울인다. 바퀴마다 높이가 너무 다른 자리(주차장 가장자리의 비탈)에는 세우지 않는다 */
 export function park(ground: Pick<Ground, 'at'>, x: number, z: number, yaw: number) {
   const c = Math.cos(yaw), s = Math.sin(yaw), at = (u: number, v: number) => ground.at(x + u * c + v * s, z - u * s + v * c), [a, b, d, e] = [at(-.85, -1.36), at(.85, -1.36), at(-.85, 1.36), at(.85, 1.36)]
-  const side = (b + e - a - d) / 2 / 1.7, long = (d + e - a - b) / 2 / 2.72, warp = Math.abs(a + e - b - d) / 4; if (Math.abs(side) > .3 || Math.abs(long) > .3 || warp > .14) return null
+  const side = (b + e - a - d) / 2 / 1.7, long = (d + e - a - b) / 2 / 2.72, warp = Math.abs(a + e - b - d) / 4; if (Math.hypot(side, long) > .27 || warp > .14) return null
   const right = new THREE.Vector3(c, side, -s).normalize(), back = new THREE.Vector3(s, long, c), up = back.cross(right).normalize(); return { y: (a + b + d + e) / 4, turn: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, right.clone().cross(up))) }
 }
 export function parkCars(campus: CampusId, data: MapData, ground: Ground, busy: Hit, drawn: Hit = () => false) {
@@ -86,7 +87,7 @@ export function parkCars(campus: CampusId, data: MapData, ground: Ground, busy: 
   ]
   const near = new THREE.Group(), far = new THREE.Group(); near.visible = false
   // 차 밑 그늘: 해 그림자는 땅에서 조금 떨어져 시작해 차가 떠 보인다
-  const under = document.createElement('canvas'), ink = under.getContext('2d')!; under.width = 32; under.height = 64; { const p = ink.createImageData(32, 64), soft = (v: number) => Math.min(1, Math.max(0, v)) ** 1.5; for (let j = 0; j < 64; j++) for (let i = 0; i < 32; i++) p.data[(j * 32 + i) * 4 + 3] = 205 * soft((16 - Math.abs(i - 15.5)) / 5) * soft((32 - Math.abs(j - 31.5)) / 5); ink.putImageData(p, 0, 0) }
+  const under = document.createElement('canvas'), ink = under.getContext('2d', SOFT)!; under.width = 32; under.height = 64; { const p = ink.createImageData(32, 64), soft = (v: number) => Math.min(1, Math.max(0, v)) ** 1.5; for (let j = 0; j < 64; j++) for (let i = 0; i < 32; i++) p.data[(j * 32 + i) * 4 + 3] = 205 * soft((16 - Math.abs(i - 15.5)) / 5) * soft((32 - Math.abs(j - 31.5)) / 5); ink.putImageData(p, 0, 0) }
   const dim = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(under), color: '#0b0c0e', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
   models.forEach((m, kind) => {
     const mine = spots.filter((_, i) => (i * 7 + 3) % 5 < 2 === (kind === 1)); if (!mine.length) return
