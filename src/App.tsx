@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BookOpen, Cat, Building2, ExternalLink, RefreshCw, Camera, CircleHelp, MousePointer2, Plane, Rotate3d, ChevronDown, Coffee, Ellipsis, Compass, Footprints, Home, Landmark, Layers, Map as MapIcon, Minus, Navigation, Plus, BedDouble, Search, Store, type LucideIcon, Utensils, X } from 'lucide-react'
+import { BookOpen, Cat, Building2, ExternalLink, RefreshCw, Camera, CircleHelp, Rotate3d, ChevronDown, Coffee, Ellipsis, Compass, Footprints, Home, Landmark, Layers, Map as MapIcon, Minus, Navigation, Plus, BedDouble, Search, Store, type LucideIcon, Utensils, X } from 'lucide-react'
 import { byId, campuses, collect, kinds, offers, placesOf, search, spotsOf, type CampusId, type Place, type Point } from './map/campus'
 import { ALL } from './map/cats'
 import { Engine, type Petting, type Spot } from './map/engine'
@@ -11,6 +11,7 @@ import { BigMap, type Aim } from './ui/BigMap'
 import { CatStrip, PetDock } from './ui/Cats'
 import { hush, purr } from './ui/purr'
 import { Card, Details, gist } from './ui/Card'
+import { Actions, Coach, useQuiet } from './ui/Dock'
 import { Help } from './ui/Help'
 import { heldSpot, reopen, useFresh } from './ui/fresh'
 import { copy, inKakao, openOutside } from './ui/inapp'
@@ -121,7 +122,7 @@ export default function App() {
   useEffect(() => { engine.current?.setDrag(turning ? 'turn' : 'pan') }, [turning, round])
   const panel = Boolean(place) && mode === 'map', sheet = mode === 'route', strip = mode === 'map' && (kind === 'spot' || kind === 'cat') && !listing && !(panel && shape !== 'wide')
   useEffect(() => { // 창이 가리는 만큼 비켜서 본다. 길이나 건물로 옮겨 가기 전에 정해 둔다
-    const [left, bottom, top] = shape === 'low' ? [panel || sheet ? 330 : 0, strip ? 105 : 0, strip ? 60 : 0] : shape === 'tall' ? [0, sheet ? trip.to ? 330 : 290 : panel ? 88 + Math.min(250, innerHeight * .4) : strip ? 190 : 0, sheet ? 68 : panel ? 114 : 0] : [panel ? 330 : 0, sheet ? 200 : strip ? 200 : 0, 0]
+    const [left, bottom, top] = shape === 'low' ? [panel || sheet ? 330 : 0, strip ? 105 : 0, strip ? 60 : 0] : shape === 'tall' ? [0, sheet ? trip.to ? 330 : 290 : panel ? 88 + Math.min(250, innerHeight * .4) : strip ? 190 : 0, sheet ? 68 : panel ? 114 : 0] : [panel ? 330 : 0, sheet ? 180 : strip ? 180 : 0, 0]
     engine.current?.setInset(left, bottom, top)
   }, [panel, sheet, strip, mode, round, shape, trip.to])
   useEffect(() => { if (status === 'ready') engine.current?.select(selected, true) }, [selected, status, mode])
@@ -175,6 +176,7 @@ export default function App() {
     if (touch && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }) } catch { /* 취소 */ } return }
     const link = document.createElement('a'), url = URL.createObjectURL(blob); link.href = url; link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); setToast('사진 저장됨')
   }
+  const starting = guide && !kind && !listing && mode === 'map' && status === 'ready' && !panel
   const nearPlace = near ? byId.get(near)! : null, telling = mode !== 'walk' ? null : asked ? byId.get(asked)! : intro && !lead ? nearPlace : null
   const tellingNow = useRef<string | null>(null); tellingNow.current = telling?.id ?? null
   const fold = () => { setIntro(false); setAsked(null) }
@@ -202,12 +204,23 @@ export default function App() {
     addEventListener('keydown', keys); return () => removeEventListener('keydown', keys)
   }, [listing, mode, change, selected, back, help, big, intro, asked, lead, near, more, airing, pet])
 
+  const quiet = useQuiet(!touch && mode === 'walk' && status === 'ready' && !help && !big && !airing && !pet, locked, touring !== null, `${running}${soaring}`)
   const sorts = kinds.filter(item => ICONS[item.id] && collect(item.id, campus).size)
   const TimeIcon = TIMES.find(item => item[0] === time)![2]
   /** 시간과 계절. 휴대폰에서는 접지 않고 단추 줄 맨 위에 둔다 */
   const air = <div className="air"><button className="air-open" data-look={time} aria-label="시간과 계절" aria-expanded={airing} onClick={() => { setAiring(!airing); setMore(false) }}><TimeIcon size={18} /></button>{airing && <Scenery time={time} season={season} onTime={setTime} onSeason={setSeason} />}</div>
+  /** 보는 방향과 거리. 컴퓨터의 넓은 화면에서는 오른쪽 아래에 따로 모은다 */
+  const apart = !touch && shape === 'wide', views = <>
+    <button className="zoom" aria-label="확대" onClick={() => engine.current?.zoom(.7)}><Plus size={18} /></button>
+    <button className="zoom" aria-label="축소" onClick={() => engine.current?.zoom(1.4)}><Minus size={18} /></button>
+    <i className="rule zoom" aria-hidden />
+    {!touch && <button aria-label="끌어서 돌리기" aria-pressed={turning} onClick={() => setTurning(!turning)}><Rotate3d size={18} /></button>}
+    <button aria-label="위에서 보기" aria-pressed={flat} onClick={() => { engine.current?.flat(!flat); setFlat(!flat) }}><Layers size={18} /></button>
+    <button aria-label="북쪽을 위로" onClick={() => engine.current?.north()}><span ref={needle} className="needle"><Compass size={18} /></span></button>
+    <button aria-label="처음 화면" onClick={() => { setFlat(false); setSelected(null); setKind(null); engine.current?.home() }}><Home size={17} /></button>
+  </>
   const item = (one: Place) => <button key={one.id} onClick={() => go(one.id)}><i>{one.no ?? (one.open ? <Landmark size={13} /> : <Building2 size={13} />)}</i><b>{one.name}</b><span>{(query && found(one)) || one.use}</span>{one.campus !== campus && <em>{campuses[one.campus].name.slice(0, 2)}</em>}</button>
-  return <main className={`app mode-${mode} time-${time}${panel ? ' has-card' : ''}${telling ? ' has-guide' : ''}${pet ? ' is-petting' : catNear && mode === 'walk' ? ' has-cat' : ''}`} data-status={status}>
+  return <main className={`app mode-${mode} time-${time}${panel ? ' has-card' : ''}${telling ? ' has-guide' : ''}${touch ? '' : ' desk'}${quiet ? ' is-quiet' : ''}${locked ? ' is-locked' : ''}${pet ? ' is-petting' : catNear && mode === 'walk' ? ' has-cat' : ''}`} data-status={status}>
     <div className="stage" ref={host} aria-label={`${info.name} 3D 지도`} />
     <div className="labels" ref={layer} />
 
@@ -236,16 +249,7 @@ export default function App() {
 
     <div className="tools" data-more={more}>
       {shape !== 'wide' && air}
-      {mode !== 'walk' && <>
-        <button className="zoom" aria-label="확대" onClick={() => engine.current?.zoom(.7)}><Plus size={18} /></button>
-        <button className="zoom" aria-label="축소" onClick={() => engine.current?.zoom(1.4)}><Minus size={18} /></button>
-        <i className="rule zoom" aria-hidden />
-        {!touch && <button aria-label="끌어서 돌리기" aria-pressed={turning} onClick={() => setTurning(!turning)}><Rotate3d size={18} /></button>}
-        <button aria-label="위에서 보기" aria-pressed={flat} onClick={() => { engine.current?.flat(!flat); setFlat(!flat) }}><Layers size={18} /></button>
-        <button aria-label="북쪽을 위로" onClick={() => engine.current?.north()}><span ref={needle} className="needle"><Compass size={18} /></span></button>
-        <button aria-label="처음 화면" onClick={() => { setFlat(false); setSelected(null); setKind(null); engine.current?.home() }}><Home size={17} /></button>
-        <i className="rule" aria-hidden />
-      </>}
+      {mode !== 'walk' && !apart && <>{views}<i className="rule" aria-hidden /></>}
       <button className="more-tools" aria-label="더 보기" aria-expanded={more} onClick={() => { setMore(!more); setAiring(false) }}>{more ? <X size={18} /> : <Ellipsis size={18} />}</button>
       <div className="extra">
       {shape === 'wide' && air}
@@ -255,15 +259,14 @@ export default function App() {
       </div>
     </div>
 
+    {apart && mode !== 'walk' && <div className="tools views" role="group" aria-label="보는 방향">{views}</div>}
+
     {mode === 'walk' && <>
       <div className="near">{lead ? <><b>{lead.name}</b>{touring !== null ? <span>{touring}m</span> : <button className="resume" onClick={event => { event.currentTarget.blur(); guideTo(lead) }}><Footprints size={14} />이어서 걷기</button>}</> : nearPlace ? <button className="tell" aria-expanded={telling === nearPlace} aria-label={`${nearPlace.name} 소개`} onClick={event => { event.currentTarget.blur(); const open = telling === nearPlace; fold(); setIntro(!open) }}><b>{nearPlace.name}</b><span>{gist(nearPlace)}</span><ChevronDown size={15} /></button> : <b>{info.name}</b>}<button aria-label="걷기 끝내기" onClick={back}><span className="word">나가기</span><X size={16} /></button></div>
       {status === 'ready' && engine.current && <MiniMap engine={engine.current} path={lead?.path ?? null} listen={listen} onJump={(x, z) => engine.current?.jump(x, z)} onOpen={() => setBig(true)} />}
       {telling && <section className={`guide tells${asked ? ' asked' : ''}`} key={telling.id} aria-label={`${telling.name} 소개`}><button className="shut" aria-label="소개 닫기" onClick={fold}><X size={17} /></button><h2>{telling.name}</h2><Details place={telling} /></section>}
-{locked ? <><i className="cross" aria-hidden /><p className="hint">Esc로 마우스 풀기 · 가운데 이름 누르기{soaring ? ' · Space·E 위로 · C·Q 아래로 · R 내려앉기' : running && ' · 달리는 중'}</p></> : <>
-        {!walked && <p className="hint">{touch ? soaring ? '왼쪽 스틱으로 날기 · 오른쪽 화살표로 위아래' : '왼쪽 스틱으로 걷기 · 화면을 끌어 둘러보기' : 'W A S D 걷기 · 끌어서 둘러보기 · Shift 달리기 · R 날기 · M 큰 지도'}</p>}
-        {walked && soaring && !touch && <p className="hint">Space·E 위로 · C·Q 아래로 · R 내려앉기</p>}
-        {!touch && <div className="looks"><button className="look" onClick={() => engine.current?.lock()}><MousePointer2 size={15} />마우스로 둘러보기<kbd>F</kbd></button><button className="look" aria-pressed={running} onClick={event => { event.currentTarget.blur(); engine.current?.setRun() }}><Footprints size={15} />{soaring ? '더 빠르게' : '달리기'}<kbd>Shift</kbd></button><button className="look" aria-pressed={soaring} onClick={event => { event.currentTarget.blur(); engine.current?.setFly() }}><Plane size={15} />날기<kbd>R</kbd></button></div>}
-      </>}
+      {locked && <i className="cross" aria-hidden />}
+      {touch && !walked && <p className="hint">{soaring ? '왼쪽 스틱으로 날기 · 오른쪽 화살표로 위아래' : '왼쪽 스틱으로 걷기 · 화면을 끌어 둘러보기'}</p>}
       <PetDock near={catNear} pet={pet} friend={friends.has(pet?.id ?? '')} sound={purring} onStart={() => engine.current?.pet()} onStroke={() => engine.current?.stroke()} onSound={() => { save('mju-purr', purring ? 'off' : 'on'); setPurring(!purring); if (purring) hush() }} onEnd={() => engine.current?.unpet()} />
       <Stick onMove={(x, y) => { if (x || y) setWalked(true); engine.current?.setStick(x, y) }} />
       {touch && <Moves run={running} fly={soaring} onJump={on => engine.current?.holdJump(on)} onSink={on => engine.current?.holdSink(on)} onFly={() => engine.current?.setFly()} onRun={() => engine.current?.setRun()} />}
@@ -271,13 +274,14 @@ export default function App() {
 
     {mode === 'route' && <RouteSheet campus={campus} trip={trip} path={path} room={within && floorName(within)} onChange={setTrip} onShare={share} onFollow={() => { if (!path) return; change('walk', undefined, path); setLead({ id: trip.to, name: nameOf(trip.to), at: path.points.at(-1)!, path, room: within ? floorName(within) : undefined }) }} />}
 
-    {guide && !kind && !listing && mode === 'map' && status === 'ready' && !panel && <p className="hint">{touch ? '한 손가락 이동 · 두 손가락 확대 · 땅을 누르면 걷기' : '끌어서 이동 · 오른쪽 버튼으로 돌리기 · 휠로 확대 · 땅을 누르면 거기서 걷기'}</p>}
+    {touch && starting && <p className="hint">한 손가락 이동 · 두 손가락 확대 · 땅을 누르면 걷기</p>}
+    {!touch && <Coach lesson={status !== 'ready' ? null : mode === 'walk' ? locked ? soaring ? 'glide' : 'lock' : soaring ? 'fly' : 'walk' : starting ? 'map' : null} stay={mode === 'walk' ? !locked && !soaring && !walked : starting} />}
     {big && mode === 'walk' && status === 'ready' && engine.current && <BigMap engine={engine.current} name={info.name} path={lead?.path ?? null} onWalk={guideTo} onJump={leap} onClose={() => setBig(false)} />}
     {help && <Help touch={touch} onClose={() => setHelp(false)} />}
     <p className="toast" role="status" data-on={Boolean(toast)}>{said.current}</p>
     {renewed && <button className="fresh" onClick={() => reopen(engine.current && status === 'ready' && (mode === 'map' || mode === 'walk') ? { campus, walk: mode === 'walk', at: engine.current.where() } : null)}><RefreshCw size={15} aria-hidden />새 지도 열기</button>}
 
-    <nav className="modes" aria-label="보기 방식">{MODES.map(([id, name, Icon]) => <button key={id} aria-pressed={mode === id} onClick={() => turnTo(id)}><Icon size={18} aria-hidden />{name}</button>)}</nav>
+    <div className="dock"><nav className="modes" aria-label="보기 방식">{MODES.map(([id, name, Icon]) => <button key={id} aria-pressed={mode === id} onClick={event => { if (event.detail) event.currentTarget.blur(); /* 누른 단추에 초점이 남으면 걷는 글쇠를 누를 때 테두리가 뜬다 */ turnTo(id) }}><Icon size={18} aria-hidden />{name}</button>)}</nav>{!touch && mode === 'walk' && <Actions running={running} soaring={soaring} onRun={() => engine.current?.setRun()} onFly={() => engine.current?.setFly()} onLock={() => engine.current?.lock()} />}</div>
     <footer><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · <button onClick={() => setHelp(true)}>자료 출처</button> · 비공식</footer>
 
     {status === 'loading' && shown && <div className="loading"><p role="status">{info.name} 불러오는 중</p><Bar done={built} /></div>}

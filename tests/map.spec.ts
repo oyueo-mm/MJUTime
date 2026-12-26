@@ -101,6 +101,14 @@ test('달리기는 눌러 켜고 다시 눌러 끈다', async ({ page }) => {
   await page.keyboard.press('Shift'); await pressed(false); await page.keyboard.press('Shift'); await pressed(true)
   await page.getByRole('button', { name: '걷기 끝내기' }).click(); await mode(page, '걷기'); await pressed(false)
 })
+test('컴퓨터: 걷는 동안 단추가 물러났다가 마우스를 움직이면 돌아온다', async ({ page, isMobile }) => {
+  test.skip(Boolean(isMobile), '마우스를 쓰는 화면만'); await open(page); await mode(page, '걷기'); await expect.poll(async () => (await state(page)).walking).toBe(true)
+  const app = page.locator('main'), coach = page.locator('.coach'), dock = page.locator('.dock'); await expect(coach).toHaveAttribute('data-on', 'true'); await expect(coach).toContainText('달리기')
+  await page.mouse.move(400, 400); await page.keyboard.down('KeyA'); await expect(app).toHaveClass(/is-quiet/); await expect(dock).toHaveCSS('opacity', '0'); await expect(coach).toHaveAttribute('data-on', 'false')
+  await page.mouse.move(500, 450, { steps: 5 }); await expect(app).not.toHaveClass(/is-quiet/); await expect(dock).toHaveCSS('opacity', '1'); await page.keyboard.up('KeyA')
+  await page.keyboard.press('KeyR'); await expect(coach).toContainText('내려앉기'); await expect(coach).toHaveAttribute('data-on', 'true'); await expect(coach).toHaveAttribute('data-on', 'false', { timeout: 20_000 })
+  await mode(page, '지도'); await expect.poll(async () => (await state(page)).walking).toBe(false); await expect(app).not.toHaveClass(/is-quiet/); await expect(page.getByRole('group', { name: '보는 방향' }).getByRole('button')).toHaveCount(6)
+})
 test('점프를 누르고 있으면 이어서 뛴다', async ({ page }, info) => {
   await open(page); await mode(page, '걷기'); await expect.poll(async () => (await state(page)).walking).toBe(true); await page.waitForTimeout(1500)
   const button = page.getByRole('button', { name: '점프' }), hold = async (on: boolean) => { if (info.project.name === 'mobile') await button.dispatchEvent(on ? 'pointerdown' : 'pointerup', { pointerId: 1 }); else await page.keyboard[on ? 'down' : 'up']('Space') }

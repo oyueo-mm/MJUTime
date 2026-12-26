@@ -613,7 +613,7 @@ export class Engine {
     if (now - this.shadeAt < 1000) return this.shadeBox
     const box = this.host.ownerDocument.querySelector('.tools')?.getBoundingClientRect(), own = this.host.getBoundingClientRect(); this.shadeAt = now
     const page = this.host.ownerDocument, top = (page.querySelector('.chips') ?? page.querySelector('.top'))?.getBoundingClientRect(); this.roofline = top && top.width > own.width * .8 ? top.bottom - own.top : 0 // 세로 휴대폰은 찾기와 모아 보기 줄이 위를 다 가린다
-    this.panels = [...page.querySelectorAll('.top, .chips, .modes, .card, .sheet, .spots, .near, .mini, .guide, .hint')].map(el => el.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - own.left, r.top - own.top, r.right - own.left, r.bottom - own.top])
+    this.panels = [...page.querySelectorAll('.top, .chips, .modes, .card, .sheet, .spots, .near, .mini, .guide, .hint, .acts, .views, .coach[data-on=true]')].map(el => el.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - own.left, r.top - own.top, r.right - own.left, r.bottom - own.top])
     return this.shadeBox = box?.width ? [box.left - own.left, box.top - own.top, box.right - own.left, box.bottom - own.top] : [1e9, 0, 1e9, 0]
   }
   /** 창이 열리고 닫힌 뒤에 가리는 자리를 다시 잰다 */
