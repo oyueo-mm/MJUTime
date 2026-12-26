@@ -105,7 +105,8 @@ export default function App() {
   const within = room && room.place.id === (mode === 'route' ? trip.to : selected) ? room : null, code = within && codeOf(within)
   useEffect(() => { if (mode === 'map') setRoom(value => value?.place.id === selected ? value : null) }, [mode, selected])
   const spot = mode === 'route' && trip.to ? `/${trip.from}>${code ?? trip.to}` : selected ? `/${code ?? selected}` : ''
-  useEffect(() => { history.replaceState(history.state, '', `#${campus}${spot}`) }, [campus, spot, mode, listing, help])
+  const [visits, setVisits] = useState(0)
+  useEffect(() => { history.replaceState({ ...history.state, here: true }, '', `#${campus}${spot}`) }, [campus, spot, mode, listing, help, visits])
   useEffect(() => { engine.current?.setTime(time); save('mju-time', time) }, [time])
   useEffect(() => { engine.current?.setSeason(season); save('mju-season', season) }, [season])
   useEffect(() => { engine.current?.setDrag(turning ? 'turn' : 'pan') }, [turning, round])
@@ -164,7 +165,16 @@ export default function App() {
   }
   const nearPlace = near ? byId.get(near)! : null, telling = mode === 'walk' && intro && !lead && nearPlace
   const close = () => { if (help) setHelp(false); else if (big) setBig(false); else if (intro && nearPlace) setIntro(false); else if (listing) { setListing(false); field.current?.blur() } else if (mode === 'walk') back(); else if (mode !== 'map') change('map'); else if (selected) setSelected(null); else setKind(null) }
-  useBack(touch, help || big || listing || mode !== 'map' || Boolean(selected || kind), close)
+  const eaten = useBack(touch, help || big || listing || mode !== 'map' || Boolean(selected || kind), close)
+  useEffect(() => { // 열어 둔 채 주소의 # 뒤만 바꾼 때. 휴대폰에서 뒤로 가기로 무엇을 닫은 때는 아니다
+    const visit = () => {
+      setVisits(value => value + 1); if (eaten.current) return
+      const next = readHash(), moved = next.campus !== campusNow.current
+      change(next.trip ? 'route' : 'map'); setHelp(false); setQuery(''); if (moved) setKind(null)
+      pending.current = moved ? next.place : null; setCampus(next.campus); setSelected(next.place); setTrip(next.trip ?? { from: 'gate', to: '' }); setRoom(next.room)
+    }
+    addEventListener('hashchange', visit); return () => removeEventListener('hashchange', visit)
+  }, [change, eaten])
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
       if (event.key === '?' && !(event.target instanceof HTMLInputElement)) setHelp(value => !value)

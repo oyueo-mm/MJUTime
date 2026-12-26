@@ -26,6 +26,13 @@ test('찾기로 다른 캠퍼스 건물까지 열고 그 앞에서 걷는다', a
   expect((await state(page)).blocked).toBe(false)
   await page.keyboard.press('Escape'); await expect.poll(async () => (await state(page)).walking).toBe(false)
 })
+test('열어 둔 채 주소를 바꾸면 그 캠퍼스와 건물, 길로 가고, 뒤로 가면 돌아온다', async ({ page }) => {
+  const main = page.locator('main'), ready = () => expect(main).toHaveAttribute('data-status', 'ready', { timeout: 40_000 }), shown = (campus: string) => expect.poll(async () => (await state(page)).campus, { timeout: 40_000 }).toBe(campus)
+  await open(page, '#human/h-main'); await page.evaluate(() => { location.hash = '#nature' }); await shown('nature'); await ready(); await expect(page.getByRole('complementary')).toHaveCount(0); await expect(page).toHaveURL(/#nature$/)
+  await page.evaluate(() => { location.hash = '#nature/n-create' }); await expect(page.getByRole('complementary', { name: '창조예술관' })).toBeVisible()
+  await page.evaluate(() => { location.hash = '#human/gate>h-main' }); await shown('human'); await ready(); await expect(page.getByRole('region', { name: '길찾기' }).getByText(/^\d+분$/)).toBeVisible()
+  await page.goBack(); await expect(page.getByRole('complementary', { name: '창조예술관' })).toBeVisible({ timeout: 40_000 }); await expect(page).toHaveURL(/#nature\/n-create$/)
+})
 test('메뉴는 셋이다', async ({ page }) => {
   await open(page); await expect(page.getByRole('navigation', { name: '보기 방식' }).getByRole('button')).toHaveText(['지도', '길찾기', '걷기'])
 })
