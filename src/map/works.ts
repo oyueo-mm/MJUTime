@@ -10,6 +10,7 @@ import { pads } from './nature/pads'
 import { formwork } from './nature/form'
 import { STORE_WALK } from './shopfront'
 import { shift, type Street } from './street'
+import { WELL2 } from './nature/back2'
 
 const LOOK = { stone: ['#8f8a80', '#a29c90'], block: ['#cbb893', '#d8c8a6'], plain: ['#b9b3a2', '#c4bfb0'], brick: ['#85584a', '#8a8a86'], rock: ['#666a6c', '#7f9a58'] } as const
 /** 길 옆 축대. 길 위 두 점 사이에서 up이 있는 쪽이 높다. 거리뷰를 보고 놓았고 높이는 어림. */
@@ -248,5 +249,6 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
     }
   }
   if (campus === 'human') ground.pits.push(...SUNKEN.rings.map(ring => ({ ring, y: ground.at(...PLAZA) - .1 + SUNKEN.up })), { ring: STAIRWELL.ring, y: ground.at(...PLAZA) - .1 + STAIRWELL.up - .02 }, { ring: TERRACE_SEAT.ring, y: ground.at(...TERRACE_SEAT.foot) + TERRACE_SEAT.up - .04 }, { ring: TERRACE_STEP.ring, y: ground.at(...TERRACE_SEAT.foot) + TERRACE_STEP.up - .04 })
+  if (campus === 'nature') ground.pits.push({ ring: WELL2.ring, y: ground.at(...WELL2.foot) - .1 + WELL2.up })
   return { blocks, decks, build: () => { const meshes = b.finish((x, z) => ground.at(x, z)); if (fronts.length) meshes.push(formwork(fronts)); meshes.forEach(m => { m.castShadow = m.receiveShadow = true }); return meshes } }
 }
