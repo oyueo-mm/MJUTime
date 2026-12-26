@@ -43,16 +43,16 @@ return mix(g,vec3(1.),gone);}`
 /** 재질에 결을 입힌다. 이름을 주면 바닥에 깐 것(위에서 본 자리), 안 주면 아무 쪽이나 보는 시멘트·돌 덩어리 */
 export function grained<T extends THREE.MeshStandardMaterial>(material: T, name?: Grain): T {
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, grainUniforms(), { kSnow: snow })
+    Object.assign(shader.uniforms, grainUniforms(), { kSnow: snow }, name && { kLaid: { value: GRAINS.indexOf(name) }, kCover: { value: ['grass', 'loose', 'ivy', 'litter'].includes(name) ? 1 : .58 } })
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;varying vec3 vOut;').replace('#include <begin_vertex>', `#include <begin_vertex>
 mat4 kPlace=modelMatrix;
 #ifdef USE_INSTANCING
 kPlace=modelMatrix*instanceMatrix;
 #endif
 vAt=(kPlace*vec4(position,1.)).xyz;vOut=mat3(kPlace)*normal;`)
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt;varying vec3 vOut;${GRAIN_HEAD}\nfloat gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAt;varying vec3 vOut;${name ? 'uniform int kLaid;uniform float kCover;' : ''}${GRAIN_HEAD}\nfloat gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}
 ${snowHead('gn')}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${name ? `diffuseColor.rgb*=kgrain(vAt.xz,${GRAINS.indexOf(name)},dFdx(vAt.xz),dFdy(vAt.xz))*(1.+(gn(vAt.xz*.8)-.5)*.1);if(kSnow>0.&&vOut.y>.5)diffuseColor.rgb=snowed(diffuseColor.rgb,vAt.xz,${['grass', 'loose', 'ivy', 'litter'].includes(name) ? '1.' : '.58'},length(dFdx(vAt.xz)));` : `{
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${name ? `diffuseColor.rgb*=kgrain(vAt.xz,kLaid,dFdx(vAt.xz),dFdy(vAt.xz))*(1.+(gn(vAt.xz*.8)-.5)*.1);if(kSnow>0.&&vOut.y>.5)diffuseColor.rgb=snowed(diffuseColor.rgb,vAt.xz,kCover,length(dFdx(vAt.xz)));` : `{
 vec3 n=normalize(vOut);float up=step(.6,abs(n.y));vec2 t=normalize(vec2(-n.z,n.x)+1e-5);vec2 p=up>.5?vAt.xz:vec2(dot(vAt.xz,t),vAt.y),dx=up>.5?dFdx(vAt.xz):vec2(dot(dFdx(vAt.xz),t),dFdx(vAt.y)),dy=up>.5?dFdy(vAt.xz):vec2(dot(dFdy(vAt.xz),t),dFdy(vAt.y));
 float light=max(max(diffuseColor.r,diffuseColor.g),diffuseColor.b),pale=smoothstep(.06,.3,light)*(1.-smoothstep(.25,.6,(light-min(min(diffuseColor.r,diffuseColor.g),diffuseColor.b))/max(light,.01))); // 칠한 것과 검은 쇠에는 옅게
 float stain=max(length(dx),length(dy))>.2?0.:up>.5?(gn(p*.9)-.5)*.14+(gn(p*3.7)-.5)*.07:(gn(p*vec2(1.9,.22))-.5)*.13+(gn(p*vec2(7.,.6)+9.)-.5)*.07;
@@ -62,5 +62,5 @@ diffuseColor.rgb*=mix(vec3(1.),kgrain(p,0,dx,dy)*(1.+stain)*(1.-.22*seam)
 if(kSnow>0.&&n.y>.55)diffuseColor.rgb=snowed(diffuseColor.rgb,vAt.xz,.86,max(length(dx),length(dy)));
 }`}`)
   }
-  material.customProgramCacheKey = () => `grain-${name ?? 'any'}`; return material
+  material.customProgramCacheKey = () => name ? 'grain-laid' : 'grain-any' /* 결의 번호는 값으로 넘긴다. 글자로 적으면 결마다 셰이더를 따로 옮긴다 */; return material
 }
