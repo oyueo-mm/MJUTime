@@ -1,4 +1,5 @@
 import { tree } from './banner'
+import { STOP_ART } from './nature/stopart'
 
 /** 현수막 도안. 단위는 cm이고 W×H는 천의 크기. 글과 짜임은 2025년 6·7월 거리뷰에서 읽고 새로 그렸다(사진은 쓰지 않음).
  *  `지음`이라고 적은 것은 실물이 안 읽히거나, 사람 이름·금액·다른 회사 이름이 있어 평범한 학교 안내로 바꾼 것 */
@@ -129,5 +130,5 @@ const postB: Art = { w: 274, h: 140, fine: 1.7, draw: (p, w, h) => { plain(p, w,
 const post = (title: string, tone: string, rows: string[]): Art => ({ w: 70, h: 136, fine: 1.7, draw: (p, w, h) => { plain(p, w, h, '#eef0ee'); p.box(-2, -2, w + 4, 30, tone); p.say(title, w / 2, 19, 14, 60, { to: 'center', tone: WHITE, heavy: .02 }); rows.forEach((t, i) => { p.dot(9, 41.5 + i * 12, 1.5, tone); p.say(t, 14, 44 + i * 12, 7.4, 52) }); p.seal(w / 2, h - 42, 11, WHITE, NAVY) } })
 const postC = post('게시판', '#24487f', ['공대 소식', '행사', '모집', '분실물']), postD = post('게시판', '#2a7d78', ['학생 자치', '동아리', '스터디', '나눔'])
 
-export const ART = { museum, fire, career, safety, micro, morning, guide, counsel, library, nosmoke, backdoor, gateTop, gateLow, dorm, award, ipp, academy, women, chip, science, winter, grant, study, club, lecture, game, concert, major, bridge, shuttle, lab, explore, jobs, pets, stand, seal, postA, postB, postC, postD } satisfies Record<string, Art>
+export const ART = { ...STOP_ART, museum, fire, career, safety, micro, morning, guide, counsel, library, nosmoke, backdoor, gateTop, gateLow, dorm, award, ipp, academy, women, chip, science, winter, grant, study, club, lecture, game, concert, major, bridge, shuttle, lab, explore, jobs, pets, stand, seal, postA, postB, postC, postD } satisfies Record<string, Art>
 export type ArtName = keyof typeof ART

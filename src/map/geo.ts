@@ -21,11 +21,13 @@ export async function loadMap(campus: CampusId): Promise<MapData> {
   const file = campus === 'human' ? await import('./data/human.json') : await import('./data/nature.json')
   const data = file.default as unknown as MapData; return campus === 'nature' ? moved(data, [4.6, -5.5]) : { ...data, buildings: refit(data.buildings), roads: avenueRoads(data.roads) }
 }
+/** 위성 사진에서 건물을 찾아낸 자료(Overture)가 함박산 등줄기의 송전탑을 7층 건물로 잘못 읽었다. 항공사진에는 숲과 송전탑뿐이라 빼고 `nature/pylon.ts`가 탑을 세운다 */
+const PYLON = 'e22'
 /** 원본 지도의 자연캠퍼스 건물과 운동장은 항공사진·거리뷰보다 남서쪽으로 7m쯤 밀려 있다. 길은 거의 맞고 몇 곳만 따로 옮긴다. */
 function moved(data: MapData, [dx, dz]: Point): MapData {
   const line = <T extends { p: Point[] }>(one: T): T => ({ ...one, p: one.p.map(([x, z]): Point => [Math.round((x + dx) * 10) / 10, Math.round((z + dz) * 10) / 10]) })
   return { ...data, roads: straighten(data.roads.map(r => ({ ...r, p: r.p.map((p): Point => p[0] === -410.6 && r.p.length === 10 ? [-383, -231] : p) }))), // 4동 마당 길은 돌계단 앞에서 끝난다
-    buildings: [...data.buildings.filter(b => !HANOK_OSM.has(b.id) && !SHED_OSM.has(b.id) && !VILLAGE_OSM.has(b.id)).map(b => b.id === 'e52' ? { ...b, p: b.p.map(([x, z]): Point => [x + 1.7, z + 5.8]) } /* 동진마을 앞 길가 집: 그대로 옮기면 찻길 한가운데 선다 */ : line(b)), ...VILLAGE], areas: data.areas.filter(a => !(a.k === 'parking' && [-151.4, 79.1, -401.5].some(x => Math.abs(a.p[0][0] - x) < .1))).map(a => ['pitch', 'track'].includes(a.k) ? remeasure(line(a)) : a.k === 'water' && a.p[0][0] < -470 ? { ...a, p: POND } : a) }
+    buildings: [...data.buildings.filter(b => b.id !== PYLON && !HANOK_OSM.has(b.id) && !SHED_OSM.has(b.id) && !VILLAGE_OSM.has(b.id)).map(b => b.id === 'e52' ? { ...b, p: b.p.map(([x, z]): Point => [x + 1.7, z + 5.8]) } /* 동진마을 앞 길가 집: 그대로 옮기면 찻길 한가운데 선다 */ : line(b)), ...VILLAGE], areas: data.areas.filter(a => !(a.k === 'parking' && [-151.4, 79.1, -401.5].some(x => Math.abs(a.p[0][0] - x) < .1))).map(a => ['pitch', 'track'].includes(a.k) ? remeasure(line(a)) : a.k === 'water' && a.p[0][0] < -470 ? { ...a, p: POND } : a) }
 }
 export function inRing(x: number, z: number, ring: Point[]) {
   // 여는 동안 수백만 번 묻는다. 앞 점을 들고 다니며 한 번씩만 읽는다
