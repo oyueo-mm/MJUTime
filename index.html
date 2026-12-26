@@ -3,13 +3,55 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f7f8fa" />
-    <meta name="description" content="명지대학교의 역사를 3D 캠퍼스와 인터랙티브 타임라인으로 탐험하는 디지털 타임머신" />
-    <title>MJUTime — 명지대학교 3D 역사 타임머신</title>
+    <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
+    <link rel="manifest" href="%BASE_URL%site.webmanifest" />
+    <link rel="canonical" href="https://oyueo-mm.github.io/mju-3d-campus/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#dcebf3" />
+    <meta name="description" content="명지대학교 인문·자연 캠퍼스를 웹에서 둘러보고 걸어 보는 3D 캠퍼스. 건물과 강의실 찾기, 길찾기, 걷기. 비공식." />
+    <meta property="og:title" content="명지대학교 3D 캠퍼스" />
+    <meta property="og:description" content="인문·자연 캠퍼스를 3D로 둘러보고 걸어 보기" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://oyueo-mm.github.io/mju-3d-campus/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="위에서 내려다본 인문캠퍼스 3D 지도" />
+    <meta property="og:url" content="https://oyueo-mm.github.io/mju-3d-campus/" />
+    <meta property="og:site_name" content="명지대학교 3D 캠퍼스" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>명지대학교 3D 캠퍼스</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- 지도 코드를 받는 동안 보이는 화면. 코드가 켜지면 React가 갈아 끼운다(같은 꼴은 styles.css의 .splash) -->
+    <style>
+      body{margin:0;background:#dcebf3}
+      .splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:24px;background:#dcebf3;color:#13294b;text-align:center;word-break:keep-all;font:400 15px/1.45 "Pretendard Variable",Pretendard,-apple-system,"Segoe UI","Malgun Gothic",sans-serif}
+      .splash h1{margin:0;font-size:22px;font-weight:750;letter-spacing:-.6px}.splash p{margin:0;color:#4a5b73}
+      .splash .bar{position:relative;width:200px;height:5px;margin-top:14px;border-radius:3px;background:#b9cfdf;overflow:hidden}.splash .bar i{display:block;height:100%;border-radius:3px;background:#1d5fd1;transition:width .3s}
+      .splash .bar.wait i{width:35%;animation:wait 1.4s ease-in-out infinite alternate}@keyframes wait{to{margin-left:65%}}@media(prefers-reduced-motion:reduce){.splash .bar.wait i{animation:none}}
+      .splash button{margin-top:14px;padding:11px 22px;border:0;border-radius:10px;background:#1d5fd1;color:#fff;font:inherit;font-weight:650}
+    </style>
+    <div id="root"><div class="splash"><h1>명지대학교 3D 캠퍼스</h1><p id="boot">지도를 불러오는 중</p><div class="bar wait" id="boot-bar"><i></i></div></div></div>
+    <noscript><style>#boot,#boot-bar{display:none}</style><p style="position:fixed;left:0;right:0;top:58%;text-align:center">자바스크립트를 켜야 볼 수 있어요</p></noscript>
+    <script>
+      // 코드를 못 받았거나(끊김) 못 읽으면(오래된 브라우저) 하얀 화면 대신 까닭과 다시 누를 단추를 보인다
+      (function () {
+        function stuck(text) {
+          var word = document.getElementById('boot'), bar = document.getElementById('boot-bar')
+          if (!word || !bar) return
+          var button = document.createElement('button'); button.textContent = '다시 시도'; button.onclick = function () { location.reload() }
+          word.textContent = text; bar.parentNode.replaceChild(button, bar)
+        }
+        addEventListener('error', function (event) {
+          var from = event.target
+          if (from && from !== window) { if (from.tagName === 'SCRIPT' || from.tagName === 'LINK' && /stylesheet|modulepreload/.test(from.rel)) stuck('인터넷이 끊겨 다 받지 못했어요') }
+          else stuck('이 브라우저에서 열지 못했어요. 브라우저를 업데이트하거나 다른 브라우저로 열어 주세요')
+        }, true)
+        if (!('noModule' in document.createElement('script'))) stuck('브라우저가 오래되어 열 수 없어요. 업데이트해 주세요')
+        setTimeout(function () { var word = document.getElementById('boot'); if (word && document.getElementById('boot-bar')) word.textContent = '인터넷이 느려서 조금 더 걸려요' }, 9000)
+      })()
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,188 +1,252 @@
-import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowDownLeft, ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, CircleHelp, Compass, ExternalLink, Flag, History, Layers3, MapPin, Maximize, Minus, MousePointer2, Pause, Play, Plus, RotateCcw, X } from 'lucide-react'
-import { buildings, campusInfo, CURRENT_YEAR, events, MIN_YEAR, type Building, type Campus, type HistoryEvent } from './data/history'
-import { confidenceLabels } from './data/architecture'
-import { buildingExists, campusEvents, clampYear, eventYear } from './lib/time'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { BookOpen, Building2, ExternalLink, RefreshCw, Camera, CircleHelp, Flower2, Leaf, MousePointer2, Plane, Rotate3d, Snowflake, TreeDeciduous, ChevronDown, Coffee, Ellipsis, Compass, Footprints, Home, Landmark, Layers, Map as MapIcon, Minus, Moon, Navigation, Plus, BedDouble, Search, Store, Sun, Sunset, Utensils, X } from 'lucide-react'
+import { byId, campuses, collect, kinds, offers, placesOf, search, spotsOf, type CampusId, type Place, type Point } from './map/campus'
+import { RESIDENTS } from './map/cats'
+import { Engine, type Spot } from './map/engine'
+import { codeOf, findRooms, floorName, roomAt, type Room } from './map/rooms'
+import type { Path } from './map/route'
+import type { Time } from './map/sky'
+import type { Season } from './map/trees'
+import { BigMap, type Aim } from './ui/BigMap'
+import { Card, Details, gist } from './ui/Card'
+import { Help } from './ui/Help'
+import { heldSpot, reopen, useFresh } from './ui/fresh'
+import { copy, inKakao, openOutside } from './ui/inapp'
+import { useBack, useShape } from './ui/phone'
+import { MiniMap, type Pose } from './ui/MiniMap'
+import { RouteSheet, type Trip } from './ui/RouteSheet'
+import { Moves, Stick } from './ui/Stick'
 
-const CampusScene = lazy(() => import('./components/CampusScene'))
-const SceneAnnotations = lazy(() => import('./components/CampusScene').then(module => ({ default: module.SceneAnnotations })))
-const PROTOTYPE_NOTE = '프로토타입: 건물 형태와 배치는 역사적 사실을 정확하게 복원한 것이 아닌 단순화된 시각화입니다.'
-class SceneBoundary extends Component<{ children: ReactNode; onFailure: () => void }, { failed: boolean }> {
-  state = { failed: false }
-  static getDerivedStateFromError() { return { failed: true } }
-  componentDidCatch() { this.props.onFailure() }
-  render() { return this.state.failed ? null : this.props.children }
-}
-function supportsWebGL() {
-  try {
-    const context = document.createElement('canvas').getContext('webgl2')
-    if (!context) return false
-    context.getExtension('WEBGL_lose_context')?.loseContext()
-    return true
-  } catch { return false }
-}
-function useReducedMotion() {
-  const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
-  useEffect(() => {
-    const query = matchMedia('(prefers-reduced-motion: reduce)')
-    const update = () => setReduced(query.matches)
-    query.addEventListener('change', update)
-    return () => query.removeEventListener('change', update)
-  }, [])
-  return reduced
-}
+type Mode = 'map' | 'route' | 'walk'
+const MODES = [['map', '지도', MapIcon], ['route', '길찾기', Navigation], ['walk', '걷기', Footprints]] as const
+const TIMES: [Time, string, typeof Sun][] = [['day', '낮', Sun], ['dusk', '노을', Sunset], ['night', '밤', Moon]]
+const SEASONS: [Season, string, typeof Sun][] = [['spring', '봄', Flower2], ['summer', '여름', TreeDeciduous], ['autumn', '가을', Leaf], ['winter', '겨울', Snowflake]]
+const ICONS: Record<string, typeof Sun> = { food: Utensils, cafe: Coffee, store: Store, read: BookOpen, spot: Landmark, dorm: BedDouble }
+const touch = matchMedia('(pointer: coarse)').matches
+declare global { interface Window { __MAP__?: () => ReturnType<Engine['debug']>; __CLIMB__?: () => ReturnType<Engine['climb']>; __TANGLE__?: () => ReturnType<Engine['tangled']> } }
 
-function RestorationInfo({ building }: { building: Building }) {
-  return <details className="restoration-info" data-confidence={building.modelConfidence}>
-    <summary><b>{building.modelConfidence}</b>{confidenceLabels[building.modelConfidence]} · 모델 근거</summary>
-    <p><strong>확인한 요소</strong>{building.observed}</p>
-    <p><strong>추정·자료 한계</strong>{building.estimated}</p>
-    <p>외형 신뢰도와 개관 연도의 검증 여부는 별개입니다.</p>
-    {building.sourceReferences.map(source=><a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer">{source.title}<ExternalLink size={11}/></a>)}
-  </details>
+const saved = (key: string) => { try { return localStorage.getItem(key) } catch { return null } }
+const save = (key: string, value: string) => { try { localStorage.setItem(key, value) } catch { /* 저장이 막힌 브라우저 */ } }
+/** #nature/n-gym 건물, #human/S4318 강의실, #nature/gate>n-gym 길 */
+function readHash(): { campus: CampusId; place: string | null; trip: Trip | null; room: Room | null } {
+  const [name, rest = ''] = decodeURIComponent(location.hash.slice(1)).split('/'), [a, b] = rest.split('>'), room = roomAt(b ?? a), place = (!b && room?.place) || byId.get(a), end = b ? room?.place ?? byId.get(b) : undefined
+  const campus = (b ? end ?? place : place)?.campus ?? (name === 'nature' ? 'nature' : 'human'), fits = (id: string) => id === 'gate' || byId.get(id)?.campus === campus
+  return { campus, place: b ? null : place?.id ?? null, trip: b && fits(a) && (end || fits(b)) ? { from: a, to: end?.id ?? b } : null, room }
 }
+/** 3D가 안 열리는 까닭: 그래픽을 못 씀, 도중에 자꾸 끊김, 지도 파일을 못 읽음 */
+type Why = 'gpu' | 'lost' | 'data'
+const TROUBLE: Record<Why, [string, string]> = {
+  gpu: ['이 브라우저에서 3D를 못 켰어요', inKakao ? '카카오톡 말고 휴대폰 브라우저로 열어 보세요.' : touch ? '다른 브라우저로 열어 보세요.' : '브라우저를 껐다 켜거나, 설정에서 하드웨어 가속을 켜 주세요.'],
+  lost: ['3D가 자꾸 끊겨요', '다른 탭이나 프로그램을 몇 개 닫고 다시 시도해 주세요.'],
+  data: ['지도를 불러오지 못했어요', '인터넷 연결을 확인하고 새로고침해 주세요.'],
+}
+/** 걸으며 안내받는 곳과 그 길 */
+type Lead = Aim & { path: Path; room?: string }
+const nameOf = (id: string) => id === 'gate' ? '정문' : byId.get(id)!.name
+
+/** 불러온 만큼 차는 막대 */
+const Bar = ({ done }: { done: number }) => <div className="bar" aria-hidden><i style={{ width: `${8 + done * 92}%` }} /></div>
 
 export default function App() {
-  const [year, setYear] = useState(CURRENT_YEAR)
-  const [campus, setCampus] = useState<Campus>('humanities')
-  const [playing, setPlaying] = useState(false)
-  const [selected, setSelected] = useState<HistoryEvent | null>(null)
-  const [inspected, setInspected] = useState<Building | null>(null)
-  const [listOpen, setListOpen] = useState(false)
-  const [help, setHelp] = useState(false)
-  const [labels, setLabels] = useState(true)
-  const [webgl, setWebgl] = useState(supportsWebGL)
-  const [cameraCommand, setCameraCommand] = useState<{ kind: 'reset' | 'in' | 'out'; id: number }>({ kind: 'reset', id: 0 })
-  const reducedMotion = useReducedMotion()
-  const closeButton = useRef<HTMLButtonElement>(null)
-  const opener = useRef<HTMLElement | null>(null)
-  const info = campusInfo[campus]
-  const currentEvents = campusEvents(campus).filter(event => event.year === year)
-  const latest = campusEvents(campus).filter(event => event.year <= year).at(-1)
-  const displayedCount = buildings.filter(building => building.campus === campus && buildingExists(building, year)).length
-  const hasPanel = selected || inspected || listOpen || !webgl
-  const selectedBuilding = buildings.find(building=>building.id===selected?.buildingId)
+  const [start, held] = useState(() => [readHash(), heldSpot()] as const)[0], renewed = useFresh()
+  const host = useRef<HTMLDivElement>(null), layer = useRef<HTMLDivElement>(null), engine = useRef<Engine | null>(null), needle = useRef<HTMLSpanElement>(null), field = useRef<HTMLInputElement>(null)
+  const [campus, setCampus] = useState(start.campus), [selected, setSelected] = useState(start.place), [mode, setMode] = useState<Mode>(start.trip ? 'route' : held?.walk ? 'walk' : 'map')
+  const [open, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading'), [shown, setShown] = useState<CampusId | null>(null), [near, setNear] = useState<string | null>(null)
+  const [built, setBuilt] = useState(0)
+  const [why, setWhy] = useState<Why>('gpu'), [round, setRound] = useState(0), lite = useRef(false), losses = useRef<number[]>([]), spotBack = useRef<{ campus: CampusId; at: Spot } | null>(held)
+  const [query, setQuery] = useState(''), [listing, setListing] = useState(false), [flat, setFlat] = useState(false), [kind, setKind] = useState<string | null>(null)
+  const [touring, setTouring] = useState<number | null>(null)
+  const [time, setTime] = useState<Time>(() => TIMES.find(item => item[0] === saved('mju-time'))?.[0] ?? 'day'), [guide, setGuide] = useState(() => !saved('mju-guide')), [toast, setToast] = useState('')
+  const [trip, setTrip] = useState<Trip>(start.trip ?? { from: 'gate', to: '' }), [path, setPath] = useState<Path | null>(null), [room, setRoom] = useState(start.room)
+  const [season, setSeason] = useState<Season>(() => SEASONS.find(item => item[0] === saved('mju-season'))?.[0] ?? 'summer'), [help, setHelp] = useState(false), [locked, setLocked] = useState(false), [running, setRunning] = useState(false), [soaring, setSoaring] = useState(false), [turning, setTurning] = useState(false), [walked, setWalked] = useState(false), [more, setMore] = useState(false), shape = useShape()
+  const status = open === 'ready' && shown !== campus ? 'loading' : open // 캠퍼스를 막 바꾼 때는 아직 앞의 지도다
+  const [big, setBig] = useState(false), [intro, setIntro] = useState(false), [lead, setLead] = useState<Lead | null>(null), leadNow = useRef(lead); leadNow.current = lead
+  const info = campuses[campus], place = selected ? byId.get(selected) ?? null : null, rooms = useMemo(() => findRooms(query, campus), [query, campus]), results = useMemo(() => query.trim() ? search(query, campus).filter(item => !rooms?.list.some(room => room.place === item)) : [...placesOf(campus), ...spotsOf(campus)], [query, campus, rooms])
+  const walkFrom = useRef<string | Point | undefined>(undefined), dropAt = useRef<(at: Point) => void>(() => undefined), walkPath = useRef<Path | null>(null), pending = useRef<string | null>(start.place), modeNow = useRef(mode), drawMini = useRef<((pose: Pose) => void) | null>(null)
+  modeNow.current = mode; const campusNow = useRef(campus), timeNow = useRef(time), seasonNow = useRef(season); campusNow.current = campus; timeNow.current = time; seasonNow.current = season
+  const listen = useCallback((draw: ((pose: Pose) => void) | null) => { drawMini.current = draw }, [])
 
   useEffect(() => {
-    if (!playing) return
-    const timer = window.setInterval(() => setYear(previous => {
-      if (previous >= CURRENT_YEAR) { setPlaying(false); return CURRENT_YEAR }
-      return previous + 1
-    }), 850)
-    return () => window.clearInterval(timer)
-  }, [playing])
+    let timer = 0
+    const fail = (error: unknown) => { console.error(error); setWhy('gpu'); setStatus('failed') }
+    const open = (light: boolean): Engine => {
+      const created: Engine = new Engine(host.current!, layer.current!, {
+        onSelect: id => { if (modeNow.current === 'route') { if (id) setTrip(value => ({ ...value, to: id })) } else if (modeNow.current !== 'walk') setSelected(id) },
+        onCat: id => { const met = new Set((saved('mju-cats') ?? '').split(',').filter(Boolean)), all = RESIDENTS[campusNow.current], cat = all.find(one => one.id === id)!; if (met.has(id)) return; met.add(id); save('mju-cats', [...met].join()); const n = all.filter(one => met.has(one.id)).length; setToast(`${cat.name}를 만났어요${all.length > 1 ? ` ${n}/${all.length}` : ''}`) },
+        onNear: setNear, onHeading: degrees => { if (needle.current) needle.current.style.transform = `rotate(${-degrees}deg)` },
+        onPose: (x, z, yaw) => drawMini.current?.({ x, z, yaw }), onTour: left => { setTouring(left === null ? null : Math.ceil(left / 10) * 10) }, onArrive: () => { const to = leadNow.current; if (to) { setLead(null); setToast(`${to.name} 도착${to.room ? ` · ${to.room}` : ''}`); if (to.id) created.glance(to.id) } }, onTouch: () => { setMore(false); if (touch) { setListing(false); field.current?.blur() } if (modeNow.current === 'walk') setWalked(true); else { setGuide(false); save('mju-guide', '1') } }, onLock: setLocked, onRun: setRunning, onFly: setSoaring, onDrop: at => dropAt.current(at),
+        onLost: () => { // 끊기면 보던 자리를 기억해 두고 가볍게 다시 연다
+          spotBack.current = { campus: campusNow.current, at: created.where() }; lite.current = true
+          const now = Date.now(); losses.current = [...losses.current.filter(at => now - at < 60_000), now]
+          if (losses.current.length > 3) { setWhy('lost'); setStatus('failed'); return }
+          setStatus('loading'); timer = window.setTimeout(() => setRound(value => value + 1), 700 * losses.current.length)
+        },
+      }, light)
+      return created
+    }
+    let created: Engine
+    try { created = open(lite.current) } catch (error) { if (lite.current) { fail(error); return } try { lite.current = true; created = open(true) } catch (again) { fail(again); return } }
+    engine.current = created; created.setTime(timeNow.current); created.setSeason(seasonNow.current)
+    window.__MAP__ = () => created.debug(); window.__CLIMB__ = () => created.climb(); window.__TANGLE__ = () => created.tangled(); if (import.meta.env.DEV) Object.assign(window, { __ENGINE__: created })
+    return () => { clearTimeout(timer); created.dispose(); engine.current = null; delete window.__MAP__ }
+  }, [round])
   useEffect(() => {
-    if (selected || inspected || listOpen) closeButton.current?.focus()
-  }, [selected, inspected, listOpen])
+    const current = engine.current; if (!current) return
+    let live = true; setStatus('loading')
+    setBuilt(0); current.load(campus, done => { if (live) setBuilt(done) }).then(done => {
+      if (!live || !done) return
+      setShown(campus); setStatus('ready'); if (pending.current) { current.select(pending.current); pending.current = null }
+    }).catch(error => { console.error(error); if (live) { setWhy('data'); setStatus('failed') } })
+    return () => { live = false }
+  }, [campus, round])
+  useEffect(() => { if (lead && touring === null && near === lead.id) setLead(null) }, [lead, touring, near]) // 안내를 멈추고 스스로 다 온 때
+  const again = () => { if (why === 'data') { location.reload(); return } losses.current = []; setStatus('loading'); setRound(value => value + 1) }
+  /** 찾은 강의실이 지금 보는 건물 안이면 그 방 */
+  const within = room && room.place.id === (mode === 'route' ? trip.to : selected) ? room : null, code = within && codeOf(within)
+  useEffect(() => { if (mode === 'map') setRoom(value => value?.place.id === selected ? value : null) }, [mode, selected])
+  const spot = mode === 'route' && trip.to ? `/${trip.from}>${code ?? trip.to}` : selected ? `/${code ?? selected}` : ''
+  useEffect(() => { history.replaceState(history.state, '', `#${campus}${spot}`) }, [campus, spot, mode, listing, help])
+  useEffect(() => { engine.current?.setTime(time); save('mju-time', time) }, [time])
+  useEffect(() => { engine.current?.setSeason(season); save('mju-season', season) }, [season])
+  useEffect(() => { engine.current?.setDrag(turning ? 'turn' : 'pan') }, [turning, round])
+  const panel = Boolean(place) && mode === 'map', sheet = mode === 'route'
+  useEffect(() => { // 창이 가리는 만큼 비켜서 본다. 길이나 건물로 옮겨 가기 전에 정해 둔다
+    const [left, bottom, top] = shape === 'low' ? [panel || sheet ? 330 : 0, 0, 0] : shape === 'tall' ? [0, sheet ? trip.to ? 330 : 225 : panel ? 88 + Math.min(250, innerHeight * .4) : 0, sheet ? 68 : panel ? 114 : 0] : [panel ? 330 : 0, sheet ? 200 : 0, 0]
+    engine.current?.setInset(left, bottom, top)
+  }, [panel, sheet, mode, round, shape, trip.to])
+  useEffect(() => { if (status === 'ready') engine.current?.select(selected, true) }, [selected, status, mode])
+  useEffect(() => { if (status === 'ready') engine.current?.setMarks(kind && mode === 'map' ? collect(kind, campus) : null) }, [kind, mode, status, campus])
   useEffect(() => {
-    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') { setSelected(null); setInspected(null); setListOpen(false); setHelp(false); opener.current?.focus() } }
-    window.addEventListener('keydown', close)
-    return () => window.removeEventListener('keydown', close)
-  }, [])
+    const current = engine.current; if (status !== 'ready' || !current || mode === 'walk') return
+    if (mode === 'route') { const found = trip.to && trip.to !== trip.from ? current.route(trip.from, trip.to) : null; setPath(found); current.showRoute(found, [nameOf(trip.from), trip.to ? nameOf(trip.to) : '']) }
+    else current.showRoute(null)
+  }, [mode, trip, status])
+  useEffect(() => {
+    if (status !== 'ready') return
+    engine.current?.walk(mode === 'walk', walkFrom.current); walkFrom.current = undefined
+    if (mode === 'walk' && walkPath.current) { engine.current?.follow(walkPath.current); engine.current?.showRoute(walkPath.current, ['', leadNow.current?.name ?? ''], false) }
+    const spot = spotBack.current; spotBack.current = null; if (spot?.campus === campusNow.current) engine.current?.back(spot.at)
+  }, [mode, status])
+  useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 1500 + toast.length * 45); return () => clearTimeout(timer) }, [toast])
 
-  function changeYear(value: number) {
-    setYear(clampYear(value)); setPlaying(false); setSelected(null); setInspected(null)
+  const change = useCallback((next: Mode, from?: string | Point, along: Path | null = null) => { walkFrom.current = from; walkPath.current = along; setMode(next); setListing(false); setMore(false); setFlat(false); setTouring(null); setWalked(false); setBig(false); setIntro(false); setLead(null); if (next !== 'map') { setSelected(null); setKind(null) } }, [])
+  dropAt.current = at => change('walk', at)
+  useEffect(() => { engine.current?.setDoors(mode === 'map') }, [mode, round])
+  const go = (id: string, to: Room | null = null) => {
+    const target = byId.get(id)!; setListing(false); setQuery('')
+    if (mode !== 'map') change('map')
+    if (target.campus !== campus) { pending.current = id; setCampus(target.campus); setTrip({ from: 'gate', to: '' }); setKind(null) }
+    setSelected(id); setRoom(to?.floor === null ? null : to)
   }
-  function selectEvent(event: HistoryEvent) {
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    if (event.campus !== 'all') setCampus(event.campus)
-    setYear(event.year); setPlaying(false); setListOpen(false); setInspected(null); setSelected(event)
+  const switchTo = (next: CampusId) => { if (next === campus) return; setCampus(next); setSelected(null); setKind(null); setTrip({ from: 'gate', to: '' }); change(mode === 'walk' ? 'map' : mode) }
+  /** 찾은 까닭: 안에 있는 것 가운데 맞는 하나 */
+  const found = (item: Place) => { const plain = (text: string) => text.replace(/\s/g, ''), q = plain(query), kind = kinds.find(one => one.name === q); return item.inside?.find(text => plain(text).includes(q)) ?? (kind && offers(item, kind.id)[0]) }
+  const share = async () => {
+    if (touch && navigator.share) { try { await navigator.share({ title: document.title, url: location.href }) } catch { /* 취소 */ } return }
+    setToast(await copy(location.href) ? '링크 복사됨' : '주소창의 링크를 복사하세요')
   }
-  function changeCampus(value: Campus) { setCampus(value); setSelected(null); setInspected(null) }
-  function navigate(direction: -1 | 1) {
-    const next = eventYear(year, direction)
-    changeYear(next)
-    const matching = events.filter(event => event.year === next)
-    if (!matching.some(event => event.campus === campus || event.campus === 'all') && matching[0]?.campus !== 'all' && matching[0]) setCampus(matching[0].campus)
+  const back = useCallback(() => change(walkPath.current ? 'route' : 'map'), [change])
+  /** 아래 메뉴. 골라 둔 건물이 있으면 그리로 이어진다 */
+  const turnTo = (next: Mode) => { if (next === mode) return; const id = mode === 'map' && place?.name !== '정문' ? selected : null; if (id && next === 'route') setTrip({ from: 'gate', to: id }); change(next, id && next === 'walk' ? id : undefined) }
+  /** 걷다가 고른 곳까지 안내한다. 멈췄다 다시 누르면 선 자리에서 새로 찾는다 */
+  const guideTo = (aim: Lead | Aim) => {
+    const current = engine.current; if (!current) return
+    const leg = current.route(current.here(), aim.id ?? { at: aim.at }); setBig(false); if (!leg || leg.meters < 4) { setToast(leg ? '바로 앞이에요' : '이어진 길을 못 찾았어요'); return }
+    walkPath.current = walkPath.current && leg; current.follow(leg); current.showRoute(leg, ['', aim.name], false); setLead({ ...aim, path: leg })
   }
-  function closePanel() { setSelected(null); setInspected(null); setListOpen(false); opener.current?.focus() }
-  function inspectBuilding(building: Building) { opener.current=document.activeElement as HTMLElement; setSelected(null); setPlaying(false); setListOpen(false); setInspected(building) }
-  function openHistory() { opener.current = document.activeElement as HTMLElement; setSelected(null); setInspected(null); setListOpen(value => !value); setHelp(false) }
+  const leap = (aim: Aim) => { setBig(false); setLead(null); if (aim.id) engine.current?.goto(aim.id); else engine.current?.jump(...aim.at); engine.current?.showRoute(null) }
+  const photo = async () => {
+    if (inKakao && !navigator.canShare) { setToast('카톡 안에서는 저장이 안 돼요'); return } // 바로 아래 단추로 브라우저에서 열 수 있다
+    const blob = await engine.current?.photo(); if (!blob) return
+    const file = new File([blob], `명지대-${info.name}.png`, { type: 'image/png' })
+    if (touch && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }) } catch { /* 취소 */ } return }
+    const link = document.createElement('a'), url = URL.createObjectURL(blob); link.href = url; link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); setToast('사진 저장됨')
+  }
+  const nearPlace = near ? byId.get(near)! : null, telling = mode === 'walk' && intro && !lead && nearPlace
+  const close = () => { if (help) setHelp(false); else if (big) setBig(false); else if (intro && nearPlace) setIntro(false); else if (listing) { setListing(false); field.current?.blur() } else if (mode === 'walk') back(); else if (mode !== 'map') change('map'); else if (selected) setSelected(null); else setKind(null) }
+  useBack(touch, help || big || listing || mode !== 'map' || Boolean(selected || kind), close)
+  useEffect(() => {
+    const keys = (event: KeyboardEvent) => {
+      if (event.key === '?' && !(event.target instanceof HTMLInputElement)) setHelp(value => !value)
+      if (event.code === 'KeyF' && mode === 'walk' && !event.repeat) engine.current?.lock()
+      if (event.code === 'KeyM' && mode === 'walk' && !event.repeat && !event.ctrlKey && !event.metaKey) { if (engine.current?.locked) document.exitPointerLock(); setBig(value => !value) }
+      if (event.key === '/' && !(event.target instanceof HTMLInputElement) && field.current?.offsetParent) { event.preventDefault(); field.current.focus() }
+      if (event.key === 'Escape') close()
+    }
+    addEventListener('keydown', keys); return () => removeEventListener('keydown', keys)
+  }, [listing, mode, change, selected, back, help, big, intro, near])
 
-  return <div className="app-shell">
-    <header className="app-header">
-      <a href={import.meta.env.BASE_URL} className="brand" aria-label="MJUTime 처음으로">
-        <span className="brand-icon"><History size={23} strokeWidth={2} /></span><span>MJU<span className="brand-light">Time</span><i>BETA</i></span>
-      </a>
-      <span className="header-description">명지대학교 3D 역사 타임머신</span>
-      <nav className="campus-switch" aria-label="캠퍼스 선택">
-        <button aria-pressed={campus === 'humanities'} onClick={() => changeCampus('humanities')}>인문캠퍼스 <span>서울</span></button>
-        <button aria-pressed={campus === 'nature'} onClick={() => changeCampus('nature')}>자연캠퍼스 <span>용인</span></button>
-      </nav>
-      <button className="icon-button help-button" aria-label="이용 안내" aria-expanded={help} onClick={() => setHelp(value => !value)}><CircleHelp size={20} /></button>
+  const sorts = kinds.filter(item => ICONS[item.id] && collect(item.id, campus).size)
+  const now = SEASONS.findIndex(item => item[0] === season), [, seasonName, SeasonIcon] = SEASONS[now]
+  const at = TIMES.findIndex(item => item[0] === time), [, timeName, TimeIcon] = TIMES[at]
+  return <main className={`app mode-${mode} time-${time}${panel ? ' has-card' : ''}${telling ? ' has-guide' : ''}`} data-status={status}>
+    <div className="stage" ref={host} aria-label={`${info.name} 3D 지도`} />
+    <div className="labels" ref={layer} />
+
+    <header className="top">
+      <h1>명지대학교 3D 캠퍼스</h1>
+      <div className="switch" role="group" aria-label="캠퍼스">{Object.values(campuses).map(item => <button key={item.id} aria-pressed={item.id === campus} onClick={() => switchTo(item.id)}>{item.name.slice(0, 2)}<span>{item.city}</span></button>)}</div>
+      <div className="search">
+        <Search size={17} aria-hidden />
+        <input ref={field} value={query} placeholder="건물, 강의실 번호" aria-label="건물 찾기" enterKeyHint="search" autoComplete="off" onFocus={() => setListing(true)} onChange={event => { setQuery(event.target.value); setListing(true) }} onKeyDown={event => { if (event.nativeEvent.isComposing) return; if (event.key === 'Enter') { const first = rooms?.list[0]; if (first) go(first.place.id, first); else if (results[0]) go(results[0].id); if (first || results[0]) event.currentTarget.blur() } if (event.key === 'ArrowDown') { event.preventDefault(); document.querySelector<HTMLButtonElement>('.list button')?.focus() } }} />
+        {listing ? <button aria-label="목록 닫기" onClick={() => { setListing(false); setQuery('') }}><X size={16} /></button> : <kbd aria-hidden>/</kbd>}
+      </div>
     </header>
 
-    <main className="explorer" aria-label="3D 캠퍼스 시간 여행">
-      <section className="scene" aria-label={`${info.name} ${year}년 3D 장면`}>
-        {webgl && <SceneBoundary onFailure={() => setWebgl(false)}><Suspense fallback={<div className="scene-loading"><span className="loading-orbit" />캠퍼스를 불러오고 있어요</div>}><CampusScene campus={campus} year={year} selected={selected} onSelect={selectEvent} labels={labels} cameraCommand={cameraCommand} reducedMotion={reducedMotion} onFailure={() => setWebgl(false)} inspectedId={inspected?.id ?? null} onInspect={inspectBuilding} /><SceneAnnotations campus={campus} year={year} selected={selected} onSelect={selectEvent} labels={labels} onInspect={inspectBuilding} /></Suspense></SceneBoundary>}
-        {!webgl && <div className="webgl-fallback"><Layers3 size={36} /><h2>텍스트로 떠나는 시간 여행</h2><p>이 환경에서는 WebGL 2를 사용할 수 없습니다.<br />연도 슬라이더와 역사 목록은 계속 이용할 수 있어요.</p></div>}
-      </section>
+    {mode === 'map' && !listing && <div className="chips" role="group" aria-label="모아 보기">{sorts.map(item => { const Icon = ICONS[item.id]; return <button key={item.id} aria-pressed={kind === item.id} onClick={() => { setSelected(null); setKind(kind === item.id ? null : item.id) }}><Icon size={15} aria-hidden />{item.name}</button> })}</div>}
 
-      <div className="scene-heading">
-        <div className="eyebrow"><span className="live-dot" /> EXPLORE THROUGH TIME</div>
-        <h1>{info.name}<span>{info.city}</span></h1>
-        <p><MapPin size={13} />{info.location}</p>
+    {listing && <nav className="list" aria-label="건물 목록" onTouchMove={() => field.current?.blur()} onKeyDown={event => { const step = event.key === 'ArrowDown' ? 'nextElementSibling' : event.key === 'ArrowUp' ? 'previousElementSibling' : null; if (step) { event.preventDefault(); ((document.activeElement?.[step] as HTMLElement | null) ?? field.current)?.focus() } }}>
+      {rooms?.hint && (rooms.list.length > 0 || !results.length) && <p>{rooms.hint}</p>}
+      {rooms?.list.map(item => <button key={`${item.place.id}${item.floor}`} onClick={() => go(item.place.id, item)}><i>{item.place.no}</i><b>{item.place.name} {floorName(item)}</b><span>{codeOf(item) ?? item.place.use}</span>{item.place.campus !== campus && <em>{campuses[item.place.campus].name.slice(0, 2)}</em>}</button>)}
+      {results.length || rooms ? results.map(item => <button key={item.id} onClick={() => go(item.id)}><i>{item.no ?? <Building2 size={13} />}</i><b>{item.name}</b><span>{(query && found(item)) || item.use}</span>{item.campus !== campus && <em>{campuses[item.campus].name.slice(0, 2)}</em>}</button>) : <><p>찾는 곳이 없어요</p><div className="tries">{sorts.map(item => <button key={item.id} onClick={() => { change('map'); setQuery(''); setSelected(null); setKind(item.id) }}>{item.name}</button>)}</div></>}
+    </nav>}
+
+    {panel && place && <Card place={place} room={within} onClose={() => setSelected(null)} onShare={share} onWalk={() => change('walk', place.id)} onRoute={place.name === '정문' ? undefined : () => { setTrip({ from: 'gate', to: place.id }); change('route') }} />}
+
+    <div className="tools" data-more={more}>
+      {mode !== 'walk' && <>
+        <button className="zoom" aria-label="확대" onClick={() => engine.current?.zoom(.7)}><Plus size={18} /></button>
+        <button className="zoom" aria-label="축소" onClick={() => engine.current?.zoom(1.4)}><Minus size={18} /></button>
+        {!touch && <button aria-label="끌어서 돌리기" aria-pressed={turning} onClick={() => setTurning(!turning)}><Rotate3d size={18} /></button>}
+        <button aria-label="위에서 보기" aria-pressed={flat} onClick={() => { engine.current?.flat(!flat); setFlat(!flat) }}><Layers size={18} /></button>
+        <button aria-label="북쪽을 위로" onClick={() => engine.current?.north()}><span ref={needle} className="needle"><Compass size={18} /></span></button>
+        <button aria-label="처음 화면" onClick={() => { setFlat(false); setSelected(null); setKind(null); engine.current?.home() }}><Home size={17} /></button>
+      </>}
+      <button className="more-tools" aria-label="더 보기" aria-expanded={more} onClick={() => setMore(!more)}>{more ? <X size={18} /> : <Ellipsis size={18} />}</button>
+      <div className="extra">
+      <button aria-label={`${timeName}. 눌러서 바꾸기`} onClick={() => { const next = TIMES[(at + 1) % 3]; setTime(next[0]); setToast(next[1]) }}><TimeIcon size={18} /><span className="word">{timeName}</span></button>
+      <button aria-label={`${seasonName}. 눌러서 계절 바꾸기`} onClick={() => { const next = SEASONS[(now + 1) % 4]; setSeason(next[0]); setToast(next[1]) }}><SeasonIcon size={18} /><span className="word">{seasonName}</span></button>
+      <button aria-label="사진 저장" onClick={photo}><Camera size={18} /><span className="word">사진</span></button>
+      <button aria-label="조작법" onClick={() => { setMore(false); setHelp(true) }}><CircleHelp size={18} /><span className="word">조작법</span></button>
+      {inKakao && <button className="outside" onClick={openOutside}><ExternalLink size={17} /><span className="word">브라우저로 열기</span></button>}
       </div>
-      <div className="scene-top-actions">
-        <span className="prototype-badge"><span /> INTERACTIVE PROTOTYPE</span>
-        <button className={`history-toggle ${listOpen ? 'active' : ''}`} onClick={openHistory} aria-expanded={listOpen}><BookOpen size={16} />역사 목록<span>{events.length}</span></button>
-      </div>
+    </div>
 
-      {help && <section className="help-popover" aria-label="이용 안내"><button className="icon-button close-help" aria-label="안내 닫기" onClick={() => setHelp(false)}><X size={17} /></button><h2>시간을 움직여 보세요.</h2><p>하단 슬라이더로 연도를 바꾸면 건물이 부드럽게 등장합니다. 느낌표를 눌러 그 순간의 이야기를 만나세요.</p><ul><li><MousePointer2 size={16} />드래그로 회전 · 휠로 확대</li><li><Maximize size={16} />모바일은 한 손가락 회전 · 두 손가락 확대</li></ul><p className="help-note">연도는 해당 해의 사건을 모두 포함합니다. 되감기는 철거가 아니라 등장 전 상태로의 이동입니다.</p></section>}
+    {mode === 'walk' && <>
+      <div className="near">{lead ? <><b>{lead.name}</b>{touring !== null ? <span>{touring}m</span> : <button className="resume" onClick={event => { event.currentTarget.blur(); guideTo(lead) }}><Footprints size={14} />이어서 걷기</button>}</> : nearPlace ? <button className="tell" aria-expanded={Boolean(telling)} aria-label={`${nearPlace.name} 소개`} onClick={event => { event.currentTarget.blur(); setIntro(!intro) }}><b>{nearPlace.name}</b><span>{gist(nearPlace)}</span><ChevronDown size={15} /></button> : <b>{info.name}</b>}<button aria-label="걷기 끝내기" onClick={back}><span className="word">나가기</span><X size={16} /></button></div>
+      {status === 'ready' && engine.current && <MiniMap engine={engine.current} path={lead?.path ?? null} listen={listen} onJump={(x, z) => engine.current?.jump(x, z)} onOpen={() => setBig(true)} />}
+      {telling && <section className="guide tells" aria-label={`${telling.name} 소개`}><h2>{telling.name}</h2><Details place={telling} /></section>}
+{locked ? <><i className="cross" aria-hidden /><p className="hint">Esc로 마우스 풀기{soaring ? ' · Space·E 위로 · C·Q 아래로 · R 내려앉기' : running && ' · 달리는 중'}</p></> : <>
+        {!walked && <p className="hint">{touch ? soaring ? '왼쪽 스틱으로 날기 · 오른쪽 화살표로 위아래' : '왼쪽 스틱으로 걷기 · 화면을 끌어 둘러보기' : 'W A S D 걷기 · 끌어서 둘러보기 · Shift 달리기 · R 날기 · M 큰 지도'}</p>}
+        {walked && soaring && !touch && <p className="hint">Space·E 위로 · C·Q 아래로 · R 내려앉기</p>}
+        {!touch && <div className="looks"><button className="look" onClick={() => engine.current?.lock()}><MousePointer2 size={15} />마우스로 둘러보기<kbd>F</kbd></button><button className="look" aria-pressed={running} onClick={event => { event.currentTarget.blur(); engine.current?.setRun() }}><Footprints size={15} />{soaring ? '더 빠르게' : '달리기'}<kbd>Shift</kbd></button><button className="look" aria-pressed={soaring} onClick={event => { event.currentTarget.blur(); engine.current?.setFly() }}><Plane size={15} />날기<kbd>R</kbd></button></div>}
+      </>}
+      <Stick onMove={(x, y) => { if (x || y) setWalked(true); engine.current?.setStick(x, y) }} />
+      {touch && <Moves run={running} fly={soaring} onJump={on => engine.current?.holdJump(on)} onSink={on => engine.current?.holdSink(on)} onFly={() => engine.current?.setFly()} onRun={() => engine.current?.setRun()} />}
+    </>}
 
-      {!hasPanel && <div className="scene-caption"><span className="caption-line" /><span>시간이 쌓여, 캠퍼스가 되다.</span><small>{info.english}</small></div>}
+    {mode === 'route' && <RouteSheet campus={campus} trip={trip} path={path} room={within && floorName(within)} onChange={setTrip} onShare={share} onFollow={() => { if (!path) return; change('walk', undefined, path); setLead({ id: trip.to, name: nameOf(trip.to), at: path.points.at(-1)!, path, room: within ? floorName(within) : undefined }) }} />}
 
-      {year < info.contextYear && <div className="era-notice"><Flag size={17} /><div><strong>아직 이곳에 닿기 전의 이야기</strong><p>{info.contextYear}년 이전의 현 캠퍼스 건물은 표시하지 않습니다.<br />초기 역사의 공간 자료가 부족해 개념 부지만 보여드립니다.</p></div></div>}
-      {year >= info.contextYear && year < CURRENT_YEAR && !hasPanel && <div className="past-notice"><span />검증된 개관 연도의 건물만 표시 중 <strong>{displayedCount}동</strong></div>}
+    {guide && !kind && !listing && mode === 'map' && status === 'ready' && !panel && <p className="hint">{touch ? '한 손가락 이동 · 두 손가락 확대 · 땅을 누르면 걷기' : '끌어서 이동 · 오른쪽 버튼으로 돌리기 · 휠로 확대 · 땅을 누르면 거기서 걷기'}</p>}
+    {big && mode === 'walk' && status === 'ready' && engine.current && <BigMap engine={engine.current} name={info.name} path={lead?.path ?? null} onWalk={guideTo} onJump={leap} onClose={() => setBig(false)} />}
+    {help && <Help touch={touch} onClose={() => setHelp(false)} />}
+    <p className="toast" role="status" data-on={Boolean(toast)}>{toast}</p>
+    {renewed && <button className="fresh" onClick={() => reopen(engine.current && status === 'ready' && (mode === 'map' || mode === 'walk') ? { campus, walk: mode === 'walk', at: engine.current.where() } : null)}><RefreshCw size={15} aria-hidden />새 지도 열기</button>}
 
-      {!hasPanel && latest && year >= info.contextYear && <button className={`moment-preview ${currentEvents.length ? 'is-current' : ''}`} onClick={() => selectEvent(currentEvents[0] ?? latest)}>
-        <span className="moment-icon">!</span><span><small>{currentEvents.length ? '이 해의 이야기' : '캠퍼스의 최근 변화'} · {(currentEvents[0] ?? latest).year}</small><strong>{(currentEvents[0] ?? latest).title}</strong></span><ChevronRight size={18} />
-      </button>}
+    <nav className="modes" aria-label="보기 방식">{MODES.map(([id, name, Icon]) => <button key={id} aria-pressed={mode === id} onClick={() => turnTo(id)}><Icon size={18} aria-hidden />{name}</button>)}</nav>
+    <footer><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · <button onClick={() => setHelp(true)}>자료 출처</button> · 비공식</footer>
 
-      {hasPanel && <aside className={`story-panel ${selected || inspected ? 'detail' : 'list'}`} role={selected || inspected ? 'dialog' : 'region'} aria-modal={selected || inspected ? false : undefined} aria-label={inspected ? `${inspected.name} 건물 정보` : selected ? `${selected.year}년 사건 상세` : '전체 역사 목록'}>
-        <div className="panel-topline"><span><BookOpen size={15} />{inspected ? '건축의 모습과 근거' : selected ? '한 장면의 역사' : '명지의 발자취'}</span>{webgl && <button ref={closeButton} className="icon-button" onClick={closePanel} aria-label="사건 패널 닫기"><X size={19} /></button>}</div>
-        {inspected ? <><div className="story-content">
-          <span className="eyebrow">ARCHITECTURE · v0.2</span><h2>{inspected.name}</h2>
-          <p className="story-description">{inspected.observed}</p>
-          <div className="model-confidence"><b>{inspected.modelConfidence}</b>{confidenceLabels[inspected.modelConfidence]}</div>
-          <p className="story-model-note">{inspected.estimated}</p>
-          <p className="story-model-note">{inspected.firstVerifiedYear ? `${inspected.firstVerifiedYear}년 개관 연혁 확인` : '신축 연도 미확인: 현재 연도에만 표시합니다.'}</p>
-          <RestorationInfo building={inspected}/>
-          <button className="back-to-explore" onClick={closePanel}><ArrowLeft size={15}/>캠퍼스 탐색으로</button>
-        </div><div className="story-source-dock"><div className="source-box"><span><Check size={13}/>건축 자료</span><a href={inspected.sourceReferences[0].url} target="_blank" rel="noopener noreferrer">원본 자료 열기<ExternalLink size={14}/></a></div></div></> : selected ? <><div className="story-content" key={selected.id}>
-          <div className="story-year">{selected.year}<span>{selected.month ? `${String(selected.month).padStart(2, '0')}월` : 'YEAR'}</span></div>
-          <span className="category-tag">{selected.category === 'building' ? '공간의 탄생' : selected.category === 'campus' ? '캠퍼스의 이동' : '역사의 전환점'}</span>
-          <h2>{selected.title}</h2><p className="story-description">{selected.description}</p>
-          <div className="story-location"><MapPin size={15} />{selected.campus === 'all' ? '명지대학교 · 학교 전체 사건' : campusInfo[selected.campus].name}</div>
-          <p className="story-model-note">{selected.buildingId ? '개관 시점은 공식 기록에 근거합니다. 건물의 외형과 위치는 시연용으로 단순화했습니다.' : '이 마커는 역사적 사건의 안내 위치이며, 실제 건물 위치나 신축을 뜻하지 않습니다.'}</p>
-          {selectedBuilding && <RestorationInfo building={selectedBuilding}/>}
-          <button className="back-to-explore" onClick={closePanel}><ArrowLeft size={15} />캠퍼스 탐색으로</button>
-        </div><div className="story-source-dock"><div className="source-box"><span><Check size={13} />공식 자료 확인</span><a href={selected.sourceUrl} target="_blank" rel="noopener noreferrer">명지대학교 공식 연혁<ExternalLink size={14} /></a></div></div></> : <div className="history-list"><h2>시간을 따라 걷다.</h2><p>장면을 선택해 그해의 캠퍼스로 이동하세요.</p>{events.map(event => <button key={event.id} className={`history-row ${event.year === year ? 'at-year' : ''} ${event.year > year ? 'future-event' : ''}`} onClick={() => selectEvent(event)}><span className="history-year">{event.year}<i /></span><span><small>{event.campus === 'all' ? '학교 전체' : campusInfo[event.campus].name}{event.year > year && ' · 다가올 장면'}</small><strong>{event.title}</strong></span><ChevronRight size={15} /></button>)}</div>}
-      </aside>}
-
-      <div className="view-controls" aria-label="3D 보기 제어">
-        <button className="icon-button" aria-label="카메라 확대" onClick={() => setCameraCommand(command => ({ kind: 'in', id: command.id + 1 }))}><Plus size={19} /></button>
-        <button className="icon-button" aria-label="카메라 축소" onClick={() => setCameraCommand(command => ({ kind: 'out', id: command.id + 1 }))}><Minus size={19} /></button>
-        <span /><button className="icon-button" aria-label="기본 시점으로" onClick={() => setCameraCommand(command => ({ kind: 'reset', id: command.id + 1 }))}><RotateCcw size={17} /></button>
-        <button className={`icon-button ${labels ? 'enabled' : ''}`} aria-label="건물 이름 표시" aria-pressed={labels} onClick={() => setLabels(value => !value)}><Layers3 size={18} /></button>
-      </div>
-      <div className="scene-bottomline"><div className="legend"><span><i className="legend-verified" />A·B 근거 모델 / C 개념</span><span><i className="legend-concept" />연도 미상 건물은 현재만</span></div><span className="orbit-hint"><MousePointer2 size={13} />드래그하여 회전<span>·</span>스크롤하여 확대</span><div className="north"><Compass size={18} /><span>자유 탐색</span></div></div>
-    </main>
-
-    <footer className="time-machine">
-      <div className="timeline-main">
-        <div className="year-display"><span>지금, 우리가 있는 시간</span><div><output aria-live="off" data-testid="current-year">{year}</output><span>년</span><span className="year-status">{year === CURRENT_YEAR ? '현재' : '과거'}</span></div></div>
-        <div className="timeline-track">
-          <div className="track-caption"><span><ArrowDownLeft size={13} />슬라이더를 움직여 시간을 여행하세요</span><span>{MIN_YEAR} — {CURRENT_YEAR}</span></div>
-          <div className="range-wrap" style={{ '--progress': `${(year - MIN_YEAR) / (CURRENT_YEAR - MIN_YEAR) * 100}%` } as React.CSSProperties}>
-            <div className="event-ticks" aria-label="주요 사건 연도">{[...new Set(events.map(event => event.year))].map(eventYear => <button key={eventYear} aria-label={`${eventYear}년으로 이동`} title={`${eventYear} · ${events.filter(event => event.year === eventYear).map(event => event.title).join(', ')}`} className={eventYear <= year ? 'passed' : ''} style={{ left: `${(eventYear - MIN_YEAR) / (CURRENT_YEAR - MIN_YEAR) * 100}%` }} onClick={() => changeYear(eventYear)}><i /></button>)}</div>
-            <input aria-label="시간 여행 연도" type="range" min={MIN_YEAR} max={CURRENT_YEAR} step={1} value={year} onChange={event => changeYear(Number(event.target.value))} />
-          </div>
-          <div className="year-ticks" aria-hidden="true">{[1948, 1960, 1970, 1980, 1990, 2000, 2010, 2020, CURRENT_YEAR].map(tick => <span key={tick} style={{ left: `${(tick - MIN_YEAR) / (CURRENT_YEAR - MIN_YEAR) * 100}%` }}>{tick}</span>)}</div>
-        </div>
-        <div className="playback-controls"><div><button className="icon-button" aria-label="이전 사건" onClick={() => navigate(-1)} disabled={year <= MIN_YEAR}><ArrowLeft size={18} /></button><button className="play-button" aria-label={playing ? '시간 여행 일시정지' : '자동 시간 여행 재생'} aria-pressed={playing} onClick={() => { setSelected(null); setInspected(null); if (!playing && year >= CURRENT_YEAR) setYear(MIN_YEAR); setPlaying(value => !value) }}>{playing ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" />}</button><button className="icon-button" aria-label="다음 사건" onClick={() => navigate(1)} disabled={year >= CURRENT_YEAR}><ArrowRight size={18} /></button></div><span>{playing ? '시간을 여행하는 중' : '자동 시간 여행'}</span></div>
-      </div>
-      <div className="timeline-footer"><p><span className="notice-dot">i</span>{PROTOTYPE_NOTE}</p><span>되감기는 철거가 아닌, 등장 전 상태로의 이동입니다.</span></div>
-    </footer>
-  </div>
+    {status === 'loading' && (shown ? <div className="loading"><p role="status">{info.name} 불러오는 중</p><Bar done={built} /></div> : <div className="splash"><h2>명지대학교 3D 캠퍼스</h2><p role="status">{info.name} 불러오는 중</p><Bar done={built} /></div>)}
+    {status === 'failed' && <section className="fallback"><h2>{TROUBLE[why][0]}</h2><p>{TROUBLE[why][1]}</p><div className="ways">{inKakao && <button className="again" onClick={openOutside}>브라우저로 열기</button>}<button className="again" onClick={again}>{why === 'data' ? '새로고침' : '다시 시도'}</button></div><h3>건물 정보</h3>{placesOf(campus).map(item => <details key={item.id}><summary>{item.name}</summary><p>{[item.use, ...(item.inside ?? [])].join(' · ')}</p></details>)}</section>}
+  </main>
 }
