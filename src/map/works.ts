@@ -4,7 +4,7 @@ import type { CampusId, Point } from './campus'
 import { Builder } from './builder'
 import { edgeDistance, inRing, type Ground } from './geo'
 import { avenue } from './avenue'
-import { IPARK_LAWN, IPARK_ROAD, IPARK_WALK } from './ipark'
+import { IPARK_LAWN, IPARK_RAMPS, IPARK_ROAD, IPARK_WALK } from './ipark'
 import { settle } from './heights'
 import { relevel } from './nature/heights'
 import { pads } from './nature/pads'
@@ -83,7 +83,7 @@ const PADS: Record<CampusId, (Pad | Survey | Lift | Shape | Trench)[]> = {
     // 모퉁이 상가 앞마당
     { ring: [[-387, 450.2], [-382, 446], [-373, 452], [-368, 458.6], [-366, 465], [-371, 473], [-392, 490], [-412, 506], [-421, 498], [-416, 488.6], [-396.4, 471.6], [-392, 456.6]], from: [-360, 424], soft: 1.5, spots: [[-386, 448.6, 1.25], [-382, 449.4, 0.85], [-374, 453.6, 0.45], [-368.4, 459.4, -0.25], [-380, 455.6, -0.15], [-375, 461.6, -0.65], [-367, 466, -0.75], [-371, 472, -1.05], [-385, 476, -0.85], [-392, 488, -1.15], [-404, 492, -0.95], [-412, 504, -1.15]] },
     // 아파트 상가 앞 보도와 둥근 마당, 지붕 높이의 정원
-    IPARK_ROAD, IPARK_LAWN, IPARK_WALK,
+    IPARK_ROAD, ...IPARK_RAMPS, IPARK_LAWN, IPARK_WALK,
     // 길 건너 옹벽 아래 화단
     { ring: [[-429.6, 386], [-419, 406.6], [-410.8, 415.4], [-407, 420.4], [-413.8, 427.6], [-423.6, 412.8], [-433.2, 398.2]], from: [-360, 424], soft: 1, spots: [[-431, 396, 9.05], [-427, 398, 7.65], [-421.4, 411.4, 5.85], [-419.6, 413.9, 5.45], [-416.8, 418.4, 4.85], [-414.1, 422.4, 4.35], [-411.6, 426, 3.65], [-429.6, 386, 7.45], [-424, 396.6, 6.35], [-419, 406.6, 5.35], [-411, 415.4, 4.45], [-407, 420.4, 3.75]] },
     // 상가 주차장 입구 비탈

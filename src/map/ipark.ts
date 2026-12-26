@@ -14,7 +14,7 @@ const T = { east: 75, inner: 14, west: -67.9 }
 const bow = (t: number, r = R): Point => { const a = t * Math.PI / 180; return avenue(MID[0] + r * Math.sin(a), MID[1] - r * Math.cos(a)) }
 const arc = (a: number, c: number, r: number, step = 5): Point[] => { const n = Math.max(1, Math.round(Math.abs(c - a) / step)); return Array.from({ length: n + 1 }, (_, i) => bow(a + (c - a) * i / n, r)) }
 /** 서쪽 끝 둥근 계단. 각은 0이 길 반대쪽 */
-const STEP_MID: Point = [-163.5, -20], STEP = { in: 8.4, out: 11, from: 74, to: -76 }
+const STEP_MID: Point = [-165.6, -18.6], STEP = { in: 8.4, out: 11, from: 74, to: -52 }
 const coil = (t: number, r: number): Point => { const a = t * Math.PI / 180; return avenue(STEP_MID[0] + r * Math.sin(a), STEP_MID[1] - r * Math.cos(a)) }
 const coils = (a: number, c: number, r: number, n = 14): Point[] => Array.from({ length: n + 1 }, (_, i) => coil(a + (c - a) * i / n, r))
 
@@ -22,6 +22,9 @@ const coils = (a: number, c: number, r: number, n = 14): Point[] => Array.from({
 const eastRing: Point[] = [avenue(EAST[0], FRONT.east), avenue(EAST[1], FRONT.east), ...arc(T.east, T.inner, R, 15.25).slice(1), bow(T.inner, 27), bow(32, 27), avenue(-72, -27.5), avenue(-52, -27.5), avenue(-49, -34), avenue(-38.4, -35.6), [-387, 450.2]]
 const westRing: Point[] = [avenue(WEST[0], FRONT.west), avenue(WEST[1], FRONT.west), avenue(WEST[1], -28), avenue(-116, -28), bow(-32, 26), bow(-T.inner, 27), ...arc(-T.inner, T.west, R, 13.5).slice(0, -1)]
 const coreRing: Point[] = [bow(-15, 22.5), bow(15, 22.5), bow(15, 31.5), bow(-15, 31.5)]
+/** 서쪽 찻길 북쪽 보도의 바깥 가장자리 */
+const VERGE: Point[] = [[-490.1, 548.8], [-506, 546.8], [-527, 542.4]]
+
 /** 바닥 높이는 (-360, 424) 땅에서 잰다 */
 const FLOOR = -.95, LAWN = 11.25, HIGH = 13.3
 export const IPARK_LOT: Point[] = [avenue(-14, 1), avenue(-172, 1), avenue(-172, -36), avenue(-14, -36)]
@@ -29,11 +32,14 @@ export const IPARK_LOT: Point[] = [avenue(-14, 1), avenue(-172, 1), avenue(-172,
 export const IPARK_CLEAR: Point[] = [avenue(-30, -2), avenue(-176, -2), avenue(-176, -24), avenue(-30, -24)]
 
 /** 가게 앞 보도와 둥근 마당, 큰길 서쪽 끝까지 */
-export const IPARK_WALK: Survey = { ring: [avenue(-34, -8.4), avenue(-34, -19), avenue(-80, -20), ...arc(74, -68, 20, 12), avenue(-112, -22), avenue(-154, -22), ...coils(76, -76, 12, 10), avenue(-176, -8.4)], from: [-360, 424], soft: .6, spots: [[-34, -1], [-55, -1], [-78, -1], [-95, -1.02], [-115, -1.04], [-135, -1.06], [-160, -1.08], [-175, -1.08]].flatMap(([s, y]) => [[-9, y - .19], [-11, y - .06], [-15, y], [-20, y + .02], [-30, y + .02]].map(([o, h]): [number, number, number] => [...avenue(s, o), h])) }
+export const IPARK_WALK: Survey = { ring: [avenue(-34, -8.4), avenue(-34, -19), avenue(-80, -20), ...arc(74, -68, 20, 12), avenue(-112, -22), avenue(-154, -22), ...coils(76, -54, 12, 10), avenue(-162, -8.4)], from: [-360, 424], soft: .6, spots: [[-34, -1], [-55, -1], [-78, -1], [-95, -1.02], [-115, -1.04], [-135, -1.06], [-160, -1.08], [-175, -1.08]].flatMap(([s, y]) => [[-9, y - .19], [-11, y - .06], [-15, y], [-20, y + .02], [-30, y + .02]].map(([o, h]): [number, number, number] => [...avenue(s, o), h])) }
 export const IPARK_ROAD: Survey = { ring: [avenue(-38, -7.9), avenue(-38, -4.4), avenue(-88, -3), avenue(-88, 9), avenue(-158, 11), avenue(-176, 0), avenue(-176, -7.6)], from: [-360, 424], soft: 3, spots: [-36, -46, -58, -72, -88, -105, -125, -145, -165].flatMap(s => [-7, 1, 9].map((o): [number, number, number] => [...avenue(s, o), s > -40 ? -1.2 : -1.3])) }
+/** 상가 서쪽 끝에서 서쪽과 남서쪽으로 오르는 찻길. 평평한 큰길에서 본래 땅까지 한 기울기로 잇는다 */
+export const IPARK_RAMPS: { ring: Point[]; at: [Point, Point] }[] = [{ ring: [[-466, 553.5], [-480, 551.5], [-500, 548], [-520, 543], [-560, 535], [-560, 559], [-520, 571], [-490, 577], [-466, 579]], at: [[-466, 565], [-560, 547]] },
+  { ring: [[-452, 575], [-462, 584], [-480, 599], [-495, 614], [-509, 601], [-491, 586], [-478, 576], [-464, 567]], at: [[-455, 567], [-500, 607]] }]
 /** 상가 지붕 높이의 아파트 땅. 북쪽과 서쪽은 본래 땅으로 서서히 이어진다 */
 export const IPARK_LAWN: Shape = {
-  ring: [avenue(-34.5, -21), avenue(-78, -22.5), bow(66, 23.6), bow(48, 23.6), bow(30, 24), bow(19, 29.4), bow(-19, 29.4), bow(-32, 24), bow(-46, 23.6), bow(-58, 23.6), avenue(-114, -23.6), avenue(-151.5, -23.4), ...coils(66, -76, 13.6, 10), avenue(-182, -26.6), avenue(-198, -26), avenue(-200, -125), avenue(-60, -128), [-440, 388], [-434.6, 397.4], [-425, 412.8], [-414.6, 428], [-408.4, 437.4], [-396, 457.6], [-388.4, 452.6]],
+  ring: [avenue(-34.5, -21), avenue(-78, -22.5), bow(66, 23.6), bow(48, 23.6), bow(30, 24), bow(19, 29.4), bow(-19, 29.4), bow(-32, 24), bow(-46, 23.6), bow(-58, 23.6), avenue(-114, -23.6), avenue(-151.5, -23.4), ...coils(66, -52, 13.6, 10), [-494, 548.4], ...VERGE.slice(1), avenue(-200, -125), avenue(-60, -128), [-440, 388], [-434.6, 397.4], [-425, 412.8], [-414.6, 428], [-408.4, 437.4], [-396, 457.6], [-388.4, 452.6]],
   from: [-360, 424], soft: 0, shape: () => LAWN,
   part: (x, z) => { const [s, o] = local([x, z]), q = (v: number) => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t) }; return q((s + 198) / 24) * q((o + 126) / 28) },
 }
@@ -173,13 +179,16 @@ export function ipark(k: Kit, zero: number) {
     const m = 15, at = (i: number) => STEP.from + turn * i / m
     for (let i = 0; i < m; i++) { const [a, c] = [at(i), at(i + 1)], ring = [coil(a, STEP.in), coil(c, STEP.in), coil(c, STEP.out), coil(a, STEP.out)], p = coil(a, 9.7), q = coil(c, 9.7), d2 = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2, ya = floor(a), yc = floor(c)
       k.way(ring, (x, z) => ya + (yc - ya) * Math.max(0, Math.min(1, ((x - p[0]) * (q[0] - p[0]) + (z - p[1]) * (q[1] - p[1])) / d2)))
-      k.lean(coil(a, STEP.out + .2), coil(c, STEP.out + .2), .4, lawn + .5, lawn + .5, '#53565a', undefined, { cap: '#c9c8c3', from: base - 2 }); k.lean(coil(a, STEP.in - .1), coil(c, STEP.in - .1), .2, ya + .25, yc + .25, '#6a6d70', undefined, { cap: '#8b8e90', rail: '#5d6265', from: base - 1 })
+      if (i < m - 1) k.lean(coil(a, STEP.out + .2), coil(c, STEP.out + .2), .4, lawn + .5, lawn + .5, '#53565a', undefined, { cap: '#c9c8c3', from: base - 2 }); k.lean(coil(a, STEP.in - .1), coil(c, STEP.in - .1), .2, ya + .25, yc + .25, '#6a6d70', undefined, { cap: '#8b8e90', rail: '#5d6265', from: base - 1 })
       b.volume([coil(a, STEP.out + .3), coil(c, STEP.out + .3), coil(c, 15.6), coil(a, 15.6)], lawn - .3, lawn + .06, '#bdbbb4') }
+    for (const [a, c] of [[-20, -31], [-31, -42], [-42, STEP.to]]) k.way([coil(a, STEP.out + .45), coil(c, STEP.out + .45), coil(c, 15.6), coil(a, 15.6)], () => lawn + .02); k.way([coil(at(m - 1), STEP.out - .1), coil(STEP.to, STEP.out - .1), coil(STEP.to, STEP.out + .6), coil(at(m - 1), STEP.out + .6)], () => lawn + .02) // 맨 위에서 돌아 정원으로 나가는 자리
+    k.lean(coil(-37, 15.5), coil(-44.5, 15.5), .3, lawn + 1, lawn + 1, '#53565a', undefined, { cap: '#c9c8c3', from: base - 2 }); k.lean(coil(-44.5, 15.5), coil(STEP.to, 15.5), .3, lawn + 1, lawn + 1, '#53565a', undefined, { cap: '#c9c8c3', from: base - 2 })
+    k.lean(coil(STEP.to, STEP.in - .2), coil(STEP.to, 15.4), .3, lawn + 1, lawn + 1, '#53565a', undefined, { cap: '#c9c8c3', from: base - 2 })
     const w = face(coil(16, STEP.out - .02), coil(38, STEP.out - .02)); pic(w, .4, w.long - .4, 9.4, 10.5, .06, 70, board('#eceae6', [['I PARK', .5, .5, .66, '#c2322e']])) }
   { // 정류장: 짙은 틀과 유리
     const w = face(avenue(-98.4, -10.8), avenue(-93.6, -10.8)), y = k.y(...avenue(-96, -10)) - base; for (const t of [.1, 4.7]) for (const o of [0, 1.5]) put(w, t - .06, t + .06, y, y + 2.6, o - .06, o + .06, INK); put(w, -.2, 5, y + 2.6, y + 2.78, -.2, 2, INK); put(w, .15, 4.65, y + .3, y + 2.4, -.02, .02, 'glass#8fb0b2'); put(w, .8, 4, y + .42, y + .5, .2, .62, '#a8764a'); for (const t of [1, 3.8]) put(w, t - .04, t + .04, y, y + .42, .25, .55, INK); pic(w, .5, 1.7, y + .8, y + 2.2, .04, 60, (c, a, h) => { fill(c, 0, 0, a, h, '#eef0ee'); lines(c, .1, .15, a - .2, h - .3, '#4d7a55', 7) }); const [x, z] = w.at(2.4, 0); k.solid(x, z, 4.8, .15, w.yaw, base + y + 2.4, base + y - 1) }
   { // 서쪽 끝: 정원이 큰길로 낮아지는 자리의 담
-    const line: [Point, number][] = [[coil(-76, 11.3), .5], [avenue(-186, -21.6), .2], [avenue(-199, -21.2), -5]]; for (let i = 1; i < line.length; i++) k.lean(line[i - 1][0], line[i][0], .5, lawn + line[i - 1][1], lawn + line[i][1], '#d3d2cd', undefined, { cap: '#bdbbb4', from: base - 4 }) }
+    const line: [Point, number][] = [[VERGE[0], .5], [VERGE[1], .3], [VERGE[2], .1]]; for (let i = 1; i < line.length; i++) k.lean(line[i - 1][0], line[i][0], .5, lawn + line[i - 1][1], lawn + line[i][1], '#d3d2cd', undefined, { cap: '#bdbbb4', from: base - 4 }) }
   // 아파트 지붕의 태양광 판
   for (const [u, v, w, d, yaw, up] of [[595, 52, 10, 7, .55, 57], [600, 137, 7, 6, .5, 57], [97, 90, 19, 6, .52, 60], [160, 497, 5, 4, 0, 57], [18, 575, 9, 8, .4, 57]]) { const [x, z] = spot(u, v), y = lawn + up + .5; b.box(w, .14, d, x, y, z, '#34486e', yaw); for (let i = 1; i < 4; i++) b.box(w, .03, .08, x + (i / 4 - .5) * d * Math.sin(yaw), y + .08, z + (i / 4 - .5) * d * Math.cos(yaw), '#8d9bb5', yaw) }
   { // 마당: 둥근 화분 나무, 긴 의자, 초록 그늘막, 자전거
@@ -206,7 +215,7 @@ function garden(k: Kit, lawn: number) {
   void lawn
 }
 export const IPARK_FLOORS: { ring: Point[]; look: 'asphalt' | 'grass' | 'stone' | 'wood' | 'grey' }[] = [
-  { ring: [avenue(-31, -20), avenue(-31, -7.8), avenue(-172, -7.8), avenue(-176, -20), ...coils(-76, 76, 11.4, 10), avenue(-154, -19), avenue(-112, -19), ...arc(-66, 74, 22.4, 10), avenue(-80, -17)], look: 'stone' },
+  { ring: [avenue(-31, -20), avenue(-31, -7.8), avenue(-161, -7.8), [-480, 553.6], [-489, 552.4], ...coils(-54, 76, 11.4, 10), avenue(-154, -19), avenue(-112, -19), ...arc(-66, 74, 22.4, 10), avenue(-80, -17)], look: 'stone' },
   { ring: [avenue(-84, -7.8), avenue(-84, -1), avenue(-160, -1), avenue(-168, -7.8)], look: 'asphalt' },
   ...PATHS.map(({ line, w }) => ({ ring: band(line, w), look: 'stone' as const })), { ring: COURT, look: 'wood' },
 ]
