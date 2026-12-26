@@ -18,6 +18,8 @@ import { furnish, lampMeshes, lampSpots, parkCars } from './props'
 import { Paths, type Path, type Target } from './route'
 import { gables } from './park'
 import { VIEWS } from './tour'
+import { hipped, rooftop } from './rooftops'
+import { buildRows, ROW_HOUSES } from './rows'
 import { buildShops, SHOP_LOTS } from './shops'
 import { lamp, skin, SKINS } from './skin'
 import { sketched } from './sketch'
@@ -318,7 +320,9 @@ function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string
   const streetSide = (a: Point, c: Point) => { const x = (a[0] + c[0]) / 2, z = (a[1] + c[1]) / 2; if (Math.hypot(c[0] - a[0], c[1] - a[1]) < 3) return false; const nx = -(c[1] - a[1]), nz = c[0] - a[0]; return roads.some(line => line.some((p, i) => { if (!i) return false; const q = line[i - 1], dx = p[0] - q[0], dz = p[1] - q[1], t = Math.max(0, Math.min(1, ((x - q[0]) * dx + (z - q[1]) * dz) / (dx * dx + dz * dz || 1))), vx = q[0] + dx * t - x, vz = q[1] + dz * t - z; return Math.hypot(vx, vz) < 15 && vx * nx + vz * nz > 0 })) }
   const paint = (g: THREE.BufferGeometry, color: string) => { tint.set(color); const count = g.getAttribute('position').count, values = new Float32Array(count * 3); for (let i = 0; i < count; i++) values.set([tint.r, tint.g, tint.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(values, 3)); return g }
   const lots = (campus === 'human' ? SHOP_LOTS : []).map(lot => ({ lot, box: boxOf(lot) })), taken = (ring: Point[]) => { const [x0, z0, x1, z1] = boxOf(ring); return lots.some(({ lot, box }) => x1 >= box[0] && x0 <= box[2] && z1 >= box[1] && z0 <= box[3] && (inRing(...middle(ring), lot) || inRing(...middle(lot), ring) || ring.some(p => inRing(...p, lot)))) } // 정문 건너편은 shops.ts
-  data.buildings.forEach((building, i) => {
+  const human = campus === 'human'
+  data.buildings.forEach((source, i) => {
+    const front = human ? ROW_HOUSES[source.id] : undefined, building = front ? { ...source, p: front.p ?? source.p, h: front.h, wall: front.wall, roof: front.roof } : source
     if (taken(building.p)) return
     if (named.has(building.id) || campus === 'nature' && Math.hypot(building.p[0][0] - 55, building.p[0][1] + 358) < 9) return // 정문 안내소는 yards.ts
     const levels = building.p.map(foot), base = levels.reduce((s, v) => s + v, 0) / levels.length, size = Math.abs(area(building.p)), close = inRing(...building.p[0], data.site) || edgeDistance(...building.p[0], data.site) < 150, low = campus === 'nature' ? LOW.find(([x, z]) => inRing(x, z, building.p)) : undefined, height = low?.[2] ?? building.h ?? (size < 40 ? 3.8 : 7.6 + i * 7 % 3 * 3.4), top = base + height, tall = height > 26
@@ -327,7 +331,7 @@ function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string
     const park = tall && campus === 'human' && building.p[0][0] < -380 // 길 건너 아파트 단지
     if (park) gables(b, building.p, base, top)
     if (park) towers.push(paint(walls([building.p], { base, top, bay: SKINS.tower.bay, foot, down: true, id: i % 97 }), '#ffffff'))
-    else sides.push(paint(walls([building.p], { base, top, bay: SKINS.around.bay, foot, down: true, id: i % 97 + (building.id === '1147326647' ? 1000 : 0), shop: height > 5 ? streetSide : undefined }), wall))
+    else sides.push(paint(walls([building.p], { base, top, bay: SKINS.around.bay, foot, down: true, id: i % 97 + (building.id === '1147326647' ? 1000 : human ? 2000 : 0), shop: height > 5 && !front ? streetSide : undefined }), wall))
     const flat = new THREE.ShapeGeometry(toShape(building.p)).rotateX(-Math.PI / 2).translate(0, top - .35, 0).toNonIndexed(); flat.deleteAttribute('uv'); roofs.push(paint(flat, roof))
     if (low) { // 처마를 내민 모임지붕
       const c = middle(building.p), at = (p: Point, f: number, y: number) => [c[0] + (p[0] - c[0]) * f, y, c[1] + (p[1] - c[1]) * f], v: number[] = []
@@ -336,10 +340,12 @@ function town(campus: CampusId, data: MapData, ground: Ground, named: Set<string
     }
     if (!close && !tall) { each(building.p, top); return } // 캠퍼스에서 먼 집은 난간과 옥탑 없이
     building.p.forEach((p, k) => { const q = building.p[(k + 1) % building.p.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d > 1) b.box(d + .2, .7, .22, (p[0] + q[0]) / 2, top - .1, (p[1] + q[1]) / 2, tall ? '#dcdad3' : wall, -Math.atan2(q[1] - p[1], q[0] - p[0])) })
+    if (human && !tall) { if (!front && height < 11.5 && building.p.length === 4 && i % 9 === 4) hipped(b, building.p, top, i); else rooftop(b, building.p, top, i, wall, !!front || edgeDistance(...building.p[0], data.site) < 80); each(building.p, top); return }
     const m = middle(building.p); if (size > 75 && inRing(...m, building.p)) { const a = -Math.atan2(building.p[1][1] - building.p[0][1], building.p[1][0] - building.p[0][0]), k = tall ? 1.7 : 1; b.box(3.4 * k, 2.5 * k, 3 * k, m[0], top + 1.1 * k, m[1], park ? '#dfe1e2' : wall, a); if (!tall && i % 2) b.add(new THREE.CylinderGeometry(.75, .8, 1.3, 9).translate(m[0] + 2.6, top + .4, m[1] + 1), ['#e0c14c', '#5d8fc0'][i % 4 >> 1]) }
     each(building.p, top)
   })
-  const meshes = [new THREE.Mesh(mergeGeometries(sides), skin('around')), ...(towers.length ? [new THREE.Mesh(mergeGeometries(towers), skin('tower'))] : []), new THREE.Mesh(mergeGeometries(roofs), grained(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }))), ...b.finish()], row = lots.length ? buildShops(foot, each) : []
+  const rows = human ? buildRows(b, foot, id => data.buildings.find(q => q.id === id)?.p) : []
+  const meshes = [new THREE.Mesh(mergeGeometries(sides), skin('around')), ...(towers.length ? [new THREE.Mesh(mergeGeometries(towers), skin('tower'))] : []), new THREE.Mesh(mergeGeometries(roofs), grained(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }))), ...b.finish()], row = human ? [...buildShops(foot, each), ...rows] : []
   ;[...sides, ...towers, ...roofs].forEach(g => g.dispose()); meshes.forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); return [...meshes, ...row as THREE.Mesh[]]
 }
 

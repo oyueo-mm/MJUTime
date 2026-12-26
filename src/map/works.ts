@@ -4,6 +4,7 @@ import type { CampusId, Point } from './campus'
 import { Builder } from './builder'
 import { edgeDistance, inRing, type Ground } from './geo'
 import { avenue } from './avenue'
+import { IPARK_LAWN, IPARK_RAMPS, IPARK_ROAD, IPARK_WALK } from './ipark'
 import { settle } from './heights'
 import { relevel } from './nature/heights'
 import { pads } from './nature/pads'
@@ -34,7 +35,7 @@ export type Survey = { ring: Point[]; from: Point; spots: [number, number, numbe
 /** 있는 땅 위에 더하는 둔덕. lift는 그 자리에서 더할 높이 */
 export type Lift = { ring: Point[]; lift: (x: number, z: number) => number }
 /** 식으로 적은 비탈. from의 땅을 0으로 놓고 shape가 그 자리의 높이를 준다. edge를 적으면 고르기 전 그 점들의 높이를 셋째로 받는다. soft는 바깥 땅과 섞는 폭 */
-export type Shape = { ring: Point[]; from: Point; shape: (x: number, z: number, edge: number[]) => number; soft: number; edge?: Point[] }
+export type Shape = { ring: Point[]; from: Point; shape: (x: number, z: number, edge: number[]) => number; soft: number; edge?: Point[]; /** 그 자리에서 식을 따르는 만큼(0~1) */ part?: (x: number, z: number) => number }
 /** 계단 밑 땅을 깎는다. 양 끝 [x, 높이를 재는 자리, 더하는 높이]를 x를 따라 잇고, 그보다 높은 땅만 낮춘다 */
 export type Trench = { ring: Point[]; under: [[number, Point, number], [number, Point, number]]; soft: number }
 /** 학생회관 앞을 잴 때 0으로 놓은 자리 */
@@ -91,6 +92,8 @@ const PADS: Record<CampusId, (Pad | Survey | Lift | Shape | Trench)[]> = {
     { ring: [[-364, 474], [-352, 484], [-390, 524], [-428, 548], [-446, 533], [-432, 512], [-413, 496.4], [-391, 478], [-375.5, 465]], from: [-360, 424], soft: 3, spots: [[-366, 476, -1.2], [-358, 482, -1.2], [-391, 497, -1.3], [-383, 506, -1.3], [-414, 515, -1.3], [-405, 526, -1.3], [-440, 534, -1.3], [-430, 545, -1.3], [-400, 488, -1.05], [-376, 467, -0.85]] },
     // 모퉁이 상가 앞마당
     { ring: [[-387, 450.2], [-382, 446], [-373, 452], [-368, 458.6], [-366, 465], [-371, 473], [-392, 490], [-412, 506], [-421, 498], [-416, 488.6], [-396.4, 471.6], [-392, 456.6]], from: [-360, 424], soft: 1.5, spots: [[-386, 448.6, 1.25], [-382, 449.4, 0.85], [-374, 453.6, 0.45], [-368.4, 459.4, -0.25], [-380, 455.6, -0.15], [-375, 461.6, -0.65], [-367, 466, -0.75], [-371, 472, -1.05], [-385, 476, -0.85], [-392, 488, -1.15], [-404, 492, -0.95], [-412, 504, -1.15]] },
+    // 아파트 상가 앞 보도와 둥근 마당, 지붕 높이의 정원
+    IPARK_ROAD, ...IPARK_RAMPS, IPARK_LAWN, IPARK_WALK,
     // 길 건너 옹벽 아래 화단
     { ring: [[-429.6, 386], [-419, 406.6], [-410.8, 415.4], [-407, 420.4], [-413.8, 427.6], [-423.6, 412.8], [-433.2, 398.2]], from: [-360, 424], soft: 1, spots: [[-431, 396, 9.05], [-427, 398, 7.65], [-421.4, 411.4, 5.85], [-419.6, 413.9, 5.45], [-416.8, 418.4, 4.85], [-414.1, 422.4, 4.35], [-411.6, 426, 3.65], [-429.6, 386, 7.45], [-424, 396.6, 6.35], [-419, 406.6, 5.35], [-411, 415.4, 4.45], [-407, 420.4, 3.75]] },
     // 상가 주차장 입구 비탈
@@ -196,8 +199,8 @@ export function groundwork(campus: CampusId, ground: Ground, street: Street, bui
     ground.around(ring, soft, (k, p) => { const far = inRing(...p, ring) ? 0 : edgeDistance(...p, ring); if (far > soft) return; const want = ya + (yc - ya) * Math.max(0, Math.min(1, (p[0] - xa) / (xc - xa))), t = far / soft; if (ground.heights[k] > want) ground.heights[k] += (want - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) })
   } else if ('lift' in pad) ground.around(pad.ring, 0, (k, p) => { if (inRing(...p, pad.ring)) ground.heights[k] += pad.lift(...p) })
   else if ('shape' in pad) {
-    const { ring, from, shape, soft } = pad, zero = ground.at(...from), edge = (pad.edge ?? []).map(p => ground.at(...p) - zero)
-    ground.around(ring, soft, (k, p) => { const far = inRing(...p, ring) ? 0 : edgeDistance(...p, ring); if (far > soft) return; const t = soft ? far / soft : 0; ground.heights[k] += (zero + shape(...p, edge) - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) })
+    const { ring, from, shape, soft, part } = pad, zero = ground.at(...from), edge = (pad.edge ?? []).map(p => ground.at(...p) - zero)
+    ground.around(ring, soft, (k, p) => { const far = inRing(...p, ring) ? 0 : edgeDistance(...p, ring); if (far > soft) return; const t = soft ? far / soft : 0; ground.heights[k] += (zero + shape(...p, edge) - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) * (part?.(...p) ?? 1) })
   } else if ('spots' in pad) {
     const { ring, from, spots, soft = 3, plane } = pad, zero = ground.at(...from)
     ground.around(ring, soft, (k, p) => { const far = inRing(...p, ring) ? 0 : edgeDistance(...p, ring); if (far > soft) return; const high = plane ? tilt(spots, p) : blend(spots, p), t = soft ? far / soft : 0; ground.heights[k] += (zero + high - ground.heights[k]) * (1 - t * t * (3 - 2 * t)) })

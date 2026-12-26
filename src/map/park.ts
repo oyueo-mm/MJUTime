@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Point } from './campus'
 import type { Builder } from './builder'
+import { ipark, IPARK_FLOORS, IPARK_LINES, IPARK_LOT, IPARK_TREES } from './ipark'
 import { slab } from './works'
 import type { Kit } from './yards'
 
@@ -10,12 +11,8 @@ const NEAR: Point[][] = [
   [[-458.6, 391.7], [-450, 400], [-449.7, 405.7], [-446.4, 407], [-441.1, 412.9], [-443, 419.5], [-437.1, 419.3], [-435, 423.6], [-431.7, 424.3], [-430.7, 431.4], [-431.4, 438.6], [-435, 439.7], [-452.9, 435], [-453.1, 428.6], [-450, 421.4], [-446, 419.4], [-450.7, 417.4], [-458.6, 412], [-467.9, 397.9]],
   [[-486.4, 345.7], [-481, 353.6], [-482.6, 356.4], [-481.7, 359.3], [-475.7, 360.3], [-475, 355.7], [-466.4, 350.3], [-461.1, 356.4], [-458.1, 363.1], [-470, 370.7], [-470.7, 375.7], [-473.6, 379.7], [-493.6, 374.6], [-490.7, 365.7], [-485, 361.4], [-496, 351.4]],
 ]
-/** 모퉁이 상가 */
-const SHOP: Point[] = [[-387, 450.2], [-375.5, 465], [-413, 496.4], [-420.1, 488], [-397.9, 469.4], [-400.2, 462.6], [-394, 455]]
 /** 상가 앞 보도의 둥근 모퉁이. 거리뷰 다섯 자리에서 본 연석 */
 const CORNER: Point[] = [[-369.4, 455], [-367, 458], [-366.2, 461.4], [-366.6, 465], [-368.4, 468.6], [-371.2, 471.6]]
-/** 상가와 앞마당 자리. 어림으로 채운 집을 치운다 */
-const LOT: Point[] = [[-392, 452], [-384, 446], [-372, 446], [-358, 458], [-371, 474], [-413, 509], [-432, 492], [-398, 468]]
 /** 도서관 건너 네거리 모퉁이 가게. 거리뷰에서 본 보도 폭만큼 물린 윤곽 */
 export const LIB_CORNER: Point[] = [[-125.1, 246.9], [-123.2, 255.4], [-118.6, 256.4], [-107.4, 246.9], [-111.4, 243.9]]
 const inside = (x: number, z: number, ring: Point[]) => { let hit = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [a, b] = ring[i], [c, d] = ring[j]; if (b > z !== d > z && x < (c - a) * (z - b) / (d - b) + a) hit = !hit } return hit }
@@ -25,7 +22,7 @@ export function refit<T extends { p: Point[]; h?: number }>(list: T[]): T[] {
   const low: [number, number, number][] = [[-344.9, 478.1, 8], [-337.7, 488.9, 8.4], [-365.9, 513.3, 11]] // 갈림길 건너 가게. 거리뷰에서 센 층수
   const corner = list.find(b => { const c = mid(b.p); return Math.hypot(c[0] + 115.4, c[1] - 252.5) < 3 }); if (corner) list = list.map(b => b === corner ? { ...b, p: LIB_CORNER, h: 10.6, wall: '#a8a29b', roof: '#5f8f6f' } : b)
   const tall = list.filter(b => (b.h ?? 0) > 26), spare = new Map(NEAR.map(ring => { const [x, z] = mid(ring), near = tall.map(b => ({ b, m: mid(b.p) })).sort((p, q) => Math.hypot(p.m[0] - x, p.m[1] - z) - Math.hypot(q.m[0] - x, q.m[1] - z))[0]; return [near?.b, ring] }))
-  return list.filter(b => (b.h ?? 0) > 26 || !inside(...mid(b.p), LOT)).map(b => { const c = mid(b.p), l = low.find(([x, z]) => Math.hypot(x - c[0], z - c[1]) < 4); return spare.has(b) ? { ...b, p: spare.get(b)! } : l ? { ...b, h: l[2] } : b })
+  return list.filter(b => (b.h ?? 0) > 26 || !inside(...mid(b.p), IPARK_LOT)).map(b => { const c = mid(b.p), l = low.find(([x, z]) => Math.hypot(x - c[0], z - c[1]) < 4); return spare.has(b) ? { ...b, p: spare.get(b)! } : l ? { ...b, h: l[2] } : b })
 }
 
 /** 옹벽 앞줄: 위쪽 벽, 주차장 입구, 아래쪽 벽 */
@@ -49,15 +46,16 @@ export function gables(b: Builder, ring: Point[], base: number, top: number) {
   }
 }
 export const PARK_TREES: [number, number, 0 | 3 | 4 | 5 | 8 | 9, number][] = [
-  ...YARD_TREES, ...([[-441.6, 338.6], [-440.2, 341.8], [-438.6, 340], [-437.4, 344.6], [-435.8, 342], [-435.2, 348], [-433.6, 345.4], [-433.4, 351.2], [-445.2, 321], [-445, 324.4], [-444.6, 328], [-443.8, 331.6], [-443.4, 335]] as Point[]).map(([x, z], i): [number, number, 0 | 9, number] => [x + 1.6, z, i % 2 ? 0 : 9, .52 + i % 3 * .07]),
+  ...IPARK_TREES, ...YARD_TREES, ...([[-441.6, 338.6], [-440.2, 341.8], [-438.6, 340], [-437.4, 344.6], [-435.8, 342], [-435.2, 348], [-433.6, 345.4], [-433.4, 351.2], [-445.2, 321], [-445, 324.4], [-444.6, 328], [-443.8, 331.6], [-443.4, 335]] as Point[]).map(([x, z], i): [number, number, 0 | 9, number] => [x + 1.6, z, i % 2 ? 0 : 9, .52 + i % 3 * .07]),
   [-434, 388, 3, 1.25], [-432.4, 391.6, 3, 1.35], [-435.6, 392.4, 3, 1.15], [-430.6, 394.4, 3, 1.2], [-442, 364.6, 3, 1.1], [-445, 361, 3, 1.15], [-448.6, 363.6, 3, 1],
   [-416, 416.4, 0, 1.1], [-410.6, 422.4, 3, .62], [-420.4, 409.6, 3, .8], [-423, 405.4, 3, .85], [-425.4, 401.4, 3, .8], [-427.6, 397.6, 3, .8],
   [-399.4, 437, 8, .8], [-396.6, 441, 8, .85], [-393.4, 440.6, 8, .95], [-391.6, 445.6, 3, 1.05], [-388.4, 444.4, 3, 1.05], [-394.4, 447.6, 8, .7], [-390.6, 449.4, 5, .8],
-  ...[4, 11, 18, 25, 32, 39].map((s): [number, number, 0, number] => [-370.8 - s * .767, 470.4 + s * .643, 0, .5]),
+  ...[4, 11, 18, 25, 32, 39].map((s): [number, number, 0, number] => [-370.8 - s * .767, 470.4 + s * .643, 0, .34]),
   [-375.4, 457.4, 3, .5], [-378.6, 452.4, 4, .8], [-374.2, 455.6, 4, .7], [-377, 458.6, 4, .75],
   ...([[-411.4, 419.6], [-413.6, 415.4], [-416.8, 412], [-419.2, 406.8], [-421.6, 403], [-424, 399], [-426.4, 395], [-399, 433.4], [-395, 437], [-391.4, 440.6], [-387.6, 443.8]] as Point[]).flatMap(([x, z], i): [number, number, 4, number][] => [[x, z, 4, .75 + i % 3 * .15], [x - .9, z + .7, 4, .6 + i % 2 * .2]]),
 ]
-export const PARK_FLOORS: { ring: Point[]; look: 'asphalt' | 'grass' | 'stone' | 'shade' }[] = [
+export const PARK_FLOORS: { ring: Point[]; look: 'asphalt' | 'grass' | 'stone' | 'shade' | 'wood' | 'grey' }[] = [
+  ...IPARK_FLOORS,
   { ring: [...YARD_EDGE, yard(33, 13), yard(20, 14), yard(0, 14)], look: 'shade' },
   { ring: [[-430.4, 385.8], [-419.2, 407], [-411, 415.8], [-407, 420.4], [-411.4, 425.6], [-421.3, 411.3], [-430.8, 396.8], [-436, 389.6]], look: 'grass' },
   { ring: [[-402, 430.2], [-384, 443], [-380.6, 446.4], [-387, 450.4], [-394, 454.4], [-405, 435.6]], look: 'grass' },
@@ -76,6 +74,7 @@ export const PARK_FLOORS: { ring: Point[]; look: 'asphalt' | 'grass' | 'stone' |
 const mark = ([x, z]: Point, [ux, uz]: Point, shape: [number, number][]): Point[] => { const d = Math.hypot(ux, uz), u: Point = [ux / d, uz / d]; return shape.map(([a, b]) => [x + u[0] * a - u[1] * b, z + u[1] * a + u[0] * b]) }
 const DIAMOND: [number, number][] = [[-2.4, 0], [0, -.75], [2.4, 0], [0, .75], [-2.4, 0]]
 export const PARK_LINES: { p: Point[]; w: number; tone: string }[] = [
+  ...IPARK_LINES,
   ...([[[-421.3, 393.6], [.48, .88]], [[-413.7, 400.6], [.6, .8]], [[-384.3, 439.1], [.75, .66]], [[-374.3, 440.5], [.75, .66]]] as [Point, Point][]).map(([at, u]) => ({ p: mark(at, u, DIAMOND), w: .2, tone: '#eceae2' })),
   ...([[[-418.6, 386.6], [.45, .89], 1], [[-421.6, 387.4], [.45, .89], -1], [[-411.3, 408], [.68, .73], 1]] as [Point, Point, number][]).flatMap(([at, u, s]) => [{ p: mark(at, u, [[-1.9, 0], [1, 0], [1.5, s * .8]]), w: .2, tone: '#eceae2' }, { p: mark(at, u, [[.8, s * .75], [1.5, s * 1.15], [2.2, s * .75]]), w: .22, tone: '#eceae2' }]),
   { p: [[-370.6, 455.4], [-368.4, 458.4], [-367.5, 461.5], [-367.8, 464.7], [-369.4, 468], [-371.8, 470.4]], w: 1, tone: '#d9a93c' },
@@ -115,7 +114,7 @@ export function humanPark(k: Kit) {
   const post = (x: number, z: number, yaw: number) => { const y = k.y(x, z); k.b.add(new THREE.CylinderGeometry(.04, .04, 2.9, 8).translate(x, y + 1.45, z), '#8f9799'); k.solid(x, z, .15, .15, 0, y + 2.9, y - 1); for (const [r, o, tone] of [[.42, 0, '#f2f3f0'], [.38, .02, '#2456b0'], [.17, .04, '#f2f3f0']] as const) k.b.add(new THREE.CylinderGeometry(r, r, .03, 3).rotateX(Math.PI / 2).rotateZ(Math.PI).rotateY(yaw).translate(x + Math.sin(yaw) * o, y + 2.7, z + Math.cos(yaw) * o), tone) }
   post(-417.4, 408.6, .6); post(-438.4, 380, 1.2); post(-441.4, 357.6, .5); post(-419.2, 377.4, -2.6)
   { const y = k.y(-392.6, 417.4) + 6.2, x = -398.4, z = 420.9; k.b.box(1.15, .42, .3, x, y, z, '#2c2e2f', .55); for (const [i, tone] of [[-.36, '#3a2a28'], [0, '#ffb52e'], [.36, '#25332a']] as const) k.b.add(new THREE.SphereGeometry(.14, 12, 8).translate(x + i * Math.cos(.55) - .15 * Math.sin(-.55), y, z - i * Math.sin(.55) + .15), tone) }
-  gate(k); shop(k)
+  gate(k); ipark(k, g)
   for (let i = 1; i < YARD_EDGE.length; i++) { const a = YARD_EDGE[i - 1], c = YARD_EDGE[i], d = Math.hypot(c[0] - a[0], c[1] - a[1]), m = Math.round(d / .24), turn = -Math.atan2(c[1] - a[1], c[0] - a[0]), ya = k.y(...a), yc = k.y(...c); for (const v of [.25, .85]) k.b.add(slab(a, c, .05, [ya + v, yc + v], [ya + v + .07, yc + v + .07]), '#5d5149'); for (let j = 0; j < m; j++) { const f = (j + .5) / m, x = a[0] + (c[0] - a[0]) * f, z = a[1] + (c[1] - a[1]) * f; k.b.box(.09, 1.1, .03, x, ya + (yc - ya) * f + .57, z, '#6d6059', turn) } }
   k.rocks([yard(20, 4), yard(26, 5)], .7, '#8f8c85')
 }
@@ -139,21 +138,4 @@ function gate(k: Kit) {
   k.sign('DMC센트럴 아이파크', -443.4, 374.3, y + 5.55, .75, Math.PI / 2 - .6, '#f4f4f0', undefined, 0)
   { const x = -441.6, z = 383, g = k.y(x, z); k.b.box(4, 3.4, 2.4, x, g + 1.2, z, '#8d9092', .4); k.b.box(4.3, .7, 2.7, x, g + 3.1, z, '#d8dadb', .4); k.b.box(4.05, 1.2, 2.45, x, g + 1.75, z, '#2b56a8', .4); k.solid(x, z, 4, 2.4, .4, g + 3.4, g - 1) }
   for (const [x, z] of [[-444, 373.6], [-446.4, 375], [-442.4, 377], [-444.8, 378.4]]) { k.box(x, z, 2.4, .22, .3, '#d9b02c', .5); k.box(x, z, .35, 1.15, .35, '#3568a8', .5, 0, true) }
-}
-/** 모퉁이 상가: 회색 돌판 3층, 비스듬한 창, 1층 가게 줄. 간판 글씨는 넣지 않는다 */
-function shop(k: Kit) {
-  const base = 25 + zero(k), roof = base + 13.4, wall = '#cdccc8', dark = '#55585b', glass = '#8cc0c4'
-  k.b.volume(SHOP, base - 4, roof - .9, wall); k.b.volume(SHOP.map(([x, z]): Point => [x + (-397 - x) * .02, z + (470 - z) * .02]), roof - 1, roof - .75, '#7f9a55')
-  for (let i = 0; i < SHOP.length; i++) { const p = SHOP[i], q = SHOP[(i + 1) % SHOP.length]; k.lean(p, q, .3, roof - .1, roof - .1, wall, undefined, { from: roof - 1 }); k.lean(p, q, .06, roof + .8, roof + .8, '#a9c4c0', undefined, { from: roof - .1 }) }
-  k.solid(-385, 462, 11, 21, .91, roof, base - 4); k.solid(-400, 478.5, 34, 11, .7, roof, base - 4)
-  for (const [p, q, seed] of [[SHOP[0], SHOP[1], 1], [SHOP[1], SHOP[2], 4]] as [Point, Point, number][]) {
-    const d = Math.hypot(q[0] - p[0], q[1] - p[1]), u: Point = [(q[0] - p[0]) / d, (q[1] - p[1]) / d], n: Point = [u[1], -u[0]], at = (s: number, y: number, o: number): [number, number, number] => [p[0] + u[0] * s + n[0] * o, y, p[1] + u[1] * s + n[1] * o]
-    const pane = (a: number, c: number, y0: number, y1: number, slant: number, tone: string, o: number) => k.face([at(a, y0, o), at(c, y0, o), at(c + slant, y1, o), at(a + slant, y1, o)], tone), bays = Math.round(d / 9.6), w = d / bays
-    for (let b = 0; b < bays; b++) for (const [lo, hi, shift] of [[base + 5, base + 7.9, .4], [base + 9.4, base + 12.2, 1.4]]) {
-      const a = b * w + shift + .3, c = a + w - 3; pane(a - .25, c + .25, hi, hi + .7, 0, dark, .06); pane(a, c, lo, hi, 1.1, glass, .07)
-      pane(a - .28, a, lo, hi, 1.1, (b + seed) % 2 ? '#c2562f' : dark, .1); for (let j = 1; j < 4; j++) { const s = a + (c - a) * j / 4; pane(s - .05, s + .05, lo, hi, 1.1, '#30363a', .09) } pane(a + .55, c + .55, (lo + hi) / 2 - .04, (lo + hi) / 2 + .04, 0, '#30363a', .09)
-    }
-    const shops = Math.round(d / 4.9), v = d / shops, tones = ['#e8e3d2', '#2d5ca6', '#d9a92f', '#c43f63', '#8fc4b4', '#3b7a52', '#efefec', '#b8402f']
-    for (let s = 0; s < shops; s++) { const a = s * v; pane(a + .2, a + v - .2, base, base + 3.1, 0, '#48646a', .06); pane(a + v * .36, a + v * .6, base, base + 2.4, 0, '#5c767a', .08); for (const f of [.02, .33, .63, .96]) pane(a + v * f, a + v * f + .1, base, base + 3.1, 0, '#c9ccc9', .1); const m = at(a + v / 2, base + 3.75, .16); k.b.box(v - .5, .95, .2, ...m, seed === 1 || !s ? '#b2dccd' : tones[(s * 3 + seed) % 8], -Math.atan2(u[1], u[0])) }
-  }
 }
