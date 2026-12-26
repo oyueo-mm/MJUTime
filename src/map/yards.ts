@@ -12,6 +12,7 @@ import type { Kind, Plant } from './trees'
 import { humanPark, PARK_FLOORS, PARK_HEDGES, PARK_LINES, PARK_TREES } from './park'
 import { BEHIND_FLOORS, BEHIND_HEDGES, BEHIND_LINES, BEHIND_TREES, humanBehind } from './behind'
 import { humanRamp, RAMP_FLOORS, RAMP_LINES } from './ramp'
+import { humanUpper } from './upper'
 import { humanLetters, LETTER_FLOORS, LETTER_HEDGES, LETTER_LINES, LETTER_TREES } from './letters'
 import { ACROSS, humanCorner, JUNIPERS, SIDEWALK, YEWS } from './side'
 import { cageSeat, memorial, STELE_YARD } from './monument'
@@ -251,7 +252,7 @@ export const YARDS: Record<CampusId, Yard> = {
       humanMain(k)
       humanLedge(k); humanStudent(k)
       humanBookside(k)
-      humanDormside(k); humanLetters(k); humanBehind(k); humanDormWest(k)
+      humanDormside(k); humanLetters(k); humanUpper(k); humanBehind(k); humanDormWest(k)
       humanWest(k)
       humanMiddle(k)
       humanIntl(k)
@@ -262,7 +263,7 @@ export const YARDS: Record<CampusId, Yard> = {
       humanPark(k)
       // MCC관 앞 정원: 하얀 글자, 돌 의자. 동쪽 큰 계단은 2층 가게로 오른다
       for (const line of [] as Point[][]) k.wall(line, .42, '#d9b98a', { cap: '#e3c89d', thick: .22 });
-      k.lamp(-323, 420, .7, false); for (const [x, z] of [[-366, 425.6], [-361, 425.4], [-348, 428.4], [-341, 428.2]]) k.slab(x, z, 0, 2.2, '#d8cba9')
+      k.lamp(-323, 420, .7, false); for (const [x, z] of [[-366.8, 425.9], [-362.4, 425.8], [-348, 428.4], [-341, 428.2]]) k.slab(x, z, 0, 2.2, '#d8cba9')
       // 가로수길: 배수로, 돌턱, 야외 탁자, 소나무 화분
       noticeBoard(k); k.lantern(-242.6, 299.8); k.bin(-322.1, 292.1, 0); k.bin(-376, 296.2, 0); for (const [x, z, flag] of [[-308, 300, 1], [-328.2, 300.6, 1], [-341.8, 303.1, 0], [-349.8, 303, 1], [-362.2, 303.6, 0], [-370.1, 303.4, 1]]) k.twin(x, z, Math.PI / 2, flag ? 2 : false)
       // 정문: 가운데 화단, 깃발 가로등, 안내판

@@ -16,19 +16,17 @@ export function humanWalk(k: Kit) {
   const far = [-151.6, -147.2], near = [-145.4, -142.2], z0 = AXIS - HALF, z1 = AXIS + HALF
   // 바닥 판. 연못 자리만 비운다
   for (const ring of [rect(west, 257.9, east, z0), rect(west, z1, east, 271.6), rect(west, z0, far[0], z1), rect(near[1], z0, east, z1)]) k.platform(ring, G, 'stone', '#aaa69b', 1.6)
-  for (const [x0, x1] of [far, near]) {
-    b.box(x1 - x0, .1, HALF * 2, (x0 + x1) / 2, water - .5, AXIS, '#3d4433')
-    { // 물속 잉어(koi.ts)가 비치게 맑게. 잉어는 여기 적은 자리에서 헤엄친다
-      const pool = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, HALF * 2).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, water, AXIS), new THREE.MeshStandardMaterial({ color: '#4d6238', roughness: .08, metalness: .35, transparent: true, opacity: .6 }))
-      pool.userData.pool = { x0, x1, z0, z1, y: water } satisfies Pool; k.out.push(pool)
-    }
-    for (const z of [z0, z1]) { const s = z < AXIS ? -1 : 1; b.box(x1 - x0 + .1, curb - water + .5, .42, (x0 + x1) / 2, (curb + water - .5) / 2, z + s * .12, stone); b.box(x1 - x0, .03, .012, (x0 + x1) / 2, water + .16, z - s * .1, '#7f7b70'); k.solid((x0 + x1) / 2, z + s * .12, x1 - x0, .42, 0, curb + .9, G - 1) }
-    k.deck(rect(x0, z0, x1, z1), () => water - .3) // 뛰어들어도 무릎 깊이. 다시 뛰어 나온다
-  }
-  b.box(.42, curb - water + .5, HALF * 2 + .7, far[0] - .1, (curb + water - .5) / 2, AXIS, stone); b.box(.42, curb - water + .5, HALF * 2 + .7, near[1] + .1, (curb + water - .5) / 2, AXIS, stone)
-  k.solid(far[0] - .1, AXIS, .42, HALF * 2, 0, curb + .9, G - 1); k.solid(near[1] + .1, AXIS, .42, HALF * 2, 0, curb + .9, G - 1)
-  // 두 연못 사이 화강석 다리
-  { const x = (far[1] + near[0]) / 2, w = near[0] - far[1]; for (let i = 0; i < 4; i++) b.box(w, .3, 2.24, x, G + .02, AXIS - 3.39 + i * 2.26, i % 2 ? '#bdb8ac' : '#b7b2a6'); for (const z of [-.9, 0, .9]) b.box(w - .3, .7, .3, x, G - .48, AXIS + z, '#8c887d'); k.deck(rect(far[1], AXIS - 4.5, near[0], AXIS + 4.5), () => G + .17) }
+  // 물은 한 못으로 이어져 다리 밑을 지난다. 바닥, 물, 양옆 턱을 끝에서 끝까지 한 번에 짓는다
+  { const x0 = far[0], x1 = near[1], x = (x0 + x1) / 2, d = x1 - x0; b.box(d, .1, HALF * 2, x, water - .5, AXIS, '#3d4433')
+    // 물속 잉어(koi.ts)가 비치게 맑게. 잉어는 여기 적은 자리에서 헤엄친다
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(d, HALF * 2).rotateX(-Math.PI / 2).translate(x, water, AXIS), new THREE.MeshStandardMaterial({ color: '#4d6238', roughness: .08, metalness: .35, transparent: true, opacity: .6 }))
+    pool.userData.pool = { x0, x1, z0, z1, y: water } satisfies Pool; k.out.push(pool)
+    for (const z of [z0, z1]) { const s = z < AXIS ? -1 : 1; b.box(d + .1, curb - water + .5, .42, x, (curb + water - .5) / 2, z + s * .12, stone); b.box(d, .03, .012, x, water + .16, z - s * .1, '#7f7b70') }
+    for (const z of [z0, z1]) for (const [a, c] of [far, near]) k.solid((a + c) / 2, z + (z < AXIS ? -.12 : .12), c - a, .42, 0, curb + .9, G - 1) }
+  for (const [x0, x1] of [far, near]) k.deck(rect(x0, z0, x1, z1), () => water - .3) // 뛰어들어도 무릎 깊이. 다시 뛰어 나온다
+  for (const x of [far[0] - .1, near[1] + .1]) { b.box(.42, curb - water + .5, HALF * 2 + .7, x, (curb + water - .5) / 2, AXIS, stone); k.solid(x, AXIS, .42, HALF * 2, 0, curb + .9, G - 1) }
+  // 두 못가를 잇는 화강석 다리. 양옆 턱에 걸치고 물 위에는 기둥이 없다
+  { const x = (far[1] + near[0]) / 2, w = near[0] - far[1]; for (let i = 0; i < 4; i++) b.box(w, .3, 2.24, x, G + .02, AXIS - 3.39 + i * 2.26, i % 2 ? '#bdb8ac' : '#b7b2a6'); b.box(w - .06, .16, 8.9, x, G - .02, AXIS, '#6f6b62'); for (const e of [-1, 1]) b.box(w - .3, .5, .5, x, G - .36, AXIS + e * (HALF + .5), '#8c887d'); k.deck(rect(far[1], AXIS - 4.5, near[0], AXIS + 4.5), () => G + .17) }
   k.wall([[-152.4, 271.5], [east, 271.5]], .4, '#b3aea3', { cap: '#c2bdb1', thick: .3, top: high + .06 })
   // 가운데 낡은 나무 바닥
   { const h = Array.from({ length: 10 }, (_, i) => Math.max(G, k.y(-152 - i * 3, AXIS)) + .05), y = (x: number) => { const t = Math.max(0, Math.min(8.999, (-152 - x) / 3)), i = Math.floor(t); return h[i] + (h[i + 1] - h[i]) * (t - i) }; for (let i = 0; i < 9; i++) { const xa = -152 - i * 3, xb = xa - 3; for (let j = 0; j < 9; j++) { const z = AXIS - 1.2 + j * .3; b.add(slab([xa, z], [xb, z], .28, [y(xa) - .12, y(xb) - .12], [y(xa), y(xb)]), ['#a2988a', '#978d80', '#aca294'][(i * 2 + j) % 3]) } } k.deck(rect(-179, AXIS - 1.35, -152, AXIS + 1.35), x => y(x)) }

@@ -9,6 +9,7 @@ import { Buses } from './bus'
 import { buildPlace, walls, type Deck, type Model } from './buildings'
 import far from './far.json'
 import { area, edgeDistance, Ground, inRing, middle, outside, type MapData } from './geo'
+import { setBloom } from './flowers'
 import { dropGrains, GRAIN_HEAD, grained, GRAINS, grains, grainUniforms } from './grain'
 import { Painter } from './paint'
 import { drop, release } from './pictures'
@@ -290,7 +291,7 @@ diffuseColor.rgb=snowed(diffuseColor.rgb,vSpot,soil?1.:kind==1||kind==0&&dull>.5
       for (let m = 1; m <= e.back; m++) { const p: Point = [e.front[0] + dx / d * m, e.front[1] + dz / d * m], y = floor(...p, level), q = push(...p, .6, y); if (Math.abs(y - level) > .75 || Math.hypot(q[0] - p[0], q[1] - p[1]) > .02) break; at = p; level = y }
       return { at: push(...at, .6, level), level, look: e.door }
     },
-    setSeason(season) { trees.setSeason(season); drift.setSeason(season); litter.set(season, trees.list); snow.value = season === 'winter' ? 1 : 0; const [r, g, b, dry] = ({ spring: [1.2, 1.1, .86, .3], summer: [1, .97, 1, .08], autumn: [1.18, 1, .78, .25], winter: [1.3, 1.1, .8, .8] })[season]; grass.value.set(r, g, b, dry) },
+    setSeason(season) { trees.setSeason(season); setBloom(season); drift.setSeason(season); litter.set(season, trees.list); snow.value = season === 'winter' ? 1 : 0; const [r, g, b, dry] = ({ spring: [1.2, 1.1, .86, .3], summer: [1, .97, 1, .08], autumn: [1.18, 1, .78, .25], winter: [1.3, 1.1, .8, .8] })[season]; grass.value.set(r, g, b, dry) },
     setLights(level) {
       lamp.value = level; trees.setLights(level); buses.setLights(level); birds.setNight(level > .5); drift.setLights(level); landMaterial.emissiveIntensity = level * .95; bulbs.material.color.set(level ? '#ffe2ad' : '#dfe3e4')
       scene.traverse(object => { if (object instanceof THREE.Mesh && (object.userData.glass || object.userData.lamplit)) (object.material as THREE.MeshStandardMaterial).emissiveIntensity = level * (object.userData.lamplit ?? .3); object.userData.lamp?.(level) })
