@@ -1,3 +1,4 @@
+import { curve } from './bend'
 import type { Point } from '../campus'
 import type { Kit, Yard } from '../yards'
 import { Sheets } from '../library'
@@ -11,8 +12,6 @@ const NEAR_HERE: [string, string][] = [['1', '학생회관'], ['2', '창조예�
 const FARTHER: [string, string][] = [['6', '체육문화관'], ['8', '제2공학관'], ['9', '함박관'], ['12', '디자인조형센터'], ['13', '제4공학관'], ['16', '방목기념관'], ['17', '산학협력관'], ['18', '공동실험동'], ['19', '제3공학관'], ['23', '차세대과학관'], ['30', '명현관']]
 
 /** 명진당 앞 공원 명원과, 명진당을 두른 테라스 */
-/** 꺾인 점을 부드럽게 이은 가운데 줄 */
-export const curve = (p: Point[]): Point[] => p.flatMap((b, i) => { if (!i) return [b]; const a = p[i - 1], z = p[i - 2] ?? a, c = p[i + 1] ?? b, n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.2)), on = (k: 0 | 1, t: number) => .5 * (2 * a[k] + (b[k] - z[k]) * t + (2 * z[k] - 5 * a[k] + 4 * b[k] - c[k]) * t * t + (3 * a[k] - z[k] - 3 * b[k] + c[k]) * t * t * t); return Array.from({ length: n }, (_, j): Point => [on(0, (j + 1) / n), on(1, (j + 1) / n)]) })
 /** 가운데 줄을 따라 이어진 폭 w짜리 띠 하나 */
 export const ribbon = (p: Point[], w: number): Point[] => { const side = (d: number) => p.map((q, i): Point => { const a = p[Math.max(0, i - 1)], c = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]); return [q[0] - (c[1] - a[1]) / l * d, q[1] + (c[0] - a[0]) / l * d] }); return [...side(w / 2), ...side(-w / 2).reverse()] }
 /** 명원의 길. 줄과 이음새는 항공사진에서 땄다. 끝은 모두 보도나 다른 길에 닿는다.
