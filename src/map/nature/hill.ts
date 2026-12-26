@@ -38,7 +38,7 @@ export const hill: Partial<Yard> = {
     ...row([-434, 190.6], [-418, 204.6], 4, 1, .75), ...row([-476, 186], [-470, 204], 4, 3, .8), ...row([-458, 173], [-462, 183], 3, 5, .8)],
   build: k => {
     // 옹벽과 철망. 높이는 어림
-    for (let i = 1; i < WALL.length; i++) { const [a, c] = [WALL[i - 1], WALL[i]], y = (p: Point) => k.y(p[0] - 1, p[1] + 2.6) + 2.4; k.lean(a, c, .4, y(a), y(c), '#a5a298', undefined, { cap: '#b9b6ab', rail: '#6f8a78' }) }
+    for (let i = 1; i < WALL.length; i++) { const [a, c] = [WALL[i - 1], WALL[i]], y = (p: Point) => k.y(p[0] - 1, p[1] + 2.6) + 2.7; k.lean(a, c, .4, y(a), y(c), '#a5a298', undefined, { cap: '#b9b6ab', rail: '#6f8a78' }) }
     k.fence([[-486, 184], [-463, 180]], 1.6, '#6f8a78', 2.4)
     // 유수지 둘레 초록 철망과 노란 말뚝
     mesh(k, [[-388, -161.4], [-420, -162.4], [-440, -163.4], [-470, -164.8], [-478, -156], [-490, -136], [-497, -116]], 1.8, '#3f8a5c')

@@ -7,6 +7,7 @@ import type { Survey } from '../works'
 import { arc, side } from './side'
 import { nearby } from './near'
 import { yews } from './topiary'
+import { drape, leafWall } from '../ivy'
 
 /** 60주년채플관. 주차장 쪽 긴 벽을 기준으로 2025년 거리뷰 여섯 자리의 카메라를 함께 풀어 쟀다(가로 50cm, 높이 20cm 안팎, 벽을 따라서는 1m). 0은 주차장 바닥 */
 const A: Point = [12.5, -302.5], B: Point = [-45, -264.8], IN: Point = [-12.4, -258.8], R = 22.6
@@ -112,6 +113,7 @@ export const chapelYard: Partial<Yard> = {
     { const p = e.at(8.9, 0); k.tiers(p[0], p[1], 2.3, 15, .32, y / 15, Math.atan2(-e.n[0], -e.n[1]), '#7d766c', .8, G); for (const m of [7.7, 10.1]) k.lean(e.at(m, 0), e.at(m, 5.4), .35, G + y, G + y + .3, rib, undefined, { from: G - 1 }) }
     // 옹벽 뒤 흙: 땅 칸이 성겨 벽 바로 뒤가 꺼지지 않게 채운다
     for (let i = 1; i < TOP.length; i++) { const [m0, h0] = TOP[i - 1], [m1, h1] = TOP[i], a = s.at(m0, NORTH - 2.45), c = s.at(m1, NORTH - 2.45); k.lean(a, c, 4.6, G + h0 - .3, G + h1 - .3, '#6f8a45', undefined, { from: G - 1 })
+      { const p = s.at(m0, NORTH - 4.77), q = s.at(m1, NORTH - 4.77), out: Point = [-s.n[0], -s.n[1]], y: [number, number] = [G + h0 - .3, G + h1 - .3]; leafWall(k, p, q, y, G - 1, out); drape(k, p, q, y, out, 1.1) }
       // 옹벽을 덮을 듯 우거진 산울타리
       for (let m = m0 + .5; m < m1; m += 1.35) for (const [o, r] of [[1.2, .92]]) { const [x, z] = s.at(m + o * .4, NORTH - o); k.grow(x, G + h0 + (h1 - h0) * (m - m0) / (m1 - m0) - .1, z, 17, r + Math.sin(m * 5 + o) * .07) } }
     for (const [m0, m1, h0, h1] of [[-1.2, 7.6, 2.3, 2.3], [10.3, e.long, 2.5, 4.6]]) k.lean(e.at(m0, 2.3), e.at(m1, 2.3), 4.2, G + h0, G + h1, '#6f8a45', undefined, { from: G - 1 })
