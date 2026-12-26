@@ -20,6 +20,8 @@ const BEND_E: Point[] = [[272, -279.6], [266.4, -276.6], [262.4, -271.4], [259.4
 const BEND: Point[] = [...BEND_N, ...BEND_E, [247.4, -215.6], [246.8, -222], [246.2, -230], [246.4, -247], [243.6, -255], [241.8, -261], [241.8, -266], [240, -271], [236.6, -275.4], [226, -279.2]]
 /** 운동장 북문: 찻길 안쪽 가장자리에 바로 선 흰 철망과 미닫이문. 자리는 항공사진과 거리 사진 */
 const NORTH: Point[] = [[273.4, -279.8], [278, -283.6], [285, -287], [291, -289.9], [296, -291.6], [302, -292.4], [308, -292.5], [314, -292.7]], GATE: Point = [318, -296.3]
+/** 운동장 뒷길 쪽 낮은 담 */
+export const BACKWALL: Point[] = [[322, -295], [326, -292], [341, -289.4], [355, -281.4], [366.4, -268], [382, -242.6], [395.6, -221.4], [410, -197.6], [417, -184]]
 /** 찻길 서쪽 가장자리 잔디 띠 */
 const VERGE: Point[] = [[264, -187.4], [274, -178], [283, -162], [291.7, -148.4], [288, -146.6], [281.2, -160.6], [272.4, -176.4], [262.4, -186]]
 const N = 30
@@ -95,7 +97,7 @@ export const stadium: Partial<Yard> = {
     // 북동쪽 길가 잔디의 흰 콘크리트 함
     { const x = 360.4, z = -277.9, yaw = 1.99, s = Math.sin(yaw), c = Math.cos(yaw), y = k.y(x, z); k.box(x, z, 2.3, 2, 1, '#eef0ee', yaw, 0, true); k.box(x, z, 2.5, .3, 1.2, '#e2e4e1', yaw); k.b.box(.46, .46, .04, x + s * .5, y + 1.45, z + c * .5, '#22272a', yaw); for (const o of [-.08, .08]) k.b.box(.025, .46, .05, x + s * .52 + c * o, y + 1.45, z + c * .52 - s * o, '#d5d8d6', yaw) }
     k.fence(NORTH, 1.75, '#e9ecea', 2.4); k.fence([NORTH[7], GATE], 1.9, '#e9ecea', 1.3); net(k, [[...NORTH, GATE]], 1.75, '#eef1ef', .24); k.box(315.4, -294.1, 1.1, .5, .05, '#f3f3f0', .73, .9); for (const p of [NORTH[7], GATE]) k.box(p[0], p[1], .16, 2.3, .16, '#e2e6e4', 0, 0, true)
-    const edge: Point[] = [GATE, [322, -295], [326, -292], [341, -289.4], [355, -281.4], [366.4, -268], [382, -242.6], [395.6, -221.4], [410, -197.6], [417, -184]]; k.fence(edge, 3.6, '#8b9a96', 3.2); for (let i = 1; i < edge.length; i++) { const [a, c] = [edge[i - 1], edge[i]], n = Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / 3), at = (f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f]; for (let j = 0; j < n; j++) { const p = at(j / n), q = at((j + 1) / n); k.lean(p, q, .32, k.y(...p) + .75, k.y(...q) + .75, '#b4aea1', undefined, { cap: '#c2bdb0' }) } } net(k, [edge], 3.5, '#9fb0aa', .22)
+    const edge: Point[] = [GATE, ...BACKWALL], flat = k.y(345, -215) + .75, top = (p: Point) => p[0] > 330 && p[0] < 402 ? flat : k.y(...p) + .75; k.fence(edge, 3.6, '#8b9a96', 3.2); for (let i = 1; i < edge.length; i++) { const [a, c] = [edge[i - 1], edge[i]], n = Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / 3), at = (f: number): Point => [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f]; for (let j = 0; j < n; j++) { const p = at(j / n), q = at((j + 1) / n); k.lean(p, q, .32, top(p), top(q), '#b4aea1', undefined, { cap: '#c2bdb0' }) } } net(k, [edge], 3.5, '#9fb0aa', .22)
     // 축구 골대 둘, 북쪽 반달 잔디 옆에 세워 둔 골대 하나(2025년 거리뷰와 항공사진에 모두 있음)
     { const { fine, close: shut } = close(k, [335, -212]); goals(k, fine, [{ at: [317.9, -256], back: [-.577, -.817], w: 7.32, h: 2.44, deep: 2 }, { at: [379.6, -169.6], back: [.577, .817], w: 7.32, h: 2.44, deep: 2 }, { at: [296.4, -256.2], back: [-.815, .58], w: 7.32, h: 2.44, deep: 2 }]); shut() }
     // 들머리 셋: 높은 기둥 둘과 안으로 열린 문짝

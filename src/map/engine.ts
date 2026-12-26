@@ -458,6 +458,7 @@ export class Engine {
     this.frame = requestAnimationFrame(this.tick)
     const dt = Math.min(.05, (now - this.last) / 1000); this.last = now
     if (!this.world || document.hidden) return
+    if (this.world.grow(now)) this.dirty = true
     if (this.walking) this.step(dt)
     else { if (this.spin) this.rig.spin(dt * .07); if (this.rig.update(dt) || this.spin) this.dirty = true }
     // 멈추면 그 자리를 자세히. 걷는 동안에는 바로바로.

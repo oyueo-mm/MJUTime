@@ -13,6 +13,11 @@ const pick = typeof location === 'undefined' ? null : new URLSearchParams(locati
 export const SOLID = pick !== 'cut', EARLY = pick !== 'late'
 /** 겨울에도 잎이 지지 않는 나무의 그림자 */
 export const EVER = { value: 0 }
+/** 모양을 바꿔 그리는 나무는 이만큼(초)에 걸쳐 점점이 섞어 바꾼다. 때는 인스턴스 행렬의 빈 칸 [0][3]에 적는다: 0은 늘 있는 나무, 양수는 그때부터 나타나고 음수는 그때부터 사라진다. 시계 하나만 움직이므로 바뀌는 동안 다시 올릴 것이 없다 */
+export const SPAN = .7, CLOCK = { value: 0 }
+const FADE = `float born=instanceMatrix[0][3];vFade=0.;if(born!=0.){float f=clamp((kNow-abs(born))/${SPAN.toFixed(2)},0.,1.);vFade=born>0.?f<1.?max(f,.004):0.:-max(f,.004);if(vFade<=-1.)gl_Position=vec4(2.,2.,2.,1.);}`
+/** 들고 나는 두 모양이 서로 다른 점을 맡아 빈틈이 없다 */
+const SIFT = 'if(vFade!=0.){float d=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));if(vFade>0.?d>=vFade:d<-vFade)discard;}\n'
 
 /** 잎은 흰색으로 두고 나무마다 색을 곱한다. leaf의 앞 값은 줄기 0, 어두운 속 1, 잎 다발은 2에 그림 칸을 더한 것. 뒤 값은 밝기나 껍질 빛 */
 export function shape(name: Kind, detail: boolean, rough = false, full = 1, round = false, corners = 0): THREE.BufferGeometry {
@@ -154,7 +159,7 @@ function sprig() {
   spray = new THREE.DataTexture(pixels, N * 4, N * 2); spray.flipY = true; spray.generateMipmaps = true; spray.minFilter = THREE.LinearMipmapLinearFilter; spray.magFilter = THREE.LinearFilter; spray.colorSpace = THREE.SRGBColorSpace; spray.needsUpdate = true; return spray
 }
 /** 잎 다발 판을 보는 쪽으로 돌려세운다. 해가 볼 때는 해 쪽으로 세우고 조금 뒤로 물려 제 그림자에 얼룩지지 않게 한다. 눈앞에 닿는 다발과 속은 작게 접는다 */
-const SPREAD = `vec4 spot=modelMatrix*(instanceMatrix*vec4(transformed,1.));
+const SPREAD = `vec4 spot=modelMatrix*vec4((instanceMatrix*vec4(transformed,1.)).xyz,1.);
 if(leaf.x>1.5){bool flat_=projectionMatrix[3][3]>.5;vec3 eye=-(viewMatrix[3].xyz*mat3(viewMatrix)),toEye=flat_?vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]):eye-spot.xyz;float away=length(toEye);toEye/=away;
 vec3 side=normalize(cross(vec3(.001,1.,.002),toEye)),top=cross(toEye,side);float wide=length(instanceMatrix[0].xyz)*(flat_?1.:smoothstep(.25,1.3,away))*(vLeaf.x>8.5&&fract(leaf.x)>.1?0.:1.);spot.xyz+=(side*card.x+top*card.y)*wide-(flat_?toEye*length(card)*wide*.75:vec3(0.));}
 else if(leaf.x>.5&&projectionMatrix[3][3]<.5){vec3 eye=-(viewMatrix[3].xyz*mat3(viewMatrix));spot.xyz=mix(instanceMatrix[3].xyz,spot.xyz,smoothstep(.7,2.2,distance(eye,spot.xyz)));}
@@ -195,7 +200,7 @@ export function shadow(thin: { value: number }, solid = false) {
   const material = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: sprig() })
   material.onBeforeCompile = shader => {
     shader.uniforms.thin = thin
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', HEAD).replace('#include <project_vertex>', `vLeaf=leaf;if(leaf.x>1.5&&thin>.5)vLeaf.x=9.;\n${SPREAD}`)
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', HEAD).replace('#include <project_vertex>', `vLeaf=leaf;if(leaf.x>1.5&&thin>.5)vLeaf.x=9.;\n${SPREAD}if(instanceMatrix[0][3]<0.)gl_Position=vec4(2.,2.,2.,1.);`) // 사라지는 모양은 그림자를 만들지 않는다
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vLeaf;').replace('#include <map_fragment>', solid ? '' : CUT)
   }
   material.customProgramCacheKey = () => solid ? 'shade-solid' : 'shade'; return material
@@ -205,11 +210,11 @@ export function leaves(tier: 'near' | 'mid' | 'far' = 'near', thin = { value: 0 
   const material = new THREE.MeshStandardMaterial({ roughness: 1, map: sprig(), shadowSide: THREE.FrontSide }); material.userData.thin = thin // 잎 다발은 해를 마주 보게 서므로 앞면으로 그림자를 만든다. 정하지 않으면 뒷면만 써서 줄기 그림자만 남는다
   const hash = 'float th(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float tn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(th(i),th(i+vec3(1,0,0)),f.x),mix(th(i+vec3(0,1,0)),th(i+vec3(1,1,0)),f.x),f.y),mix(mix(th(i+vec3(0,0,1)),th(i+vec3(1,0,1)),f.x),mix(th(i+vec3(0,1,1)),th(i+vec3(1,1,1)),f.x),f.y),f.z);}'
   material.onBeforeCompile = shader => {
-    shader.uniforms.thin = thin; Object.assign(shader.uniforms, { kGlow: { value: lamps?.map ?? null }, kBox: { value: lamps?.box ?? new THREE.Vector3(0, 0, 1) }, kLit: lamps?.level ?? { value: 0 } })
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', HEAD + '\nuniform sampler2D kGlow;uniform vec3 kBox;uniform float kLit;varying vec3 vNight;' + hash)
+    shader.uniforms.thin = thin; shader.uniforms.kNow = CLOCK; Object.assign(shader.uniforms, { kGlow: { value: lamps?.map ?? null }, kBox: { value: lamps?.box ?? new THREE.Vector3(0, 0, 1) }, kLit: lamps?.level ?? { value: 0 } })
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', HEAD + '\nuniform sampler2D kGlow;uniform vec3 kBox;uniform float kLit,kNow;varying float vFade;varying vec3 vNight;' + hash)
       .replace('#include <color_vertex>', '#include <color_vertex>\nvP=position+vec3(instanceMatrix[3].xz*.37,0.);vLeaf=leaf;if(leaf.x>1.5){if(thin>.5&&vColor.g<max(vColor.r,vColor.b)*1.1)vLeaf.x=9.;else if(vColor.b>vColor.g&&vColor.g>.5)vLeaf.x=5.;}\nvColor=mix(leaf.y>3.5?vec3(.74,.725,.68):leaf.y>2.5?vec3(.5,.45,.385):leaf.y>1.5?vec3(.15,.108,.082):vec3(.15,.124,.1),vColor*(vColor.b>vColor.g&&vColor.g>.5?mix(leaf.y,1.25,.65):leaf.y),min(leaf.x,1.));if(leaf.x>.5)vColor*=.78+tn(vP*1.3)*.44;')
-      .replace('#include <project_vertex>', SPREAD + LANTERN).replace('#include <worldpos_vertex>', 'vec4 worldPosition=spot;')
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nuniform float thin;varying vec2 vLeaf;varying vec3 vP;varying vec3 vNight;${hash}`).replace('#include <map_fragment>', tier === 'far' ? WHOLE : CUT)
+      .replace('#include <project_vertex>', SPREAD + FADE + LANTERN).replace('#include <worldpos_vertex>', 'vec4 worldPosition=spot;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nuniform float thin;varying vec2 vLeaf;varying vec3 vP;varying vec3 vNight;varying float vFade;${hash}`).replace('#include <map_fragment>', tier === 'far' ? WHOLE : SIFT + CUT)
       .replace('#include <color_fragment>', '#include <color_fragment>\nif(vLeaf.x<.5){float q=tn(vP*vec3(9.,4.5,9.));if(vLeaf.y>3.5)diffuseColor.rgb*=mix(.3,1.,smoothstep(.2,.36,tn(vP*vec3(3.,15.,3.))));else if(vLeaf.y>2.5)diffuseColor.rgb*=mix(vec3(.5,.52,.48),vec3(1.12),smoothstep(.34,.52,q));else diffuseColor.rgb*=.62+.5*tn(vP*vec3(22.,2.6,22.));}\nelse{if(kind>-.5)diffuseColor.rgb*=cutout.rgb*1.25;else{vec4 t=texture2D(map,(vec2(3.,1.)+.22+fract(vec2(vP.x+vP.z*.7,vP.y+vP.z*.3)*1.15)*.56)/vec2(4.,2.));diffuseColor.rgb*=mix(.35,1.15*t.r,t.a);}}')
       .replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       // 잎은 빛이 비쳐 그늘 쪽도 노란 초록으로 밝다

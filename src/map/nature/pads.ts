@@ -1,7 +1,8 @@
 import type { Point } from '../campus'
 import type { Lift, Pad, Shape, Survey } from '../works'
-import { band, FIELDWAY, TRACK } from './outer'
+import { band, beside, FIELDWAY, TRACK } from './outer'
 import { GARDEN, LOOP } from './roads'
+import { BACKWALL } from './stadium'
 import { hanokPads } from './hanok'
 import { hillPads } from './hill'
 import { lotPads } from './lot'
@@ -28,6 +29,15 @@ const even = (line: Point[], right: number, left: number, soft: number): Shape =
   for (let i = 1; i < line.length; i++) { const [a, c] = [line[i - 1], line[i]], dx = c[0] - a[0], dz = c[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))), d = Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z); if (d < best) { best = d; y = tall[i - 1] + (tall[i] - tall[i - 1]) * t } }
   return y
 } })
+/** 꺾은선까지의 거리와, 점마다 적힌 값을 그 자리에서 이은 것 */
+function along(line: Point[], x: number, z: number, tall: number[] = []): [number, number] {
+  let best = 1e9, y = 0
+  for (let i = 1; i < line.length; i++) { const [a, c] = [line[i - 1], line[i]], dx = c[0] - a[0], dz = c[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))), d = Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z); if (d < best) { best = d; y = (tall[i - 1] ?? 0) + ((tall[i] ?? 0) - (tall[i - 1] ?? 0)) * t } }
+  return [best, y]
+}
+/** 운동장 뒷길 턱에서 담 밑까지의 풀 비탈. 좁은 데는 1m 남짓이라, 담 안쪽 1.6m까지 폭을 써서 고르게 오른다. 0은 운동장 바닥 */
+const BACK = LOOP.filter(([x], i) => x > 318 && x < 408 && i % 2 === 0), KERB = 5.8, FOOT = beside(BACKWALL.slice(0, 8), 1.6)
+const backBank: Shape = { ring: [...beside(BACK, 4.5), ...[...FOOT].reverse()], from: [345, -215], soft: .6, edge: BACK, shape: (x, z, tall) => { const [d, road] = along(BACK, x, z, tall), up = Math.max(0, d - KERB), left = along(FOOT, x, z)[0]; return road * (1 - up / (up + left + .01)) } }
 /** 평평하게 고르는 마당. 높이는 거리뷰 자리에서 잰 길 높이에 맞춘다 */
 export const pads: (Pad | Survey | Lift | Shape)[] = [
   // 5공학관과 명진당 사이: 큰 주차장, 볕 마당, 잔디가 모두 앞길과 같은 높이다 (from 184.8)
@@ -97,5 +107,5 @@ export const pads: (Pad | Survey | Lift | Shape)[] = [
   { ring: [[20, 59], [14, 53.6], [6, 51], [1.6, 53], [-1.6, 59], [-2, 68], [-1.6, 78], [2, 90], [14, 91], [26, 88], [22, 80], [21, 73], [24, 65]], from: [78, 102], soft: 2.5, spots: [[20, 59, 10], [14, 53.6, 11], [6, 51, 12], [3.5, 51, 12.1], [4.3, 52.4, 12], [1.6, 53, 12], [-1.6, 59, 12.4], [-2, 68, 12.8], [-1.6, 78, 12.6], [2, 90, 11.6], [14, 91, 10], [26, 88, 4], [22, 80, 5], [21, 73, 5], [24, 65, 7.5], [8.7, 59.8, 8.9], [6.4, 56, 10.3], [11, 56.5, 9.4], [16, 60, 8.4], [13.4, 66, 7.2], [13.4, 70, 6.7], [17, 73, 5.9], [8, 66, 8.2], [5, 62, 9.4], [6, 72, 8.6], [10, 78, 7.4], [17, 80, 5.8], [8, 84, 8.8], [16, 86, 7]] },
   ...chapelPads, frontPad, ...streetPads,
   parkRise,
-  even(GARDEN, 3.5, 3.5, 1.5), even(LOOP.filter(([x], i) => x > 289 && i % 2 === 0), 0, 8.6, 5), even(LOOP.filter(([x], i) => x > 326 && x < 404 && i % 2 === 0), 6.4, 0, 1.5),
+  even(GARDEN, 3.5, 3.5, 1.5), even(LOOP.filter(([x], i) => x > 289 && i % 2 === 0), 0, 8.6, 5), even(LOOP.filter(([x], i) => x > 326 && x < 404 && i % 2 === 0), 6.4, 0, 1.5), backBank,
 ]
