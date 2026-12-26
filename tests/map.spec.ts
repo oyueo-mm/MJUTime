@@ -33,6 +33,12 @@ test('열어 둔 채 주소를 바꾸면 그 캠퍼스와 건물, 길로 가고,
   await page.evaluate(() => { location.hash = '#human/gate>h-main' }); await shown('human'); await ready(); await expect(page.getByRole('region', { name: '길찾기' }).getByText(/^\d+분$/)).toBeVisible()
   await page.goBack(); await expect(page.getByRole('complementary', { name: '창조예술관' })).toBeVisible({ timeout: 60_000 }); await expect(page).toHaveURL(/#nature\/n-create$/)
 })
+test('걷다가 주소로 캠퍼스를 바꾸면 그 캠퍼스의 처음 자리에서 본다', async ({ page }) => {
+  test.slow(Boolean(process.env.SOFTWARE_GL), '캠퍼스를 세 번 연다'); const spot = async () => { await expect.poll(async () => (await state(page)).flying).toBe(false); const { x, z, distance } = (await state(page)).view; return [x, z, distance].map(Math.round) }
+  await open(page, '#human'); const home = await spot(); await page.evaluate(() => { location.hash = '#nature' }); await expect.poll(async () => (await state(page)).campus, { timeout: 60_000 }).toBe('nature'); await expect(page.locator('main')).toHaveAttribute('data-status', 'ready')
+  await mode(page, '걷기'); await expect.poll(async () => (await state(page)).walking).toBe(true); await page.evaluate(() => { location.hash = '#human' }); await expect.poll(async () => (await state(page)).campus, { timeout: 60_000 }).toBe('human')
+  await expect(page.locator('main')).toHaveAttribute('data-status', 'ready'); await page.waitForTimeout(500); expect((await state(page)).walking).toBe(false); expect(await spot()).toEqual(home)
+})
 test('메뉴는 셋이다', async ({ page }) => {
   await open(page); await expect(page.getByRole('navigation', { name: '보기 방식' }).getByRole('button')).toHaveText(['지도', '길찾기', '걷기'])
 })

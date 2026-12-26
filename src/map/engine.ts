@@ -129,7 +129,7 @@ export class Engine {
       const label = document.createElement('button'); label.type = 'button'; label.className = model ? 'map-label' : 'map-label is-spot'; label.textContent = place.name; label.tabIndex = -1
       label.addEventListener('click', () => this.events.onSelect(id)); this.layer.append(label); this.labels.set(id, label)
     }
-    this.setTime(this.time); this.home(true); setTimeout(() => { if (this.world === world) world.settle(this.renderer) }, 1500); return true
+    this.setTime(this.time); this.walk(false) /* 걷다가 캠퍼스를 바꿨으면 앞 캠퍼스에서 걷던 자리로 떠오르지 않게 여기서 먼저 멈춘다 */; this.home(true); setTimeout(() => { if (this.world === world) world.settle(this.renderer) }, 1500); return true
   }
   /** 재질을 미리, 한꺼번에 옮긴다. 첫 화면을 그리며 하나씩 옮기면 그동안 굳는다 */
   private async compile(world: World, pause: () => Promise<void>) {
