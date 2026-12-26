@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { Builder } from '../builder'
+import { whenNear } from '../late'
 import type { Kit } from '../yards'
 import { FAR } from './horse-far'
 
@@ -47,5 +48,5 @@ export function whiteHorse(k: Kit, x: number, z: number, yaw: number) {
   const low = read(Uint8Array.from(atob(FAR), ch => ch.charCodeAt(0)).buffer), stone = grain(new THREE.MeshStandardMaterial({ color: '#dad2c1', vertexColors: true, roughness: .92 })), near = new THREE.Mesh(low, stone), far = new THREE.Mesh(low, stone), lod = new THREE.LOD()
   for (const mesh of [near, far]) mesh.castShadow = mesh.receiveShadow = true
   lod.addLevel(near, 0); lod.addLevel(far, 48, .08); lod.position.set(...at(1.05, 2.29, 0)); lod.rotation.y = yaw; k.out.push(lod); k.solid(x, z, 4, 2.1, yaw, foot + 4.6, y)
-  if (typeof window !== 'undefined') void fetch(new URL('./horse.bin', import.meta.url)).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))).then(raw => { near.geometry = read(raw) }).catch(() => { /* 못 받으면 멀리서 보는 꼴 그대로 */ })
+  whenNear(lod, () => fetch(new URL('./horse.bin', import.meta.url)).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))).then(raw => { near.geometry = read(raw) }))
 }

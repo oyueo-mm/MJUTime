@@ -60,7 +60,8 @@ export interface Yard {
   words: [number, number, number, number, string, number, string?, number?][]
   /** 바닥에 그린 선 */
   lines?: { p: Point[]; w: number; tone?: string }[]
-  build: (kit: Kit) => void
+  /** rest는 화면에 틈을 준다. 오래 걸리면 사이사이 부른다 */
+  build: (kit: Kit, rest?: () => Promise<void>) => void | Promise<void>
 }
 /** 울타리 가로대. 기둥에 박혀 안 보이는 양 끝면은 뺀다 */
 const bar = (long: number) => { const g = new THREE.BoxGeometry(long, .045, .045); g.setIndex([...g.index!.array].slice(12)); return g }
@@ -274,7 +275,7 @@ export const YARDS: Record<CampusId, Yard> = {
   nature,
 }
 /** 광장 짓기. y는 계단과 옥상까지 따진 높이, soil은 맨땅 높이(윗판 밑 천장은 보이므로 묻힌 면은 맨땅으로만 가린다) */
-export function furnishYards(campus: CampusId, y: Level, deck: (ring: Point[], at: Level) => void, soil: Level) {
-  const kit = new Kit(y, deck, soil); YARDS[campus].build(kit); kit.out.push(...banners(kit.cloths), ...printed(kit.hung)); const glow = lamplight(kit.lenses)
+export async function furnishYards(campus: CampusId, y: Level, deck: (ring: Point[], at: Level) => void, soil: Level, rest: () => Promise<void>) {
+  const kit = new Kit(y, deck, soil); await YARDS[campus].build(kit, rest); await rest(); kit.out.push(...banners(kit.cloths), ...printed(kit.hung)); const glow = lamplight(kit.lenses)
   const meshes = kit.b.finish(soil); [...meshes, ...kit.out].forEach(mesh => { mesh.castShadow = mesh.receiveShadow = true }); return { objects: [...kit.out, ...meshes, ...glow] as THREE.Object3D[], blocks: kit.blocks, lids: kit.lids, plants: kit.plants, ways: kit.ways, lights: kit.lights }
 }

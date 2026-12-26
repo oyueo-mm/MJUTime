@@ -28,19 +28,25 @@ function moved(data: MapData, [dx, dz]: Point): MapData {
     buildings: [...data.buildings.filter(b => !HANOK_OSM.has(b.id) && !SHED_OSM.has(b.id) && !VILLAGE_OSM.has(b.id)).map(b => b.id === 'e52' ? { ...b, p: b.p.map(([x, z]): Point => [x + 1.7, z + 5.8]) } /* 동진마을 앞 길가 집: 그대로 옮기면 찻길 한가운데 선다 */ : line(b)), ...VILLAGE], areas: data.areas.filter(a => !(a.k === 'parking' && [-151.4, 79.1, -401.5].some(x => Math.abs(a.p[0][0] - x) < .1))).map(a => ['pitch', 'track'].includes(a.k) ? remeasure(line(a)) : a.k === 'water' && a.p[0][0] < -470 ? { ...a, p: POND } : a) }
 }
 export function inRing(x: number, z: number, ring: Point[]) {
-  let result = false
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [ax, az] = ring[i], [bx, bz] = ring[j]
+  // 여는 동안 수백만 번 묻는다. 앞 점을 들고 다니며 한 번씩만 읽는다
+  const n = ring.length; if (!n) return false
+  let result = false, b = ring[n - 1], bx = b[0], bz = b[1]
+  for (let i = 0; i < n; i++) {
+    const a = ring[i], ax = a[0], az = a[1]
     if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) result = !result
+    b = a; bx = ax; bz = az
   }
   return result
 }
 export function edgeDistance(x: number, z: number, ring: Point[]) {
-  let best = Infinity
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [ax, az] = ring[j], [bx, bz] = ring[i], dx = bx - ax, dz = bz - az
-    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), ox = x - ax - dx * t, oz = z - az - dz * t, d = ox * ox + oz * oz
+  const n = ring.length; if (!n) return Infinity
+  let best = Infinity, ax = ring[n - 1][0], az = ring[n - 1][1]
+  for (let i = 0; i < n; i++) {
+    const b = ring[i], bx = b[0], bz = b[1], dx = bx - ax, dz = bz - az
+    let t = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1); t = t < 0 ? 0 : t > 1 ? 1 : t
+    const ox = x - ax - dx * t, oz = z - az - dz * t, d = ox * ox + oz * oz
     if (d < best) best = d
+    ax = bx; az = bz
   }
   return Math.sqrt(best)
 }
