@@ -224,3 +224,13 @@ test('첫 방문: 카카오톡 안에서는 브라우저로 열 수 있고, 3D�
   await open(page); await page.getByRole('button', { name: '더 보기' }).click(); await expect(page.getByRole('button', { name: '브라우저로 열기' })).toBeVisible(); await page.getByRole('button', { name: '사진 저장' }).click(); await expect(page.locator('.toast')).toContainText('카톡 안에서는')
   await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null }); await page.reload(); await expect(page.locator('main')).toHaveAttribute('data-status', 'failed'); await expect(page.locator('.fallback .ways button').first()).toHaveText('브라우저로 열기'); await context.close()
 })
+test('고양이를 찾아가 쓰다듬으면 친구가 되고, 다시 열어도 남는다', async ({ page }, info) => {
+  test.slow(Boolean(process.env.SOFTWARE_GL), '두 번 열고 고양이가 걸어오기를 기다린다')
+  await open(page); await page.getByRole('button', { name: '고양이' }).click(); const strip = page.getByRole('group', { name: '캠퍼스 고양이' }); await expect(strip.getByRole('button')).toHaveCount(9); await expect(strip.getByRole('button', { name: /단체 사진/ })).toBeDisabled()
+  await strip.getByRole('button', { name: /생활관 편의점 앞/ }).click(); await expect(page.getByRole('button', { name: '가까이 가 보기' })).toBeVisible(); await expect.poll(async () => (await state(page)).flying, { timeout: 30_000 }).toBe(false); await page.waitForTimeout(400); await page.getByRole('button', { name: '가까이 가 보기' }).click()
+  await expect.poll(async () => (await state(page)).walking).toBe(true); await page.evaluate(() => localStorage.setItem('mju-cats', 'dding')); await page.reload(); await expect(page.locator('main')).toHaveAttribute('data-status', 'ready', { timeout: 60_000 }) // 만난 적이 있으면 바로 곁으로 간다
+  await page.getByRole('button', { name: '고양이' }).click(); await strip.getByRole('button', { name: /띵냥이/ }).click(); await expect.poll(async () => (await state(page)).flying, { timeout: 30_000 }).toBe(false); await page.waitForTimeout(400); await page.getByRole('button', { name: '만나러 가기' }).click()
+  const start = page.getByRole('button', { name: '띵냥이 쓰다듬기' }); await expect(start).toBeVisible({ timeout: 90_000 }); await start.click(); const dock = page.getByRole('region', { name: '띵냥이 쓰다듬기' }); await expect(dock).toBeVisible(); if (info.project.name === 'mobile') await expect(page.locator('.stick')).toBeHidden()
+  await expect(async () => { await dock.getByRole('button', { name: '쓰다듬기' }).click(); await expect(dock.getByText('친구', { exact: true })).toBeVisible({ timeout: 250 }) }).toPass({ timeout: 90_000 })
+  await dock.getByRole('button', { name: '일어나기' }).click(); await expect(dock).toBeHidden(); expect(await page.evaluate(() => localStorage.getItem('mju-cat-friends'))).toBe('dding')
+})
