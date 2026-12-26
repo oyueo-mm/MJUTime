@@ -149,9 +149,8 @@ export async function buildWorld(campus: CampusId, data: MapData, light: boolean
       + snowHead('ns') + '\nuniform sampler2D kLitter;uniform float kFall;float leafy(vec2 p,float c){float a=ns(p*1.3)*.5+ns(p*4.1+7.)*.5,fine=(ns(p*vec2(15.,13.)+3.)*.6+ns(p*31.)*.4-.5)*(1.-smoothstep(.03,.16,c));return .42+.95*a+1.15*fine;}')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=diffuseColor.rgb*2.8;') // 등불도 바닥 결을 따라 비친다
       .replace('#include <map_fragment>', `#include <map_fragment>
-vec4 kc=texture2D(kNear,vSpot*kScale);vec2 ke=min(vSpot-kSpot.xy,kSpot.zw-vSpot)*kScale,kdx=dFdx(vSpot),kdy=dFdy(vSpot);float inside=smoothstep(0.,.06,min(ke.x,ke.y)),coarse=max(length(kdx),length(kdy));int kind=0;
+vec4 kc=texture2D(kNear,vSpot*kScale);vec2 ke=min(vSpot-kSpot.xy,kSpot.zw-vSpot)*kScale,kdx=dFdx(vSpot),kdy=dFdy(vSpot);float inside=smoothstep(0.,.06,min(ke.x,ke.y)),coarse=max(length(kdx),length(kdy));int kind=0;ivec2 whole=textureSize(kNear,0);
 if(inside>0.){ // 풀과 흙은 가장자리가 들쭉날쭉하게 넘어온다
-ivec2 whole=textureSize(kNear,0);
 #define KIND(p) int(texelFetch(kNear,ivec2(fract((p)*kScale)*vec2(whole)),0).a*17.+.5)
 kind=KIND(vSpot);if(coarse<.03){vec2 off=vec2(ns(vSpot*19.)-.5,ns(vSpot*19.+47.)-.5)*.13;int k2=KIND(vSpot+off);if(k2!=kind&&(SOFT(k2)||SOFT(kind))){kind=k2;kc=textureLod(kNear,(vSpot+off)*kScale,0.);}}
 diffuseColor.rgb=mix(diffuseColor.rgb,kc.rgb,inside);if(kind==1){ // 닳은 차선과 실금
@@ -165,8 +164,12 @@ vec3 face=vec3(vSide.x,vUp,vSide.z);face*=face;face/=face.x+face.y+face.z;float 
 float leaf=leafy(vec2(vSpot.y,vSide.y),far)*face.x+leafy(vSpot,far)*face.y+leafy(vec2(vSpot.x,vSide.y),far)*face.z;
 diffuseColor.rgb=mix(diffuseColor.rgb,${campus === 'nature' ? 'vec3(.17,.23,.1)' : 'vec3(.27,.31,.17)'}*max(leaf,.12),steep*.96);}
 ${LITTER}
-if(kSnow>0.){float gray=dot(diffuseColor.rgb,vec3(.3,.6,.1)),dull=1.-smoothstep(.02,.07,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)));bool soil=green>.3||SOFT(kind);
-diffuseColor.rgb=snowed(diffuseColor.rgb,vSpot,soil?1.:kind==1||kind==0&&dull>.5&&gray<.2?.34:kind==11?.9:.58,coarse);}`) // 눈: 풀밭은 다 덮고, 쓸어 낸 보도와 찻길에는 얼룩으로
+#define SNOWY(k) (SOFT(k)?1.:(k)==1?.34:(k)==11?.9:(k)==0?bare:.58)
+if(kSnow>0.){float gray=dot(diffuseColor.rgb,vec3(.3,.6,.1)),dull=1.-smoothstep(.02,.07,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)));float bare=dull>.5&&gray<.2||gray>.6||diffuseColor.r-diffuseColor.b>.3?.34:.58,cover=SNOWY(kind);
+if(inside>0.&&coarse<.03){vec2 g=(vSpot+vec2(ns(vSpot*19.)-.5,ns(vSpot*19.+47.)-.5)*.13)*kScale*vec2(whole)-.5,f=smoothstep(0.,1.,fract(g));g=floor(g)+.5; // 바닥이 바뀌는 자리를 칸 사이로 고르게 잇는다. 안 그러면 톱니가 보인다
+#define AT(x,y) SNOWY(KIND((g+vec2(x,y))/(kScale*vec2(whole))))
+cover=mix(mix(AT(0,0),AT(1,0),f.x),mix(AT(0,1),AT(1,1),f.x),f.y);}
+diffuseColor.rgb=snowed(diffuseColor.rgb,vSpot,mix(cover,1.,smoothstep(.2,.4,green)),coarse);}`) // 눈: 풀밭은 다 덮고, 쓸어 낸 보도와 찻길에는 얼룩으로
   }
   scene.add(land, rim(data, ground, painter.land, campus))
   for (const a of data.areas) if (a.k === 'water') {
