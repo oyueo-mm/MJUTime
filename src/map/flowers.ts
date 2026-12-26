@@ -1,7 +1,7 @@
 import * as THREE from 'three'
+import { easel } from './sketch'
 import type { Point } from './campus'
 import { inRing } from './geo'
-import { SOFT } from './ink'
 import type { Season } from './trees'
 
 /**
@@ -26,7 +26,7 @@ const BLADE = [['#6f9a45', '#8fb558', '#a9c46c'], ['#5f8c3c', '#86a94e', '#a8b86
 const dice = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
 
 function sheet() {
-  const canvas = document.createElement('canvas'), c = canvas.getContext('2d', SOFT)!, random = dice(71); canvas.width = S * CELLS; canvas.height = S * 8
+  const { c, done } = easel(S * CELLS, S * 8), random = dice(71)
   const dot = (x: number, y: number, r: number, tone: string, flat = 1) => { c.fillStyle = tone; c.beginPath(); c.ellipse(x, y, r, r * flat, 0, 0, 7); c.fill() }
   const leaf = (x: number, y: number, a: number, long: number, tone: string) => { c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = tone; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(long * .5, -long * .3, long, 0); c.quadraticCurveTo(long * .5, long * .3, 0, 0); c.fill(); c.restore() }
   const flower = (x: number, y: number, r: number, [petal, core, face]: Bloom, flat = 1) => {
@@ -55,7 +55,7 @@ function sheet() {
     }
     c.restore()
   }
-  const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8
+  const map = done(); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8
   const look = new THREE.MeshLambertMaterial({ map, alphaTest: .34, side: THREE.DoubleSide, vertexColors: true })
   look.onBeforeCompile = shader => {
     shader.uniforms.kBloom = row; shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float kBloom;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv.y-=kBloom*.25;')

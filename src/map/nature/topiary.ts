@@ -19,6 +19,16 @@ export function yews(k: Kit, spots: [number, number, number, number][]) {
 }
 /** 둥글게 다듬은 떨기. [x, z, 반지름] */
 export function globes(k: Kit, spots: [number, number, number][]) { k.out.push(clippedGlobes(spots.map(([x, z, r]) => [x, k.y(x, z) - r * .1, z, r]))) }
+/** 돌 화분 안의 네모난 떨기. y는 밑면 높이 */
+export function clipBox(k: Kit, x: number, y: number, z: number, w: number, h: number, d: number, yaw: number) {
+  const g = new THREE.BoxGeometry(w, h, d, 2, 1, 5), at = g.getAttribute('position'), uv = g.getAttribute('uv'), n = g.getAttribute('normal')
+  for (let i = 0; i < at.count; i++) {
+    const [px, py, pz] = [at.getX(i), at.getY(i), at.getZ(i)], e = Math.sin(px * 5 + pz * 2.3) * .04 + Math.sin(pz * 4.1 + x) * .035
+    if (Math.abs(n.getY(i)) > .5) uv.setXY(i, px / 1.6, pz / 1.6); else if (Math.abs(n.getX(i)) > .5) uv.setXY(i, pz / 1.6, py / 1.6); else uv.setXY(i, px / 1.6, py / 1.6)
+    if (py > 0) at.setXYZ(i, px * .95, py + e, pz * .99)
+  }
+  g.computeVertexNormals(); put(k, [g.rotateY(yaw).translate(x, y + h / 2, z)], '#e4eab0', 1.75)
+}
 /** 네모나게 깎은 울타리. 가운데 줄을 따라 폭 w, 높이 h로 두르고 겉을 조금 울퉁불퉁하게 */
 export function boxed(k: Kit, rows: { line: Point[]; w: number; h: number }[], tone = '#e4eab0', bright = 1.75) {
   const side: Point[] = [[-.5, -.15], [-.5, .84], [-.42, 1], [.42, 1], [.5, .84], [.5, -.15]], parts = rows.map(({ line, w, h }) => {

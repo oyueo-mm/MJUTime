@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { SOFT } from '../ink'
 import type { Point } from '../campus'
 import { grained } from '../grain'
-import { crackle, laid } from '../paint'
+import { cracks, laid } from '../paint'
 import type { Kit, Yard } from '../yards'
 import { concrete } from './concrete'
 import { nearby } from './near'
@@ -18,7 +18,7 @@ function build(k: Kit) {
   const stage = (ring: Point[], top: number, look: THREE.Material) => { b.volume(ring, top - 3, top - .02, '#a3a39f'); sheet(ring, top, look); k.deck(ring, () => top); k.blocks.push({ ring, top: top - .04, bottom: top - 3 }) }
   // 참의 화강석은 계단과 나란히, 한 줄씩 어긋나게 깔렸다
   const slabs = (() => { const n = 512, c = document.createElement('canvas'); c.width = c.height = n; const p = c.getContext('2d', SOFT)!; let seed = 41; const r = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }; for (let j = 0; j < 6; j++) for (let i = -1; i < 4; i++) { const v = Math.round(166 + r() * 20), x = i * 128 + (j % 2 ? 64 : 0) + (j % 3) * 14, h = n / 6; p.fillStyle = `rgb(${v},${v + 3},${v + 3})`; p.fillRect(x, j * h, 128, h); p.fillStyle = '#7e817f'; p.fillRect(x, j * h, 2, h); p.fillRect(x, j * h, 128, 2) } p.fillStyle = '#7e817f'; const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return grained(new THREE.MeshStandardMaterial({ map: t, roughness: .95 }), 'plain') })()
-  const flags = new THREE.CanvasTexture(crackle(['#cfc5b6', '#dbd2c4', '#c4bbae', '#d3bcaa', '#c9c4ba'], '#8d8375', 8, 3)); flags.wrapS = flags.wrapT = THREE.RepeatWrapping; flags.repeat.set(1 / 3.6, 1 / 3.6); flags.colorSpace = THREE.SRGBColorSpace; flags.anisotropy = 4
+  const flags = cracks(['#cfc5b6', '#dbd2c4', '#c4bbae', '#d3bcaa', '#c9c4ba'], '#8d8375', 8, 3); flags.wrapS = flags.wrapT = THREE.RepeatWrapping; flags.repeat.set(1 / 3.6, 1 / 3.6); flags.colorSpace = THREE.SRGBColorSpace; flags.anisotropy = 4
   for (const [i, out] of [16.2, 9.2, 2.3].entries()) {
     k.tiers(...at(out, (W0 + W1) / 2), W1 - W0, 5, .33, RISE, yaw, granite, 0, base + SIX * i); const lip = out - 1.65, y = base + SIX * (i + 1), [x, z] = at(lip - .03, (W0 + W1) / 2); b.box(W1 - W0, .03, .05, x, y + .005, z, '#676765', yaw)
     if (i < 2) stage(area(i ? 2.29 : 9.19, lip, W0, W1), y, slabs)

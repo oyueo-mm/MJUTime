@@ -168,19 +168,20 @@ varying float vFoot;varying vec4 vSkin;varying vec4 vAlong;varying vec3 vAt;vary
 uniform vec3 kWall,kBand,kGlass,kUnder,kFrame;uniform vec4 kWin,kGrid;uniform float kLamp,kFloor;uniform int kKind;
 ${MIRROR}
 float kin(vec2 q,vec4 r,float e){vec2 a=(q-r.xy)/e+.5,b=(r.zw-q)/e+.5;return clamp(min(min(a.x,a.y),min(b.x,b.y)),0.,1.);}
+int kK;
 vec3 kFace(vec3 c,vec2 p,float e){
   float near=1.-smoothstep(.012,.05,e);c*=1.+(kn(p*vec2(.35,.12))-.5)*.09+(kn(p*vec2(2.1,.5)+7.)-.5)*.05;
-  if(kKind==1){vec2 b=vec2(p.x/.23,p.y/.075);b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);float m=min(min(f.x,1.-f.x)*.23,min(f.y,1.-f.y)*.075);c*=1.+(kh(floor(b))-.5)*.34*near;c=mix(c,vec3(.62,.6,.56)*mix(.42,1.,smoothstep(.1,.3,dot(kWall,vec3(.333))))*(.55+.45*c/max(max(c.r,c.g),max(c.b,.01))),(1.-smoothstep(.004,.009,m))*near*.75);}
-  else if(kKind==2){vec2 b=p/vec2(.3,.15),f=fract(b);float m=min(min(f.x,1.-f.x)*.3,min(f.y,1.-f.y)*.15);c*=1.+(kh(floor(b))-.5)*.07*near;c*=1.-(1.-smoothstep(.003,.008,m))*near*.22;}
-  else if(kKind==3||kKind==5){vec2 z=kKind==3?vec2(.6,.3):vec2(1.2,.6),b=p/z;if(kKind==3)b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);float m=min(min(f.x,1.-f.x)*z.x,min(f.y,1.-f.y)*z.y),n=1.-smoothstep(.03,.14,e);c*=1.+(kh(floor(b))-.5)*(kKind==3?.24:.08)*n;c*=1.-(1.-smoothstep(.005,.014,m))*n*.3;}
-  else if(kKind==4)c*=1.-.16*smoothstep(.3,.5,abs(fract(p.x/.32)-.5))*(1.-smoothstep(.06,.2,e));
-  else if(kKind==6){float n=1.-smoothstep(.05,.16,e);c*=1.-.5*smoothstep(.28,.5,abs(fract(p.y/.24)-.5))*n-.12*(1.-n);}
-  else if(kKind==7){vec2 b=p/vec2(.21,.4),f=fract(b);float m=min(min(f.x,1.-f.x)*.21,min(f.y,1.-f.y)*.4),n=1.-smoothstep(.03,.12,e);c*=1.+(kh(floor(b))-.5)*.08*n;c*=1.-(1.-smoothstep(.008,.022,m))*n*.42-.08*(1.-n);}
-  else if(kKind==8){float n=1.-smoothstep(.05,.16,e);c*=1.-(1.-smoothstep(.02,.05,fract(p.y/.32)*.32))*n*.22;}
-  else if(kKind==9){float n=1.-smoothstep(.05,.2,e);c*=1.-(1.-smoothstep(.02,.05,fract(p.y/.75)*.75))*n*.14;}
-  else if(kKind==10){vec2 wd=fwidth(p),b=p/vec2(.24,.085);b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);vec2 g=min(f,1.-f)*vec2(.24,.085),q=1.-smoothstep(vec2(.05,.018),vec2(.14,.055),wd),j=(1.-smoothstep(vec2(.003),vec2(.008)+wd*.6,g))*q;float m=max(j.x,j.y),n=min(q.x,q.y),far=1.-max(q.x*.35,q.y);c*=1.+(kh(floor(p/vec2(.72,.255)))-.5)*.22*(1.-n)*(1.-smoothstep(.08,.25,e));c*=1.+(kh(floor(b))-.5)*.3*n;c=mix(c,vec3(.42,.4,.37),max(m*.62,far*.12));}
-  else if(kKind==12){vec2 z=vec2(1.7,.65),b=p/z;b.x+=kh(vec2(floor(b.y),3.))*.7+mod(floor(b.y),2.)*.5;vec2 f=fract(b);float m=min(min(f.x,1.-f.x)*z.x,min(f.y,1.-f.y)*z.y),n=1.-smoothstep(.03,.14,e);c*=1.+((kh(floor(b))-.5)*.1+(kn(p*vec2(3.,9.))-.5)*.07)*n;c=mix(c,vec3(.6,.61,.61)*.55+c*.35,(1.-smoothstep(.002,.008,m))*n*.4);} // 넓은 돌판, 옅은 줄눈
-  else if(kKind==11){vec2 z=vec2(.62,.408),b=p/z;b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);float m=min(min(f.x,1.-f.x)*z.x,min(f.y,1.-f.y)*z.y),n=1.-smoothstep(.03,.14,e);c*=1.+((kh(floor(b))-.5)*.16+(kn(p*5.)-.5)*.34+(kn(p*13.)-.5)*.2+(f.y-.5)*.16)*n;c*=1.-(1.-smoothstep(.01,.03,m))*n*.36;} // 거칠게 쪼갠 돌
+  if(kK==1){vec2 b=vec2(p.x/.23,p.y/.075);b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);float m=min(min(f.x,1.-f.x)*.23,min(f.y,1.-f.y)*.075);c*=1.+(kh(floor(b))-.5)*.34*near;c=mix(c,vec3(.62,.6,.56)*mix(.42,1.,smoothstep(.1,.3,dot(kWall,vec3(.333))))*(.55+.45*c/max(max(c.r,c.g),max(c.b,.01))),(1.-smoothstep(.004,.009,m))*near*.75);}
+  else if(kK==2){vec2 b=p/vec2(.3,.15),f=fract(b);float m=min(min(f.x,1.-f.x)*.3,min(f.y,1.-f.y)*.15);c*=1.+(kh(floor(b))-.5)*.07*near;c*=1.-(1.-smoothstep(.003,.008,m))*near*.22;}
+  else if(kK==3||kK==5){vec2 z=kK==3?vec2(.6,.3):vec2(1.2,.6),b=p/z;if(kK==3)b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);float m=min(min(f.x,1.-f.x)*z.x,min(f.y,1.-f.y)*z.y),n=1.-smoothstep(.03,.14,e);c*=1.+(kh(floor(b))-.5)*(kK==3?.24:.08)*n;c*=1.-(1.-smoothstep(.005,.014,m))*n*.3;}
+  else if(kK==4)c*=1.-.16*smoothstep(.3,.5,abs(fract(p.x/.32)-.5))*(1.-smoothstep(.06,.2,e));
+  else if(kK==6){float n=1.-smoothstep(.05,.16,e);c*=1.-.5*smoothstep(.28,.5,abs(fract(p.y/.24)-.5))*n-.12*(1.-n);}
+  else if(kK==7){vec2 b=p/vec2(.21,.4),f=fract(b);float m=min(min(f.x,1.-f.x)*.21,min(f.y,1.-f.y)*.4),n=1.-smoothstep(.03,.12,e);c*=1.+(kh(floor(b))-.5)*.08*n;c*=1.-(1.-smoothstep(.008,.022,m))*n*.42-.08*(1.-n);}
+  else if(kK==8){float n=1.-smoothstep(.05,.16,e);c*=1.-(1.-smoothstep(.02,.05,fract(p.y/.32)*.32))*n*.22;}
+  else if(kK==9){float n=1.-smoothstep(.05,.2,e);c*=1.-(1.-smoothstep(.02,.05,fract(p.y/.75)*.75))*n*.14;}
+  else if(kK==10){vec2 wd=fwidth(p),b=p/vec2(.24,.085);b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);vec2 g=min(f,1.-f)*vec2(.24,.085),q=1.-smoothstep(vec2(.05,.018),vec2(.14,.055),wd),j=(1.-smoothstep(vec2(.003),vec2(.008)+wd*.6,g))*q;float m=max(j.x,j.y),n=min(q.x,q.y),far=1.-max(q.x*.35,q.y);c*=1.+(kh(floor(p/vec2(.72,.255)))-.5)*.22*(1.-n)*(1.-smoothstep(.08,.25,e));c*=1.+(kh(floor(b))-.5)*.3*n;c=mix(c,vec3(.42,.4,.37),max(m*.62,far*.12));}
+  else if(kK==12){vec2 z=vec2(1.7,.65),b=p/z;b.x+=kh(vec2(floor(b.y),3.))*.7+mod(floor(b.y),2.)*.5;vec2 f=fract(b);float m=min(min(f.x,1.-f.x)*z.x,min(f.y,1.-f.y)*z.y),n=1.-smoothstep(.03,.14,e);c*=1.+((kh(floor(b))-.5)*.1+(kn(p*vec2(3.,9.))-.5)*.07)*n;c=mix(c,vec3(.6,.61,.61)*.55+c*.35,(1.-smoothstep(.002,.008,m))*n*.4);} // 넓은 돌판, 옅은 줄눈
+  else if(kK==11){vec2 z=vec2(.62,.408),b=p/z;b.x+=mod(floor(b.y),2.)*.5;vec2 f=fract(b);float m=min(min(f.x,1.-f.x)*z.x,min(f.y,1.-f.y)*z.y),n=1.-smoothstep(.03,.14,e);c*=1.+((kh(floor(b))-.5)*.16+(kn(p*5.)-.5)*.34+(kn(p*13.)-.5)*.2+(f.y-.5)*.16)*n;c*=1.-(1.-smoothstep(.01,.03,m))*n*.36;} // 거칠게 쪼갠 돌
   return c*(1.+(kn(p*17.)-.5)*.07*near);
 }`
 const BODY = `
@@ -191,12 +192,16 @@ float kRough=.9,kMetal=0.;vec3 kGlow=vec3(0.);
 #ifdef USE_COLOR
 tint*=vColor;
 #endif
-vec3 wall=kFace(kWall,p,e);
+vec3 mullion=kFrame;float broad=kWin.x,lofty=kWin.z,trim=0.;bool home=id>1999.;kK=kKind;
+if(home){ // 캠퍼스 둘레 집: 번호마다 벽돌·칠한 벽·돌판, 창 너비와 창틀, 층 띠를 달리한다
+  float a=kh(vec2(id,1.7)),b=kh(vec2(id,5.3)),d=kh(vec2(id,9.1));if(a>.52)kK=a<.76?0:a<.9?5:2;broad=mix(.34,.62,b);lofty=mix(1.2,1.6,d);if(d<.38)mullion=vec3(.12,.11,.1);trim=step(.55,kh(vec2(id,13.9)));
+}
+vec3 wall=kFace(kWall,p,e);if(trim>.5){float t=mod(p.y+.12,kFloor);wall=mix(wall,vec3(.86,.85,.82),clamp((.24-t)/e+.5,0.,1.)*step(1.,p.y)*.75);}if(home&&kh(vec2(id,21.))<.45)wall*=mix(vec3(.62,.61,.6),vec3(1.),smoothstep(-e,e,p.y-vFoot-.9));
   if(kKind==9){float n=floor(p.x/max(W,.5)),g=kh(vec2(floor(n/2.)*3.7+1.,id*1.9)),x=W>.5?abs(fract(p.x/W)-.5):.5;vec3 s=g<.24?vec3(.225,.168,.156):g<.44?vec3(.44,.45,.46):vec3(.8,.81,.81);if(g>=.44&&mod(n,2.)<.5)s=mix(vec3(.13,.14,.15),s,smoothstep(-e,e,x-.24));s=mix(vec3(.74,.66,.57),s,step(11.2,p.y));wall*=s;}float low=smoothstep(0.,1.6,p.y-vFoot);
   vec3 c=wall;float cover=0.;
   float row=floor(p.y/kFloor);bool store=shop>.5&&row<.5;
   if(W>.5&&(kWin.x>.01||store)){
-    float col=floor(p.x/W);vec2 q=vec2(p.x-col*W,p.y-row*kFloor);float wide=W*kWin.x;vec4 r=vec4((W-wide)*.5,kWin.y,(W+wide)*.5,kWin.y+kWin.z);if(store)r=vec4(.12,.12,W-.12,2.6);
+    float col=floor(p.x/W);vec2 q=vec2(p.x-col*W,p.y-row*kFloor);float wide=W*broad;vec4 r=vec4((W-wide)*.5,kWin.y,(W+wide)*.5,kWin.y+lofty);if(store)r=vec4(.12,.12,W-.12,2.6);
     float deep=store?.35:kWin.w;if(!store)r.y=max(r.y,vFoot-row*kFloor+.4);bool fits=row*kFloor+r.w<top-.25&&(store||r.w-r.y>.9);
     if(kGrid.y>0.||kGrid.x>0.||kUnder!=kWall){ // 창 아래 벽, 기둥, 층 띠
       if(!store){vec3 u=kFace(kUnder,p,e);c=mix(c,u,fits?1.:0.);}
@@ -217,7 +222,7 @@ vec3 wall=kFace(kWall,p,e);
           vec3 glass=kGlass*(.42+.3*inner+.16*k)*(1.-.25*smoothstep(.55,1.,s.y));
           float blind=store?0.:step(k,.4)*step(1.-(.2+.55*k2),s.y);glass=mix(glass,vec3(.72,.7,.64)*(.8+.1*sin(s.y*90.)*fade*(1.-smoothstep(.01,.03,e))),blind*.62);
           if(store){vec2 u=floor(vec2(room.x*1.6,room.y*2.2));glass=mix(kGlass*.5,vec3(.55,.5,.42)*(.5+kh(u+id)*.8),.5*step(room.y,1.9)*fade);}
-          w=mix(glass,kFrame,frame);cover=a*(1.-frame);
+          w=mix(glass,mullion,frame);cover=a*(1.-frame);
           float on=store?1.:step(.5,k2);kGlow=mix(vec3(1.,.76,.44),vec3(1.,.92,.76),k)*(.35+.65*k)*(blind>.5?.75:1.)*on*kLamp*cover*(store?1.25:.95);
           vec3 m=normalize(n+vec3(k-.5,(k2-.5)*.6,k2-.5)*.05);kGlow+=kMirror(v,m)*(1.-.55*blind)*(1.-kLamp*.92)*cover; // 유리에 비친 하늘과 나무
         }
@@ -227,7 +232,7 @@ vec3 wall=kFace(kWall,p,e);
     }
     if(store&&q.y>2.72&&q.y<3.5){ // 간판
       float unit=floor(p.x/max(W,3.5)),k=kh(vec2(unit,id*1.3));vec3 sign=k<.2?vec3(.09,.17,.4):k<.36?vec3(.62,.1,.09):k<.5?vec3(.93,.92,.88):k<.64?vec3(.1,.3,.19):k<.8?vec3(.13,.13,.14):vec3(.86,.6,.1);
-      vec2 f=vec2(fract(p.x/max(W,3.5)),(q.y-2.72)/.78);float n=kh(floor(vec2(p.x*7.,q.y*9.))+id),ink=step(.45,n)*step(.2,f.x)*step(f.x,.78)*step(.26,f.y)*step(f.y,.74)*step(fract(p.x*1.75),.8)*step(id,500.)*(1.-smoothstep(.03,.1,e));
+      vec2 f=vec2(fract(p.x/max(W,3.5)),(q.y-2.72)/.78);float n=kh(floor(vec2(p.x*7.,q.y*9.))+id),ink=step(.45,n)*step(.2,f.x)*step(f.x,.78)*step(.26,f.y)*step(f.y,.74)*step(fract(p.x*1.75),.8)*step(id,500.)*(1.-smoothstep(.03,.1,e));if(home)ink=step(.24,f.x)*step(f.x,.76)*step(.34,f.y)*step(f.y,.62);
       vec3 text=dot(sign,vec3(.33))>.6?vec3(.12,.16,.3):vec3(.95);sign=mix(sign,text,ink);c=sign*(f.x<.02||f.x>.98?.5:1.);tint=vec3(1.);kGlow=sign*kLamp*.55; // 번호가 500을 넘는 집은 글씨 없는 띠만
     }
   }

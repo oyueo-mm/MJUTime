@@ -1,5 +1,6 @@
 import { SOFT } from './ink'
 import * as THREE from 'three'
+import { easel } from './sketch'
 import { grained } from './grain'
 import { Builder } from './builder'
 import type { Deck, Solid } from './buildings'
@@ -133,9 +134,9 @@ export function buildMcc(ring: Point[], ground: Ground): Built {
   meshes.push(...buildRoof(b, field, decks, solids))
   meshes.push(spread('lawn', [[rect(-377.4, 313, -372.4, 320), field + .16], [rect(-377.4, 323, -372.4, 340), field + .16]])); solids.push({ ring: east, top: porch - .05 }, { ring: high1, top: field - .05, bottom: porch - .1 }); decks.push({ ring: topRing, at: () => field })
   const pitch: Point[] = [[-346, 322.4], [-275.4, 318.4], [-272, 369.6], [-342.6, 373.4]], courts = [rect(-342.6, 374.6, -322, 389.4), rect(-317, 374.4, -296.4, 389)]
-  const paper = document.createElement('canvas'), k = 12; paper.width = 80 * k; paper.height = 72 * k; const c = paper.getContext('2d', SOFT)!; c.setTransform(k, 0, 0, k, 347 * k, -319 * k); court(c, pitch, 'soccer'); for (const [text, x, z, size, wide] of [['MJU', -309, 345.9, 4.1, 10], ['MYONGJI UNIVERSITY', -313.4, 322, 1.15, 23]] as const) { c.save(); c.translate(x, z); c.rotate(Math.PI - .0566); c.scale(size / 30, size / 30); c.font = '700 40px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#eef0ea'; c.fillText(text, 0, 2, wide * 30 / size); c.restore() } // 북쪽에서 읽는 글씨
+  const k = 12, { c, done } = easel(80 * k, 72 * k); c.setTransform(k, 0, 0, k, 347 * k, -319 * k); court(c, pitch, 'soccer'); for (const [text, x, z, size, wide] of [['MJU', -309, 345.9, 4.1, 10], ['MYONGJI UNIVERSITY', -313.4, 322, 1.15, 23]] as const) { c.save(); c.translate(x, z); c.rotate(Math.PI - .0566); c.scale(size / 30, size / 30); c.font = '700 40px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#eef0ea'; c.fillText(text, 0, 2, wide * 30 / size); c.restore() } // 북쪽에서 읽는 글씨
   c.fillStyle = '#cfb39c'; c.fillRect(-343, 373.9, 47.4, 16.2); for (const r of courts) hoops(c, r)
-  const map = new THREE.CanvasTexture(paper); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 12
+  const map = done(); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 12
   for (const part of [rect(-343, 373.9, -295.7, 390.1), pitch]) { const g = new THREE.ShapeGeometry(new THREE.Shape(part.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, field + .04, 0), p = g.getAttribute('position'), uv = g.getAttribute('uv'); for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + 347) / 80, 1 - (p.getZ(i) - 319) / 72); meshes.push(new THREE.Mesh(g, grained(new THREE.MeshStandardMaterial({ map, roughness: .95 }), part === pitch ? 'grass' : 'asphalt'))) }
   const wire = document.createElement('canvas'), w2 = wire.getContext('2d', SOFT)!; wire.width = wire.height = 128; w2.fillStyle = '#000'; w2.fillRect(0, 0, 128, 128); w2.fillStyle = '#fff'; for (let i = 0; i < 8; i++) w2.fillRect(i * 16, 0, 2.4, 128); for (let i = 0; i < 2; i++) w2.fillRect(0, i * 64, 128, 3) // 철망: 5cm 살, 20cm 가로줄
   const thin = new THREE.CanvasTexture(wire); thin.wrapS = thin.wrapT = THREE.RepeatWrapping; thin.anisotropy = 12; const mesh = new THREE.MeshStandardMaterial({ color: '#232b29', transparent: true, alphaMap: thin, side: THREE.DoubleSide, depthWrite: false, roughness: 1 })

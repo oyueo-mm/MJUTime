@@ -10,7 +10,8 @@ import { HILLS, WOODS } from './nature/woods'
 import { grate } from './avenue'
 import { within } from './lighten'
 import { grained, GRAINS, type Grain } from './grain'
-import { stones } from './stones'
+import { paint, Picture, recorder, stamped } from './sketch'
+import { CRACKLE, stamp, type Crackle } from './crackle'
 import { YARDS, type Floor } from './yards'
 
 const PALETTE = {
@@ -42,7 +43,7 @@ const TILE = 512
 interface Sheet { target: THREE.WebGLRenderTarget; size: number; held: string[]; ready: boolean }
 const slot = (i: number, n: number) => ((i % n) + n) % n
 export class Painter {
-  readonly map: THREE.CanvasTexture; readonly glow: THREE.CanvasTexture; readonly plan: HTMLCanvasElement; readonly land: string
+  readonly map: Picture; readonly glow: THREE.CanvasTexture; readonly plan: HTMLCanvasElement; readonly land: string
   /** 가까운 그림이 덮는 자리: x0, z0, x1, z1 */
   readonly spot = new THREE.Vector4(0, 0, 0, 0)
   /** 1 / 그림 한 장의 길이(m) */
@@ -55,16 +56,16 @@ export class Painter {
   constructor(private readonly campus: CampusId, private readonly data: MapData, private readonly street: Street, private readonly skip: Point[][], private readonly buildings: Point[][], lamps: Point[], pixels: number, private readonly detail: number) {
     const span = data.box[2] - data.box[0], whole = { x: data.box[0], z: data.box[1], size: span }, make = (size: number, often = false) => { const canvas = document.createElement('canvas'); canvas.width = canvas.height = size; return canvas.getContext('2d', { willReadFrequently: often })! }
     this.land = PALETTE[campus].land
-    const base = make(pixels); this.draw(base, whole); this.close = make(TILE, true); this.tags = make(TILE, true)
+    const base = recorder(pixels, pixels); this.draw(base.brush, whole); this.close = make(TILE, true); this.tags = make(TILE, true)
     const texture = (c: CanvasRenderingContext2D) => { const map = new THREE.CanvasTexture(c.canvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 12; map.flipY = false; return map }
-    this.map = texture(base); this.piece = new THREE.DataTexture(new Uint8Array(TILE * TILE * 4), TILE, TILE); this.piece.colorSpace = THREE.SRGBColorSpace
+    this.map = Object.assign(new Picture(pixels, pixels, base.tape(), { flip: false, keep: true }), { colorSpace: THREE.SRGBColorSpace, anisotropy: 12 }); this.piece = new THREE.DataTexture(new Uint8Array(TILE * TILE * 4), TILE, TILE); this.piece.colorSpace = THREE.SRGBColorSpace
     const target = () => { const t = new THREE.WebGLRenderTarget(detail, detail, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 12, colorSpace: THREE.SRGBColorSpace, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }); return t }
     const sheet = (): Sheet => ({ target: target(), size: 0, held: [], ready: false }); this.front = sheet(); this.back = sheet(); this.near = { value: this.front.target.texture }
     const glow = make(1024); this.aim(glow, whole); glow.fillStyle = '#000'; glow.fillRect(whole.x, whole.z, span, span)
     this.glow = texture(glow); this.shine(lamps)
-    const m = make(1200); m.imageSmoothingQuality = 'high'; m.drawImage(base.canvas, 0, 0, 1200, 1200); this.aim(m, whole)
+    const { brush: m, tape } = recorder(1200, 1200); m.imageSmoothingQuality = 'high'; m.drawImage(this.map.sheet as unknown as CanvasImageSource, 0, 0, 1200, 1200); this.aim(m, whole)
     for (const ring of buildings) { trace(ring, m); m.fillStyle = '#f7f4ec'; m.fill(); m.lineWidth = .9; m.strokeStyle = '#8e8a7d'; m.stroke() }
-    this.plan = m.canvas
+    const plan = make(1200); this.plan = plan.canvas; paint(1200, 1200, tape(), image => plan.drawImage(image, 0, 0))
   }
   /** 캠퍼스 밖 동네에 선 건물인지. 조각마다 다시 재지 않는다 */
   private readonly outer = new Map<Point, boolean>()
@@ -79,7 +80,7 @@ export class Painter {
   /** 그래픽 장치에 올린 뒤에는 큰 그림의 이쪽 사본(3072²)을 버린다. 풀밭 자리만 남긴다 */
   release(renderer: THREE.WebGLRenderer, n: number) {
     if (this.freed) return; this.freed = true; this.lawn(n)
-    for (const map of [this.map, this.glow]) { renderer.initTexture(map); const canvas = map.image as HTMLCanvasElement; map.source.data = { width: canvas.width, height: canvas.height }; canvas.width = canvas.height = 0 }
+    for (const map of [this.map, this.glow]) { renderer.initTexture(map); const image = map.image as HTMLCanvasElement | ImageBitmap; map.source.data = { width: image.width, height: image.height }; if (image instanceof HTMLCanvasElement) image.width = image.height = 0; else image.close() }
   }
   private freed = false
   private job: { sheet: Sheet; at: Region; left: Point[] } | null = null
@@ -227,14 +228,11 @@ const KIND: Record<string, Grain> = {
 /** 땅 위에 따로 놓인 바닥판이 입는 재질. 땅과 같은 색과 결 */
 export const laid = (look: Exclude<Floor, 'asphalt' | 'lot'>, tone?: string) => grained(new THREE.MeshStandardMaterial({ color: tone ?? (look === 'grass' ? '#95b06f' : FLAT[look]), roughness: .95 }), LAID[look])
 const made = kept<Paving, HTMLCanvasElement>()
+/** 금이 간 돌무늬 한 장. 붓으로 옮겨 찍을 때 쓴다 */
+export function crackle(...look: Crackle) { const canvas = document.createElement('canvas'); canvas.width = canvas.height = CRACKLE; stamp(canvas.getContext('2d')!, look); return canvas }
+/** 금이 간 돌무늬를 바로 입힐 때. 옆에서 찍는다 */
+export const cracks = (...look: Crackle) => new Picture(CRACKLE, CRACKLE, c => stamped(c, look))
 /** 4m짜리 보도블록 무늬 */
-/** 금이 간 돌무늬 한 장(이어 붙여도 티가 안 난다). n은 한 변의 칸 수 */
-export function crackle(tones: string[], joint: string, n: number, gap: number) {
-  const S = 256, canvas = document.createElement('canvas'); canvas.width = canvas.height = S; const c = canvas.getContext('2d')!, image = c.createImageData(S, S), rgb = [...tones, joint].map(t => [1, 3, 5].map(i => parseInt(t.slice(i, i + 2), 16))), last = rgb.pop()!
-  let seed = n * 97; const random = () => { seed = seed * 16807 % 2147483647; return seed / 2147483647 }, w = S / n, spots = Array.from({ length: n * n }, (_, i) => [(i % n + .1 + random() * .8) * w, (Math.floor(i / n) + .1 + random() * .8) * w, Math.floor(random() * rgb.length), .9 + random() * .2])
-  stones(S, n, spots, (at, a, b, own) => { const spot = spots[own], line = Math.min(1, Math.max(0, (b - a) / gap)), grain = spot[3] * (.93 + random() * .14), k = at * 4; for (let i = 0; i < 3; i++) image.data[k + i] = (last[i] + (rgb[spot[2]][i] - last[i]) * line) * grain; image.data[k + 3] = 255 })
-  c.putImageData(image, 0, 0); return canvas
-}
 export function paving(name: Paving) {
   const have = made.get(name); if (have) return have
   if (name === 'clay') { const stamped = crackle(['#946a52', '#8f664f', '#997058', '#926950', '#9b735a'], '#8a624b', 8, 3); made.set(name, stamped); return stamped }
