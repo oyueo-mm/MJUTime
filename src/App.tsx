@@ -60,7 +60,7 @@ export default function App() {
   const [trip, setTrip] = useState<Trip>(start.trip ?? { from: 'gate', to: '' }), [path, setPath] = useState<Path | null>(null), [room, setRoom] = useState(start.room)
   const [season, setSeason] = useState<Season>(() => SEASONS.find(item => item[0] === saved('mju-season'))?.[0] ?? 'summer'), [help, setHelp] = useState(false), [locked, setLocked] = useState(false), [running, setRunning] = useState(false), [soaring, setSoaring] = useState(false), [turning, setTurning] = useState(false), [walked, setWalked] = useState(false), [more, setMore] = useState(false), [airing, setAiring] = useState(false), [veil, setVeil] = useState(true), shape = useShape()
   const status = open === 'ready' && shown !== campus ? 'loading' : open // 캠퍼스를 막 바꾼 때는 아직 앞의 지도다
-  const [big, setBig] = useState(false), [intro, setIntro] = useState(false), [lead, setLead] = useState<Lead | null>(null), leadNow = useRef(lead); leadNow.current = lead
+  const [big, setBig] = useState(false), [intro, setIntro] = useState(false), [asked, setAsked] = useState<string | null>(null), [lead, setLead] = useState<Lead | null>(null), leadNow = useRef(lead); leadNow.current = lead
   const info = campuses[campus], place = selected ? byId.get(selected) ?? null : null, rooms = useMemo(() => findRooms(query, campus), [query, campus]), results = useMemo(() => query.trim() ? search(query, campus).filter(item => !rooms?.list.some(room => room.place === item)) : [...placesOf(campus), ...spotsOf(campus)], [query, campus, rooms])
   const walkFrom = useRef<string | Point | undefined>(undefined), dropAt = useRef<(at: Point) => void>(() => undefined), walkPath = useRef<Path | null>(null), pending = useRef<string | null>(start.place), modeNow = useRef(mode), drawMini = useRef<((pose: Pose) => void) | null>(null)
   modeNow.current = mode; const campusNow = useRef(campus), timeNow = useRef(time), seasonNow = useRef(season); campusNow.current = campus; timeNow.current = time; seasonNow.current = season
@@ -71,7 +71,7 @@ export default function App() {
     const fail = (error: unknown) => { console.error(error); setWhy('gpu'); setStatus('failed') }
     const open = (light: boolean): Engine => {
       const created: Engine = new Engine(host.current!, layer.current!, {
-        onSelect: id => { if (modeNow.current === 'route') { if (id) setTrip(value => ({ ...value, to: id })) } else if (modeNow.current !== 'walk') setSelected(id) },
+        onSelect: id => { if (modeNow.current === 'route') { if (id) setTrip(value => ({ ...value, to: id })) } else if (modeNow.current !== 'walk') setSelected(id); else { const same = tellingNow.current === id; setIntro(false); setMore(false); setAiring(false); setAsked(same ? null : id) } },
         onCat: id => { const met = new Set((saved('mju-cats') ?? '').split(',').filter(Boolean)), all = RESIDENTS[campusNow.current], cat = all.find(one => one.id === id)!; if (met.has(id)) return; met.add(id); save('mju-cats', [...met].join()); const n = all.filter(one => met.has(one.id)).length; setToast(`${cat.name}를 만났어요${all.length > 1 ? ` ${n}/${all.length}` : ''}`) },
         onNear: setNear, onHeading: degrees => { if (needle.current) needle.current.style.transform = `rotate(${-degrees}deg)` },
         onPose: (x, z, yaw) => drawMini.current?.({ x, z, yaw }), onTour: left => { setTouring(left === null ? null : Math.ceil(left / 10) * 10) }, onArrive: () => { const to = leadNow.current; if (to) { setLead(null); setToast(`${to.name} 도착${to.room ? ` · ${to.room}` : ''}`); if (to.id) created.glance(to.id) } }, onTouch: () => { setMore(false); setAiring(false); if (touch) { setListing(false); field.current?.blur() } if (modeNow.current === 'walk') setWalked(true); else { setGuide(false); save('mju-guide', '1') } }, onLock: setLocked, onRun: setRunning, onFly: setSoaring, onDrop: at => dropAt.current(at),
@@ -134,7 +134,7 @@ export default function App() {
   const said = useRef(''); if (toast) said.current = toast // 사라지는 동안에도 글이 남아 빈 상자가 보이지 않는다
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 1500 + toast.length * 45); return () => clearTimeout(timer) }, [toast])
 
-  const change = useCallback((next: Mode, from?: string | Point, along: Path | null = null) => { walkFrom.current = from; walkPath.current = along; setMode(next); setListing(false); setMore(false); setAiring(false); setFlat(false); setTouring(null); setWalked(false); setBig(false); setIntro(false); setLead(null); if (next !== 'map') { setSelected(null); setKind(null) } }, [])
+  const change = useCallback((next: Mode, from?: string | Point, along: Path | null = null) => { walkFrom.current = from; walkPath.current = along; setMode(next); setListing(false); setMore(false); setAiring(false); setFlat(false); setTouring(null); setWalked(false); setBig(false); setIntro(false); setAsked(null); setLead(null); if (next !== 'map') { setSelected(null); setKind(null) } }, [])
   dropAt.current = at => change('walk', at)
   useEffect(() => { engine.current?.setDoors(mode === 'map') }, [mode, round])
   const go = (id: string, to: Room | null = null) => {
@@ -167,8 +167,11 @@ export default function App() {
     if (touch && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }) } catch { /* 취소 */ } return }
     const link = document.createElement('a'), url = URL.createObjectURL(blob); link.href = url; link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); setToast('사진 저장됨')
   }
-  const nearPlace = near ? byId.get(near)! : null, telling = mode === 'walk' && intro && !lead && nearPlace
-  const close = () => { if (help) setHelp(false); else if (more || airing) { setMore(false); setAiring(false) } else if (big) setBig(false); else if (intro && nearPlace) setIntro(false); else if (listing) { setListing(false); field.current?.blur() } else if (mode === 'walk') back(); else if (mode !== 'map') change('map'); else if (selected) setSelected(null); else setKind(null) }
+  const nearPlace = near ? byId.get(near)! : null, telling = mode !== 'walk' ? null : asked ? byId.get(asked)! : intro && !lead ? nearPlace : null
+  const tellingNow = useRef<string | null>(null); tellingNow.current = telling?.id ?? null
+  const hush = () => { setIntro(false); setAsked(null) }
+  useEffect(() => { engine.current?.ask(asked) }, [asked, status])
+  const close = () => { if (help) setHelp(false); else if (more || airing) { setMore(false); setAiring(false) } else if (big) setBig(false); else if (telling) hush(); else if (listing) { setListing(false); field.current?.blur() } else if (mode === 'walk') back(); else if (mode !== 'map') change('map'); else if (selected) setSelected(null); else setKind(null) }
   const eaten = useBack(touch, help || more || big || listing || mode !== 'map' || Boolean(selected || kind), close)
   useEffect(() => { // 열어 둔 채 주소의 # 뒤만 바꾼 때. 휴대폰에서 뒤로 가기로 무엇을 닫은 때는 아니다
     const visit = () => {
@@ -188,7 +191,7 @@ export default function App() {
       if (event.key === 'Escape') close()
     }
     addEventListener('keydown', keys); return () => removeEventListener('keydown', keys)
-  }, [listing, mode, change, selected, back, help, big, intro, near, more, airing])
+  }, [listing, mode, change, selected, back, help, big, intro, asked, lead, near, more, airing])
 
   const sorts = kinds.filter(item => ICONS[item.id] && collect(item.id, campus).size)
   const TimeIcon = TIMES.find(item => item[0] === time)![2]
@@ -243,10 +246,10 @@ export default function App() {
     </div>
 
     {mode === 'walk' && <>
-      <div className="near">{lead ? <><b>{lead.name}</b>{touring !== null ? <span>{touring}m</span> : <button className="resume" onClick={event => { event.currentTarget.blur(); guideTo(lead) }}><Footprints size={14} />이어서 걷기</button>}</> : nearPlace ? <button className="tell" aria-expanded={Boolean(telling)} aria-label={`${nearPlace.name} 소개`} onClick={event => { event.currentTarget.blur(); setIntro(!intro) }}><b>{nearPlace.name}</b><span>{gist(nearPlace)}</span><ChevronDown size={15} /></button> : <b>{info.name}</b>}<button aria-label="걷기 끝내기" onClick={back}><span className="word">나가기</span><X size={16} /></button></div>
+      <div className="near">{lead ? <><b>{lead.name}</b>{touring !== null ? <span>{touring}m</span> : <button className="resume" onClick={event => { event.currentTarget.blur(); guideTo(lead) }}><Footprints size={14} />이어서 걷기</button>}</> : nearPlace ? <button className="tell" aria-expanded={telling === nearPlace} aria-label={`${nearPlace.name} 소개`} onClick={event => { event.currentTarget.blur(); const open = telling === nearPlace; hush(); setIntro(!open) }}><b>{nearPlace.name}</b><span>{gist(nearPlace)}</span><ChevronDown size={15} /></button> : <b>{info.name}</b>}<button aria-label="걷기 끝내기" onClick={back}><span className="word">나가기</span><X size={16} /></button></div>
       {status === 'ready' && engine.current && <MiniMap engine={engine.current} path={lead?.path ?? null} listen={listen} onJump={(x, z) => engine.current?.jump(x, z)} onOpen={() => setBig(true)} />}
-      {telling && <section className="guide tells" aria-label={`${telling.name} 소개`}><h2>{telling.name}</h2><Details place={telling} /></section>}
-{locked ? <><i className="cross" aria-hidden /><p className="hint">Esc로 마우스 풀기{soaring ? ' · Space·E 위로 · C·Q 아래로 · R 내려앉기' : running && ' · 달리는 중'}</p></> : <>
+      {telling && <section className={`guide tells${asked ? ' asked' : ''}`} key={telling.id} aria-label={`${telling.name} 소개`}><button className="shut" aria-label="소개 닫기" onClick={hush}><X size={17} /></button><h2>{telling.name}</h2><Details place={telling} /></section>}
+{locked ? <><i className="cross" aria-hidden /><p className="hint">Esc로 마우스 풀기 · 가운데 이름 누르기{soaring ? ' · Space·E 위로 · C·Q 아래로 · R 내려앉기' : running && ' · 달리는 중'}</p></> : <>
         {!walked && <p className="hint">{touch ? soaring ? '왼쪽 스틱으로 날기 · 오른쪽 화살표로 위아래' : '왼쪽 스틱으로 걷기 · 화면을 끌어 둘러보기' : 'W A S D 걷기 · 끌어서 둘러보기 · Shift 달리기 · R 날기 · M 큰 지도'}</p>}
         {walked && soaring && !touch && <p className="hint">Space·E 위로 · C·Q 아래로 · R 내려앉기</p>}
         {!touch && <div className="looks"><button className="look" onClick={() => engine.current?.lock()}><MousePointer2 size={15} />마우스로 둘러보기<kbd>F</kbd></button><button className="look" aria-pressed={running} onClick={event => { event.currentTarget.blur(); engine.current?.setRun() }}><Footprints size={15} />{soaring ? '더 빠르게' : '달리기'}<kbd>Shift</kbd></button><button className="look" aria-pressed={soaring} onClick={event => { event.currentTarget.blur(); engine.current?.setFly() }}><Plane size={15} />날기<kbd>R</kbd></button></div>}

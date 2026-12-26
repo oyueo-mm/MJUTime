@@ -59,6 +59,14 @@ test('명소에 가까이 가면 이름이 뜨고, 누르면 소개가 나온다
   await expect.poll(async () => (await state(page)).near).toBe('n-horse'); await expect(page.locator('.map-label.is-spot', { hasText: '백마상' })).toBeVisible()
   await page.getByRole('button', { name: '백마상 소개' }).click(); await expect(page.getByRole('region', { name: '백마상 소개' }).getByText(/흰 말/)).toBeVisible()
 })
+test('걷다가 떠 있는 이름을 누르면 정보가 나오고, 이름에서 끌면 둘러본다', async ({ page, isMobile }) => {
+  await open(page, '#nature/n-horse'); await page.getByRole('button', { name: '여기서 걷기' }).click(); await expect.poll(async () => (await state(page)).near).toBe('n-horse')
+  const label = page.locator('.map-label.is-spot', { hasText: '백마상' }), told = page.getByRole('region', { name: '백마상 소개' }); await expect(label).toBeVisible(); await page.waitForTimeout(1500)
+  const middle = async () => { const box = (await label.boundingBox())!; return [box.x + box.width / 2, box.y + box.height / 2] as const }, press = async () => { const at = await middle(); await (isMobile ? page.touchscreen.tap(...at) : page.mouse.click(...at)) }
+  const from = await state(page); await press(); await expect(told).toBeVisible(); await page.getByRole('button', { name: '소개 닫기' }).click(); await expect(told).toHaveCount(0)
+  await press(); await expect(told).toBeVisible(); await page.keyboard.press('Escape'); await expect(told).toHaveCount(0); expect((await state(page)).walking).toBe(true); expect((await state(page)).camera[0]).toBeCloseTo(from.camera[0], 0)
+  const [x, y] = await middle(); await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 60, y, { steps: 4 }); await page.mouse.up(); await expect.poll(async () => Math.abs((await state(page)).yaw - from.yaw)).toBeGreaterThan(.1); await expect(told).toHaveCount(0)
+})
 test('지도의 건물을 눌러 정보를 연다', async ({ page }) => {
   await open(page, '#human/h-main'); await expect.poll(async () => (await state(page)).flying).toBe(false)
   await page.getByRole('button', { name: '닫기' }).click()
